@@ -2208,5 +2208,65 @@
   "huella": "fff56ed40582",
   "ancho": 1000,
   "alto": 560
+ },
+ {
+  "archivo": "2026-12-28_2327_alberca.jpg",
+  "fecha": "2026-12-28 23:27",
+  "frente": "mundo",
+  "pie": "La llegada después de reorganizar todo: misma vista, un tercio de la descarga",
+  "origen": "alberca.png",
+  "huella": "d8bbd897cc9d",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_2327_charla.jpg",
+  "fecha": "2026-12-28 23:27",
+  "frente": "charla",
+  "pie": "Plática con la anfitriona del restaurante",
+  "origen": "charla.png",
+  "huella": "f4854b29199f",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_2327_lobby.jpg",
+  "fecha": "2026-12-28 23:27",
+  "frente": "arquitectura",
+  "pie": "El camino ya llega hasta el lobby y lo sigue si se mueve",
+  "origen": "lobby.png",
+  "huella": "9da978a04117",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_2327_villa-sala.jpg",
+  "fecha": "2026-12-28 23:27",
+  "frente": "arquitectura",
+  "pie": "Sala de una villa con la luz horneada",
+  "origen": "villa_sala.png",
+  "huella": "57cf17cf602b",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_2331_barra.jpg",
+  "fecha": "2026-12-28 23:31",
+  "frente": "arquitectura",
+  "pie": "La barra nueva del restaurante, con los bartenders adentro",
+  "origen": "barra.png",
+  "huella": "d1088f786bdb",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_2331_restaurante-dentro.jpg",
+  "fecha": "2026-12-28 23:31",
+  "frente": "arquitectura",
+  "pie": "El restaurante de noche con la luz horneada",
+  "origen": "restaurante_dentro.png",
+  "huella": "7ae6660e395f",
+  "ancho": 1600,
+  "alto": 900
  }
 ]

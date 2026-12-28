@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **221 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **227 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -123,6 +123,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **18:58 UTC** — Arena con ondas de viento, conchas y huellas descalzas
 
 ![Arena con ondas de viento, conchas y huellas descalzas](img/2026-12-28_1858_huellas.jpg)
+
+**23:27 UTC** — La llegada después de reorganizar todo: misma vista, un tercio de la descarga
+
+![La llegada después de reorganizar todo: misma vista, un tercio de la descarga](img/2026-12-28_2327_alberca.jpg)
 
 ### Cielo, nubes y luz
 
@@ -750,6 +754,22 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 
 ![Cuartos y villas, antes y después: luz limpia, visillos, ventiladores, vigas y pisos nuevos](img/2026-12-28_1856_comparacion.jpg)
 
+**23:27 UTC** — El camino ya llega hasta el lobby y lo sigue si se mueve
+
+![El camino ya llega hasta el lobby y lo sigue si se mueve](img/2026-12-28_2327_lobby.jpg)
+
+**23:27 UTC** — Sala de una villa con la luz horneada
+
+![Sala de una villa con la luz horneada](img/2026-12-28_2327_villa-sala.jpg)
+
+**23:31 UTC** — La barra nueva del restaurante, con los bartenders adentro
+
+![La barra nueva del restaurante, con los bartenders adentro](img/2026-12-28_2331_barra.jpg)
+
+**23:31 UTC** — El restaurante de noche con la luz horneada
+
+![El restaurante de noche con la luz horneada](img/2026-12-28_2331_restaurante-dentro.jpg)
+
 ### Avatares
 
 **06:14 UTC** — Los 36 cuerpos: visitantes y equipo con uniforme «Isla La Encantada». Se nota la costura en las pantorrillas, por corregir.
@@ -829,6 +849,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **03:40 UTC** — «Gracias, acepto» → «Con mucho gusto, fue un placer»
 
 ![«Gracias, acepto» → «Con mucho gusto, fue un placer»](img/2026-12-28_0340_m6-invito.jpg)
+
+**23:27 UTC** — Plática con la anfitriona del restaurante
+
+![Plática con la anfitriona del restaurante](img/2026-12-28_2327_charla.jpg)
 
 ### Interfaz
 
