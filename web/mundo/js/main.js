@@ -14,9 +14,9 @@ import { LUGARES } from './lugares.js';
 const q = new URLSearchParams(location.search);
 const movil = matchMedia('(pointer: coarse)').matches;
 const CALIDADES = {
-  alta: { nombre: 'alta', sombras: 4096, radioSombra: 130, dpr: 2, veg: 1.0, gente: 100 },
-  media: { nombre: 'media', sombras: 2048, radioSombra: 110, dpr: 1.5, veg: 0.75, gente: 100 },
-  baja: { nombre: 'baja', sombras: 1024, radioSombra: 80, dpr: 1, veg: 0.5, gente: 60 },
+  alta: { nombre: 'alta', sombras: 4096, radioSombra: 130, dpr: 2, veg: 1.0, gente: 190 },
+  media: { nombre: 'media', sombras: 2048, radioSombra: 110, dpr: 1.5, veg: 0.75, gente: 140 },
+  baja: { nombre: 'baja', sombras: 1024, radioSombra: 80, dpr: 1, veg: 0.5, gente: 70 },
 };
 const calidad = CALIDADES[q.get('calidad') || localStorage.getItem('isla-calidad') || (movil ? 'baja' : 'alta')] || CALIDADES.alta;
 

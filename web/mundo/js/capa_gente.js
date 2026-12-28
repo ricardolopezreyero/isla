@@ -1,16 +1,26 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Capa de gente: 100 personas vestidas que caminan por las calles (más algunas de pie en el lobby, la
-// alberca, el bar de playa y el restaurante). Los modelos (modelos/gente/p01…p14.glb) comparten esqueleto y
-// traen los clips «caminar» y «quieto». Se cargan en segundo plano para no retrasar la entrada al mundo.
-// Sólo se animan y dibujan las personas cercanas al caminante; las demás siguen su ruta «en papel».
+// Capa de gente: la isla viva. Personas vestidas que caminan por las calles, platican de pie, se sientan en
+// los restaurantes, salas y rincones del jardín, se recuestan en los camastros, bailan en la playa por la
+// noche y hacen yoga al amanecer. Los modelos (modelos/gente/p01…p14.glb) comparten esqueleto y traen los
+// clips «caminar» y «quieto»; sentarse, recostarse, bailar y el yoga son poses por código (pose.js).
+// Se cargan en segundo plano y sólo se animan y dibujan las personas cercanas al visitante.
+// Los asientos vienen de los modelos (ancla `asiento` de indice.json) y de las capas de paisaje (`asientos`);
+// los que quedan libres se ofrecen al visitante («Sentarse»).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
 import { D, altura } from './datos.js';
 import { azarDe } from './flora.js';
+import { anclasMundo } from './anclas.js';
+import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaBaile, posaYoga } from './pose.js';
 
 const RUTA = './modelos/gente/';
-const VER = 150, SOLTAR = 170;        // metros: a partir de dónde se dibuja / se deja de dibujar
+const VER = 150, SOLTAR = 170;        // metros: a partir de dónde se dibuja / se deja de dibujar a quien camina
+const VER_QUIETO = 95;                // quien está sentado o de pie se dibuja desde más cerca
+// Qué tan concurrido está cada lugar (probabilidad de que un grupo de asientos esté ocupado)
+const GANAS = { restaurante: 0.8, club_playa: 0.8, alberca: 0.5, lobby: 0.55, horizonte: 0.4, spa: 0.3, club_nautico: 0.45, suite: 0.3, tienda: 0.3, mirador: 0.6,
+  villa: 0.05, villa_b: 0.05, villa_c: 0.05, ala: 0.03, vegetacion: 0.4, playa: 0.3, rocas: 0.25, cuevas: 0.12 };
+const RECOSTADOS = new Set(['camastro', 'cama', 'hamaca', 'balinesa']);
 
 export async function monta(mundo) {
   const total = mundo.calidad.gente;
@@ -38,32 +48,129 @@ export async function monta(mundo) {
     o.giro = Math.atan2(tx * dir, -tn * dir) + Math.PI;      // frente del modelo = +Z
   }
 
-  // Reparto: caminantes en las calles y gente de pie en los lugares de estar
-  const sitios = [];
   const local = (p, x, y) => { const a = p.mira * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); return [p.e + x * c + y * s, p.n - x * s + y * c]; };
   const de = tipo => D.piezas.find(p => p.tipo === tipo);
-  const pie = (tipo, x, y, mira, staff = false, h = 0.6) => { const p = de(tipo); if (!p) return; const [e, n] = local(p, x, y); sitios.push({ e, n, h: p.h + h, giro: -(p.mira + mira) * Math.PI / 180 + Math.PI, staff }); };
+  const nueva = (modo, extra = {}) => { const o = { pos: new THREE.Vector3(), giro: 0, visible: false, obj: null, mezcla: null, modo, quieto: modo !== 'camina', k: personas.length, frente: new THREE.Vector3(0, 0, 1), ...extra }; personas.push(o); return o; };
+  const mira = (o, rumboGrados) => { const a = THREE.MathUtils.degToRad(rumboGrados); o.frente.set(Math.sin(a), 0, -Math.cos(a)); o.giro = Math.PI - a; };
+
+  // ── Asientos: los que declaran los modelos y los rincones del paisaje ─────────────────────
+  const asientos = [];
+  for (const a of await anclasMundo('asiento')) asientos.push({ pos: a.pos, rumbo: a.rumbo, tipo: a.tipo || 'silla', lugar: a.modelo, grupo: a.lugar });
+  for (const capa of ['vegetacion', 'playa', 'rocas', 'cuevas']) {
+    for (const a of mundo.capas[capa]?.asientos || []) asientos.push({ pos: a.pos, rumbo: a.rumbo || 0, tipo: a.tipo || 'banco', lugar: capa, grupo: `${capa}:${a.grupo ?? asientos.length}`, propio: true });
+  }
+  // Se ocupan por grupos (una mesa completa, una sala): así la gente queda platicando y no regada
+  const porGrupo = new Map();
+  for (const a of asientos) { if (!porGrupo.has(a.grupo)) porGrupo.set(a.grupo, []); porGrupo.get(a.grupo).push(a); }
+  const candidatos = [];
+  for (const lista of porGrupo.values()) {
+    const g = GANAS[lista[0].lugar] ?? 0.2;
+    // un «grupo» grande (todo un salón) se parte en mesas: vecinos a menos de 2.6 m
+    const libres = lista.slice();
+    while (libres.length) {
+      const mesa = [libres.pop()];
+      for (let i = libres.length - 1; i >= 0; i--) if (libres[i].pos.distanceToSquared(mesa[0].pos) < 2.6 * 2.6) mesa.push(libres.splice(i, 1)[0]);
+      if (r() > g) continue;
+      const cuantos = Math.max(1, Math.round(mesa.length * (0.55 + r() * 0.45)));
+      const nota = g + r() * 0.5;
+      mesa.slice(0, Math.min(cuantos, 6)).forEach(a => candidatos.push([nota, a]));
+    }
+  }
+  candidatos.sort((a, b) => b[0] - a[0]);
+  const nSent = Math.min(candidatos.length, Math.round(total * 0.42));
+  for (const [, a] of candidatos.slice(0, nSent)) {
+    a.ocupado = true;
+    const o = nueva(RECOSTADOS.has(a.tipo) ? 'recostado' : 'sentado');
+    o.pos.copy(a.pos); mira(o, a.rumbo);
+    o.staff = false;
+  }
+  // Los asientos libres de los modelos se ofrecen al visitante; los del paisaje ya los ofrece su capa:
+  // si alguien ocupó uno de esos, se retira el ofrecimiento
+  for (const a of asientos) {
+    if (a.propio) { if (a.ocupado) { const i = mundo.interacciones.findIndex(it => it.pos && it.pos.distanceToSquared(a.pos) < 0.2); if (i >= 0) mundo.interacciones.splice(i, 1); } continue; }
+    if (a.ocupado) continue;
+    const recostado = RECOSTADOS.has(a.tipo);
+    mundo.interacciones.push({ pos: a.pos, radio: 1.5, texto: recostado ? 'Recostarse' : 'Sentarse', accion: () => mundo.capas.yo?.sienta(a.pos, a.rumbo, recostado ? 1 : 0) });
+  }
+
+  // ── De pie en los lugares de estar ───────────────────────────────────────────────────────
+  const sitios = [];
+  const pie = (tipo, x, y, miraLocal, staff = false, h = 0.6) => { const p = de(tipo); if (!p) return; const [e, n] = local(p, x, y); sitios.push({ e, n, h: p.h + h, rumbo: p.mira + miraLocal, staff }); };
   pie('lobby', -2, -8.6, 0, true); pie('lobby', 2.5, -8.6, 0, true); pie('lobby', -9, -1.5, 90); pie('lobby', -8, -2.5, -60); pie('lobby', 6, 12, 180);
   pie('alberca', -36.4, -2, 90, true, 0.5); pie('alberca', -30, 3, -90, false, 0.5); pie('alberca', 5, -15, 0, false, 0.5); pie('alberca', 6.2, -15.4, 140, false, 0.5); pie('alberca', -8, 17, 180, false, 0.5); pie('alberca', 30, 12, 200, false, 0.5);
   pie('club_playa', 0.8, 1.2, 0, true, 0.35); pie('club_playa', 5, 2, -110, false, 0.35); pie('club_playa', 4.6, -3, -60, false, 0.35);
   pie('restaurante', 0, -15.5, 0, true, 2.4); pie('restaurante', -12, -3.5, 20, false, 2.4); pie('restaurante', -10.8, -3.2, -40, false, 2.4); pie('restaurante', 14, -3.4, 0, false, 2.4);
   pie('horizonte', -6, 13.6, 10); pie('horizonte', -4.8, 14, -50); pie('horizonte', 26, 30, 0);
   pie('club_nautico', -3, 6, 0, false, 0.5); pie('spa', 0, -6.5, 180, true, 0.5); pie('suite', -4.9, 6.6, 0, false, 0.5);
+  pie('mirador', -0.8, 1.6, 0, false, 0.4); pie('mirador', 0.6, 1.7, -12, false, 0.4);
+  const nPie = Math.min(sitios.length, Math.round(total * 0.16));
+  for (let i = 0; i < nPie; i++) { const s = sitios[i], o = nueva('pie'); o.pos.set(s.e, s.h, -s.n); mira(o, s.rumbo); o.giro = -s.rumbo * Math.PI / 180 + Math.PI; o.staff = s.staff; }
 
-  const nPie = Math.min(sitios.length, Math.round(total * 0.24));
-  for (let i = 0; i < total; i++) {
-    const o = { pos: new THREE.Vector3(), giro: 0, visible: false, obj: null, mezcla: null, quieto: i < nPie, k: i };
-    if (o.quieto) { const s = sitios[i]; o.pos.set(s.e, s.h, -s.n); o.giro = s.giro; o.staff = s.staff; }
-    else {
-      o.ruta = eligeRuta(); o.s = r() * o.ruta.largo; o.dir = r() < 0.5 ? 1 : -1;
-      o.lado = 0.55 + r() * Math.max(0.2, o.ruta.ancho / 2 - 1.0);       // cada quien por su derecha
-      o.vel = 0.92 + r() * 0.22;
-      // parejas: uno de cada tres camina junto al anterior
-      const ant = personas[i - 1];
-      if (ant && !ant.quieto && i % 3 === 1) { o.ruta = ant.ruta; o.s = ant.s + 0.25; o.dir = ant.dir; o.lado = Math.max(0.3, ant.lado - 0.72); o.vel = ant.vel; }
-      enRuta(o.ruta, o.s, o.lado, o.dir, o);
+  // ── Caminantes ───────────────────────────────────────────────────────────────────────────
+  const nCam = Math.max(0, total - nSent - nPie);
+  for (let i = 0; i < nCam; i++) {
+    const o = nueva('camina');
+    o.ruta = eligeRuta(); o.s = r() * o.ruta.largo; o.dir = r() < 0.5 ? 1 : -1;
+    o.lado = 0.55 + r() * Math.max(0.2, o.ruta.ancho / 2 - 1.0);       // cada quien por su derecha
+    o.vel = 0.92 + r() * 0.22;
+    // parejas: uno de cada tres camina junto al anterior
+    const ant = personas[personas.length - 2];
+    if (ant && ant.modo === 'camina' && i % 3 === 1) { o.ruta = ant.ruta; o.s = ant.s + 0.25; o.dir = ant.dir; o.lado = Math.max(0.3, ant.lado - 0.72); o.vel = ant.vel; }
+    enRuta(o.ruta, o.s, o.lado, o.dir, o);
+  }
+
+  // ── Fiesta en la playa (de noche) y yoga (al amanecer) ───────────────────────────────────
+  const fiestas = [], fuentes = [], llamas = [];
+  for (const f of mundo.capas.playa?.fiestas || []) fiestas.push(f);            // la capa de playa puede declarar sus fogatas
+  const club = de('club_playa');
+  if (club && !fiestas.length) { const [e, n] = local(club, 0, 13); fiestas.push({ e, n }); fogata(e, n); }
+
+  /** Una fogata en la arena: aro de piedras, leños y llamas (sólo arde de noche). */
+  function fogata(e, n) {
+    const y = altura(e, n), g = new THREE.Group(), rf = azarDe(77);
+    g.position.set(e, y, -n);
+    const piedra = new THREE.MeshStandardMaterial({ color: 0x3b3836, roughness: 0.95 }), lena = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.9 });
+    for (let i = 0; i < 11; i++) { const a = i / 11 * 6.283, m = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16 + rf() * 0.07, 0), piedra); m.position.set(Math.cos(a) * 0.72, 0.08, Math.sin(a) * 0.72); m.rotation.set(rf() * 3, rf() * 3, 0); m.scale.y = 0.7; g.add(m); }
+    for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.95, 6), lena); m.position.y = 0.22; m.rotation.set(0, i * 1.26, 1.05); g.add(m); }
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: { uT: { value: 0 }, uF: { value: 0 } },
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uT, uF; varying vec2 vU;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+        void main(){ vec2 u = vU; float x = (u.x - 0.5) * 2.0;
+          float r = n(vec2(u.x * 4.0, u.y * 3.0 - uT * 2.6)) * 0.6 + n(vec2(u.x * 9.0, u.y * 7.0 - uT * 4.2)) * 0.4;
+          float forma = 1.0 - smoothstep(0.0, 1.0, abs(x) * (1.0 + u.y * 2.2) + u.y * 0.9 - r * 0.75);
+          vec3 c = mix(vec3(1.0, 0.25, 0.03), vec3(1.0, 0.85, 0.45), forma * forma) * forma * 2.4 * uF;
+          gl_FragColor = vec4(c, 1.0); }`,
+    });
+    for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.7).translate(0, 0.85, 0), mat); m.rotation.y = i * 1.047; m.position.y = 0.12; g.add(m); }
+    g.name = 'Fogata';
+    mundo.escena.add(g);
+    llamas.push(mat);
+    const pos = new THREE.Vector3(e, y + 0.9, -n);
+    mundo.capas.luces?.agrega?.(pos, 1.5);
+    fuentes.push({ pos, tipo: 'fuego', radio: 28, vol: 0.9 }, { pos: pos.clone(), tipo: 'fiesta', radio: 70, vol: 0.7, horario: 'noche' });
+  }
+  const nBaile = mundo.calidad.nombre === 'baja' ? 0 : 9;
+  fiestas.slice(0, 2).forEach((f, j) => {
+    for (let i = 0; i < nBaile; i++) {
+      const a = (i / nBaile) * Math.PI * 2 + r(), d = 1.6 + r() * 2.6;
+      const o = nueva('baile', { fase: r() * 6.28, horario: 'noche' });
+      const e = f.e + Math.cos(a) * d, n = f.n + Math.sin(a) * d;
+      o.pos.set(e, altura(e, n) + 0.04, -n);
+      mira(o, THREE.MathUtils.radToDeg(Math.atan2(f.e - e, f.n - n)));          // viendo hacia el centro
+      o.base = o.giro;
     }
-    personas.push(o);
+  });
+  const spa = de('spa');
+  if (spa && mundo.calidad.nombre !== 'baja') {
+    for (let i = 0; i < 7; i++) {
+      const o = nueva('yoga', { horario: 'manana', staff: i === 0 });
+      const [e, n] = i === 0 ? local(spa, 0, 30) : local(spa, -5 + ((i - 1) % 3) * 5, 24 - Math.floor((i - 1) / 3) * 3.2);
+      o.pos.set(e, altura(e, n) + 0.04, -n);
+      mira(o, spa.mira + (i === 0 ? 180 : 0));
+    }
   }
 
   // ── Carga en segundo plano ──────────────────────────────────────────────────────────────
@@ -106,41 +213,72 @@ export async function monta(mundo) {
         }
       });
       obj.scale.setScalar(0.96 + rr() * 0.08);
+      obj.rotation.order = 'YXZ';
       obj.visible = false;
       o.obj = obj;
       o.mezcla = new THREE.AnimationMixer(obj);
-      const clip = molde.gltf.animations.find(c => c.name === (o.quieto ? 'quieto' : 'caminar')) || molde.gltf.animations[0];
+      const anda = o.modo === 'camina' || o.modo === 'baile';
+      const clip = molde.gltf.animations.find(c => c.name === (anda ? 'caminar' : 'quieto')) || molde.gltf.animations[0];
       const acc = o.mezcla.clipAction(clip);
       acc.play();
       acc.time = rr() * clip.duration;
-      o.ritmo = o.quieto ? 1 : (o.vel * info.velocidad) / (molde.p.velocidad || info.velocidad);
-      o.rapidez = o.quieto ? 0 : o.vel * info.velocidad;
+      o.ritmo = o.modo === 'camina' ? (o.vel * info.velocidad) / (molde.p.velocidad || info.velocidad) : o.modo === 'baile' ? 0.85 + rr() * 0.3 : 0.8 + rr() * 0.4;
+      o.rapidez = o.modo === 'camina' ? o.vel * info.velocidad : 0;
+      o.mezcla.update(0);
+      o.huesos = huesosDe(obj);
+      o.pelvis = altoPelvis(obj, o.huesos) * 1;
+      o.giro0 = o.giro;
+      obj.rotation.y = o.giro;
       grupo.add(obj);
     }
   }
 
   return {
-    personas,
+    personas, asientos, fuentes, fiestas,
     get listas() { return personas.filter(o => o.obj).length; },
-    actualiza(dt) {
-      const cam = mundo.camara.position;
+    get cuenta() { const c = {}; for (const o of personas) c[o.modo] = (c[o.modo] || 0) + 1; return c; },
+    actualiza(dt, t) {
+      const cam = mundo.camara.position, hora = mundo.amb.hora;
+      const noche = hora >= 19.2 || hora < 2.5, manana = hora >= 6.2 && hora < 10.5;
+      for (const m of llamas) { m.uniforms.uT.value = t; m.uniforms.uF.value += ((noche ? 1 : 0) - m.uniforms.uF.value) * Math.min(1, dt * 0.8); }
       for (const o of personas) {
-        if (!o.quieto) {
+        if (o.modo === 'camina') {
           o.s += (o.rapidez ?? 1.25) * o.dir * dt;
           if (o.s > o.ruta.largo - 2) { o.s = o.ruta.largo - 2; o.dir = -1; } else if (o.s < 2) { o.s = 2; o.dir = 1; }
         }
         if (!o.obj) continue;
-        const d2 = (o.quieto ? tmp.copy(o.pos) : tmp.copy(o.pos)).distanceToSquared(cam);
-        const ver = o.visible ? d2 < SOLTAR * SOLTAR : d2 < VER * VER;
-        if (!o.quieto && (ver || o.visible)) enRuta(o.ruta, o.s, o.lado, o.dir, o);
-        else if (!o.quieto && (o.k + (mundo.reloj.t * 2 | 0)) % 8 === 0) enRuta(o.ruta, o.s, o.lado, o.dir, o);   // de lejos, de vez en cuando
+        const d2 = tmp.copy(o.pos).distanceToSquared(cam);
+        const lim = o.quieto ? VER_QUIETO : VER;
+        let ver = o.visible ? d2 < (lim + 20) * (lim + 20) : d2 < lim * lim;
+        if (o.horario && !(o.horario === 'noche' ? noche : manana)) ver = false;
+        if (o.modo === 'camina' && (ver || o.visible)) enRuta(o.ruta, o.s, o.lado, o.dir, o);
+        else if (o.modo === 'camina' && (o.k + (mundo.reloj.t * 2 | 0)) % 8 === 0) enRuta(o.ruta, o.s, o.lado, o.dir, o);   // de lejos, de vez en cuando
         if (ver !== o.visible) { o.visible = ver; o.obj.visible = ver; }
         if (!ver) continue;
-        o.obj.position.copy(o.pos);
-        // gira suave hacia su rumbo
-        let dg = o.giro - o.obj.rotation.y; dg = Math.atan2(Math.sin(dg), Math.cos(dg));
-        o.obj.rotation.y += dg * Math.min(1, dt * 6);
+        const obj = o.obj;
         o.mezcla.update(dt * o.ritmo);
+        if (o.modo === 'camina') {
+          obj.position.copy(o.pos);
+          let dg = o.giro - obj.rotation.y; dg = Math.atan2(Math.sin(dg), Math.cos(dg));       // gira suave hacia su rumbo
+          obj.rotation.y += dg * Math.min(1, dt * 6);
+        } else if (o.modo === 'sentado') {
+          obj.position.set(o.pos.x, o.pos.y + 0.10 - o.pelvis * obj.scale.y, o.pos.z);
+          if (d2 < 60 * 60) posaSentado(o.huesos, o.frente, 1, 0.15);
+        } else if (o.modo === 'recostado') {
+          const q = INCLINA_RECOSTADO, hp = o.pelvis * obj.scale.y, atras = hp * Math.sin(-q);
+          obj.position.set(o.pos.x + o.frente.x * atras, o.pos.y + 0.10 - hp * Math.cos(q), o.pos.z + o.frente.z * atras);
+          obj.rotation.x = q;
+          if (d2 < 60 * 60) posaRecostado(o.huesos, o.frente);
+        } else if (o.modo === 'baile') {
+          const f = o.fase;
+          obj.position.set(o.pos.x + Math.sin(t * 1.3 + f) * 0.18, o.pos.y + Math.abs(Math.sin(t * 3.1 + f)) * 0.05, o.pos.z + Math.cos(t * 1.1 + f * 2) * 0.18);
+          obj.rotation.y = o.base + Math.sin(t * 1.55 + f) * 0.55;
+          obj.rotation.z = Math.sin(t * 3.1 + f) * 0.05;
+          if (d2 < 60 * 60) posaBaile(o.huesos, tmp.set(Math.sin(Math.PI - obj.rotation.y), 0, -Math.cos(Math.PI - obj.rotation.y)), t, f);
+        } else if (o.modo === 'yoga') {
+          obj.position.copy(o.pos);
+          if (d2 < 60 * 60) posaYoga(o.huesos, o.frente, t + o.k);
+        } else obj.position.copy(o.pos);
       }
     },
   };

@@ -56,6 +56,42 @@ export function posaNado(h, frente, t, peso = 1) {
   if (h.cuello && h.cabeza) apunta(h.cuello, h.cabeza, _v.copy(_f).setY(0.55).normalize(), peso);
 }
 
+/**
+ * Recostado en un camastro o una cama balinesa. El llamador inclina el cuerpo entero hacia atrás
+ * (INCLINA_RECOSTADO); aquí se estiran las piernas, se dejan caer los brazos y se levanta la cabeza.
+ */
+export const INCLINA_RECOSTADO = -0.82;
+export function posaRecostado(h, frente, peso = 1) {
+  _f.copy(frente); _l.set(-_f.z, 0, _f.x);
+  for (const [lado, s] of [['i', -1], ['d', 1]]) {
+    apunta(h['muslo_' + lado], h['pierna_' + lado], _v.copy(_f).addScaledVector(_l, 0.10 * s).setY(s > 0 ? 0.20 : 0.04).normalize(), peso);
+    apunta(h['pierna_' + lado], h['pie_' + lado], _v.copy(_f).addScaledVector(_l, 0.03 * s).setY(s > 0 ? -0.42 : -0.10).normalize(), peso);
+    apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_f).multiplyScalar(0.45).addScaledVector(_l, 0.30 * s).setY(-0.75).normalize(), peso);
+    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, -0.05 * s).setY(-0.12).normalize(), peso);
+  }
+  if (h.cuello && h.cabeza) apunta(h.cuello, h.cabeza, _v.copy(_f).multiplyScalar(0.10).setY(1).normalize(), peso);
+}
+
+/** Bailando: brazos arriba que suben y bajan a destiempo (el llamador mece y hace rebotar el cuerpo). */
+export function posaBaile(h, frente, t, fase = 0) {
+  _f.copy(frente); _l.set(-_f.z, 0, _f.x);
+  for (const [lado, s] of [['i', -1], ['d', 1]]) {
+    const a = Math.sin(t * 3.1 + fase + (s > 0 ? 1.9 : 0)), b = Math.sin(t * 6.2 + fase * 1.7 + s);
+    apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_l).multiplyScalar(s * (0.9 - 0.25 * a)).addScaledVector(_f, 0.35).setY(0.15 + 0.55 * a).normalize());
+    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_l).multiplyScalar(s * 0.2 * b).addScaledVector(_f, 0.3).setY(0.95 + 0.2 * a).normalize());
+  }
+}
+
+/** Yoga al amanecer: brazos estirados sobre la cabeza, palmas juntas. */
+export function posaYoga(h, frente, t = 0) {
+  _f.copy(frente); _l.set(-_f.z, 0, _f.x);
+  const resp = Math.sin(t * 0.7) * 0.03;
+  for (const [lado, s] of [['i', -1], ['d', 1]]) {
+    apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_l).multiplyScalar(s * (0.22 + resp)).setY(1).normalize());
+    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_l).multiplyScalar(-s * 0.20).setY(1).normalize());
+  }
+}
+
 /** Altura de la pelvis sobre el origen del personaje (para saber cuánto bajarlo al sentarse). */
 export function altoPelvis(obj, h) {
   if (!h.pelvis) return 0.95;

@@ -6,7 +6,7 @@
 //   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { huesosDe, posaSentado, posaNado, altoPelvis } from './pose.js';
+import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
 export const CAPA_CUERPO = 1;
 const VISTAS = ['primera', 'detras', 'frente', 'lado', 'arriba'];
@@ -83,7 +83,7 @@ export async function monta(mundo) {
       if (aviso) { aviso.textContent = NOMBRE[v]; aviso.style.opacity = 1; tAviso = 1.6; }
     },
     cambiaVista() { api.ponVista(VISTAS[(VISTAS.indexOf(vista) + 1) % VISTAS.length]); },
-    /** Sienta al visitante: `pos` es el punto del asiento donde va el cuerpo; `rumbo` (grados) hacia dónde mira. */
+    /** Sienta al visitante: `pos` es el punto del asiento donde va la cadera; `rumbo` (grados) hacia dónde mira; `relajado` 1 = recostado (camastro). */
     sienta(pos, rumbo = 0, relajado = 0) {
       const r = THREE.MathUtils.degToRad(rumbo);
       sentado = { pos: new THREE.Vector3(pos.x, pos.y, pos.z), rumbo: r, frente: new THREE.Vector3(Math.sin(r), 0, -Math.cos(r)), relajado, de: jugador.pos.clone() };
@@ -125,9 +125,16 @@ export async function monta(mundo) {
           yo.mezcla.update(dt);
         }
         if (sentado) {
-          o.position.set(sentado.pos.x, sentado.pos.y + 0.10 - yo.pelvis, sentado.pos.z);
-          o.rotation.set(0, Math.PI - sentado.rumbo, 0);
-          posaSentado(yo.huesos, sentado.frente, 1, sentado.relajado);
+          if (sentado.relajado >= 1) {                                // camastro: el cuerpo entero se recuesta
+            const q = INCLINA_RECOSTADO, atras = yo.pelvis * Math.sin(-q);
+            o.position.set(sentado.pos.x + sentado.frente.x * atras, sentado.pos.y + 0.10 - yo.pelvis * Math.cos(q), sentado.pos.z + sentado.frente.z * atras);
+            o.rotation.set(q, Math.PI - sentado.rumbo, 0);
+            posaRecostado(yo.huesos, sentado.frente);
+          } else {
+            o.position.set(sentado.pos.x, sentado.pos.y + 0.10 - yo.pelvis, sentado.pos.z);
+            o.rotation.set(0, Math.PI - sentado.rumbo, 0);
+            posaSentado(yo.huesos, sentado.frente, 1, sentado.relajado);
+          }
         } else if (nadando) {
           const hondo = jugador.sumergido ? jugador.incl : 0;
           o.position.set(jugador.pos.x - _fh.x * 0.95, cam.position.y - 0.28 - (jugador.sumergido ? 0.1 : 0), jugador.pos.z - _fh.z * 0.95);
