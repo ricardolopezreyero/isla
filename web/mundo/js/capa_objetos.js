@@ -128,7 +128,7 @@ export async function monta(mundo) {
   function nace(par, i) {
     const { a, info } = par.plantilla.lista[i], vs = info.variantes;
     const v = vs.includes(a.var) ? a.var : vs[(par.k * 7 + i * 13 + (i >> 2)) % vs.length];
-    const m = new THREE.Matrix4().compose(_e.set(a.x, a.z, -a.y).clone(), _q.setFromAxisAngle(_y, THREE.MathUtils.degToRad(a.rz || 0)), _e.setScalar(1)).premultiply(par.m);
+    const m = new THREE.Matrix4().compose(_e.set(a.x, a.z, -a.y).clone(), _q.setFromAxisAngle(_y, THREE.MathUtils.degToRad(a.rz || 0)), _e.setScalar(a.esc || 1)).premultiply(par.m);
     const it = { clave: `${a.id}.${v}`, m, tris: info.tris?.[v] || 0, manijas: null, turno: -1, pri: 0, par, i };
     par.vivos.set(i, it);
     return it;

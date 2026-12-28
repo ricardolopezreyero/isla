@@ -288,8 +288,17 @@ def escalones(P, x0, x1, y_alto, z_alto, n, dir_y=-1, huella=0.34, peralte=0.15,
 
 
 def mata(P, x, y, z, r=0.4, mat="hoja", alto=0.85):
-    """Mata redonda de follaje (20 triángulos)."""
-    P.esfera(x, y, z + r * alto * 0.7, r, mat, sz=alto, sub=1)
+    """Mata de follaje: de lejos, una bola de 80 triángulos; de cerca la cubre el conjunto «jardin_mata» con ramas
+    escaneadas (la bola queda como corazón oscuro)."""
+    var = {"hoja": "A", "hoja_clara": "B", "flor_buganvilia": "C", "flor_blanca": "D"}.get(mat)
+    q = 0.62 if var else 1.0
+    n, v = 9, 5                                  # bola a mano: las esferas de Blender invalidan las anclas ya puestas
+    co = [(x + r * q * math.sin(PI * j / v) * math.cos(2 * PI * i / n), y + r * q * math.sin(PI * j / v) * math.sin(2 * PI * i / n), z + r * alto * (0.50 - q * math.cos(PI * j / v))) for j in range(1, v) for i in range(n)]
+    k = len(co); co += [(x, y, z + r * alto * (0.50 - q)), (x, y, z + r * alto * (0.50 + q))]
+    P.malla(co, [(j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i) for j in range(v - 2) for i in range(n)]
+            + [(k, (i + 1) % n, i) for i in range(n)] + [(k + 1, (v - 2) * n + i, (v - 2) * n + (i + 1) % n) for i in range(n)], mat, suave=True)
+    if var:
+        conjunto(P, "jardin_mata", x, y, z, rz=(x * 7.3 + y * 3.1) % (2 * PI), var=var)
 
 
 def jardinera(P, x0, x1, y0, y1, z, alto=0.5, planta="hoja", cuelga=0.0, obra="estuco", y_cuelga=None):
@@ -307,14 +316,13 @@ def jardinera(P, x0, x1, y0, y1, z, alto=0.5, planta="hoja", cuelga=0.0, obra="e
         frente(P, x0, x1, y1 + 0.03 if y_cuelga is None else y_cuelga, z + alto + 0.12 - cuelga, z + alto + 0.12, "enredadera", uv=[(0, 0), (n, 0), (n, 1), (0, 1)])
 
 
-def maceta(P, x=0, y=0, z=0, r=0.22, alto=0.45, planta="planta", h=1.1, mat="barro"):
-    """Maceta de barro con planta tropical (dos láminas cruzadas con hojas pintadas)."""
-    P.cilindro(x, y, z, z + alto, r * 0.72, mat, seg=8, r2=r, tapas=False)
-    P.disco(x, y, z + alto - 0.03, r * 0.94, "tierra", seg=8)
-    w = h * 0.42
-    for a in (0.3, 0.3 + PI / 2):
-        dx, dy = math.cos(a) * w, math.sin(a) * w
-        P.quad((x - dx, y - dy, z + alto - 0.05), (x + dx, y + dy, z + alto - 0.05), (x + dx, y + dy, z + alto - 0.05 + h), (x - dx, y - dy, z + alto - 0.05 + h), planta, uv=True)
+def maceta(P, x=0, y=0, z=0, r=0.22, alto=0.45, planta=None, h=1.1, mat="barro"):
+    """Maceta de barro torneada; la planta (hojas escaneadas) la pone el conjunto «jardin_maceta», a escala de `h`.
+    `planta` fija la especie: A platanera, B kentia, C ficus, D oreja de elefante (si se omite, sale por posición)."""
+    tubo_perfil(P, x, y, z, alto, r, [(0, 0.66), (0.03, 0.70), (0.80, 0.93), (0.82, 1.0), (0.97, 1.02), (1.0, 0.99), (1.0, 0.90), (0.92, 0.88)], mat, seg=20)
+    P.disco(x, y, z + alto * 0.93, r * 0.89, "tierra", seg=16)
+    sombra(P, x - r * 0.6, x + r * 0.6, y - r * 0.6, y + r * 0.6, z, m=r * 0.6)
+    conjunto(P, "jardin_maceta", x, y, z + alto * 0.92, rz=(x * 5.1 + y * 2.3) % (2 * PI), var=planta or "ABCD"[int(abs(x) * 1.7 + abs(y) * 0.9 + h * 3) % 4], esc=round(h / 1.9, 2))
 
 
 def florero(P, x=0, y=0, z=0, h=0.5, flores="flores", mat="ceramica"):

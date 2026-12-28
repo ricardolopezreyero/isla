@@ -226,6 +226,7 @@ $('noche').onclick = () => { noche = !noche; ambiente(); pinta(); grande(); };
 ambiente(); subs(); pinta();
 let repintado = false;
 THREE.DefaultLoadingManager.onLoad = () => { if (enVisor) grande(); else if (!repintado) { repintado = true; pinta(); } };   // las etiquetas impresas llegan después
+addEventListener("follaje", () => { if (enVisor) grande(); else pinta(); });                                                    // el atlas de hojas se arma aparte
 if (q.get('ver')) { const o = cat.objetos.find(o => o.id === q.get('ver')); if (o) { familia = o.familia; subs(); pinta(); abre(o); } }
 else if (q.get('conjunto')) {                                      // revisar un conjunto armado
   const g = await cargador.loadAsync(`${RUTA}${q.get('conjunto')}.glb`);

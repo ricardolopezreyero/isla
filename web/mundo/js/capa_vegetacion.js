@@ -588,7 +588,7 @@ export async function monta(mundo) {
     const sp = V[PV[i]]; if (!sp.lejos) continue;
     const k = Math.floor(PX[i] / BLOQUE) * 4096 + Math.floor(-PZ[i] / BLOQUE);
     let b = bloques.get(k); if (!b) bloques.set(k, b = { arbol: [], mata: [], nv: 0, ni: 0, y0: 1e9, y1: -1e9 });
-    b[sp.clase].push(i); b.nv += sp.lejos.p.length / 3; b.ni += sp.lejos.i.length;
+    b[sp.clase].push(i); b.nv += sp.lejos.p.length / 3; b.ni += sp.lejos.i.length + (sp.lejos.ligera?.length || 0);
     b.y0 = Math.min(b.y0, PY[i]); b.y1 = Math.max(b.y1, PY[i] + sp.alto * PS[i]);
   }
   const profLejos = new THREE.MeshDepthMaterial({ map: F.mat.mapa, alphaTest: 0.5, side: THREE.DoubleSide });
@@ -599,7 +599,7 @@ export async function monta(mundo) {
   for (const [k, b] of bloques) {
     const bi = Math.floor(k / 4096 + 0.5), bj = k - bi * 4096, cx = (bi + 0.5) * BLOQUE, cz = -(bj + 0.5) * BLOQUE;
     const pos = new Float32Array(b.nv * 3), nor = new Int8Array(b.nv * 3), uv = new Uint16Array(b.nv * 2), col = new Uint8Array(b.nv * 3), ori = new Int16Array(b.nv * 2), idx = new Uint32Array(b.ni);
-    let v = 0, q = 0;
+    let v = 0, q = 0; const palmas = [], traza = (l, v0) => { for (let a = 0; a < l.length; a++) idx[q + a] = v0 + l[a]; q += l.length; };
     const hornea = i => {
       const L = V[PV[i]].lejos, s = PS[i], cg = Math.cos(PG[i]), sg = Math.sin(PG[i]), t = PT[i], ox = PX[i] - cx, oz = PZ[i] - cz, n = L.p.length / 3, [kx, ky] = talla(i);
       for (let a = 0; a < n; a++) {
@@ -610,10 +610,15 @@ export async function monta(mundo) {
         uv[(v + a) * 2] = L.u[a * 2] * 65535; uv[(v + a) * 2 + 1] = L.u[a * 2 + 1] * 65535;
         ori[(v + a) * 2] = ox * 100; ori[(v + a) * 2 + 1] = oz * 100;
       }
-      for (let a = 0; a < L.i.length; a++) idx[q + a] = v + L.i[a];
-      v += n; q += L.i.length;
+      if (L.ligera && V[PV[i]].clase === 'arbol') palmas.push([L, v]);
+      traza(L.ligera || L.i, v);
+      v += n;
     };
-    b.arbol.forEach(hornea); const corte = q; b.mata.forEach(hornea);
+    // Orden de los triángulos: palmas ligeras · árboles · matas · palmas completas. Así cada bloque, según su distancia, dibuja un tramo seguido:
+    // próximo = árboles + matas + palmas completas; medio = palmas ligeras + árboles + matas; muy lejos = sin matas.
+    const esPalma = i => !!V[PV[i]].lejos.ligera;
+    b.arbol.filter(esPalma).forEach(hornea); const ligeras = q; b.arbol.filter(i => !esPalma(i)).forEach(hornea); const corte = q; b.mata.forEach(hornea); const medio = q;
+    for (const [L, v0] of palmas) traza(L.i, v0);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
@@ -626,8 +631,8 @@ export async function monta(mundo) {
     malla.position.set(cx, 0, cz); malla.updateMatrix(); malla.matrixAutoUpdate = false;
     malla.castShadow = true; malla.receiveShadow = true; malla.customDepthMaterial = profLejos;
     grupo.add(malla);
-    Object.assign(b, { malla, corte, todo: q, cx, cz, cy: (b.y0 + b.y1) / 2, arbol: null, mata: null });
-    trisLejos += q / 3;
+    Object.assign(b, { malla, ligeras, corte, medio, todo: q, cx, cz, cy: (b.y0 + b.y1) / 2, arbol: null, mata: null });
+    trisLejos += medio / 3;
   }
   // El color de las siluetas se guardó a la mitad (para caber en un byte): el material lo devuelve a su valor
   const ocL = F.mat.lejos.onBeforeCompile;
@@ -784,7 +789,7 @@ export async function monta(mundo) {
       }
       if (esperaB <= 0) {                                // las matas lejanas dejan de dibujarse a partir de ~450 m
         esperaB = 1.1;
-        for (const b of bloques.values()) { const d = Math.hypot(cam.x - b.cx, cam.z - b.cz, cam.y - b.cy) - BLOQUE * 0.7; b.malla.geometry.setDrawRange(0, d > 460 ? b.corte : b.todo); b.malla.castShadow = d < 170; }
+        for (const b of bloques.values()) { const d = Math.hypot(cam.x - b.cx, cam.z - b.cz, cam.y - b.cy) - BLOQUE * 0.7, dp = Math.hypot(cam.x - b.cx, cam.z - b.cz, (cam.y - b.cy) * 3) - BLOQUE * 0.7; if (dp > 130) b.malla.geometry.setDrawRange(0, d > 460 ? b.corte : b.medio); else b.malla.geometry.setDrawRange(b.ligeras, b.todo - b.ligeras); b.malla.castShadow = d < 170; }
       }
     },
   };

@@ -610,42 +610,25 @@ def domino_isla(o):
                     o.cilindro(0.0018, 0.0005, "mate", 5, "#1c1c1c")
 
 
-@objeto("platanillo_maceta", "Planta de hojas grandes en maceta", "salita", medidas=(0.66, 0.818, 1.40), donde="rincón junto al ventanal", max_tris=1960)
+@objeto("platanillo_maceta", "Planta de hojas grandes en maceta", "salita", medidas=(1.19, 1.24, 1.35), donde="rincón junto al ventanal", max_tris=1960)
 def platanillo_maceta(o):
     o.revolucion([(0, 0), (0.12, 0), (0.135, 0.01), (0.175, 0.30), (0.172, 0.335), (0.160, 0.340), (0.155, 0.31), (0, 0.30)], "loza", 24, "#e3d9c6")
     o.revolucion([(0.156, 0.305), (0, 0.315)], "mate", 16, "#4a3a28")
-    for i in range(9):
-        a, L, inc = i * 137.5, 0.62 + 0.10 * (i % 3), 4 + 3.2 * (i % 5)
+    for i in range(10):
+        a, L, inc = i * 137.5, 0.36 + 0.075 * (i % 4), 4 + 3.6 * (i % 5)
         with o.en(0.02 * math.cos(a), 0.02 * math.sin(a), 0.30, rz=a, rx=-inc):
-            o.tubo([(0, 0, 0), (0, 0.012, L * 0.5), (0, 0, L * 0.85)], [0.010, 0.008, 0.005], "mate", 5, "#6a8a3a", tapas=False)
-
-            def f(u, v, L=L):
-                w = 0.20 * math.sin(PI * min(1, v * 0.93 + 0.04)) ** 0.65
-                return ((u - 0.5) * w, 0.02 + 0.15 * v * v, 0.50 * v * (1 - 0.32 * v) - abs(u - 0.5) * w * 0.35 + 0.006 * math.sin(v * 34) * abs(u - 0.5) * 2)
-            with o.en(0, 0, L * 0.80):
-                c = mezcla("#2f6a34", "#7aa04a", 0.12 * (i % 4))
-                o.rejilla(f, 4, 9, "mate", c); o.rejilla(f, 4, 9, "mate", mezcla(c, "#1c3a18", 0.25), voltea=True)
+            o.tubo([(0, 0, 0), (0, 0.010, L * 0.5), (0, 0, L)], [0.011, 0.009, 0.006], "mate", 5, "#7a9a4a", tapas=False)
+            with o.en(0, 0, L - 0.02):
+                o.follaje("platano", 0.62 + 0.05 * (i % 3), 0.17 + 0.012 * (i % 3), a0=84, cae=70 + 9 * (i % 4), pliegue=0.22, n=6, tinte=("#ffffff", "#ecf5d8", "#dcebd0")[i % 3])
 
 
-@objeto("palmita_maceta", "Palmita en maceta de barro", "salita", medidas=(0.825, 0.685, 1.30), donde="rincón junto al ventanal, baño", max_tris=2600)
+@objeto("palmita_maceta", "Palmita en maceta de barro", "salita", medidas=(1.32, 1.2, 1.15), donde="rincón junto al ventanal, baño", max_tris=2600)
 def palmita_maceta(o):
     o.revolucion([(0, 0), (0.12, 0), (0.13, 0.01), (0.165, 0.25), (0.178, 0.27), (0.178, 0.30), (0.165, 0.30), (0.158, 0.27), (0, 0.262)], "loza", 22, "#b8653f")
     o.revolucion([(0.160, 0.265), (0, 0.275)], "mate", 16, "#4a3a28")
-    for i in range(11):
-        a, L, ab = i * 137.5, 0.62 + 0.11 * (i % 4), 0.10 + 0.085 * (i % 4)
-        with o.en(0, 0, 0.27, rz=a):
-            eje = [(0, L * ab * t * 1.25, L * 1.25 * (t - 0.42 * ab * t * t * 1.6)) for t in np.linspace(0, 1, 8)]
-            o.tubo(eje, [0.006 - 0.0005 * k for k in range(8)], "mate", 4, "#6a8a3a", tapas=False)
-            c = mezcla("#33703a", "#8ab050", 0.10 * (i % 4))
-            P, T = [], []
-            for k in range(1, 15):
-                t = 0.24 + 0.76 * k / 15; j = min(6, int(t * 7)); q = np.array(eje[j]) * (1 - (t * 7 - j)) + np.array(eje[j + 1]) * (t * 7 - j)
-                l = 0.17 * math.sin(PI * (0.18 + 0.78 * t)) + 0.03
-                for s in (-1, 1):
-                    n = len(P)
-                    P += [q, q + [s * l * 0.5, l * 0.30, -0.010], q + [s * l, l * 0.55, -0.055 - l * 0.25], q + [s * l * 0.5, l * 0.30 + 0.022, -0.002]]
-                    T += [(n, n + 1, n + 2), (n, n + 2, n + 3)] if s > 0 else [(n, n + 2, n + 1), (n, n + 3, n + 2)]
-            T = np.array(T); o.malla(P, T, "mate", c, 180); o.malla(P, T[:, [0, 2, 1]], "mate", mezcla(c, "#1c3a18", 0.2), 180)
+    for i in range(15):
+        with o.en(0.02 * math.cos(i * 2.4), 0.02 * math.sin(i * 2.4), 0.265, rz=i * 137.5, ry=6 * (i % 3 - 1)):
+            o.follaje("frondaDatil", 0.92 + 0.05 * (i % 4) - 0.022 * i, 0.38 + 0.03 * (i % 3), a0=88 - 2.0 * i, cae=66 + 5 * (i % 4), pliegue=0.24, n=6, tinte=("#ffffff", "#e4f2d6", "#f4ffe0")[i % 3])
 
 
 @objeto("sansevieria", "Lengua de suegra en maceta alta", "salita", medidas=(0.25, 0.247, 1.12), donde="rincón, baño", max_tris=1790)

@@ -30,7 +30,7 @@ const VOLUMENES = {
   club_playa: [V(-8.2, 8.2, -8.2, 8.2, 0.35, 5, 1, 1, 1, 1, 0)],
   cabina_spa: [V(-3.2, 3.2, -2.7, 2.7, 0.4, 4, 1, 1, 1, 0.5, 0)],
   club_nautico: [V(-12, 12, -7.8, 2, 0.35, 8.2, 0, 0, 1, 0.1)],
-  horizonte: [V(-16, 16, -22, -2, 0.6, 8.2, 0.9, 0.9, 1, 0.25), V(-11, 11, -19.7, -6, 8.7, 12.4, 0, 0, 1)],
+  horizonte: [V(-16, 16, -22, -2, 0.6, 8.2, 0.4, 0.4, 0.75, 0.15), V(-11, 11, -19.7, -6, 8.7, 12.4, 0, 0, 1)],
 };
 
 export function instala() {
@@ -41,11 +41,11 @@ export function instala() {
 #ifdef STANDARD
   uniform vec4 uTechos[ ${TOPE * 4} ];
   uniform float uTechosN[ 1 ];
-  float techoLuz = 1.0, techoAO = 1.0;
-  void bajoTecho( vec3 pVista, vec3 nVista ) {
+  float techoLuz = 1.0, techoAO = 1.0, techoSol = 1.0;
+  void bajoTecho( vec3 pVista, vec3 nVista, vec3 sVista ) {
     if ( uTechosN[ 0 ] < 0.5 ) return;
     mat3 aMundo = transpose( mat3( viewMatrix ) );
-    vec3 P = aMundo * pVista + cameraPosition, N = aMundo * nVista;
+    vec3 P = aMundo * pVista + cameraPosition, N = aMundo * nVista, S = aMundo * sVista;
     for ( int i = 0; i < ${TOPE}; i ++ ) {
       if ( float( i ) >= uTechosN[ 0 ] ) break;
       vec4 A = uTechos[ i * 4 ], B = uTechos[ i * 4 + 1 ], C = uTechos[ i * 4 + 2 ], M = uTechos[ i * 4 + 3 ];
@@ -55,6 +55,11 @@ export function instala() {
       float dentro = min( min( min( a.x, a.y ), min( a.z, b.x ) ), min( b.y, b.z ) );
       if ( dentro < -0.03 ) continue;
       vec3 n = vec3( N.x * B.w + N.z * A.w, N.y, N.x * A.w - N.z * B.w );
+      if ( M.x > 0.5 && M.y > 0.5 && S.y > 0.0 ) {      // rayo hacia el sol: si sale por la losa y no por un claro, ahí no da el sol (tapa las fugas del mapa de sombras)
+        vec3 s = vec3( S.x * B.w + S.z * A.w, S.y, S.x * A.w - S.z * B.w );
+        vec2 c = vec2( s.x > 0.0 ? a.x : b.x, s.z > 0.0 ? a.z : b.z ) / max( abs( s.xz ), vec2( 1e-4 ) );
+        techoSol = min( techoSol, smoothstep( - 0.10, 0.02, max( a.y, 0.0 ) / s.y - max( min( c.x, c.y ), 0.0 ) ) );
+      }
       if ( M.x > 0.5 ) {
         float alcance = 1.25 * B.y + 0.8;
         vec4 e = C * exp( - max( vec4( a.x, b.x, a.z, b.z ), 0.0 ) / alcance );
@@ -72,10 +77,23 @@ export function instala() {
   }
 #endif
 `;
+  const l = THREE.ShaderChunk.lights_fragment_begin, corte = 'IncidentLight directLight;';
+  const sol = l.replace(corte, `${corte}
+#ifdef STANDARD
+  #if NUM_DIR_LIGHTS > 0
+    bajoTecho( - vViewPosition, geometryNormal, directionalLights[ 0 ].direction );
+  #else
+    bajoTecho( - vViewPosition, geometryNormal, vec3( 0.0, - 1.0, 0.0 ) );
+  #endif
+#endif`).replace(/(getDirectionalLightInfo\( directionalLight, directLight \);)/, `$1
+  #ifdef STANDARD
+    if ( UNROLLED_LOOP_INDEX == 0 ) directLight.color *= techoSol;
+  #endif`);
+  if (!sol.includes('techoSol') || !sol.includes('bajoTecho')) console.error('[techos] three cambió lights_fragment_begin');
+  THREE.ShaderChunk.lights_fragment_begin = sol;
   const m = THREE.ShaderChunk.lights_fragment_maps;
   THREE.ShaderChunk.lights_fragment_maps = `
 #ifdef STANDARD
-  bajoTecho( - vViewPosition, geometryNormal );
   vec3 _dif0 = irradiance;
 #endif
 ${m}

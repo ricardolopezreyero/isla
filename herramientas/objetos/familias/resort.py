@@ -552,3 +552,75 @@ def remos(o):
             with o.en(0, 0, 1.93, ry=90):
                 with o.en(0, 0, -0.06):
                     o.cilindro(0.015, 0.12, "madera_obj", 8, "#7a4428", fondo=True)
+
+
+# ── Jardineras: matas de follaje escaneado (cubren las bolas de lejos que pone K.mata en los edificios) ──
+def _mata(o, rama, tintes, flor=None, tf=()):
+    for i in range(34):
+        t = (i + 0.5) / 34
+        a, b = i * 2.39996, math.acos(1 - 0.92 * t)
+        f = flor and i % 2 == 0
+        with o.en(0.09 * math.sin(b) * math.cos(a), 0.09 * math.sin(b) * math.sin(a), 0.05 + 0.12 * math.cos(b), rz=math.degrees(a) - 90, ry=30 * (i % 3 - 1)):
+            o.follaje(flor if f else rama, 0.32 + 0.045 * (i % 4), 0.32, a0=90 - math.degrees(b) * 0.92, cae=30, pliegue=0.1, n=2, tinte=tf[i % len(tf)] if f else tintes[i % len(tintes)])
+
+
+@objeto("mata_verde", "Mata de arbusto verde", "jardín", medidas=(0.95, 0.95, 0.60), donde="jardineras", max_tris=300)
+def mata_verde(o):
+    _mata(o, "ramaChica", ("#ffffff", "#e8f4dc", "#f6ffe8"))
+
+
+@objeto("mata_clara", "Mata de hoja clara", "jardín", medidas=(0.95, 0.95, 0.60), donde="jardineras", max_tris=300)
+def mata_clara(o):
+    _mata(o, "ramaArbusto", ("#ffffff", "#f4ffd8", "#fffbe0"))
+
+
+@objeto("mata_buganvilia", "Mata de buganvilia", "jardín", medidas=(0.95, 0.95, 0.60), donde="jardineras", max_tris=300)
+def mata_buganvilia(o):
+    _mata(o, "ramaArbusto", ("#ffffff", "#e8f4dc"), "florBugan", ("#e0287a", "#f0488e", "#c81e6a"))
+
+
+@objeto("mata_blanca", "Mata de flor blanca", "jardín", medidas=(0.95, 0.95, 0.60), donde="jardineras", max_tris=300)
+def mata_blanca(o):
+    _mata(o, "ramaChica", ("#ffffff", "#e8f4dc"), "florMasa", ("#ffffff", "#fff8e8"))
+
+
+# ── Plantas grandes de maceta, sin maceta (la pone K.maceta): 1.9 m de follaje, se escalan con el ancla ──
+@objeto("follaje_platanera", "Platanera de maceta grande", "jardín", medidas=(1.9, 1.9, 1.60), donde="macetas grandes", max_tris=700)
+def follaje_platanera(o):
+    for i in range(11):
+        L, inc = 0.45 + 0.13 * (i % 5), 3 + 3.6 * (i % 5)
+        with o.en(0.05 * math.cos(i * 2.4), 0.05 * math.sin(i * 2.4), 0.01, rz=i * 137.5, rx=-inc):
+            o.tubo([(0, 0, 0), (0, 0.02, L * 0.5), (0, 0, L)], [0.024, 0.019, 0.012], "mate", 6, "#7f9a52", tapas=False)
+            with o.en(0, 0, L - 0.04):
+                o.follaje("platano", 0.98 + 0.09 * (i % 3), 0.30 + 0.02 * (i % 3), a0=85, cae=58 + 11 * (i % 4), pliegue=0.2, n=7, tinte=("#ffffff", "#ecf5d8", "#dcebd0")[i % 3])
+
+
+@objeto("follaje_kentia", "Kentia de maceta grande", "jardín", medidas=(3.0, 2.7, 1.9), donde="macetas grandes", max_tris=700)
+def follaje_kentia(o):
+    for i in range(17):
+        with o.en(0.04 * math.cos(i * 2.4), 0.04 * math.sin(i * 2.4), 0.04, rz=i * 137.5, ry=6 * (i % 3 - 1)):
+            o.follaje("fronda", 2.15 + 0.12 * (i % 4) - 0.055 * i, 0.74 + 0.05 * (i % 3), a0=88 - 2.0 * i, cae=58 + 6 * (i % 4), pliegue=0.24, n=8, tinte=("#ffffff", "#e9f5dc", "#f6ffe6")[i % 3])
+
+
+@objeto("follaje_ficus", "Ficus lyrata de maceta grande", "jardín", medidas=(1.1, 1.1, 1.9), donde="macetas grandes", max_tris=1300)
+def follaje_ficus(o):
+    for s, ax in ((0, 0.09), (1.7, -0.12), (3.3, 0.05), (4.9, -0.05)):
+        cam = curva([(0.05 * math.cos(s), 0.05 * math.sin(s), 0.005), (ax, 0.10 * math.sin(s), 0.8), (ax * 2.4, 0.24 * math.sin(s), 1.55)], 3)
+        o.tubo(cam, [0.022 - 0.0018 * k for k in range(len(cam))], "madera_obj", 6, "#7a6248", tapas=False)
+        for k in range(17):
+            t = 0.28 + 0.72 * k / 16; q = t * (len(cam) - 1); j = min(len(cam) - 2, int(q)); f = q - j
+            p = [cam[j][c] * (1 - f) + cam[j + 1][c] * f for c in range(3)]
+            with o.en(p[0], p[1], p[2], rz=k * 137.5 + s * 60, ry=10 * (k % 3 - 1)):
+                o.follaje("anturioB", 0.40 + 0.04 * (k % 3) - 0.10 * (t > 0.93), 0.21 + 0.02 * (k % 2), a0=20 + 50 * t - 9 * (k % 3), cae=46, pliegue=0.2, n=3, tinte=("#ffffff", "#e6ffd8", "#f4ffe0")[k % 3])
+
+
+@objeto("follaje_oreja", "Oreja de elefante de maceta grande", "jardín", medidas=(2.35, 2.0, 1.29), donde="macetas grandes", max_tris=900)
+def follaje_oreja(o):
+    for i in range(17):
+        L, a = 0.62 + 0.15 * (i % 6), math.radians(86 - 6.5 * (i % 6))
+        with o.en(0.06 * math.cos(i), 0.06 * math.sin(i), 0.01, rz=i * 137.5):
+            p1 = (0, L * math.cos(a) + 0.05, L * math.sin(a))
+            o.tubo([(0, 0, 0), (0, p1[1] * 0.35, p1[2] * 0.6), p1], [0.016, 0.012, 0.007], "mate", 5, "#5a7a42", tapas=False)
+            g = 0.50 + 0.06 * (i % 4)
+            with o.en(0, p1[1] - g * 0.27, p1[2] + 0.05, ry=9 * (i % 3 - 1)):
+                o.follaje("monstera" if i % 2 else "orejaB", g, g, a0=8 - 5 * (i % 3), cae=48 + 8 * (i % 3), pliegue=0.16, n=5, tinte=("#ffffff", "#dfe8d2", "#eef2dc")[i % 3])

@@ -174,3 +174,13 @@ def resort_nautico_timon(c, var):
 @conjunto("resort_nautico_mesa", "Mesa del capitán", variantes="A", radio=20, donde="mesa de centro o consola de 1.5 m")
 def resort_nautico_mesa(c, var):
     _p(c, "carta_nautica", 0, 0, 0, s=0.92); _p(c, "catalejo", 0.5, 0.12, 0, rz=70); _p(c, "ron_dummy" if "ron_dummy" in OBJETOS else "mini_ron", 0.5, -0.2, 0)
+
+
+@conjunto("jardin_mata", "Mata de jardinera", variantes="ABCD", radio=46, donde="jardineras; origen en la tierra. A verde, B clara, C buganvilia, D flor blanca")
+def jardin_mata(c, var):
+    _p(c, {"A": "mata_verde", "B": "mata_clara", "C": "mata_buganvilia", "D": "mata_blanca"}[var], 0, 0, 0)
+
+
+@conjunto("jardin_maceta", "Planta grande de maceta", variantes="ABCD", radio=130, esencial=True, donde="macetas de K.maceta; origen en la tierra. A platanera, B kentia, C ficus, D oreja de elefante")
+def jardin_maceta(c, var):
+    _p(c, {"A": "follaje_platanera", "B": "follaje_kentia", "C": "follaje_ficus", "D": "follaje_oreja"}[var], 0, 0, -0.04)

@@ -58,6 +58,7 @@ MATERIALES = {
     "brillo": (True, "superficie brillante de color con barniz (laca, esmalte, plástico pulido)"),
     # comida y cera
     "comida": (True, "comida mate (pan, carne, verduras, frutas, hielo frappé, espumas)"),
+    "follaje": (True, "hojas y ramitas ESCANEADAS del atlas de la flora (sólo con o.follaje: necesita sus UV; el color es tinte)"),
     "comida_brillo": (True, "comida brillante (salsas, glaseados, yema, pescado crudo, aceitunas)"),
     "cera": (True, "cera de vela o jabón (ligeramente translúcida, tibia de noche)"),
     "luz_vela": (False, "llama o pabilo encendido (ya existía: se enciende de noche)"),
@@ -260,6 +261,8 @@ def _uv_caja(P, N):
 
 
 # ── La obra: acumula geometría por material ────────────────────────────────────────────────────────────
+_HOJAS = None                                                 # azulejos del atlas de la flora (se lee al primer uso)
+
 class Obra:
     """Lienzo de modelado. Cada primitiva agrega triángulos a un material; `en(...)` mueve lo que se dibuje
     dentro; `pon('id', …)` coloca un objeto ya registrado. Todas las primitivas nacen en el origen, +Z arriba."""
@@ -328,6 +331,26 @@ class Obra:
         else:
             C = np.tile(color(color_), (len(P2), 1))
         self._crudo(mat, P2, N, UV, C, T2)
+
+    # — hojas escaneadas (atlas de la flora, material «follaje») —
+    def follaje(self, azulejo, largo, ancho, a0=35, cae=40, pliegue=0.12, n=4, tinte="#ffffff", desde=0.0):
+        """Hoja, fronda o ramita ESCANEADA: nace en el origen, sube en +Y/+Z con inclinación a0 y se dobla `cae` grados
+        hasta la punta; `pliegue` la hace canal (V) sobre su nervadura. `azulejo`: nombre en web/mundo/tex/flora/hojas.json;
+        `desde` se salta el tallo pintado (0–1)."""
+        global _HOJAS
+        if _HOJAS is None:
+            _HOJAS = json.loads((pathlib.Path(__file__).resolve().parents[2] / "web/mundo/tex/flora/hojas.json").read_text())
+        u0, v0, w, h = _HOJAS[azulejo]
+        P, UV, y, z, a = [], [], 0.0, 0.0, math.radians(a0)
+        for i in range(n + 1):
+            t = i / n
+            for s in (0.0, 0.5, 1.0):
+                e = abs(s - 0.5) * ancho * pliegue * 2 * math.sin(math.pi * min(1, 0.12 + t * 0.88))
+                P.append(((s - 0.5) * ancho, y - math.sin(a) * e, z + math.cos(a) * e))
+                UV.append((u0 + w * (desde + (1 - desde) * t), v0 + h * s))
+            y += largo / n * math.cos(a); z += largo / n * math.sin(a); a -= math.radians(cae / n)
+        T = [t for i in range(n) for j in (0, 1) for q in [i * 3 + j] for t in ((q, q + 1, q + 4), (q, q + 4, q + 3))]
+        self.malla(P, T, "follaje", tinte, 180, UV)
 
     # — colocar objetos registrados —
     def pon(self, id_, x=0.0, y=0.0, z=0.0, rz=0.0, rx=0.0, ry=0.0, s=1.0, ligero=False):

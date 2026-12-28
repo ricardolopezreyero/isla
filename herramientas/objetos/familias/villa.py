@@ -917,40 +917,33 @@ def escultura_nudo(o):
 
 
 # — Plantas de interior con hojas de verdad (sustituyen a las láminas cruzadas cuando se ven de cerca) —
-@sala("planta_monstera", "Monstera en maceta de gres", "esquinas con luz de la sala y del balcón", 800)
+@sala("planta_monstera", "Oreja de elefante en maceta de gres", "esquinas con luz de la sala y del balcón", 900)
 def planta_monstera(o):
     _maceta(o, 0.21, 0.38, "#d9cfbb")
-    for i in range(13):
-        L = 0.42 + 0.07 * (i % 5)
-        with o.en(0.03 * math.cos(i), 0.03 * math.sin(i), 0.35, rz=i * 137.5):
-            a = math.radians(82 - 7 * (i % 5))
-            p1 = (0, L * math.cos(a), L * math.sin(a))
-            o.tubo([(0, 0, 0), (0, p1[1] * 0.35, p1[2] * 0.6), p1], 0.005, "mate", 3, "#3f6a34", tapas=False)
-            w = 0.15 + 0.02 * (i % 3)
-            with o.en(*p1, rx=-28 - 6 * (i % 4)):
-                pts = [(0, -0.02)]
-                for k in range(1, 8):                                          # contorno con las hendiduras de la monstera
-                    t = k / 8
-                    pts.append((w * math.sin(PI * t) ** 0.7 * (0.62 if k in (3, 5) else 1.0), 0.36 * t - 0.05))
-                cont = pts + [(0, 0.31)] + [(-x, y) for x, y in pts[:0:-1]]
-                n = len(cont)
-                P = [(0, 0.12, -0.012)] + [(x, y, 0.018 * (abs(x) / w) - 0.12 * max(0, y - 0.1)) for x, y in cont]
-                T = [(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]
-                c = ("#2f6a38", "#3f7f42", "#255a30")[i % 3]
-                o.malla(P, T, "comida", c, suave=180); 
-    # el envés no se dibuja aparte: el material es de dos caras
+    for i in range(15):
+        L = 0.40 + 0.075 * (i % 6)
+        with o.en(0.04 * math.cos(i), 0.04 * math.sin(i), 0.35, rz=i * 137.5):
+            a = math.radians(84 - 7.5 * (i % 6))
+            p1 = (0, L * math.cos(a) + 0.03, L * math.sin(a))
+            o.tubo([(0, 0, 0), (0, p1[1] * 0.35, p1[2] * 0.6), p1], [0.007, 0.0055, 0.004], "mate", 4, "#5a7a42", tapas=False)
+            g = 0.30 + 0.045 * (i % 4)
+            with o.en(0, p1[1] - g * 0.27 * math.cos(math.radians(8)), p1[2] + 0.03, ry=9 * (i % 3 - 1)):
+                o.follaje("monstera" if i % 2 else "orejaB", g, g, a0=6 - 5 * (i % 3), cae=46 + 7 * (i % 3), pliegue=0.16, n=4, tinte=("#ffffff", "#dfe8d2", "#eef2dc")[i % 3])
 
 
-@sala("planta_ficus", "Ficus lyrata de 1.7 m en canasta", "esquinas altas de la sala", 900)
+@sala("planta_ficus", "Ficus lyrata de 1.7 m en canasta", "esquinas altas de la sala", 1300)
 def planta_ficus(o):
     _cuerpo(o, [(0.19, 0), (0.22, 0.05), (0.225, 0.32), (0.21, 0.36), (0.2, 0.36), (0.2, 0.3), (0, 0.31)], "mimbre", 14, "#b8925a")
-    for s, ax in ((0, 0.04), (2.4, -0.05), (4.4, 0.02)):
-        cam = curva([(0.02 * math.cos(s), 0.02 * math.sin(s), 0.3), (ax, 0.05 * math.sin(s), 0.9), (ax * 2.2, 0.08 * math.sin(s), 1.36)], 3)
-        o.tubo(cam, 0.011, "madera_obj", 4, "#7a6248", tapas=False)
-        for k in range(11):
-            p = cam[min(len(cam) - 1, 2 + (k * 5) // 11)]
-            with o.en(p[0], p[1], p[2] + 0.02 * (k % 3), rz=k * 137.5 + s * 60):
-                _hoja(o, 0.27 + 0.03 * (k % 3), 0.17, 55, ("#3a6e34", "#4c8440", "#2c5a2a")[k % 3], a0=48 - 9 * (k % 4), n=3, tallo=0.03)
+    o.revolucion([(0.2, 0.312), (0, 0.325)], "mate", 14, "#3a2a1e")
+    for s, ax in ((0, 0.05), (2.4, -0.07), (4.4, 0.03)):
+        cam = curva([(0.02 * math.cos(s), 0.02 * math.sin(s), 0.3), (ax, 0.05 * math.sin(s), 0.9), (ax * 2.4, 0.09 * math.sin(s), 1.42)], 3)
+        o.tubo(cam, [0.013 - 0.0011 * k for k in range(len(cam))], "madera_obj", 5, "#7a6248", tapas=False)
+        for k in range(15):
+            t = 0.30 + 0.70 * k / 14; q = t * (len(cam) - 1); j = min(len(cam) - 2, int(q)); f = q - j
+            p = [cam[j][c] * (1 - f) + cam[j + 1][c] * f for c in range(3)]
+            with o.en(p[0], p[1], p[2], rz=k * 137.5 + s * 60, ry=10 * (k % 3 - 1)):
+                o.follaje("anturioB", 0.33 + 0.035 * (k % 3) - 0.10 * (t > 0.93), 0.165 + 0.015 * (k % 2), a0=22 + 48 * t - 9 * (k % 3), cae=48, pliegue=0.2, n=3,
+                          tinte=("#ffffff", "#e6ffd8", "#f4ffe0")[k % 3])
 
 
 @sala("planta_sansevieria", "Sansevieria en maceta negra", "consolas bajas, baño y pasillos", 420)
@@ -961,19 +954,10 @@ def planta_sansevieria(o):
             _hoja(o, 0.42 + 0.05 * (i % 4), 0.06, 14, ("#4a6a3a", "#5f7f46", "#3a5a34")[i % 3], a0=84 - 2 * (i % 5), n=4)
 
 
-@sala("planta_palma", "Palma kentia de 1.9 m", "junto a los ventanales", 800)
+@sala("planta_palma", "Palma kentia de 1.9 m", "junto a los ventanales", 700)
 def planta_palma(o):
     _maceta(o, 0.23, 0.42, "#6a6864", "piedra_obj")
-    for i in range(9):
-        with o.en(0, 0, 0.38, rz=i * 137.5):
-            L, a = 1.15 + 0.12 * (i % 4), math.radians(80 - 4 * (i % 4))
-            cam = [(0, L * u * math.cos(a) + 0.5 * u ** 2.4 * 0.5, L * u * math.sin(a) - 0.3 * u ** 3) for u in (0, 0.3, 0.55, 0.78, 1)]
-            o.tubo(cam, [0.007, 0.006, 0.005, 0.004, 0.002], "mate", 3, "#5a7a3a", tapas=False)
-            for k in range(8):
-                u = 0.36 + k * 0.085
-                j = min(3, int(u * 4)); t = u * 4 - j
-                p = [cam[j][q] * (1 - t) + cam[j + 1][q] * t for q in range(3)]
-                for s in (-1, 1):
-                    l = 0.34 * math.sin(PI * min(1, 0.25 + k / 9)) + 0.05
-                    o.malla([(0, p[1], p[2]), (s * l * 0.5, p[1] + 0.10 * l + 0.02, p[2] + 0.02), (s * l, p[1] + l * 0.55, p[2] - l * 0.34), (s * l * 0.45, p[1] + 0.10 * l - 0.03, p[2] - 0.0)],
-                            [(0, 1, 3), (1, 2, 3)], "comida", ("#3f7a38", "#528c44", "#2f6430")[(i + k) % 3], suave=180)
+    for i in range(14):
+        with o.en(0.025 * math.cos(i * 2.4), 0.025 * math.sin(i * 2.4), 0.38, rz=i * 137.5, ry=6 * (i % 3 - 1)):
+            L = 1.45 + 0.14 * (i % 4) - 0.030 * i
+            o.follaje("fronda", L, 0.60 + 0.04 * (i % 3), a0=87 - 2.3 * i, cae=62 + 5 * (i % 4), pliegue=0.24, n=7, tinte=("#ffffff", "#e9f5dc", "#f6ffe6")[i % 3])

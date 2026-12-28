@@ -182,7 +182,12 @@ conjuntos sin tocar edificios: `mundo.capas.objetos.agrega([{ id, var, pos: Vect
 
 ## Qué hay hoy
 
-656 tipos de objeto en cinco familias: **mesa** (restaurante, bar y cocina, 225), **habitacion** (154), **bano** (46),
-**villa** (197: villas y Villa Horizonte) y **resort** (34: recepción, boutique, spa, alberca grande, playa y marina,
+664 tipos de objeto en cinco familias: **mesa** (restaurante, bar y cocina, 225), **habitacion** (154), **bano** (46),
+**villa** (197: villas y Villa Horizonte) y **resort** (42: recepción, boutique, spa, alberca grande, playa, marina y las plantas de jardineras y macetas,
 que además reúsan lo de las otras familias). Una capa puede dejar los suyos en `conjuntos` (en lo que devuelve su
 `monta`) y `capa_objetos.js` los recoge: así lo hace `capa_playa.js`.
+
+**Hojas de verdad.** `o.follaje(azulejo, largo, ancho, …)` pone una hoja, fronda o ramita escaneada del atlas de la flora
+(`web/mundo/tex/flora/hojas.json`) con el material `follaje`. Las plantas de interior, las matas de jardinera
+(`jardin_mata`, las ancla `K.mata`) y las plantas de maceta grande (`jardin_maceta`, las ancla `K.maceta`) salen de ahí.
+Un ancla puede llevar `esc` para escalar su conjunto.

@@ -321,14 +321,13 @@ def bugambilia_maceta(o):
     for i in range(5):
         a = i * 1.257
         o.tubo([(0.03 * math.cos(a), 0.03 * math.sin(a), 0.4), (0.14 * math.cos(a), 0.14 * math.sin(a), 0.85), (0.3 * math.cos(a), 0.3 * math.sin(a), 1.12)], [0.012, 0.008, 0.004], "madera_obj", 4, "#6a5040")
-    for i in range(110):
-        t = (i + 0.5) / 110
-        a, b = i * 2.39996, math.acos(1 - 1.7 * t)
-        r = 0.36 + 0.09 * math.sin(i * 1.7)
-        with o.en(r * math.sin(b) * math.cos(a), r * math.sin(b) * math.sin(a), 0.92 + r * math.cos(b) * 0.95, rz=math.degrees(a) - 90, rx=-math.degrees(b) * 0.6):
-            w = 0.055 + 0.018 * math.sin(i * 3.1)
-            c = ("#c81e6a", "#e0448a", "#b01458", "#4a7a3a", "#3f6a34")[i % 5]
-            o.malla(np.array([(0, -w, 0), (w, 0, 0.018), (0, w * 1.3, 0.004), (-w, 0, 0.018), (0, 0, 0.0)]), np.array([(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]), "mate", c, suave=180)
+    for i in range(46):                                          # ramas floridas escaneadas y, entre ellas, sus hojas
+        t = (i + 0.5) / 46
+        a, b = i * 2.39996, math.acos(1 - 1.65 * t)
+        flor = i % 3 != 2
+        with o.en(0.10 * math.sin(b) * math.cos(a), 0.10 * math.sin(b) * math.sin(a), 0.90 + 0.12 * math.cos(b), rz=math.degrees(a) - 90, ry=25 * (i % 3 - 1)):
+            o.follaje("florBugan" if flor else "ramaArbusto", 0.44 + 0.07 * (i % 4), 0.36, a0=90 - math.degrees(b) * 0.95, cae=48, pliegue=0.1, n=3,
+                      tinte=("#e0287a", "#f0488e", "#c81e6a")[i % 3 if i % 5 else 1] if flor else "#ffffff")
 
 
 @ter("farol_mimbre", "Farol de mimbre con vela", "piso de la terraza y de la azotea", 700)

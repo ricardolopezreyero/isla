@@ -104,7 +104,7 @@ function capitone(g, L) {                                          // tapiz acol
 }
 function tapete(g, L) {                                            // tapete tejido a mano: campo arena, cenefa y flecos
   g.fillStyle = 'rgb(214,200,176)'; g.fillRect(0, 0, L, L);
-  for (let j = 0; j < L; j += 3) { g.fillStyle = rgb(190 + azar() * 40, 176 + azar() * 36, 150 + azar() * 34, 0.6); g.fillRect(0, j, L, 2); }
+  for (let j = 0; j < L; j += 3) { g.fillStyle = (v => rgb(188 + v * 40, 173 + v * 37, 146 + v * 36, 0.6))(azar()); g.fillRect(0, j, L, 2); }
   for (let k = 0; k < 2600; k++) { g.fillStyle = gris(azar() < 0.5 ? 90 : 255, 0.07); g.fillRect(azar() * L, azar() * L, 3, 1); }
   g.strokeStyle = 'rgba(120,96,70,0.75)'; g.lineWidth = L * 0.018; g.strokeRect(L * 0.07, L * 0.07, L * 0.86, L * 0.86);
   g.strokeStyle = 'rgba(236,228,210,0.9)'; g.lineWidth = L * 0.008; g.strokeRect(L * 0.10, L * 0.10, L * 0.80, L * 0.80);
@@ -478,10 +478,10 @@ const RECETAS = {
   tapete: () => S({ map: t('tapete', () => pinta(256, 1, tapete)), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   tapete_fibra: () => esc('yute', 0.27, [0.42, 0.33, 0.21], { rug: 1.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   tierra: () => S({ color: col(0.16, 0.11, 0.07), roughness: 1 }),
-  hoja: () => hoja('hoja', [52, 110, 40]),
-  hoja_clara: () => hoja('hoja_clara', [96, 150, 52]),
-  flor_buganvilia: () => hoja('buganvilia', [50, 104, 40], [226, 36, 128]),
-  flor_blanca: () => hoja('flor_blanca', [56, 112, 46], [246, 242, 230]),
+  hoja: () => hoja('hoja', [44, 64, 30]),
+  hoja_clara: () => hoja('hoja_clara', [62, 82, 38]),
+  flor_buganvilia: () => hoja('buganvilia', [44, 64, 30], [176, 34, 98]),
+  flor_blanca: () => hoja('flor_blanca', [46, 66, 34], [206, 202, 188]),
   enredadera: () => calada('enredadera', enredadera, 512, { roughness: 0.8 }),
   planta: () => calada('planta', planta, 256),
   flores: () => calada('flores', flores, 256),
@@ -580,6 +580,12 @@ Object.assign(RECETAS, {
   brillo: () => vc({ roughness: 0.1, envMapIntensity: 1.3, side: THREE.DoubleSide }),
   comida: () => vc({ roughness: 0.72, side: THREE.DoubleSide }),
   comida_brillo: () => vc({ roughness: 0.42, envMapIntensity: 0.22, side: THREE.DoubleSide }),
+  follaje: () => {                                               // hojas y ramitas escaneadas: comparte el atlas de la flora
+    const m = vc({ roughness: 0.52, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, visible: false });
+    import('./flora.js').then(f => f.cargaFlora({ nombre: CHICO ? 'baja' : 'alta' })).then(tx => { m.map = tx.color; m.normalMap = tx.normal; m.normalScale.set(0.8, -0.8); m.visible = true; m.needsUpdate = true; globalThis.dispatchEvent?.(new Event('follaje')); })
+      .catch(err => console.error('[materiales] follaje', err));
+    return m;
+  },
   cera: () => luz('cera', col(1, 1, 1), col(1.0, 0.55, 0.22), 0.0, 0.55, { vertexColors: true, roughness: 0.5 }),
   luz_pantalla: () => new THREE.MeshBasicMaterial({ vertexColors: true }),
 });
