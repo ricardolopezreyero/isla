@@ -141,8 +141,8 @@ async function inicia() {
   avance('Encendiendo el atardecer…', 0.9);
   paso(0); await Promise.all([estrena(raiz), texturasListas(8)]);
   const rumbo = jugador.rumbo;
-  for (let k = 1; k <= 8; k++) { jugador.rumbo = rumbo + k * Math.PI / 4; paso(1 / 60); avance('Encendiendo el atardecer…', 0.9 + k / 80); await new Promise(r => setTimeout(r, 0)); }
-  jugador.rumbo = rumbo; paso(1 / 60);
+  for (let k = 1; k <= 8; k++) { jugador.rumbo = rumbo + k * Math.PI / 4; paso(0); avance('Encendiendo el atardecer…', 0.9 + k / 80); await new Promise(r => setTimeout(r, 0)); }
+  jugador.rumbo = rumbo; paso(0);
   abreTelon(); mundo.corre(true);
   avance('Listo', 1); document.body.classList.add('listo'); window.__listo = true;
 

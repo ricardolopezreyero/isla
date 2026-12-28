@@ -161,7 +161,7 @@
   {"nombre": "Villas oeste alta", "ancho": 4, "costa": [262, 318], "atras": 315},
   {"nombre": "Paseo del spa", "ancho": 4.5, "costa": [214, 262], "atras": 240},
   {"nombre": "Paseo de la marina", "ancho": 4.5, "costa": [130, 146], "atras": 150},
-  {"nombre": "Llegada al lobby", "ancho": 6, "por": [["lobby", 0, -80], ["lobby", 0, -23]], "tramos": 10},
+  {"nombre": "Llegada al lobby", "ancho": 6, "por": [["lobby", 0, -80], ["lobby", 0, -17.5]], "tramos": 10},
   {"nombre": "Eje del lobby a la alberca", "ancho": 6, "por": [["lobby", 0, 19], ["alberca", 0, -25]], "tramos": 20},
   {"nombre": "Andador poniente de la alberca al hotel y la playa", "ancho": 5, "por": [["alberca", 0, -25], ["alberca", 43, -25], ["alberca", 43, 26], ["alberca", 0, 26], ["club_playa", 0, -8.5]], "cada": 6},
   {"nombre": "Andador oriente de la alberca del hotel", "ancho": 5, "por": [["alberca", 0, -25], ["alberca", -43, -25], ["alberca", -43, 26], ["alberca", 0, 26]], "cada": 6},
