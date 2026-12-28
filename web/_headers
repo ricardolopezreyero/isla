@@ -1,0 +1,10 @@
+# RLR · Isla La Encantada — Ricardo López Reyero
+# Caché corta: lo que la portada precarga se usa al entrar sin volver a preguntar; un cambio publicado se ve en 10 min o menos.
+/mundo/modelos/*
+  Cache-Control: public, max-age=600, must-revalidate
+/mundo/datos/*
+  Cache-Control: public, max-age=600, must-revalidate
+/mundo/tex/*
+  Cache-Control: public, max-age=86400
+/mundo/lib/*
+  Cache-Control: public, max-age=86400

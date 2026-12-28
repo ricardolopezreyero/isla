@@ -91,6 +91,7 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .boton[aria-disabled=true]{opacity:.55;pointer-events:none}
 #miMini{width:96px;height:144px;object-fit:cover;object-position:center top;border-radius:14px;border:2px solid var(--sol);background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75))}
 .p-listo .boton{margin:6px 0 2px}
+.p-listo .avance{display:block;margin-top:6px}
 
 body[data-paso=elige] .lema,body[data-paso=elige] .estado{display:none}
 body[data-paso=elige] h1{margin:0 0 10px}
@@ -197,12 +198,14 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
           <div class="sexo" role="tablist"><button type="button" data-s="f" role="tab">Mujer</button><button type="button" data-s="m" role="tab">Hombre</button></div>
           <div class="cuerpos" id="cuerpos" role="listbox" aria-label="Avatares"></div>
           <a class="boton" id="entrar" href="/mundo/" aria-disabled="true">Elige un avatar</a>
+          <small class="avance" aria-live="off"></small>
         </div>
         <div class="p p-listo">
           <img id="miMini" alt="Tu avatar" width="96" height="144">
           <div>
             <p class="hola" id="hola2">Te esperan en la isla</p>
             <a class="boton" id="entrar2" href="/mundo/">Entrar a la isla</a>
+            <small class="avance" aria-live="off"></small>
             <button type="button" class="liga" id="cambia">Cambiar de avatar</button>
           </div>
         </div>
@@ -336,8 +339,19 @@ aplicar();
     if (paso === "listo") $("miMini").src = MINI(elegido);
     if (paso === "elige") lista();
     for (const a of [$("entrar"), $("entrar2")]) a.href = sigue;
-    if (dentro) recuerdaNombre();
+    if (dentro) { recuerdaNombre(); precarga(); }
   }
+  // Mientras eliges avatar, la isla se va bajando en segundo plano (lista: herramientas/precarga.cjs)
+  let bajando = false;
+  async function precarga() {
+    if (bajando || (navigator.connection && navigator.connection.saveData)) return; bajando = true;
+    try {
+      const { total, archivos } = await (await fetch("/mundo/datos/precarga.json")).json(), cola = archivos.slice(); let van = 0;
+      const obrero = async () => { while (cola.length) { const [u, n] = cola.shift(); try { await (await fetch(u, { priority: "low" })).arrayBuffer(); } catch (e) {} van += n; avance(van / total); } };
+      await Promise.all(Array.from({ length: 6 }, obrero)); avance(1);
+    } catch (e) { avance(1); }
+  }
+  function avance(x) { document.querySelectorAll(".avance").forEach(a => { a.textContent = x >= 1 ? "La isla está lista" : "Preparando la isla… " + Math.floor(x * 100) + " %"; }); }
   async function lista() {
     if (!cuerpos.length) {
       try { cuerpos = (await (await fetch("/mundo/modelos/gente/gente.json")).json()).personas.filter(p => p.rol !== "staff").map(p => ({ id: p.archivo.split(".")[0], sexo: p.sexo })); } catch (e) { cuerpos = []; }
