@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { esDeLaBiblioteca } from '../materiales/materiales.js';
 import { Lotes } from './lotes.js';
+import { sinHorno } from '../luz/horneada.js';
 
 const TEXTURAS = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'metalnessMap'];
 
@@ -25,7 +26,7 @@ export class Montador {
     try {
       const mod = await (version ? import(new URL('../' + ficha.ruta, import.meta.url).href + version) : ficha.carga());
       viva.capa = mundo.capas[nombre] = await mod.monta(suyo);
-      Lotes.tiene(grupo)?.construye();
+      Lotes.tiene(grupo)?.construye(); if (ficha.afuera) sinHorno(grupo, esDeLaBiblioteca);
     } catch (err) { console.error(`[capa ${nombre}]`, err); } finally { window.addEventListener = real; mundo.colisiones.de = null; }
     viva.ms = performance.now() - t0; viva.puso = listas.map((l, i) => l.filter(x => !antes[i].has(x)));
     this.vivas.set(nombre, viva); mundo.sombras?.marca(); return viva;

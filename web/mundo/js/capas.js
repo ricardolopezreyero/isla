@@ -2,24 +2,25 @@
 // Las capas del mundo, en orden de carga. Cada una vive en su archivo y exporta `monta(mundo)`;
 // para cambiar algo de la isla se edita sólo su capa (y, si aplica, su modelo en modelos/). El contrato está en nucleo/capa.js.
 // `sombra` dice cómo se mueve lo que da sombra (fija, mece, viva o no): de eso depende cada cuánto se redibuja (luz/sombras.js).
+// `afuera` = nunca está dentro de un edificio con luz horneada, así que sus materiales no la calculan (se nota en la velocidad).
 // El orden importa: una capa puede leer lo que ofrecen las de arriba (mundo.capas.<nombre>).
 const lee = ruta => import(`./${ruta}`);
 export const CAPAS = [
-  { nombre: 'terreno', sombra: 'fija', texto: 'Levantando el volcán y las playas…', ruta: 'suelo/capa_terreno.js' },
-  { nombre: 'mar', sombra: 'no', texto: 'Llenando el mar…', ruta: 'mar/capa_mar.js' },
+  { nombre: 'terreno', sombra: 'fija', afuera: true, texto: 'Levantando el volcán y las playas…', ruta: 'suelo/capa_terreno.js' },
+  { nombre: 'mar', sombra: 'no', afuera: true, texto: 'Llenando el mar…', ruta: 'mar/capa_mar.js' },
   { nombre: 'edificios', sombra: 'fija', texto: 'Construyendo villas, hotel y restaurante…', ruta: 'edificios/capa_edificios.js' },
   { nombre: 'caminos', sombra: 'fija', texto: 'Tendiendo calles y encendiendo faroles…', ruta: 'suelo/capa_caminos.js' },
   { nombre: 'playa', sombra: 'fija', texto: 'Acomodando palapas y camastros…', ruta: 'suelo/capa_playa.js' },
   { nombre: 'luces', sombra: 'no', texto: 'Encendiendo las luces…', ruta: 'luz/capa_luces.js' },
-  { nombre: 'arena', sombra: 'no', texto: 'Dejando huellas en la orilla…', ruta: 'suelo/capa_arena.js' },
+  { nombre: 'arena', sombra: 'no', afuera: true, texto: 'Dejando huellas en la orilla…', ruta: 'suelo/capa_arena.js' },
   { nombre: 'arte', sombra: 'fija', texto: 'Colgando la colección…', ruta: 'objetos/capa_arte.js' },
-  { nombre: 'cuevas', sombra: 'fija', texto: 'Tallando la roca…', ruta: 'edificios/capa_cuevas.js' },
-  { nombre: 'rocas', sombra: 'fija', texto: 'Acomodando rocas en la orilla…', ruta: 'suelo/capa_rocas.js' },
-  { nombre: 'arrecife', sombra: 'no', texto: 'Poblando el arrecife…', ruta: 'mar/capa_arrecife.js' },
+  { nombre: 'cuevas', sombra: 'fija', afuera: true, texto: 'Tallando la roca…', ruta: 'edificios/capa_cuevas.js' },
+  { nombre: 'rocas', sombra: 'fija', afuera: true, texto: 'Acomodando rocas en la orilla…', ruta: 'suelo/capa_rocas.js' },
+  { nombre: 'arrecife', sombra: 'no', afuera: true, texto: 'Poblando el arrecife…', ruta: 'mar/capa_arrecife.js' },
   { nombre: 'espejos', sombra: 'no', texto: 'Puliendo los espejos…', ruta: 'luz/capa_espejos.js' },
-  { nombre: 'vegetacion', sombra: 'mece', texto: 'Sembrando palmeras, selva y jardines…', ruta: 'naturaleza/capa_vegetacion.js' },
-  { nombre: 'pasto', sombra: 'no', texto: 'Sembrando el pasto, hoja por hoja…', ruta: 'naturaleza/capa_pasto.js' },
-  { nombre: 'casas', sombra: 'fija', texto: 'Subiendo las casas del árbol…', ruta: 'edificios/capa_casas.js' },
+  { nombre: 'vegetacion', sombra: 'mece', afuera: true, texto: 'Sembrando palmeras, selva y jardines…', ruta: 'naturaleza/capa_vegetacion.js' },
+  { nombre: 'pasto', sombra: 'no', afuera: true, texto: 'Sembrando el pasto, hoja por hoja…', ruta: 'naturaleza/capa_pasto.js' },
+  { nombre: 'casas', sombra: 'fija', afuera: true, texto: 'Subiendo las casas del árbol…', ruta: 'edificios/capa_casas.js' },
   { nombre: 'objetos', sombra: 'no', texto: 'Poniendo las mesas y tendiendo las toallas…', ruta: 'objetos/capa_objetos.js' },
   { nombre: 'brisa', sombra: 'no', texto: 'Abriendo las celosías a la brisa…', ruta: 'edificios/capa_brisa.js' },
   { nombre: 'agua', sombra: 'no', texto: 'Abriendo las llaves del agua…', ruta: 'edificios/capa_agua.js' },

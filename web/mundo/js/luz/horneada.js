@@ -8,9 +8,9 @@ import * as THREE from 'three';
 import { D } from '../nucleo/datos.js';
 import { modeloDe } from '../nucleo/anclas.js';
 
-const RUTA = './modelos/luz/', RENGLONES = 5;
+const RUTA = './modelos/luz/', _vacia = [0, 0, 0, 0, -9, 0, 0, 1];
 export const TOPE_HORNO = 4;                                 // edificios horneados a la vez en el sombreador
-export const HORNO = { cajas: new Float32Array(TOPE_HORNO * RENGLONES * 4), cuantas: new Float32Array(1), ajuste: new Float32Array([0.72, 9, 0, 0]), textura: new THREE.Data3DTexture(null, 1, 1, 1) };
+export const HORNO = { cajas: new Float32Array(Array.from({ length: TOPE_HORNO }, () => _vacia).flat()), celdas: new Float32Array(TOPE_HORNO * 12), ajuste: new Float32Array([0.72, 9, 0, 0]), textura: new THREE.Data3DTexture(null, 1, 1, 1) };
 //  ajuste: [qué tanto se levanta la penumbra (1 = tal cual; menos = más clara), fuerza de las lámparas]
 HORNO.textura.clone = () => HORNO.textura;                   // three copia los uniformes por material: esta textura es una sola
 
@@ -76,38 +76,50 @@ export class Horneada {
       const falta = this.lista.find(e => !e.h.pedida); if (falta && !this.trayendo) this.trayendo = this._trae(falta.tipo).catch(err => console.error('[luz horneada]', falta.tipo, err)).finally(() => { this.trayendo = null; });
       this.cerca = this.lista.filter(e => e.h.lista && e.d < 160).slice(0, this.tope);
     }
-    const B = HORNO.cajas; let i = 0;
-    for (const e of this.cerca || []) {
-      const { h, p, m } = e, [W, H, F] = this.tam, nivel = e.k === this.pieza ? this.propio : this.general; h.entra = this.t > 3 ? Math.min(1, h.entra + dt * 2 / this.cerca.length) : 1;     // al empezar, de una vez; la que llega después entra suave
-      B.set([p.e, p.h, -p.n, e.s, ...h.lo, e.c, ...m, nivel, (h.en[0]) / W, h.en[1] / H, h.en[2] / F, h.n[1] / H, h.n[0] / W, h.n[1] / H, h.n[2] / F, h.entra], i * RENGLONES * 4); i++;
+    const B = HORNO.cajas, G = HORNO.celdas; let i = 0;
+    for (const e of (!this.apagado && this.cerca) || []) {
+      const { h, m } = e, [W, H, F] = this.tam, nivel = e.k === this.pieza ? this.propio : this.general; h.entra = this.t > 3 ? Math.min(1, h.entra + dt * 2 / this.cerca.length) : 1;     // al empezar, de una vez; la que llega después entra suave
+      // cajas: [centro, seno] [medio tamaño, coseno] · celdas: [centro en la textura, brinco a las lámparas] [límite, entrada] [metros → textura, nivel]
+      B.set([e.x, e.y, e.z, e.s, m[0] / 2, m[1] / 2, m[2] / 2, e.c], i * 8);
+      G.set([(h.en[0] + h.n[0] / 2) / W, (h.en[1] + h.n[1] / 2) / H, (h.en[2] + h.n[2] / 2) / F, h.n[1] / H, (h.n[0] / 2 - 0.5) / W, (h.n[1] / 2 - 0.5) / H, (h.n[2] / 2 - 0.5) / F, h.entra, 1 / h.paso / W, 1 / h.paso / H, 1 / h.paso / F, nivel], i * 12); i++;
     }
-    HORNO.cuantas[0] = this.apagado ? 0 : i;
+    for (; i < TOPE_HORNO; i++) B[i * 8 + 4] = -9;                                               // caja vacía: ningún punto cae adentro
   }
 }
 const _l = {};
 
-/** Lo que se suma al sombreador de todos los materiales estándar (lo inserta techos.js). */
+/** Lo que se suma al sombreador de todos los materiales estándar (lo inserta techos.js). Corre en cada punto de la pantalla: aquí cada
+ *  línea cuesta. Se elige UN edificio probando cajas y sólo de ése se lee la textura; nada de textureSize ni de sumar varios (medido: el doble de tiempo).
+ *  Un material con defines.SIN_HORNO (selva, pasto, terreno: nunca están adentro) no lo lleva. */
 export const SOMBREADO = /* glsl */`
-  uniform vec4 uHorno[ ${TOPE_HORNO * RENGLONES} ];
-  uniform float uHornoN[ 1 ];
+  float hornoPeso = 0.0, hornoLampara = 0.0;                                         // qué tanto manda lo horneado aquí · luz de lámparas (con su nivel)
+  #ifndef SIN_HORNO
+  uniform vec4 uHorno[ ${TOPE_HORNO * 2} ];
+  uniform vec4 uHornoG[ ${TOPE_HORNO * 3} ];
   uniform float uHornoA[ 4 ];
   uniform mediump sampler3D uHornoT;
-  float hornoPeso = 0.0, hornoLampara = 0.0;                                         // qué tanto manda lo horneado aquí · luz de lámparas (con su nivel)
   void luzHorneada( vec3 P, vec3 N, inout float cielo ) {
+    float peso = 0.0; int k = 0;
     for ( int i = 0; i < ${TOPE_HORNO}; i ++ ) {
-      if ( float( i ) >= uHornoN[ 0 ] ) break;
-      vec4 A = uHorno[ i * ${RENGLONES} ], B = uHorno[ i * ${RENGLONES} + 1 ], C = uHorno[ i * ${RENGLONES} + 2 ], T = uHorno[ i * ${RENGLONES} + 3 ], E = uHorno[ i * ${RENGLONES} + 4 ];
-      vec3 d = P - A.xyz, l = vec3( d.x * B.w + d.z * A.w, d.y, - d.x * A.w + d.z * B.w ) - B.xyz, o = min( l, C.xyz - l );
-      float peso = smoothstep( -0.2, 1.1, min( o.x, o.z ) ) * smoothstep( -0.6, 0.0, o.y );
-      if ( peso <= 0.0 ) continue;
-      vec3 n = vec3( N.x * B.w + N.z * A.w, N.y, - N.x * A.w + N.z * B.w ), medio = 0.5 * E.xyz / ( E.xyz * vec3( textureSize( uHornoT, 0 ) ) );
-      vec3 q = clamp( ( l + n * 0.3 ) / C.xyz, medio, 1.0 - medio ) * E.xyz + T.xyz;    // medio paso hacia afuera del muro: no se cuela la luz del otro lado
-      vec4 c = textureLod( uHornoT, q, 0.0 ), k = textureLod( uHornoT, q + vec3( 0.0, T.w, 0.0 ), 0.0 );
-      float e = c.r * c.r * max( 0.12, 1.0 + 2.0 * dot( c.gba * 2.0 - 1.0, n ) ) / ( 0.61 + 0.39 * n.y );
-      peso *= E.w; cielo = mix( cielo, pow( min( e, 1.1 ), uHornoA[ 0 ] ), peso );
-      hornoLampara += k.r * k.r * 4.0 * max( 0.10, 1.0 + 2.0 * dot( k.gba * 2.0 - 1.0, n ) ) * C.w * peso * uHornoA[ 1 ];
-      hornoPeso = max( hornoPeso, peso );
-      if ( peso > 0.98 ) break;
+      vec4 A = uHorno[ i * 2 ], B = uHorno[ i * 2 + 1 ]; vec3 d = P - A.xyz;
+      vec3 o = B.xyz - abs( vec3( d.x * B.w + d.z * A.w, d.y, - d.x * A.w + d.z * B.w ) );
+      float w = min( min( o.x, o.z ) / 1.1, 1.0 + o.y * 2.0 );
+      if ( w > peso ) { peso = w; k = i; }
     }
+    if ( peso <= 0.0 ) return;
+    vec4 A = uHorno[ k * 2 ], B = uHorno[ k * 2 + 1 ], T = uHornoG[ k * 3 ], L = uHornoG[ k * 3 + 1 ], G = uHornoG[ k * 3 + 2 ];
+    vec3 d = P - A.xyz, n = vec3( N.x * B.w + N.z * A.w, N.y, - N.x * A.w + N.z * B.w );
+    d = vec3( d.x * B.w + d.z * A.w, d.y, - d.x * A.w + d.z * B.w ) + n * 0.3;        // medio paso hacia afuera del muro: no se cuela la luz del otro lado
+    vec3 q = T.xyz + clamp( d * G.xyz, - L.xyz, L.xyz );
+    vec4 c = textureLod( uHornoT, q, 0.0 ); q.y += T.w; vec4 l = textureLod( uHornoT, q, 0.0 );
+    float e = c.r * c.r * max( 0.12, 1.0 + 2.0 * dot( c.gba * 2.0 - 1.0, n ) ) / ( 0.61 + 0.39 * n.y );
+    peso = min( peso, 1.0 ) * L.w; cielo = mix( cielo, pow( min( e, 1.1 ), uHornoA[ 0 ] ), peso ); hornoPeso = peso;
+    hornoLampara = l.r * l.r * 4.0 * max( 0.10, 1.0 + 2.0 * dot( l.gba * 2.0 - 1.0, n ) ) * G.w * peso * uHornoA[ 1 ];
   }
+  #endif
 `;
+
+/** Marca los materiales propios de una capa que nunca está adentro de un edificio (los de la biblioteca los comparten los edificios). */
+export function sinHorno(grupo, compartido) {
+  grupo.traverse(o => { for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !compartido(m) && !m.defines?.SIN_HORNO) { (m.defines ??= {}).SIN_HORNO = 1; m.needsUpdate = true; } });
+}

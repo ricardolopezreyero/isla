@@ -51,7 +51,7 @@ const VOLUMENES = {
 
 export function instala() {
   if (THREE.ShaderChunk.envmap_physical_pars_fragment.includes('uTechos')) return;
-  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta }, uRebote: { value: rebote }, uHorno: { value: HORNO.cajas }, uHornoN: { value: HORNO.cuantas }, uHornoA: { value: HORNO.ajuste }, uHornoT: { value: HORNO.textura } };
+  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta }, uRebote: { value: rebote }, uHorno: { value: HORNO.cajas }, uHornoG: { value: HORNO.celdas }, uHornoA: { value: HORNO.ajuste }, uHornoT: { value: HORNO.textura } };
   for (const k of ['physical', 'standard']) if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, u);
   THREE.ShaderChunk.envmap_physical_pars_fragment += `
 #ifdef STANDARD
@@ -61,7 +61,7 @@ export function instala() {
   float techoLuz = 1.0, techoAO = 1.0, techoSol = 1.0; vec3 techoVentana = vec3( 0.0 );   // hacia dónde queda el ventanal (y qué tan abierto)
 ${SOMBREADO}
   void bajoTecho( vec3 pVista, vec3 nVista, vec3 sVista ) {
-    if ( uTechosN[ 0 ] + uHornoN[ 0 ] < 0.5 ) return;
+    if ( uTechosN[ 0 ] < 0.5 ) return;
     mat3 aMundo = transpose( mat3( viewMatrix ) );
     vec3 P = aMundo * pVista + cameraPosition, N = aMundo * nVista, S = aMundo * sVista;
     for ( int i = 0; i < ${TOPE}; i ++ ) {
@@ -93,7 +93,9 @@ ${SOMBREADO}
         techoAO = min( techoAO, q.x * q.y * q.z );
       }
     }
-    luzHorneada( P, N, techoLuz );
+    #ifndef SIN_HORNO
+      luzHorneada( P, N, techoLuz );
+    #endif
   }
 #endif
 `;
