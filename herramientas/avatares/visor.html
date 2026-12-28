@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- RLR · Isla La Encantada — Ricardo López Reyero -->
+<!-- Visor de estudio para revisar un avatar base (GLB) con el MISMO three.js del mundo (r188).
+     No está enlazado al sitio: lo sirve `captura.cjs` desde una carpeta temporal.
+     ?modelo=hombre|mujer  &vista=rostro|perfil|cuerpo|espalda|sonrisa|tres_cuartos  &clip=quieto|caminar  &t=segundos
+     &expr=sonrisa:1,parpadeo:0.2 -->
+<html lang="es"><head><meta charset="utf-8"><title>Avatar base · visor de estudio</title>
+<style>html,body{margin:0;height:100%;background:#1b1c1f;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<script type="importmap">{ "imports": { "three": "./lib/three/build/three.module.js", "three/addons/": "./lib/three/addons/" } }</script>
+</head><body><canvas id="lienzo"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const _RLR = 'Ricardo López Reyero';
+const q = new URLSearchParams(location.search);
+const modelo = q.get('modelo') || 'mujer', vista = q.get('vista') || 'cuerpo';
+const lienzo = document.getElementById('lienzo');
+const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = q.get('sombras') !== '0'; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const escena = new THREE.Scene(); escena.background = new THREE.Color(0x1b1c1f);
+
+// Estudio: paneles de luz que se hornean en un mapa de entorno (reflejos en ojos, piel y cabello)
+function entornoEstudio() {
+  const e = new THREE.Scene();
+  const caja = new THREE.Mesh(new THREE.BoxGeometry(12, 8, 12), new THREE.MeshBasicMaterial({ color: 0x0b0b0d, side: THREE.BackSide }));
+  caja.position.y = 3; e.add(caja);
+  const panel = (x, y, z, w, h, c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 1.5, 0); e.add(m); };
+  panel(2.4, 2.5, 4.6, 3.2, 2.4, 0xfff3e2, 7);     // principal (softbox, 45° y poco picada)
+  panel(0, 1.3, 5.6, 7.0, 4.2, 0xffffff, 2.3);     // relleno frontal grande, a la altura del rostro (luz «beauty»)
+  panel(-4.4, 1.8, 2.4, 3.5, 3.5, 0xe6f0ff, 2.0);  // relleno lateral
+  panel(-3.0, 3.2, -4.0, 1.6, 2.6, 0xfff6ee, 6);   // contra izquierda
+  panel(3.6, 2.8, -3.6, 1.6, 2.6, 0xeef4ff, 4);    // contra derecha
+  panel(0, 6.5, 0, 5, 5, 0xffffff, 0.5);           // techo
+  const pm = new THREE.PMREMGenerator(renderer);
+  const t = pm.fromScene(e, 0.02).texture; pm.dispose(); return t;
+}
+escena.environment = entornoEstudio(); escena.environmentIntensity = 1.0;
+escena.add(new THREE.HemisphereLight(0xfff4ea, 0x6a625a, 0.5));
+const principal = new THREE.DirectionalLight(0xfff1e0, 1.25); principal.castShadow = true;
+principal.shadow.mapSize.set(2048, 2048); principal.shadow.bias = -0.0004; principal.shadow.normalBias = 0.02; principal.shadow.radius = 5;
+Object.assign(principal.shadow.camera, { left: -1.5, right: 1.5, top: 2.4, bottom: -0.3, near: 0.5, far: 9 });
+escena.add(principal);
+const contra = new THREE.DirectionalLight(0xdfe9ff, 0.8); escena.add(contra);
+const piso = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ color: 0x232428, roughness: 0.95 }));
+piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
+const camara = new THREE.PerspectiveCamera(20, innerWidth / innerHeight, 0.05, 60);
+
+new GLTFLoader().load(`./base/${modelo}.glb`, (g) => {
+  const av = g.scene; escena.add(av);
+  const mallas = [], pelos = [];
+  av.traverse((o) => {
+    if (!o.isMesh) return;
+    mallas.push(o); o.frustumCulled = false; o.castShadow = !/cornea|pestanas|cejas/.test(o.name); o.receiveShadow = !/cornea|ojos|pestanas|cejas|dientes/.test(o.name);
+    const m = o.material;
+    if (m.name === 'pelo') { m.alphaTest = 0.5; m.alphaToCoverage = true; m.side = THREE.DoubleSide; pelos.push(o); }
+    if (m.name === 'pestanas' || m.name === 'cejas') { m.depthWrite = false; m.polygonOffset = true; m.polygonOffsetFactor = -1; }
+    if (m.map) m.map.anisotropy = 8;
+  });
+  for (const o of pelos) {
+    const borde = o.clone(); borde.material = o.material.clone();
+    Object.assign(borde.material, { alphaTest: 0.02, alphaToCoverage: false, transparent: true, depthWrite: false, depthFunc: THREE.LessDepth });
+    borde.castShadow = false; borde.renderOrder = 2; if (o.isSkinnedMesh) borde.bind(o.skeleton, o.bindMatrix); o.parent.add(borde); mallas.push(borde);
+  }
+  // animación: se evalúa un instante fijo del clip (captura reproducible)
+  const mez = new THREE.AnimationMixer(av);
+  const clip = THREE.AnimationClip.findByName(g.animations, q.get('clip') || 'quieto');
+  if (clip) { mez.clipAction(clip).play(); mez.setTime(parseFloat(q.get('t') || '0')); }
+  // expresiones (morph targets) en todas las mallas que las tengan
+  const expr = Object.fromEntries((q.get('expr') || (vista === 'sonrisa' ? 'sonrisa:1' : '')).split(',').filter(Boolean).map((s) => s.split(':')));
+  for (const o of mallas) if (o.morphTargetDictionary) for (const [n, v] of Object.entries(expr)) if (n in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary[n]] = parseFloat(v);
+  av.updateMatrixWorld(true);
+  const P = (n) => av.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+  const ojo = P('eye_l').add(P('eye_r')).multiplyScalar(0.5);
+  const tope = ojo.y + 0.13;
+  const cara = new THREE.Vector3(ojo.x, ojo.y - 0.035, ojo.z - 0.09);
+  const toma = (obj, dist, ang, fov) => { const a = ang * Math.PI / 180; escena.environmentRotation.y = a; const gira = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), a); principal.position.copy(gira(1.9, obj.y + 0.75, 3.6)); principal.target.position.set(0, obj.y, 0); contra.position.copy(gira(-2.0, 2.6, -2.6)); camara.fov = fov; camara.position.set(obj.x + Math.sin(a) * dist, obj.y, obj.z + Math.cos(a) * dist); camara.lookAt(obj); camara.updateProjectionMatrix(); };
+  const centro = new THREE.Vector3(0, tope * 0.5, 0);
+  ({ rostro: () => toma(cara, 2.3, 0, 12.5), perfil: () => toma(cara, 2.3, 90, 12.5), tres_cuartos: () => toma(cara, 2.3, 32, 12.5),
+     sonrisa: () => toma(cara, 2.3, 14, 12.5), cuerpo: () => toma(centro, 6.2, 0, 19.5), espalda: () => toma(centro, 6.2, 180, 19.5),
+     lado: () => toma(centro, 6.2, 90, 19.5) }[vista] || (() => toma(centro, 6.2, 0, 19.5)))();
+  escena.add(principal.target);
+  window.avatar = { av, mez, mallas, renderer, escena, camara, clips: g.animations.map((a) => a.name) };
+  let n = 0;
+  const pinta = () => { renderer.render(escena, camara); if (++n < 4) requestAnimationFrame(pinta); else { window.__info = { tris: renderer.info.render.triangles, llamadas: renderer.info.render.calls, clips: window.avatar.clips, morphs: Object.keys(mallas.find((o) => o.name === 'cuerpo').morphTargetDictionary || {}), huesos: mallas.find((o) => o.isSkinnedMesh).skeleton.bones.length }; window.__listo = true; } };
+  pinta();
+}, undefined, (e) => { window.__error = String(e); });
+</script></body></html>
