@@ -2078,5 +2078,35 @@
   "huella": "862ffbbe27f1",
   "ancho": 960,
   "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_1843_selva-casa-volcan.jpg",
+  "fecha": "2026-12-28 18:43",
+  "frente": "vegetacion",
+  "pie": "El Balcón del Volcán visto desde la ladera, ya con matorral",
+  "origen": "selva_casa_volcan.png",
+  "huella": "1ede7f3f29a8",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_1843_selva-gemelas.jpg",
+  "fecha": "2026-12-28 18:43",
+  "frente": "vegetacion",
+  "pie": "Las Gemelas asomando entre los troncos, a ras de pasto",
+  "origen": "selva_gemelas.png",
+  "huella": "dad4fabae810",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_1843_selva-ladera.jpg",
+  "fecha": "2026-12-28 18:43",
+  "frente": "vegetacion",
+  "pie": "Selva del sureste con su nuevo piso: helechos, calateas, renuevos y troncos caídos",
+  "origen": "selva_ladera.png",
+  "huella": "19dfe6753697",
+  "ancho": 960,
+  "alto": 540
  }
 ]

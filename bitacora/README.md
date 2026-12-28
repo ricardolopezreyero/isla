@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **208 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **211 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -439,6 +439,18 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **05:23 UTC** — Pasto silvestre entre los árboles, con espigas y hojas secas.
 
 ![Pasto silvestre entre los árboles, con espigas y hojas secas.](img/2026-12-28_0523_d-g1.jpg)
+
+**18:43 UTC** — El Balcón del Volcán visto desde la ladera, ya con matorral
+
+![El Balcón del Volcán visto desde la ladera, ya con matorral](img/2026-12-28_1843_selva-casa-volcan.jpg)
+
+**18:43 UTC** — Las Gemelas asomando entre los troncos, a ras de pasto
+
+![Las Gemelas asomando entre los troncos, a ras de pasto](img/2026-12-28_1843_selva-gemelas.jpg)
+
+**18:43 UTC** — Selva del sureste con su nuevo piso: helechos, calateas, renuevos y troncos caídos
+
+![Selva del sureste con su nuevo piso: helechos, calateas, renuevos y troncos caídos](img/2026-12-28_1843_selva-ladera.jpg)
 
 ### Arquitectura e interiores
 

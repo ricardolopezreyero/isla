@@ -116,7 +116,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         su = mix(su, ho * vec3(0.060, 0.098, 0.028) * 2.0, musgo * 0.75);
         float mata = fbm(gUv * 0.16), mata2 = fbm(gUv * 0.55 + 5.0);
         vec3 sotobosque = mix(vec3(0.012, 0.026, 0.008), vec3(0.075, 0.125, 0.034), smoothstep(0.25, 0.75, mata * 0.55 + mata2 * 0.45)) * (0.75 + 0.5 * g1);
-        su = mix(su, sotobosque, gLejos);
+        su = mix(su, sotobosque, smoothstep(30.0, 105.0, distance(cameraPosition, vPosM)) * 0.92);
         // Roca: caliza clara en la costa, basalto con óxido arriba
         vec3 pe = suelto(tPena, gUv, 5.2), pg = texture2D(tPena, gUv / 43.0).rgb; pe *= 0.45 + 1.1 * pg;
         float oxido = smoothstep(0.45, 0.7, fbm(gUv * 0.012 + 2.0) + (pg.r - 0.5) * 0.3);

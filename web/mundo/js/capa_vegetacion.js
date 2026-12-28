@@ -562,7 +562,7 @@ export async function monta(mundo) {
         else if (q < 0.915) { nombre = DOSEL_FLOR[r() * 3 | 0]; s = 1.1 + r() * 0.4; o.tinte = BLANCO; }
         else if (q < 0.95) { nombre = SUELTOS[r() * 5 | 0]; s = 0.95 + r() * 0.3; o.tinte = BLANCO; }
         else { nombre = 'cocoteroJoven'; s = 0.9 + r() * 0.4; }
-      } else if (k < se * 0.33 * alt + 0.085 * dens) { nombre = MEDIO[r() * 6 | 0]; s = 0.95 + r() * 0.6; }
+      } else if (k < se * 0.33 * alt + 0.21 * dens) { nombre = MEDIO[(ruido(pe, pn, 26, 8) * 7 + r() * 2.4 | 0) % 6]; s = 0.95 + r() * 0.75; }
     } else if (k < 0.05) { nombre = r() < 0.55 ? 'selva' : r() < 0.8 ? 'cocotero' : 'primavera'; s = 0.7 + r() * 0.4; }   // llano: manchones
     else if (k < 0.05 + 0.05 * dens) { nombre = r() < 0.7 ? 'arbusto' : 'pastoAlto'; s = 0.9 + r() * 0.8; }
     if (!nombre || enCalle(pe, pn, 2.2) || enEdificio(pe, pn, 3)) continue;
@@ -658,7 +658,7 @@ export async function monta(mundo) {
     pozos[id] = { im, cap };
     return im;
   }
-  const centro = new THREE.Vector3(1e9, 0, 1e9);
+  const centro = new THREE.Vector3(1e9, 0, 1e9), centroM = new THREE.Vector3(1e9, 0, 1e9);
   let nCerca = 0;
   function rellena(cam) {
     const alt = cam.y - altura(cam.x, -cam.z), Re = alt > R * 0.9 ? 0 : Math.sqrt(R * R - alt * alt * 0.6), Rce = alt > RC * 0.9 ? 0 : RC;
@@ -690,6 +690,34 @@ export async function monta(mundo) {
     im.setColorAt(0, c3.setRGB(1, 1, 1));
     grupo.add(im); tapiz[nombre] = { im, n: 0, cap };
   }
+  // Matorral de la selva: manchones de una misma especie, renuevos y troncos caídos, sembrados por celda (siempre los mismos)
+  const pasoM = cal.nombre === 'baja' ? 4.2 : cal.nombre === 'media' ? 3.0 : 2.2, matorral = {}, RM = RC - 4;
+  if (F.matorral) for (const [nombre, geo] of Object.entries(F.matorral)) {
+    const cap = Math.ceil((/^tronco/.test(nombre) ? 0.05 : 0.32) * 3.2 * RM * RM / (pasoM * pasoM)) + 24, im = new THREE.InstancedMesh(geo, F.mat.chico, cap);
+    im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = cal.nombre === 'alta' && /^(renuevo|palmita|platanera|tronco)/.test(nombre); im.customDepthMaterial = F.mat.sombra; im.name = 'matorral:' + nombre; im.setColorAt(0, c3.setRGB(1, 1, 1));
+    grupo.add(im); matorral[nombre] = { im, n: 0, cap };
+  }
+  for (const nombre of ['hojarasca', 'hojarasca2']) { const cap = 900, im = new THREE.InstancedMesh(F.tapiz[nombre], F.mat.tapiz, cap); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.name = 'tapiz:' + nombre; im.setColorAt(0, c3.setRGB(1, 1, 1)); grupo.add(im); tapiz[nombre] = { im, n: 0, cap }; }
+  const MANCHONES = [['helecho', 'helecho2', 'helecho'], ['oreja', 'oreja', 'helecho2'], ['calatea', 'helecho', 'calatea'], ['arbusto', 'arbusto', 'helecho'], ['palmita', 'helecho', 'palmita'], ['heliconia', 'platanera', 'oreja'], ['jengibre', 'arbusto', 'jengibre'], ['helecho2', 'calatea', 'arbusto']];
+  // Bajo las casas del árbol también crece lo bajo: se libra sólo el pie, el sendero y las ventanas a la vista quedan con mata baja
+  const bajoCasa = (e, n) => { for (const c of DESPEJES_CASAS) if (!c.duro && (e - c.e) ** 2 + (n - c.n) ** 2 < c.r * c.r) return true; return false; };
+  function siembraMatorral(ce, cn, cercanas) {
+    for (const t of Object.values(matorral)) t.n = 0;
+    const pon1 = (t, e, n, h, s, giro, k) => { if (!t || t.n >= t.cap) return; q4.setFromAxisAngle(ejeY, giro); t.im.setMatrixAt(t.n, m4.compose(v3.set(e, h - 0.02, -n), q4, s3.set(s, s * (0.88 + k * 0.3), s))); t.im.setColorAt(t.n, c3.setRGB(0.78 + k * 0.34, 0.82 + k * 0.28, 0.76 + k * 0.3)); t.n++; };
+    for (let i = Math.floor((ce - RM) / pasoM); i <= Math.floor((ce + RM) / pasoM); i++) for (let j = Math.floor((cn - RM) / pasoM); j <= Math.floor((cn + RM) / pasoM); j++) {
+      const e = (i + h2(i, j, 21)) * pasoM, n = (j + h2(i, j, 22)) * pasoM, d2 = (e - ce) ** 2 + (n - cn) ** 2; if (d2 > RM * RM) continue;
+      const se = selva(e, n), k = h2(i, j, 23), denso = ruido(e, n, 17, 5); if (se < 0.12 || k > (0.22 + 0.95 * denso) * Math.min(1, se * 1.6)) continue;     // claros y espesuras
+      const h = altura(e, n); if (h < 1.6 || arena(e, n) > 0.08 || roca(e, n) > 0.42) continue;
+      const q = h2(i, j, 24), dc = distCalle(e, n), des = despejado(e, n), bajo = des === 1 && bajoCasa(e, n); if ((des && !bajo) || dc < 1.3 || enHuellas(cercanas, e, n, 1.8)) continue;
+      const M = MANCHONES[Math.min(7, ruido(e, n, 11, 6) * 1.5 * 8 - 2 | 0) & 7], g = h2(i, j, 25) * 6.283, z = h2(i, j, 26);
+      let nombre = M[q * 3 | 0], s = 0.8 + z * 0.65;
+      if (bajo) { nombre = ['helecho', 'calatea', 'helecho2', 'oreja'][q * 4 | 0]; s = 0.65 + z * 0.4; }
+      else if (z > 0.80) nombre = 'renuevo' + (q * 3 | 0); else if (z < 0.022 && dc > 3) nombre = q < 0.5 ? 'tronco' : 'tronco2';
+      if (/^tronco/.test(nombre)) { const ga = Math.atan2(altura(e + 1, n) - altura(e - 1, n), altura(e, n + 1) - altura(e, n - 1)); pon1(matorral[nombre], e, n, h, 0.85 + q * 0.5, -ga + 3.14 * (q > 0.5), 0.4); continue; }   // atravesado en la pendiente: queda a nivel
+      pon1(matorral[nombre], e, n, h, nombre === 'platanera' ? s * 0.72 : s, g, h2(i, j, 27));
+    }
+    for (const t of Object.values(matorral)) { t.im.count = t.n; t.im.instanceMatrix.needsUpdate = true; t.im.instanceColor.needsUpdate = true; }
+  }
   const centroT = new THREE.Vector3(1e9, 0, 1e9), hojas = cal.nombre !== 'baja' && !mundo.q.has('sinpasto');
   function tiende(cam) {
     centroT.copy(cam);
@@ -710,7 +738,9 @@ export async function monta(mundo) {
         else { const se = selva(e, n); if (k > 0.25 + se * 0.5) ponT(tapiz.silvestre, e, n, h, 0.6 + h2(i, j, 4) * 0.9, k * 40, h2(i, j, 5) * (1 - se * 0.5)); else if (ja > 0.15) ponT(tapiz.cesped, e, n, h, 0.9 + k, k * 40, 0.5); }
       }
       for (let i = Math.floor((ce - RT) / pasoS); i <= Math.floor((ce + RT) / pasoS); i++) for (let j = Math.floor((cn - RT) / pasoS); j <= Math.floor((cn + RT) / pasoS); j++) {
-        const k = h2(i, j, 7); if (k > 0.62 * dens) continue;
+        const k = h2(i, j, 7), eh = (i + h2(i, j, 13)) * pasoS, nh = (j + h2(i, j, 14)) * pasoS;
+        if (k < 0.92 && selva(eh, nh) > 0.2 && distCalle(eh, nh) > 0.2 && despejado(eh, nh) !== 2 && !enHuellas(cercanas, eh, nh, 1) && roca(eh, nh) < 0.4) { const a = altura(eh, nh); if (a > 1.6) ponT(k < 0.5 ? tapiz.hojarasca : tapiz.hojarasca2, eh, nh, a, 0.8 + k * 0.6, k * 90, h2(i, j, 15)); }
+        if (k > 0.62 * dens) continue;
         const e = (i + h2(i, j, 8)) * pasoS, n = (j + h2(i, j, 9)) * pasoS;
         if ((e - ce) ** 2 + (n - cn) ** 2 > RT * RT) continue;
         const h = altura(e, n); if (h < 1.5 || arena(e, n) > 0.1 || roca(e, n) > 0.4 || jardin(e, n) > 0.3) continue;
@@ -787,6 +817,7 @@ export async function monta(mundo) {
         const alt = cam.y - altura(cam.x, -cam.z);
         if ((cam.x - centro.x) ** 2 + (cam.z - centro.z) ** 2 > 36 || Math.abs(alt - centro.y) > 6) rellena(cam);
         if (_sv.copy(cam).sub(centroT).lengthSq() > 6.5) tiende(cam);
+        if (F.matorral && (cam.x - centroM.x) ** 2 + (cam.z - centroM.z) ** 2 + ((alt < 40) !== (centroM.y < 40) ? 99 : 0) > 16) { centroM.set(cam.x, alt, cam.z); if (alt < 40) siembraMatorral(cam.x, -cam.z, huellas.filter(h => (h.e - cam.x) ** 2 + (h.n + cam.z) ** 2 < (h.r + RM + 4) ** 2)); else for (const t of Object.values(matorral)) t.im.count = 0; }
       }
       if (esperaB <= 0) {                                // las matas lejanas dejan de dibujarse a partir de ~450 m
         esperaB = 1.1;

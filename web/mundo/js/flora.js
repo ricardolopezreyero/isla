@@ -726,6 +726,30 @@ function seto(semilla, det) {
   }
   return { M, alto: 0.9, copa: 0.8 };
 }
+/** Hojarasca: hojas secas sueltas sobre la tierra, cada una acostada a su manera. */
+function hojarasca(semilla, n = 26) {
+  const r = azarDe(semilla), M = new Malla(), SECOS = [[1.9, 0.86, 0.34], [1.5, 0.62, 0.26], [2.2, 1.16, 0.42], [1.1, 0.48, 0.24], [1.7, 1.02, 0.40]];
+  for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * 0.95, x = Math.cos(a) * d, z = Math.sin(a) * d, L = 0.10 + r() * 0.13; hoja(M.tile(['calatea', 'anturio', 'anturioB', 'anturio'][i & 3]), { x, y: 0.012 + r() * 0.02, z, rumbo: r() * 6.283, elev: 0.05 + r() * 0.45, largo: L, ancho: L * (0.17 + r() * 0.10), segs: 2, caida: 0.5 + r() * 0.9, quilla: 0.2 + r() * 0.5, plano: false, col: por(SECOS[i % 5], 0.55 + r() * 0.5), viento: 0.02 }); }
+  return { M };
+}
+/** Tronco caído: corteza vieja, musgo en el lomo, ramas rotas, helechos y repisas de hongos. */
+function troncoCaido(semilla) {
+  const r = azarDe(semilla), M = new Malla(), L = 3.2 + r() * 1.6, pts = [], R0 = 0.19 + r() * 0.08;
+  for (let k = 0; k <= 7; k++) { const t = k / 7; pts.push({ x: (t - 0.5) * L, y: R0 * 0.62 + Math.sin(t * 5 + semilla) * 0.03, z: Math.sin(t * 2.6) * 0.16, r: R0 * (1 - 0.42 * t) * (1 + 0.06 * Math.sin(k * 2.7)) }); }
+  tubo(M.tile('liquen'), pts, 11, { col: [0.62, 0.60, 0.46] });
+  for (let k = 0; k < 3; k++) { const q = pts[2 + k * 2], a = 0.5 + r() * 1.6; tubo(M.tile('rugosa'), [{ x: q.x, y: q.y, z: q.z, r: 0.05 }, { x: q.x + 0.2, y: q.y + Math.sin(a) * 0.4, z: q.z + Math.cos(a) * 0.4, r: 0.022 }], 6, { col: 0.62 }); }
+  for (let i = 0; i < 26; i++) { const t = r(), q = pts[Math.min(6, t * 7 | 0)], a = 0.5 + r() * 2.1, x = (t - 0.5) * L, y = q.y + Math.sin(a) * q.r, z = q.z + Math.cos(a) * q.r; tarjeta(M.tile('ramaFina'), x, y + 0.01, z, 0, Math.sin(a), Math.cos(a), 0.08 + r() * 0.05, r() * 6, [0.62, 0.92, 0.30], 0, [x, y - 0.4, z]); }
+  for (let i = 0; i < 9; i++) { const t = 0.15 + r() * 0.5, q = pts[t * 7 | 0], s = r() < 0.5 ? 1 : -1; for (let k = 0; k < 3; k++) hoja(M.tile('liso'), { x: (t - 0.5) * L + k * 0.03, y: q.y + 0.02 + r() * 0.08, z: q.z + s * q.r * 0.93, rumbo: s * 1.57 + (k - 1) * 0.5, elev: 0.1, largo: 0.07 + r() * 0.04, ancho: 0.04, segs: 2, caida: 0.3, quilla: -0.15, plano: false, col: [0.78, 0.56, 0.32], colPunta: [0.95, 0.86, 0.66], viento: 0 }); }
+  for (let i = 0; i < 9; i++) { const a = i * 2.4 + r(), c = i < 5 ? -0.3 : 0.9; hoja(M.tile('helecho'), { x: c * L * 0.4, y: R0 * 0.9, z: 0.1, rumbo: a, elev: 1.0 - r() * 0.6, largo: 0.35 + r() * 0.3, ancho: 0.06, segs: 3, caida: 1.5, quilla: 0.15, plano: true, col: [0.95, 1.05, 0.85], viento: 0.3 }); }
+  return { M };
+}
+/** Renuevo: árbol joven de la selva, vara delgada con dos o tres pisos de hojas. */
+function renuevo(semilla) {
+  const r = azarDe(semilla), M = new Malla(), H = 1.7 + r() * 1.4, ix = (r() - 0.5) * 0.4, iz = (r() - 0.5) * 0.4, hojas = ['ramaGrande', 'ramaAncha', 'ramaChica'][semilla % 3];
+  tubo(M.tile('lisa'), [{ x: 0, y: -0.1, z: 0, r: 0.026 }, { x: ix * 0.4, y: H * 0.5, z: iz * 0.4, r: 0.018 }, { x: ix, y: H, z: iz, r: 0.007, w: 0.3 }], 5, { col: 0.9 });
+  for (let i = 0; i < 15; i++) { const t = 0.38 + 0.62 * (i + r() * 0.6) / 15, a = i * 2.39996 + r() * 0.5, s = lerp(0.75, 0.36, t) * (0.8 + r() * 0.4), k = t < 0.5 ? t * 0.8 : lerp(0.4, 1, (t - 0.5) * 2); rama(M.tile(hojas), ix * k, H * t, iz * k, Math.cos(a), 0.35 + t * 0.5, Math.sin(a), s, (r() - 0.5) * 0.7, mez([0.78, 0.86, 0.72], [1.15, 1.2, 0.9], t), 0.35 + 0.3 * t, [ix * k, H * t - 0.7, iz * k], { hondo: 0.62, vence: 0.24, segs: 2 }); }
+  return { M };
+}
 /** Matas de pasto para el tapiz vivo que acompaña al caminante. */
 function mataPasto(alto, ancho, col) {
   const M = new Malla().tile('pasto');
@@ -778,6 +802,12 @@ export function especies(tex) {
   const tapiz = {
     cesped: mataPasto(0.13, 0.26, [1.25, 1.45, 1.15]).geo(), silvestre: mataPasto(0.5, 0.42, [1.15, 1.25, 1.0]).geo(),
     helecho: helecho(521, 0).M.geo(), monstera: monstera(531, 0).M.geo(), flores: floresBajas(551, [1, 1, 1], 'ursinia', 0.03).M.geo(),
+    hojarasca: hojarasca(701).M.geo(), hojarasca2: hojarasca(702, 18).M.geo(),
   };
-  return { mat, cat, lista, tapiz, TILES };
+  // Matorral: lo que llena la selva entre tronco y tronco, por manchones (capa_vegetacion elige cuál y dónde)
+  const g = c => c.M.geo(), matorral = {
+    helecho: g(helecho(521, 1)), helecho2: g(helecho(524, 1)), oreja: g(monstera(530, 1)), calatea: g(monstera(533, 1)), arbusto: g(mata(434, { cy: 0.62, rx: 0.85, ry: 0.6, n: 17, tam: 0.42, hojas: 'ramaGrande', col: [0.86, 0.95, 0.82] }, 1)),
+    renuevo0: g(renuevo(711)), renuevo1: g(renuevo(712)), renuevo2: g(renuevo(713)), palmita: lista[cat.palmita[0]].cerca, platanera: lista[cat.platanera[1]].cerca, heliconia: lista[cat.heliconia[0]].cerca, jengibre: lista[cat.jengibre[1]].cerca, tronco: g(troncoCaido(721)), tronco2: g(troncoCaido(724)),
+  };
+  return { mat, cat, lista, tapiz, matorral, TILES };
 }
