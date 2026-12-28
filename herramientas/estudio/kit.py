@@ -506,22 +506,127 @@ def taburete(P, x=0, y=0, z=0, alto=0.76, mat="teca", rz=0.0):
     P.ancla("asiento", x, y, z + alto, rz=rz, tipo="banco")
 
 
-def mesa_redonda(P, x=0, y=0, z=0, r=0.55, sillas=2, mantel=True, vela=True, giro=0.4, silla_mat="nogal"):
-    """Mesa a 75 cm con mantel de lino, sillas, platos y vela."""
+def azar(x, y, k=0):
+    """Número fijo entre 0 y 1 a partir de una posición: para variar (mesas servidas, tragos, botellas) sin que
+    el resultado cambie de una corrida a otra."""
+    v = math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453
+    return v - math.floor(v)
+
+
+def conjunto(P, id_, x, y, z, rz=0.0, var=None, **datos):
+    """Ancla de «conjunto»: ahí la capa de objetos (web/mundo/js/capa_objetos.js) coloca el arreglo de objetos chicos
+    `id_` hecho por herramientas/objetos (mesa puesta, tramo de barra, toallas…). rz en radianes, como todo el kit;
+    `var` fija la variante (A, B, C…): si se omite, la web elige una por posición."""
+    P.ancla("conjunto", x, y, z, rz=rz, id=id_, var=var, **datos)
+
+
+def servicio_mesa(P, x, y, z, r, angulos, estado="auto", mantel=True, giro=0.0, casual=False):
+    """Viste una mesa redonda con objetos de verdad: un centro de mesa y un puesto por comensal (ver
+    herramientas/objetos/conjuntos/mesa.py). `z` = altura de la cubierta; `angulos` = dónde se sienta cada quien
+    (radianes desde +X). `estado`: 'puesta' (lista para recibir), 'servida' (con platillos y copas a medias),
+    'cuenta' (postre, café y la cuenta) o 'auto' (reparto fijo por posición: casi todas puestas, algunas servidas)."""
+    n = len(angulos)
+    if estado == "auto":
+        u = azar(x, y, 1)
+        estado = "servida" if u < 0.27 else "cuenta" if u < 0.36 else "puesta"
+    za = z + 0.0015
+    a0 = angulos[0] if n else giro
+    informal = casual or not mantel
+    if estado == "puesta":
+        centro, vc = ("centro_casual" if informal else "centro_lineal" if n <= 2 else "centro_mesa"), None
+    elif estado == "servida":
+        centro, vc = ("centro_casual" if informal else "centro_servido_dos" if n <= 2 else "centro_servido"), None
+    else:
+        centro, vc = "centro_cuenta", ("A" if n > 2 else "B")
+    conjunto(P, centro, x, y, za, rz=a0 if n <= 2 or estado == "cuenta" else giro, var=vc)
+    if estado == "servida" and n >= 2 and not informal and azar(x, y, 3) < 0.3:      # algunas mesas celebran: cubitera de pie al lado
+        ac = angulos[0] + PI / n
+        conjunto(P, "servicio_junto_mesa", x + (r + 0.5) * math.cos(ac), y + (r + 0.5) * math.sin(ac), z - 0.75)
+    gala = n <= 2 and r >= 0.5 and not informal
+    u = azar(x, y, 2)
+    for a in angulos:
+        px, py = x + (r - 0.215) * math.cos(a), y + (r - 0.215) * math.sin(a)
+        if estado == "servida":                       # cada quien pidió lo suyo: la web reparte las variantes por posición
+            id_, v = ("puesto_servido_casual" if informal else "puesto_servido"), None
+        elif estado == "cuenta":
+            id_, v = "puesto_postre", None
+        elif informal:
+            id_, v = "puesto_casual", "AB"[int(u * 2) % 2]
+        elif gala:
+            id_, v = "puesto_gala", "AB"[int(u * 2) % 2]
+        else:                                         # toda la mesa con el mismo montaje; en mesas chicas, sin cubiertos de postre
+            id_, v = "puesto_cena", ("ABC"[int(u * 3) % 3] if r >= 0.5 else "BC"[int(u * 2) % 2])
+        conjunto(P, id_, px, py, za, rz=a + PI / 2, var=v)
+
+
+def mesa_redonda(P, x=0, y=0, z=0, r=0.55, sillas=2, mantel=True, vela=True, giro=0.4, silla_mat="nogal", servicio="auto", puestos=None, casual=False):
+    """Mesa a 75 cm con mantel de lino y sillas. Con `servicio` (por omisión) la mesa se viste con objetos reales por
+    medio de anclas `conjunto` (puestos, centro, platillos); con servicio=None quedan sólo unos platos simbólicos.
+    `puestos` = ángulos de los comensales cuando las sillas se ponen aparte (bancas corridas)."""
     P.cilindro(x, y, z, z + 0.72, 0.045, "negro", seg=6, tapas=False)
     if mantel:
-        P.cilindro(x, y, z + 0.36, z + 0.75, r + 0.04, "tela_blanca", seg=12, r2=r, tapas=False)
-        P.disco(x, y, z + 0.75, r, "tela_blanca", seg=12)
+        P.cilindro(x, y, z + 0.36, z + 0.75, r + 0.04, "tela_blanca", seg=20, r2=r, tapas=False)
+        P.disco(x, y, z + 0.75, r, "tela_blanca", seg=20)
     else:
         P.cilindro(x, y, z + 0.70, z + 0.75, r, "nogal", seg=12)
         P.cilindro(x, y, z, z + 0.02, 0.24, "negro", seg=8)
-    for i in range(sillas):
-        a = 2 * PI * i / sillas + giro
+    angulos = [2 * PI * i / sillas + giro for i in range(sillas)]
+    for a in angulos:
         silla(P, x + (r + 0.30) * math.cos(a), y + (r + 0.30) * math.sin(a), z, rz=a + PI / 2, mat=silla_mat)
-        P.disco(x + (r - 0.24) * math.cos(a), y + (r - 0.24) * math.sin(a), z + 0.757, 0.13, "ceramica", seg=8)
-    if vela:
+        if not servicio:
+            P.disco(x + (r - 0.24) * math.cos(a), y + (r - 0.24) * math.sin(a), z + 0.757, 0.13, "ceramica", seg=8)
+    if servicio:
+        servicio_mesa(P, x, y, z + 0.75, r, list(puestos) if puestos is not None else angulos, estado=servicio, mantel=mantel, giro=giro, casual=casual)
+    elif vela:
         P.cilindro(x, y, z + 0.75, z + 0.87, 0.04, "vidrio_baranda", seg=6, tapas=False)
         P.cilindro(x, y, z + 0.76, z + 0.83, 0.02, "luz_vela", seg=5, tapas=False)
+
+
+def _gira(x, y, lx, ly, rz):
+    return x + lx * math.cos(rz) - ly * math.sin(rz), y + lx * math.sin(rz) + ly * math.cos(rz)
+
+
+def puestos_barra(P, cx, cy, z, r, angulos, id_="barra_puesto"):
+    """Un puesto de barra frente a cada banco de una barra curva de centro (cx, cy): `r` = radio del canto del lado
+    del cliente, `angulos` = dónde está cada banco. El cantinero queda hacia el centro."""
+    for a in angulos:
+        conjunto(P, id_, cx + r * math.cos(a), cy + r * math.sin(a), z, rz=a + PI / 2)
+
+
+def estacion_meseros(P, x, y, z, rz=0.0, var=None):
+    """Aparador de servicio de 1.5 × 0.5 m (el muro queda en −Y) con todo lo que el mesero necesita encima
+    (ancla `conjunto` estacion_meseros: platos, servilletas, cubiertos, jarras, la pantalla de comandas)."""
+    m = P.inicio()
+    P.caja(-0.75, 0.75, 0.02, 0.5, 0.08, 0.88, "nogal", sin="z")
+    P.caja(-0.78, 0.78, 0.0, 0.53, 0.88, 0.92, "marmol")
+    P.caja(-0.7, 0.7, 0.05, 0.47, 0.0, 0.08, "negro", sin="zZ")
+    for sx in (-0.375, 0.375):
+        P.caja(sx - 0.012, sx + 0.012, 0.5, 0.515, 0.4, 0.6, "bronce", sin="y")
+    P.mueve_desde(m, (x, y, z), rz)
+    ax, ay = _gira(x, y, 0.0, 0.265, rz)
+    conjunto(P, "estacion_meseros", ax, ay, z + 0.92, rz=rz, var=var)
+
+
+def cocina_vista(P, x0, x1, y, z, fondo=2.35):
+    """Cocina a la vista contra un muro (el muro en −Y, el salón en +Y): barra caliente de 0.78 m con campana,
+    pasillo para los cocineros y barra de pase de 1.14 m de alto hacia el salón. Lo que hay encima (fuegos, plancha,
+    comal, trompo, tablas, platos listos) son anclas `conjunto` cocina_* de la fábrica de objetos."""
+    P.caja(x0, x1, y, y + 0.78, z, z + 0.88, "nogal", sin="zy")
+    P.caja(x0 - 0.02, x1 + 0.02, y, y + 0.8, z + 0.88, z + 0.92, "marmol", sin="y")
+    frente(P, x0, x1, y + 0.012, z + 0.92, z + 2.2, "marmol")
+    P.caja(x0 + 0.2, x1 - 0.2, y, y + 0.9, z + 2.2, z + 2.75, "bronce_oscuro", sin="y")
+    P.caja(x0 + 0.3, x1 - 0.3, y + 0.05, y + 0.85, z + 2.185, z + 2.2, "luz_indirecta", sin="yZ")
+    yp = y + fondo
+    P.caja(x0, x1, yp - 0.36, yp, z, z + 1.08, "piedra_muro", sin="z")
+    P.caja(x0 - 0.03, x1 + 0.03, yp - 0.42, yp + 0.04, z + 1.08, z + 1.14, "nogal")
+    orden = ("cocina_trompo", "cocina_fuegos", "cocina_plancha", "cocina_comal", "cocina_prep")
+    n = max(1, int((x1 - x0) / 1.4))
+    for j in range(n):
+        conjunto(P, orden[j % len(orden)], x0 + (x1 - x0) * (j + 0.5) / n, y + 0.4, z + 0.92)
+    m = max(1, int((x1 - x0) / 1.7))
+    for j in range(m):
+        conjunto(P, "cocina_pase", x0 + (x1 - x0) * (j + 0.5) / m, yp - 0.19, z + 1.14, var="ABC"[j % 3])
+    P.ancla("luz", (x0 + x1) / 2, y + 0.5, z + 2.1, zona="cocina", tipo="indirecta")
 
 
 def mesa_comedor(P, x=0, y=0, z=0, largo=2.6, ancho=1.05, rz=0.0, sillas=3, mat="nogal", cojin="tela_arena"):
@@ -661,12 +766,18 @@ def cocina(P, x, y, z, rz=0.0, largo=5.0, alto=2.4, zona="cocina"):
     P.mueve_desde(m, (x, y, z), rz)
 
 
-def barra_botellas(P, x0, x1, y, z, niveles=3, rz=0.0, alto=0.42):
-    """Repisas de bar con botellas a contraluz (una lámina pintada por nivel, sobre repisa iluminada)."""
+def barra_botellas(P, x0, x1, y, z, niveles=3, rz=0.0, alto=0.42, reales=False):
+    """Repisas de bar con botellas a contraluz. Por omisión, una lámina pintada por nivel sobre repisa iluminada;
+    con reales=True las botellas son objetos de verdad: un ancla `repisa_botellas` por cada metro de repisa."""
     for k in range(niveles):
         zz = z + k * alto
         P.caja(x0, x1, y - 0.01, y + 0.24, zz - 0.035, zz, "nogal", sin="y")
         frente(P, x0, x1, y + 0.02, zz, zz + alto - 0.06, "luz_botellero")
+        if reales:
+            m = max(1, round(x1 - x0))
+            for j in range(m):
+                conjunto(P, "repisa_botellas", x0 + (x1 - x0) * (j + 0.5) / m, y + 0.125, zz, var="ABCDEFABDC"[(j * 3 + k * 5 + (j * k) % 3) % 10])
+            continue
         n = max(1, round((x1 - x0) / 1.4))
         frente(P, x0, x1, y + 0.13, zz, zz + alto - 0.08, "botellas", uv=[(0, 0), (n, 0), (n, 1), (0, 1)])
 

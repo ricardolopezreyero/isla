@@ -10,7 +10,7 @@ const vivos = [];          // materiales que reaccionan a la hora (luces) o al t
 let aniso = 8;
 
 function tex(archivo, m, color = true) {
-  const t = cargador.load('./tex/' + archivo);
+  const t = cargador.load(new URL('../tex/' + archivo, import.meta.url).href);   // relativo a este módulo: sirve igual desde /mundo/ y /catalogo/
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.setScalar(1 / m);
   t.anisotropy = aniso;
@@ -451,6 +451,70 @@ const RECETAS = {
   pantalla_luz: () => luz('pantalla_luz', col(0.92, 0.86, 0.74), col(1.0, 0.72, 0.42), 0.04, 2.4, { side: THREE.DoubleSide, map: trama() }, 'int', 3.2),
 };
 
+// ── Objetos chicos (herramientas/objetos → modelos/objetos/*.glb) ──────────────────────────────────────────
+// Pocos materiales para cientos de objetos: los marcados «vc» toman el color de los vértices del modelo, así una
+// sola receta («comida», «textil», «vidrio_color»…) sirve para cosas de cualquier color sin sumar llamadas de dibujo.
+function tejidoFino(g, L) { tejido(g, L); for (let k = 0; k < 400; k++) { g.fillStyle = gris(azar() < 0.5 ? 150 : 255, 0.10); g.fillRect(azar() * L, azar() * L, 1 + azar() * 6, 1); } }
+function rizo(g, L) {                                              // toalla: bucles apretados
+  g.fillStyle = gris(226); g.fillRect(0, 0, L, L);
+  for (let i = 0; i < 5200; i++) { const x = azar() * L, y = azar() * L, v = azar(); g.fillStyle = gris(v < 0.5 ? 168 + v * 60 : 255, 0.5); g.beginPath(); g.arc(x, y, 0.8 + azar() * 1.5, 0, 6.3); g.fill(); }
+}
+function granoCuero(g, L) {
+  g.fillStyle = gris(232); g.fillRect(0, 0, L, L);
+  for (let i = 0; i < 2600; i++) { g.strokeStyle = gris(azar() < 0.6 ? 150 : 255, 0.22); g.lineWidth = 0.7; const x = azar() * L, y = azar() * L, r = 2 + azar() * 4; g.beginPath(); g.arc(x, y, r, azar() * 6, azar() * 6 + 2.4); g.stroke(); }
+}
+function vetaClara(g, L) {                                         // madera sin color propio: lo pone el vértice
+  g.fillStyle = gris(238); g.fillRect(0, 0, L, L);
+  for (let k = 0; k < 70; k++) { g.strokeStyle = gris(120 + azar() * 60, 0.10 + azar() * 0.16); g.lineWidth = 0.6 + azar() * 2.2; let x = -10, y = azar() * L; g.beginPath(); g.moveTo(x, y); while (x < L + 10) { x += 24 + azar() * 40; y += (azar() - 0.5) * 5; g.lineTo(x, y); } g.stroke(); }
+}
+function poros(g, L) { g.fillStyle = gris(214); g.fillRect(0, 0, L, L); for (let i = 0; i < 3800; i++) { g.fillStyle = gris(azar() < 0.7 ? 70 : 255, 0.25 + azar() * 0.3); g.beginPath(); g.arc(azar() * L, azar() * L, 0.5 + azar() * 1.8, 0, 6.3); g.fill(); } }
+function mimbre(g, L) {
+  g.fillStyle = gris(150); g.fillRect(0, 0, L, L);
+  for (let j = 0; j < L; j += 8) for (let i = 0; i < L; i += 8) { const v = 200 + azar() * 55; g.fillStyle = gris(v); if (((i + j) / 8) % 2) g.fillRect(i, j + 1, 8, 6); else g.fillRect(i + 1, j, 6, 8); g.fillStyle = gris(40, 0.5); g.fillRect(i, j, 1.5, 1.5); }
+}
+/** Cristal barato y creíble: casi invisible de frente, brillante y más opaco en el canto (como el vidrio de verdad). */
+function conCanto(m, fuerza = 0.85, potencia = 2.4) {
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
+      `float canto = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ${potencia.toFixed(2)});\n  diffuseColor.a = mix(diffuseColor.a, ${fuerza.toFixed(2)}, canto);\n  outgoingLight += canto * 0.10;\n  #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => `canto${fuerza}_${potencia}`;
+  return m;
+}
+const vc = (o) => S({ vertexColors: true, ...o });
+const fina = (k, f, m, lado = 256) => t(k, () => pinta(lado, m, f, false));
+function impreso(nombre) {                                         // atlas de etiquetas, cartas y letreros de una familia
+  const tx = cargador.load(new URL(`../modelos/objetos/${nombre}.webp`, import.meta.url).href);
+  tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = aniso;
+  return S({ map: tx, roughness: 0.62, side: THREE.DoubleSide });
+}
+Object.assign(RECETAS, {
+  porcelana: () => S({ color: col(0.94, 0.935, 0.91), roughness: 0.2, envMapIntensity: 0.8, side: THREE.DoubleSide }),
+  loza: () => vc({ roughness: 0.34, envMapIntensity: 0.7, side: THREE.DoubleSide }),
+  cristal: () => conCanto(S({ color: col(0.94, 0.98, 0.99), metalness: 1, roughness: 0.02, transparent: true, opacity: 0.05, depthWrite: false, envMapIntensity: 2.2, side: THREE.DoubleSide, forceSinglePass: true }), 0.72, 3.4),
+  vidrio_color: () => conCanto(vc({ metalness: 0.35, roughness: 0.05, transparent: true, opacity: 0.74, depthWrite: false, envMapIntensity: 1.8 }), 0.96, 2.0),
+  liquido: () => vc({ roughness: 0.08, metalness: 0.0, envMapIntensity: 0.7 }),
+  acero_pulido: () => S({ color: col(0.80, 0.80, 0.79), metalness: 0.55, roughness: 0.26, envMapIntensity: 0.6 }),
+  acero_cepillado: () => S({ color: col(0.74, 0.75, 0.76), metalness: 1, roughness: 0.36 }),
+  plata: () => S({ color: col(0.95, 0.93, 0.88), metalness: 0.85, roughness: 0.24, envMapIntensity: 0.95, side: THREE.DoubleSide }),
+  cobre: () => S({ color: col(0.86, 0.50, 0.34), metalness: 0.8, roughness: 0.28, envMapIntensity: 0.8, side: THREE.DoubleSide }),
+  hierro: () => S({ color: col(0.045, 0.045, 0.05), metalness: 0.55, roughness: 0.62, side: THREE.DoubleSide }),
+  textil: () => vc({ roughness: 0.95, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), bumpMap: fina('tejido_fino', tejidoFino, 0.05), bumpScale: 0.5 }),
+  rizo: () => vc({ roughness: 1, side: THREE.DoubleSide, map: fina('rizo', rizo, 0.06), bumpMap: fina('rizo', rizo, 0.06), bumpScale: 1.6 }),
+  cuero: () => vc({ roughness: 0.48, map: fina('cuero', granoCuero, 0.07), bumpMap: fina('cuero', granoCuero, 0.07), bumpScale: 0.7, side: THREE.DoubleSide }),
+  mimbre: () => vc({ roughness: 0.85, map: fina('mimbre', mimbre, 0.045, 128), bumpMap: fina('mimbre', mimbre, 0.045, 128), bumpScale: 1.4, side: THREE.DoubleSide }),
+  madera_obj: () => vc({ roughness: 0.5, map: fina('veta_clara', vetaClara, 0.22), bumpMap: fina('veta_clara', vetaClara, 0.22), bumpScale: 0.35 }),
+  piedra_obj: () => vc({ roughness: 0.92, map: fina('poros', poros, 0.08), bumpMap: fina('poros', poros, 0.08), bumpScale: 1.8, side: THREE.DoubleSide }),
+  papel: () => vc({ roughness: 0.9, side: THREE.DoubleSide }),
+  mate: () => vc({ roughness: 0.85, side: THREE.DoubleSide }),
+  satinado: () => vc({ roughness: 0.4, side: THREE.DoubleSide }),
+  brillo: () => vc({ roughness: 0.1, envMapIntensity: 1.3, side: THREE.DoubleSide }),
+  comida: () => vc({ roughness: 0.72, side: THREE.DoubleSide }),
+  comida_brillo: () => vc({ roughness: 0.42, envMapIntensity: 0.22, side: THREE.DoubleSide }),
+  cera: () => luz('cera', col(1, 1, 1), col(1.0, 0.55, 0.22), 0.0, 0.55, { vertexColors: true, roughness: 0.5 }),
+  luz_pantalla: () => new THREE.MeshBasicMaterial({ vertexColors: true }),
+});
+
 function agua(c, opacidad, relieve, noche, m, corre) {
   const n = tex('agua_n.jpg', m, false);
   const mt = S({ color: c, roughness: 0.04, metalness: 0.0, transparent: true, opacity: opacidad, normalMap: n, normalScale: new THREE.Vector2(relieve, relieve), envMapIntensity: 1.3, side: THREE.DoubleSide, depthWrite: false, emissive: col(0.10, 0.75, 0.85), emissiveIntensity: 0 });
@@ -465,7 +529,7 @@ function agua(c, opacidad, relieve, noche, m, corre) {
 export function material(nombre) {
   let m = cache.get(nombre);
   if (!m) {
-    const receta = RECETAS[nombre];
+    const receta = RECETAS[nombre] || (nombre.startsWith('impreso_') ? () => impreso(nombre) : null);
     if (!receta) console.warn('[materiales] falta la receta de', nombre);
     m = receta ? receta() : S({ color: 0x999999, roughness: 0.8 });
     m.name = nombre;

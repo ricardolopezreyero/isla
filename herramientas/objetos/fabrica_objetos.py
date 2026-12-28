@@ -1,0 +1,210 @@
+# RLR · Isla La Encantada — Ricardo López Reyero
+# Fábrica de objetos: modela todos los tipos de objeto registrados en familias/*.py, arma los conjuntos de
+# conjuntos/*.py y deja listo lo que la web necesita:
+#   web/mundo/modelos/objetos/<conjunto>.<variante>.glb   un GLB chico por conjunto (una malla por material)
+#   web/mundo/modelos/objetos/indice.json                 qué conjuntos hay, con qué radio se dibujan y cuánto pesan
+#   web/mundo/modelos/objetos/muestrario.<familia>.glb    todos los objetos sueltos (para las miniaturas del catálogo)
+#   web/mundo/modelos/objetos/impreso_<familia>.webp      atlas de etiquetas, menús y letreros de la familia
+#   web/mundo/datos/catalogo.json                         el catálogo (lo muestra web/catalogo/)
+#
+#   <python> herramientas/objetos/fabrica_objetos.py                    → todo
+#   <python> herramientas/objetos/fabrica_objetos.py --familia mesa     → sólo esa familia (las demás no se tocan)
+#   <python> herramientas/objetos/fabrica_objetos.py --solo copa_tinto,puesto_cena   → informe de esos ids (y exporta su familia)
+#   <python> herramientas/objetos/fabrica_objetos.py --lista            → ids registrados
+# Cualquier Python 3.10+ con numpy y pillow sirve (p. ej. el mismo de Blender que usa fabrica.py).
+import argparse
+import importlib
+import json
+import pathlib
+import re
+import sys
+import time
+import traceback
+
+AQUI = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+
+import lib  # noqa: E402
+
+_RLR = "Ricardo López Reyero"
+META = 600                                   # cuántos tipos de objeto queremos tener en total
+CATALOGO = lib.RAIZ / "web" / "mundo" / "datos" / "catalogo.json"
+INDICE = lib.SAL / "indice.json"
+MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales.js"
+NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación y baño", "exterior": "Alberca, playa, spa, marina y jardín",
+                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio"}
+
+
+def carga_modulos():
+    """Importa familias/*.py y conjuntos/*.py. Si el archivo de otra familia está a medias y truena, se avisa y se sigue."""
+    rotas, atlas = set(), {}
+    for carpeta in ("familias", "conjuntos"):
+        for ruta in sorted((AQUI / carpeta).glob("*.py")):
+            if ruta.name.startswith("_"):
+                continue
+            try:
+                mod = importlib.import_module(f"{carpeta}.{ruta.stem}")
+                if getattr(mod, "ATLAS", None) is not None:
+                    atlas[mod.ATLAS.familia] = mod.ATLAS
+            except Exception:
+                rotas.add(ruta.stem.split("_")[0])
+                print(f"✗ {carpeta}/{ruta.name} no cargó (su familia se deja como estaba):\n{traceback.format_exc(limit=3)}")
+    return rotas, atlas
+
+
+def lee(ruta, omision):
+    try:
+        return json.loads(ruta.read_text())
+    except Exception:
+        return omision
+
+
+def escribe_json(ruta, datos, por_linea):
+    """JSON compacto, con una entrada por renglón en la lista o diccionario `por_linea` (para que los diffs se lean)."""
+    txt = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
+    if por_linea == "objetos":
+        txt = txt.replace('"objetos":[{', '"objetos":[\n{').replace('},{"id"', '},\n{"id"')
+    else:
+        txt = txt.replace('},"', '},\n"')
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    ruta.write_text(txt + "\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="Fábrica de objetos de Isla La Encantada")
+    ap.add_argument("--familia", default="", help="familia(s) a regenerar, separadas por coma (por omisión, todas)")
+    ap.add_argument("--solo", default="", help="ids de objetos o conjuntos de los que se quiere el informe detallado")
+    ap.add_argument("--lista", action="store_true", help="lista los ids registrados y termina")
+    a = ap.parse_args()
+    t0 = time.time()
+    rotas, atlas = carga_modulos()
+    familias = sorted({o["familia"] for o in lib.OBJETOS.values()} | {c["familia"] for c in lib.CONJUNTOS.values()})
+    if a.lista:
+        for f in familias:
+            print(f"── {f}: objetos")
+            print("  " + " ".join(k for k, o in lib.OBJETOS.items() if o["familia"] == f))
+            print(f"── {f}: conjuntos")
+            print("  " + " ".join(f"{k}[{''.join(c['variantes'])}]" for k, c in lib.CONJUNTOS.items() if c["familia"] == f))
+        return
+    solo = {s for s in a.solo.split(",") if s}
+    pedir = {s for s in a.familia.split(",") if s}
+    if solo and not pedir:
+        pedir = {lib.OBJETOS[s]["familia"] for s in solo if s in lib.OBJETOS} | {lib.CONJUNTOS[s]["familia"] for s in solo if s in lib.CONJUNTOS}
+    pedir = (pedir or set(familias)) - rotas
+    falta = pedir - set(familias)
+    if falta:
+        print(f"✗ no hay familia {sorted(falta)}; existen {familias}")
+        return 1
+    recetas = MATERIALES_JS.read_text() if MATERIALES_JS.exists() else ""
+    avisos, mats_usados = [], set()
+    lib.SAL.mkdir(parents=True, exist_ok=True)
+    catalogo = lee(CATALOGO, {})
+    indice = lee(INDICE, {}).get("conjuntos", {})
+    viejos = {o["id"]: o for o in catalogo.get("objetos", [])}
+
+    # 1 · Objetos sueltos → muestrario por familia
+    fichas = {}
+    for fam in sorted(pedir):
+        nodos = []
+        for id_, reg in lib.OBJETOS.items():
+            if reg["familia"] != fam:
+                continue
+            try:
+                ob = lib.construye(id_)
+            except Exception:
+                avisos.append(f"{id_}: no se pudo modelar\n{traceback.format_exc(limit=4)}")
+                continue
+            lo, hi = ob.caja_de()
+            dim = hi - lo
+            tris, arr = ob.tris(), ob.arreglos()
+            mats_usados |= set(arr)
+            if tris == 0:
+                avisos.append(f"{id_}: quedó vacío")
+                continue
+            if reg["max_tris"] and tris > reg["max_tris"]:
+                avisos.append(f"{id_}: {tris} triángulos (tope {reg['max_tris']})")
+            if reg["medidas"]:
+                for eje, (real, quiero) in enumerate(zip(dim, reg["medidas"])):
+                    if quiero and abs(real - quiero) > max(0.004, 0.12 * quiero):
+                        avisos.append(f"{id_}: mide {real * 100:.1f} cm en {'XYZ'[eje]} y se declaró {quiero * 100:.1f} cm")
+            if lo[2] < -0.004:
+                avisos.append(f"{id_}: se hunde {-lo[2] * 100:.1f} cm bajo su base (el origen debe quedar en la base)")
+            nodos.append((id_, arr))
+            fichas[id_] = dict(id=id_, nombre=reg["nombre"], familia=fam, sub=reg["sub"], medidas=[round(float(d) * 100, 1) for d in dim], tris=tris,
+                               materiales=sorted(arr), conjuntos=[], donde=reg["donde"], v=reg["v"])
+            if id_ in solo:
+                print(f"   {id_}: {tris} tris · {dim[0] * 100:.1f} × {dim[1] * 100:.1f} × {dim[2] * 100:.1f} cm · {sorted(arr)}")
+        if nodos:
+            kb = lib.escribe_glb(lib.SAL / f"muestrario.{fam}.glb", nodos) / 1024
+            print(f"✓ {fam}: {len(nodos)} objetos · muestrario {kb:.0f} KB")
+        if fam in atlas:
+            ruta = atlas[fam].guarda()
+            print(f"✓ {fam}: atlas de impresos {ruta.name} ({len(atlas[fam].celdas)} celdas, {ruta.stat().st_size / 1024:.0f} KB)")
+
+    # 2 · Conjuntos → un GLB por variante
+    usos = {}                                 # objeto → conjuntos donde aparece
+    for id_ in [k for k, c in indice.items() if c.get("familia") in pedir and k not in lib.CONJUNTOS]:
+        for v in indice[id_].get("variantes", []):                       # conjuntos que ya no existen: fuera sus archivos
+            (lib.SAL / f"{id_}.{v}.glb").unlink(missing_ok=True)
+        del indice[id_]
+    for id_, reg in lib.CONJUNTOS.items():
+        if reg["familia"] not in pedir:
+            continue
+        info = dict(familia=reg["familia"], nombre=reg["nombre"], variantes=reg["variantes"], radio=reg["radio"], esencial=reg["esencial"], tris={}, kb={}, mats=[], donde=reg["donde"])
+        for v in reg["variantes"]:
+            try:
+                c = lib.construye_conjunto(id_, v)
+            except Exception:
+                avisos.append(f"conjunto {id_}.{v}: no se pudo armar\n{traceback.format_exc(limit=4)}")
+                continue
+            arr = c.arreglos()
+            mats_usados |= set(arr)
+            lo, hi = c.caja_de()
+            info["tris"][v] = c.tris()
+            info["kb"][v] = round(lib.escribe_glb(lib.SAL / f"{id_}.{v}.glb", [(f"{id_}.{v}", arr)]) / 1024, 1)
+            info["mats"] = sorted(set(info["mats"]) | set(arr))
+            info["caja"] = [round(float(x), 3) for x in (*lo, *hi)]
+            for ob in c.usados:
+                usos.setdefault(ob, set()).add(id_)
+            if id_ in solo:
+                print(f"   {id_}.{v}: {c.tris()} tris · {info['kb'][v]} KB · {len(arr)} materiales · " + ", ".join(f"{k}×{n}" for k, n in sorted(c.usados.items())))
+        for v in set(indice.get(id_, {}).get("variantes", [])) - set(reg["variantes"]):
+            (lib.SAL / f"{id_}.{v}.glb").unlink(missing_ok=True)
+        indice[id_] = info
+    escribe_json(INDICE, dict(conjuntos=dict(sorted(indice.items()))), "conjuntos")
+    nc = [c for c in indice.values() if c["familia"] in pedir]
+    print(f"✓ conjuntos: {len(nc)} ({sum(len(c['variantes']) for c in nc)} variantes, {sum(sum(c['kb'].values()) for c in nc):.0f} KB)")
+
+    # 3 · Catálogo (las familias que no se regeneraron conservan sus fichas)
+    objetos = [o for o in viejos.values() if o["familia"] not in pedir]
+    for id_, f in fichas.items():
+        ajenos = [c for c in viejos.get(id_, {}).get("conjuntos", []) if indice.get(c, {}).get("familia") not in pedir and c in indice]
+        f["conjuntos"] = sorted(set(ajenos) | usos.get(id_, set()))
+        objetos.append(f)
+    for o in objetos:                         # usos nuevos de objetos de otras familias
+        if o["familia"] not in pedir and o["id"] in usos:
+            o["conjuntos"] = sorted(set(o["conjuntos"]) | usos[o["id"]])
+    objetos.sort(key=lambda o: (o["familia"], o["sub"], o["id"]))
+    fams = {}
+    for o in objetos:
+        d = fams.setdefault(o["familia"], dict(nombre=NOMBRES_FAMILIA.get(o["familia"], o["familia"].capitalize()), objetos=0, subs=[]))
+        d["objetos"] += 1
+        if o["sub"] not in d["subs"]:
+            d["subs"].append(o["sub"])
+    escribe_json(CATALOGO, dict(meta=META, total=len(objetos), conjuntos=len(indice), familias=fams, objetos=objetos), "objetos")
+
+    # 4 · Revisión de materiales y resumen
+    for m in sorted(mats_usados):
+        if not m.startswith("impreso_") and not re.search(rf"^\s*{re.escape(m)}:", recetas, re.M):
+            avisos.append(f"material «{m}»: falta su receta en web/mundo/js/materiales.js")
+    sin_uso = [i for i, f in fichas.items() if not f["conjuntos"]]
+    if sin_uso:
+        print(f"· {len(sin_uso)} objetos todavía no están en ningún conjunto: {' '.join(sin_uso[:40])}{' …' if len(sin_uso) > 40 else ''}")
+    for av in avisos:
+        print("⚠ " + av)
+    print(f"Catálogo: {len(objetos)} de {META} tipos de objeto · {len(indice)} conjuntos · {time.time() - t0:.1f} s")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main() or 0)

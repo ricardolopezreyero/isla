@@ -595,6 +595,10 @@ def alberca():
     K.corona(Ls, bx, by, z + 0.56, 2.05, 3.05, "teca", seg=20); K.tubo(Ls, bx, by, z + 0.5, z + 0.56, 3.05, "teca", seg=20, dentro=False)
     K.tubo(Ls, bx, by, z - 0.3, z + 0.56, 2.05, "nogal", seg=20); Ls.disco(bx, by, z - 0.3, 2.05, "deck", seg=20)
     Ls.caja(bx - 0.6, bx + 0.6, by - 0.6, by + 0.6, z - 0.3, z + 1.9, "nogal", sin="z")
+    K.puestos_barra(D, bx, by, z + 0.56, 3.03, [i * K.PI / 3 for i in range(6)], "barra_puesto_playa")
+    for i, v in enumerate("CAD"):
+        ae = i * 2 * K.PI / 3 + K.PI / 6
+        K.conjunto(D, "barra_estacion", bx + 2.32 * math.cos(ae), by + 2.32 * math.sin(ae), z + 0.56, rz=ae + K.PI / 2, var=v)
     for a in range(4):
         ang = a * K.PI / 2
         D.panel(bx - 0.612 * math.sin(ang), by + 0.612 * math.cos(ang), z + 0.75, z + 1.75, 1.1, "botellas", rz=ang, uv=True)
@@ -633,10 +637,15 @@ def alberca():
     Ls.caja(-35.2, -34.4, -5.5, 5.5, z, z + 1.06, "piedra_muro", sin="z"); Ls.caja(-35.35, -34.2, -5.65, 5.65, z + 1.06, z + 1.12, "nogal")
     Ls.caja(-36.9, -36.6, -6.5, 6.5, z, z + 2.6, "piedra_muro", sin="z")
     for k in range(3):
-        D.panel(-36.588, 0, z + 1.15 + k * 0.46, z + 1.55 + k * 0.46, 11.0, "botellas", rz=-K.PI / 2, uv=[(0, 0), (9, 0), (9, 1), (0, 1)])
+        D.panel(-36.596, 0, z + 1.13 + k * 0.46, z + 1.53 + k * 0.46, 11.2, "luz_botellero", rz=-K.PI / 2)
         D.caja(-36.6, -36.36, -5.6, 5.6, z + 1.09 + k * 0.46, z + 1.13 + k * 0.46, "luz_botellero", sin="x")
+        for j in range(11):                                    # botellas de verdad (fábrica de objetos)
+            K.conjunto(D, "repisa_botellas", -36.48, -5.0 + j, z + 1.13 + k * 0.46, rz=-K.PI / 2, var="ABDCBAEDCBF"[(j + k * 4) % 11])
     for i in range(8):
         K.taburete(D, -33.6, -4.9 + i * 1.4, z, rz=K.PI / 2)
+        K.conjunto(D, "barra_puesto_playa", -34.22, -4.9 + i * 1.4, z + 1.12, rz=K.PI / 2)
+    for i, v in enumerate("CADC"):
+        K.conjunto(D, "barra_estacion", -35.08, -4.2 + i * 2.8, z + 1.12, rz=K.PI / 2, var=v)
     for i in range(4):
         K.lampara_colgante(D, -34.8, -4.5 + i * 3.0, z + 3.3, cuelga=1.15, r=0.32, zona="bar_alberca", ancla=(i % 2 == 0))
     K.apagador(D, -36.588, 6.2, z, rz=-K.PI / 2, zona="bar_alberca")
@@ -707,10 +716,22 @@ def restaurante():
     Ls.poligono(arco(4.6, 0, math.pi, 16, cy=-19.5), z, z + 1.08, "marmol")
     D.poligono(arco(4.95, 0, math.pi, 16, cy=-19.5), z + 1.08, z + 1.14, "nogal")
     D.caja(-4.2, 4.2, -19.99, -19.9, z + 1.2, z + 4.6, "bronce_oscuro", sin="y")
-    K.barra_botellas(D, -4.0, 4.0, -19.9, z + 1.35, niveles=6, alto=0.5)
+    K.barra_botellas(D, -4.0, 4.0, -19.9, z + 1.35, niveles=6, alto=0.5, reales=True)
     for i in range(9):
         a = math.pi * (i + 0.5) / 9
         K.taburete(D, 5.75 * math.cos(a), -19.5 + 5.75 * math.sin(a), z, rz=a + K.PI / 2)
+    # Objetos de la barra (fábrica de objetos): un puesto por banco, estaciones del cantinero al fondo y exhibidores
+    K.puestos_barra(D, 0, -19.5, z + 1.14, 4.93, [math.pi * (i + 0.5) / 9 for i in range(9)])
+    for i, v in enumerate("ACBADCA"):
+        K.conjunto(D, "barra_estacion", -3.6 + i * 1.2, -19.2, z + 1.14, rz=K.PI, var=v)
+    for xe, ye, v in ((0.0, -17.6, "A"), (-2.4, -18.3, "B"), (2.4, -18.3, "B")):
+        K.conjunto(D, "barra_exhibidor", xe, ye, z + 1.14, var=v)
+    # Servicio: aparadores de meseros, cocina a la vista y pizarras de especiales en las entradas
+    K.estacion_meseros(D, -8.0, -19.98, z, var="A"); K.estacion_meseros(D, -11.6, -19.98, z, var="B")
+    K.estacion_meseros(D, -14.4, -2.35, z, rz=K.PI, var="B"); K.estacion_meseros(D, 14.4, -2.35, z, rz=K.PI, var="A")
+    K.cocina_vista(D, 6.1, 13.3, -19.98, z)
+    for sx in (-1, 1):
+        K.conjunto(D, "entrada_restaurante", sx * 17.25, -21.9, z, rz=K.PI)
     for i in range(5):
         a = math.pi * (i + 0.5) / 5
         K.lampara_colgante(D, 4.75 * math.cos(a), -19.5 + 4.75 * math.sin(a), t - 0.3, cuelga=3.6, r=0.24, mat="laton", zona="barra", ancla=(i % 2 == 0))
@@ -719,6 +740,9 @@ def restaurante():
     for k in range(7):
         D.panel(-23.988, -12.5, z + 0.3 + k * 0.5, z + 0.74 + k * 0.5, 11.0, "botellas", rz=-K.PI / 2, uv=[(0, 0), (9, 0), (9, 1), (0, 1)])
         D.caja(-23.99, -23.7, -18.0, -7.0, z + 0.25 + k * 0.5, z + 0.29 + k * 0.5, "luz_botellero", sin="x")
+        if 2 <= k <= 4:                                        # a la altura de los ojos, botellas de verdad acostadas
+            for j in range(11):
+                K.conjunto(D, "cava_tramo", -23.985, -17.5 + j, z + 0.29 + k * 0.5, rz=-K.PI / 2, var="AB"[(j + k) % 2])
     K.cristal(Ls, D, -18.2, -6.8, -22.7, z, z + 4.0, eje="y", paso=2.85)
     Ls.caja(-24, -22.6, -18.3, -18.1, z, z + 4.0, "nogal", sin="zx"); Ls.caja(-24, -22.6, -6.9, -6.7, z, z + 4.0, "nogal", sin="zx"); Ls.caja(-24, -22.55, -18.3, -6.7, z + 4.0, z + 4.14, "nogal", sin="x")
     D.ancla("luz", -23.2, -12.5, z + 3.0, zona="cava", tipo="indirecta")
@@ -728,21 +752,22 @@ def restaurante():
         K.espejo(D, 23.99, -16.0 + i * 4.75, z + 1.5, z + 4.3, 2.4, rz=K.PI / 2)
     for i in range(6):
         y = -17.2 + i * 2.45
-        K.mesa_redonda(D, 22.5, y, z, r=0.42, sillas=0); K.silla(D, 21.55, y, z, rz=-K.PI / 2)
+        K.mesa_redonda(D, 22.5, y, z, r=0.42, sillas=0, puestos=(K.PI, 0.0)); K.silla(D, 21.55, y, z, rz=-K.PI / 2)
         D.ancla("asiento", 23.6, y, z + 0.52, rz=K.PI / 2, tipo="sofa")
     # Mesas: salón y tres terrazas
     for x in range(-18, 19, 4):
         for y in (-15.6, -11.2, -6.6):
             if (abs(x) < 9 and y < -12) or x > 18:
                 continue
-            K.mesa_redonda(D, x, y, z, sillas=4 if (x // 4 + int(y)) % 2 else 2, giro=0.4 + (x % 3) * 0.3)
+            ns = 4 if (x // 4 + int(y)) % 2 else 2
+            K.mesa_redonda(D, x, y, z, r=0.62 if ns == 4 else 0.55, sillas=ns, giro=0.4 + (x % 3) * 0.3)
     for r, zz, n in ((28.5, z, 13), (38.5, z - 0.9, 17), (47.5, z - 1.8, 21)):
         for i in range(n):
             a = math.pi * (i + 0.5) / n
             if n == 21 and i in (0, 20):
                 K.sala_exterior(D, r * math.cos(a), -2 + r * math.sin(a), zz, rz=a + K.PI / 2)
                 continue
-            K.mesa_redonda(D, r * math.cos(a), -2 + r * math.sin(a), zz, sillas=2 if i % 3 else 4, giro=a + K.PI / 2 + (0 if i % 3 else K.PI / 4), silla_mat="teca")
+            K.mesa_redonda(D, r * math.cos(a), -2 + r * math.sin(a), zz, r=0.55 if i % 3 else 0.62, sillas=2 if i % 3 else 4, giro=a + K.PI / 2 + (0 if i % 3 else K.PI / 4), silla_mat="teca")
             if n > 13 and i % 2 == 0:
                 K.sombrilla(D, (r + 0.9) * math.cos(a), -2 + (r + 0.9) * math.sin(a), zz, r=1.9, tela="tela_blanca" if n == 17 else "tela_arena")
             elif n == 13 and i % 3 == 1:
@@ -968,6 +993,12 @@ def club_playa():
     for i in range(14):
         a = i * 2 * K.PI / 14
         K.taburete(D, 4.45 * math.cos(a), 4.45 * math.sin(a), z, rz=a + K.PI / 2)
+    # Objetos de la barra (fábrica de objetos): un puesto por banco y siete estaciones del cantinero por dentro
+    K.puestos_barra(D, 0, 0, z + 1.08, 3.73, [i * 2 * K.PI / 14 for i in range(14)], "barra_puesto_playa")
+    for i, v in enumerate("CADCBAC"):
+        ae = (i + 0.5) * 2 * K.PI / 7
+        K.conjunto(D, "barra_estacion", 2.97 * math.cos(ae), 2.97 * math.sin(ae), z + 1.08, rz=ae + K.PI / 2, var=v)
+    K.conjunto(D, "entrada_restaurante", 6.0 * math.cos(K.G(250)), 6.0 * math.sin(K.G(250)), z, rz=K.G(250) + K.PI / 2 + K.PI)
     for i in range(6):
         a = i * K.PI / 3
         K.lampara_colgante(D, 3.1 * math.cos(a), 3.1 * math.sin(a), z + 5.6, cuelga=2.6, r=0.32, zona="bar", ancla=(i % 2 == 0))

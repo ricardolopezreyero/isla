@@ -1,0 +1,236 @@
+<!doctype html>
+<!-- RLR · Isla La Encantada — Ricardo López Reyero
+     Catálogo de objetos: todo lo chico que hace creíble a la isla (cubiertos, vajilla, copas, botellas, toallas…).
+     Los datos salen de /mundo/datos/catalogo.json y las miniaturas se dibujan aquí mismo con los modelos de
+     /mundo/modelos/objetos/muestrario.<familia>.glb y los materiales reales del mundo (mundo/js/materiales.js).
+     Todo lo genera herramientas/objetos/fabrica_objetos.py.
+     Para revisar una pieza en grande: ?ver=<id>  ·  un conjunto: ?conjunto=<id>.<variante>  ·  &az=30&el=25&noche=1 -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Catálogo de objetos · Isla La Encantada</title>
+<meta name="description" content="El catálogo de objetos de Isla La Encantada: cada cubierto, copa, plato y botella del resort, modelado a medida real.">
+<meta name="author" content="Ricardo López Reyero">
+<meta name="theme-color" content="#0b1a24">
+<link rel="icon" href="/img/icono.svg" type="image/svg+xml">
+<script type="importmap">
+{ "imports": { "three": "../mundo/lib/three/build/three.module.js", "three/addons/": "../mundo/lib/three/addons/" } }
+</script>
+<style>
+:root { --oro: #d9b77a; --tinta: #0d1517; --papel: #f6f1e7; }
+* { box-sizing: border-box; }
+html { background: #0b1214; color: var(--papel); font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% -10%, #1b3a42, #0b1214 60%) fixed; }
+header { max-width: 1240px; margin: 0 auto; padding: 44px 22px 10px; }
+header a.volver { color: var(--oro); text-decoration: none; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; }
+h1 { margin: 16px 0 6px; font: 400 clamp(34px, 6vw, 60px)/1.05 "Didot", "Bodoni MT", Georgia, serif; letter-spacing: .02em; }
+h1 em { font-style: normal; color: var(--oro); }
+header p { max-width: 760px; margin: 0; font-size: 16px; line-height: 1.55; color: #f6f1e7c0; }
+.avance { max-width: 760px; margin: 18px 0 0; }
+.avance .riel { height: 6px; border-radius: 99px; background: #ffffff18; overflow: hidden; }
+.avance .riel i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #b8975a, #e8cc95); transition: width .6s; }
+.avance small { display: block; margin-top: 8px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--oro); }
+.filtros { position: sticky; top: 0; z-index: 3; max-width: 1240px; margin: 18px auto 0; padding: 12px 22px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #0b1214e6; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid #ffffff14; }
+.filtros input, .filtros select, .filtros button { font: inherit; font-size: 15px; color: var(--papel); background: #ffffff10; border: 1px solid #ffffff2a; border-radius: 999px; padding: 9px 16px; outline: none; }
+.filtros button { cursor: pointer; }
+.filtros button.activo { background: var(--oro); color: var(--tinta); border-color: var(--oro); font-weight: 600; }
+.filtros input { flex: 1 1 220px; min-width: 0; }
+.filtros input:focus, .filtros select:focus { border-color: var(--oro); }
+.filtros select option { color: #111; }
+.filtros output { margin-left: auto; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--oro); }
+main { max-width: 1240px; margin: 0 auto; padding: 8px 22px 80px; }
+main h2 { margin: 30px 0 12px; font: 400 26px/1.1 "Didot", "Bodoni MT", Georgia, serif; letter-spacing: .02em; }
+main h2 small { margin-left: 10px; font: 400 11px/1 "Avenir Next", system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--oro); }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+article { display: flex; flex-direction: column; border-radius: 16px; background: #ffffff0b; border: 1px solid #ffffff18; overflow: hidden; cursor: pointer; transition: border-color .2s, transform .2s, background .2s; }
+article:hover { border-color: var(--oro); background: #ffffff12; transform: translateY(-2px); }
+article canvas { display: block; width: 100%; aspect-ratio: 1; background: #d8d2c4; }
+article div { padding: 10px 12px 12px; }
+article h3 { margin: 0; font: 400 16px/1.2 "Didot", "Bodoni MT", Georgia, serif; }
+article small { display: block; margin-top: 5px; font-size: 11px; line-height: 1.45; color: #f6f1e7a0; }
+article small b { font-weight: 400; color: var(--oro); }
+.nada { padding: 60px 0; text-align: center; color: #f6f1e7a0; }
+#visor { position: fixed; inset: 0; z-index: 9; display: none; background: #06090aee; }
+#visor.abierto { display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+#visor canvas { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#visor aside { padding: 34px 26px; overflow: auto; background: #0b1214; border-left: 1px solid #ffffff18; }
+#visor aside h2 { margin: 0 0 6px; font: 400 30px/1.1 "Didot", "Bodoni MT", Georgia, serif; }
+#visor aside p { margin: 10px 0; font-size: 14px; line-height: 1.55; color: #f6f1e7d0; }
+#visor aside dl { margin: 16px 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; }
+#visor aside dt { color: var(--oro); letter-spacing: .12em; text-transform: uppercase; font-size: 10.5px; padding-top: 2px; }
+#visor aside dd { margin: 0; color: #f6f1e7e0; }
+#visor button { margin: 6px 8px 0 0; padding: 9px 18px; font: inherit; font-size: 13px; color: var(--papel); background: transparent; border: 1px solid var(--oro); border-radius: 999px; cursor: pointer; }
+@media (max-width: 760px) { #visor.abierto { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; } #visor aside { border-left: 0; border-top: 1px solid #ffffff18; } }
+</style>
+</head>
+<body>
+<header>
+  <a class="volver" href="/">← Isla La Encantada</a>
+  <h1>Catálogo de <em>objetos</em></h1>
+  <p>El lujo está en lo pequeño. Aquí está cada objeto que vive en la isla —cubiertos, vajilla, cristalería, botellas, mantelería, utensilios de cocina—, modelado a medida real, con su material, y colocado donde tiene que ir. El catálogo crece y se pule con el tiempo.</p>
+  <div class="avance"><div class="riel"><i id="riel"></i></div><small id="cuenta">Cargando…</small></div>
+</header>
+<div class="filtros">
+  <input id="busca" type="search" placeholder="Busca: copa, tenedor, mezcal, cuero…" autocomplete="off">
+  <span id="familias"></span>
+  <select id="sub"><option value="">Todas las secciones</option></select>
+  <button id="noche" title="Ver con luz de noche">Noche</button>
+  <output id="cuantos"></output>
+</div>
+<main id="lista"></main>
+<div id="visor"><canvas id="lienzo"></canvas><aside><h2 id="v_nombre"></h2><p id="v_donde"></p><dl id="v_datos"></dl><button id="v_cerrar">Cerrar</button></aside></div>
+<script type="module">
+// RLR · Isla La Encantada — Ricardo López Reyero
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { material, actualizaMateriales } from '../mundo/js/materiales.js';
+
+const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
+const norma = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const RUTA = '../mundo/modelos/objetos/';
+const cat = await fetch('../mundo/datos/catalogo.json').then(r => r.json());
+$('riel').style.width = Math.min(100, 100 * cat.total / cat.meta) + '%';
+$('cuenta').textContent = `${cat.total} de ${cat.meta} tipos de objeto · ${cat.conjuntos} conjuntos colocados en la isla`;
+for (const o of cat.objetos) o.texto = norma([o.nombre, o.id, o.sub, o.donde, o.materiales.join(' ')].join(' '));
+
+// ── Estudio: un solo renderer para todas las miniaturas y para el visor grande ─────────────────────────
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1); renderer.setSize(320, 320);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(30, 1, 0.01, 50);
+function entorno(noche) {                                          // un estudio sencillo para que metales y cristal tengan qué reflejar
+  const e = new THREE.Scene(), B = (c, i) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.BackSide });
+  e.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 12), B(noche ? '#1a1410' : '#8fa3ad', noche ? 0.5 : 0.9)));
+  const panel = (x, y, z, w, h, c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
+  panel(6, 9, 5, 9, 6, noche ? '#ffb46a' : '#fff4e0', noche ? 3 : 9); panel(-9, 4, -3, 6, 8, noche ? '#40506a' : '#cfe4ff', noche ? 0.6 : 3); panel(0, 3, -10, 14, 3, '#ffffff', noche ? 0.3 : 2.5);
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: new THREE.Color(noche ? '#2a2018' : '#b9ae9a') })); piso.rotation.x = -Math.PI / 2; piso.position.y = -0.5; e.add(piso);
+  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(e, 0.03); pm.dispose();
+  return rt.texture;
+}
+const ENT = { dia: entorno(false), noche: entorno(true) };
+const sol = new THREE.DirectionalLight(0xfff2e0, 2.6); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.002;
+const cielo = new THREE.HemisphereLight(0xdfeaf0, 0x8a7a64, 0.55);
+const mesa = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.92 }));
+mesa.rotation.x = -Math.PI / 2; mesa.receiveShadow = true;
+escena.add(sol, sol.target, cielo, mesa);
+let noche = q.get('noche') === '1';
+function ambiente() {
+  escena.environment = noche ? ENT.noche : ENT.dia; escena.environmentIntensity = noche ? 0.5 : 0.85;
+  escena.background = new THREE.Color(noche ? 0x14100c : 0xd8d2c4);
+  sol.intensity = noche ? 0.25 : 2.6; cielo.intensity = noche ? 0.12 : 0.55; mesa.material.color.set(noche ? 0x6a5f50 : 0xd9d2c2);
+  actualizaMateriales({ luces: noche ? 1 : 0, elev: noche ? -12 : 50 }, 0);
+  $('noche').classList.toggle('activo', noche);
+}
+
+const cargador = new GLTFLoader(), muestrarios = new Map();
+function viste(raiz) { raiz.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.castShadow = !o.material.transparent; o.receiveShadow = true; } }); return raiz; }
+function muestrario(fam) {
+  if (!muestrarios.has(fam)) muestrarios.set(fam, cargador.loadAsync(`${RUTA}muestrario.${fam}.glb`).then(g => { const m = new Map(); for (const n of [...g.scene.children]) m.set(n.name, viste(n)); return m; }));
+  return muestrarios.get(fam);
+}
+let puesto = null;
+function encuadra(ob, az = 32, el = 26, holgura = 1.18) {
+  if (puesto) escena.remove(puesto);
+  puesto = ob; escena.add(ob);
+  const caja = new THREE.Box3().setFromObject(ob), c = caja.getCenter(new THREE.Vector3()), r = caja.getSize(new THREE.Vector3()).length() / 2 || 0.1;
+  const d = r * holgura / Math.sin(THREE.MathUtils.degToRad(camara.fov / 2)), a = THREE.MathUtils.degToRad(az), e = THREE.MathUtils.degToRad(el);
+  const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)), v = new THREE.Vector3();   // az = 0 mira el FRENTE del objeto (su +Y)
+  let dist = d;
+  for (let paso = 0; paso < 2; paso++) {                           // ajusta la distancia a lo que de verdad ocupa en pantalla
+    camara.position.copy(c).addScaledVector(dir, dist); camara.near = dist / 50; camara.far = dist * 20; camara.lookAt(c); camara.updateProjectionMatrix(); camara.updateMatrixWorld();
+    let m = 0;
+    for (let k = 0; k < 8; k++) { v.set(k & 1 ? caja.max.x : caja.min.x, k & 2 ? caja.max.y : caja.min.y, k & 4 ? caja.max.z : caja.min.z).project(camara); m = Math.max(m, Math.abs(v.x), Math.abs(v.y)); }
+    dist *= Math.max(0.25, m * holgura / 0.92 / 1.18);
+  }
+  camara.position.copy(c).addScaledVector(dir, dist); camara.near = dist / 50; camara.far = dist * 20; camara.lookAt(c); camara.updateProjectionMatrix();
+  sol.position.set(c.x + r * 2.2, c.y + r * 4, c.z - r * 1.6); sol.target.position.copy(c);
+  const s = sol.shadow.camera; s.left = s.bottom = -r * 1.6; s.right = s.top = r * 1.6; s.near = r * 0.5; s.far = r * 9; s.updateProjectionMatrix();
+  mesa.scale.setScalar(Math.max(r * 6, 0.3)); mesa.position.y = caja.min.y - 0.0004;
+  return { c, r };
+}
+
+// ── Lista ──────────────────────────────────────────────────────────────────────────────────────────────
+const lista = $('lista'), cola = [];
+let familia = q.get('familia') || Object.keys(cat.familias)[0] || '', pintando = false;
+$('familias').append(...Object.entries(cat.familias).map(([k, f]) => Object.assign(document.createElement('button'), { textContent: `${f.nombre} · ${f.objetos}`, value: k, onclick() { familia = k; subs(); pinta(); } })));
+function subs() {
+  $('sub').replaceChildren(new Option('Todas las secciones', ''), ...(cat.familias[familia]?.subs || []).map(s => new Option(s[0].toUpperCase() + s.slice(1), s)));
+  for (const b of $('familias').children) b.classList.toggle('activo', b.value === familia);
+}
+const visto = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { visto.unobserve(e.target); cola.push(e.target); dibuja(); } }, { rootMargin: '300px' });
+async function dibuja() {
+  if (pintando) return; pintando = true;
+  while (cola.length) {
+    const lienzo = cola.shift(), o = lienzo.objeto, ob = (await muestrario(o.familia)).get(o.id);
+    if (!ob) continue;
+    renderer.setSize(320, 320, false); camara.aspect = 1;
+    encuadra(ob); renderer.render(escena, camara);
+    lienzo.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    await new Promise(r => setTimeout(r, 0));
+  }
+  pintando = false;
+}
+function tarjeta(o) {
+  const a = document.createElement('article');
+  a.innerHTML = `<canvas width="320" height="320"></canvas><div><h3></h3><small></small></div>`;
+  a.querySelector('h3').textContent = o.nombre;
+  a.querySelector('small').innerHTML = `<b>${o.medidas.map(m => m >= 10 ? Math.round(m) : m).join(' × ')} cm</b> · ${o.tris} triángulos<br>${o.materiales.join(', ').replace(/_/g, ' ')}`;
+  a.querySelector('canvas').objeto = o; visto.observe(a.querySelector('canvas'));
+  a.onclick = () => abre(o);
+  return a;
+}
+function pinta() {
+  const t = norma($('busca').value.trim()), sub = $('sub').value;
+  const sel = cat.objetos.filter(o => o.familia === familia && (!sub || o.sub === sub) && (!t || t.split(/\s+/).every(p => o.texto.includes(p))));
+  cola.length = 0; lista.replaceChildren();
+  const grupos = new Map(); for (const o of sel) { if (!grupos.has(o.sub)) grupos.set(o.sub, []); grupos.get(o.sub).push(o); }
+  for (const [s, os] of grupos) {
+    const h = document.createElement('h2'); h.innerHTML = `${s[0].toUpperCase() + s.slice(1)}<small>${os.length}</small>`;
+    const r = document.createElement('div'); r.className = 'rejilla'; r.append(...os.map(tarjeta)); lista.append(h, r);
+  }
+  if (!sel.length) lista.innerHTML = '<p class="nada">Nada con esas señas. Prueba otra búsqueda.</p>';
+  $('cuantos').textContent = `${sel.length} objetos`;
+}
+
+// ── Visor grande: arrastra para girar ──────────────────────────────────────────────────────────────────
+const visor = $('visor'), lienzo = $('lienzo');
+let az = +(q.get('az') ?? 32), el = +(q.get('el') ?? 26), enVisor = null, cerca = +(q.get('cerca') ?? 1.18);
+function grande() {
+  if (!enVisor) return;
+  const w = lienzo.clientWidth, h = lienzo.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camara.aspect = w / h;
+  encuadra(enVisor, az, el, cerca * (w < h ? h / w : 1)); renderer.render(escena, camara);
+  lienzo.width = w; lienzo.height = h; lienzo.getContext('2d').drawImage(renderer.domElement, 0, 0);
+}
+function muestra(ob, titulo, donde, datos) {
+  enVisor = ob; visor.classList.add('abierto');
+  $('v_nombre').textContent = titulo; $('v_donde').textContent = donde || '';
+  $('v_datos').innerHTML = datos.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+  requestAnimationFrame(() => { grande(); setTimeout(() => { grande(); window.__listo = true; }, 700); });
+}
+async function abre(o) {
+  const ob = (await muestrario(o.familia)).get(o.id); if (!ob) return;
+  muestra(ob, o.nombre, o.donde, [['Sección', o.sub], ['Medidas', o.medidas.join(' × ') + ' cm'], ['Triángulos', o.tris], ['Materiales', o.materiales.join(', ').replace(/_/g, ' ')], ['Aparece en', o.conjuntos.length ? o.conjuntos.join(', ').replace(/_/g, ' ') : 'aún sin colocar'], ['Versión', o.v], ['Id', o.id]]);
+}
+$('v_cerrar').onclick = () => { visor.classList.remove('abierto'); enVisor = null; };
+addEventListener('keydown', e => { if (e.key === 'Escape') $('v_cerrar').onclick(); });
+addEventListener('resize', grande);
+lienzo.onpointerdown = e => { lienzo.setPointerCapture(e.pointerId); let x = e.clientX, y = e.clientY; lienzo.onpointermove = m => { az -= (m.clientX - x) * 0.4; el = Math.max(-5, Math.min(88, el + (m.clientY - y) * 0.3)); x = m.clientX; y = m.clientY; grande(); }; lienzo.onpointerup = () => { lienzo.onpointermove = null; }; };
+lienzo.onwheel = e => { e.preventDefault(); cerca = Math.max(0.25, Math.min(3, cerca * (e.deltaY > 0 ? 1.1 : 0.9))); grande(); };
+
+$('busca').oninput = pinta; $('sub').onchange = pinta;
+$('noche').onclick = () => { noche = !noche; ambiente(); pinta(); grande(); };
+ambiente(); subs(); pinta();
+let repintado = false;
+THREE.DefaultLoadingManager.onLoad = () => { if (enVisor) grande(); else if (!repintado) { repintado = true; pinta(); } };   // las etiquetas impresas llegan después
+if (q.get('ver')) { const o = cat.objetos.find(o => o.id === q.get('ver')); if (o) { familia = o.familia; subs(); pinta(); abre(o); } }
+else if (q.get('conjunto')) {                                      // revisar un conjunto armado
+  const g = await cargador.loadAsync(`${RUTA}${q.get('conjunto')}.glb`);
+  muestra(viste(g.scene), q.get('conjunto'), 'Conjunto armado, tal como se coloca en la isla.', []);
+}
+</script>
+</body>
+</html>
