@@ -55,7 +55,7 @@ export class Multitud {
 
   /** Material de la multitud: el normal de three, con los huesos leídos de la textura y la ropa teñida por persona. */
   _material(sombra) {
-    const m = sombra ? new THREE.MeshDepthMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, envMapIntensity: 0.6 });
+    const m = sombra ? new THREE.MeshDepthMaterial() : new THREE.MeshStandardMaterial({ roughness: 0.78, metalness: 0, envMapIntensity: 0.9 });
     m.name = 'multitud';
     m.onBeforeCompile = sh => {
       sh.uniforms.tHuesos = { value: this.tHuesos }; sh.uniforms.tRopa = { value: this.tRopa };
