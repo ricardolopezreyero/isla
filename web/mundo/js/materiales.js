@@ -124,7 +124,7 @@ const RECETAS = {
   // Obra
   estuco: () => S({ color: col(0.90, 0.88, 0.84), map: t('estuco', () => tex('estuco.jpg', 3)), normalMap: t('estuco_n', () => tex('estuco_n.jpg', 3, false)), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9 }),
   estuco_arena: () => S({ color: col(0.78, 0.66, 0.50), map: t('estuco', () => tex('estuco.jpg', 3)), normalMap: t('estuco_n', () => tex('estuco_n.jpg', 3, false)), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.92 }),
-  interior: () => luz('interior', col(0.84, 0.80, 0.72), col(1.0, 0.70, 0.42), 0.0, 0.42, { roughness: 0.9 }),
+  interior: () => luz('interior', col(0.84, 0.80, 0.72), col(1.0, 0.66, 0.36), 0.0, 0.75, { roughness: 0.9 }),
   piedra_muro: () => S({ color: col(0.88, 0.82, 0.72), map: t('piedra', () => tex('piedra.jpg', 2.6)), normalMap: t('piedra_n', () => tex('piedra_n.jpg', 2.6, false)), roughness: 0.88 }),
   piedra_volcanica: () => S({ color: col(0.62, 0.60, 0.60), map: t('rocav', () => tex('roca_volcanica.jpg', 3)), normalMap: t('rocav_n', () => tex('roca_volcanica_n.jpg', 3, false)), roughness: 0.9 }),
   roca_obj: () => S({ color: col(0.6, 0.57, 0.52), map: t('roca', () => tex('roca.jpg', 8)), normalMap: t('roca_n', () => tex('roca_n.jpg', 8, false)), roughness: 0.95 }),
@@ -170,16 +170,16 @@ const RECETAS = {
   // Agua de alberca: turquesa, viva, deja ver el mosaico
   agua_alberca: () => {
     const n = tex('agua_n.jpg', 5, false);
-    const m = S({ color: col(0.20, 0.78, 0.84), roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.62, normalMap: n, normalScale: new THREE.Vector2(0.22, 0.22), envMapIntensity: 2.4, side: THREE.DoubleSide, depthWrite: false, emissive: col(0.10, 0.75, 0.85), emissiveIntensity: 0 });
+    const m = S({ color: col(0.04, 0.60, 0.74), roughness: 0.04, metalness: 0.0, transparent: true, opacity: 0.80, normalMap: n, normalScale: new THREE.Vector2(0.22, 0.22), envMapIntensity: 1.3, side: THREE.DoubleSide, depthWrite: false, emissive: col(0.10, 0.75, 0.85), emissiveIntensity: 0 });
     m.userData.luz = { dia: 0.0, noche: 0.55 };
     m.userData.corre = n;
     vivos.push(m);
     return m;
   },
   // Luces: de día casi apagadas, de noche encendidas (cálidas, 2700 K)
-  luz_calida: () => luz('luz_calida', col(0.93, 0.90, 0.84), col(1.0, 0.66, 0.36), 0.05, 4.2),
+  luz_calida: () => luz('luz_calida', col(0.93, 0.90, 0.84), col(1.0, 0.62, 0.30), 0.05, 2.4),
   luz_alberca: () => luz('luz_alberca', col(0.8, 0.95, 1.0), col(0.45, 0.95, 1.0), 0.15, 6.0),
-  luz_farol: () => luz('luz_farol', col(0.95, 0.90, 0.78), col(1.0, 0.70, 0.38), 0.05, 6.5),
+  luz_farol: () => luz('luz_farol', col(0.95, 0.90, 0.78), col(1.0, 0.58, 0.24), 0.05, 2.6),
   luz_vela: () => luz('luz_vela', col(1.0, 0.85, 0.6), col(1.0, 0.62, 0.25), 0.6, 5.0),
   luz_fuego: () => { const m = luz('luz_fuego', col(1.0, 0.5, 0.15), col(1.0, 0.38, 0.08), 1.6, 5.5); m.userData.parpadea = true; return m; },
   luz_pista: () => luz('luz_pista', col(0.8, 0.9, 1.0), col(0.7, 0.85, 1.0), 0.2, 7.0),

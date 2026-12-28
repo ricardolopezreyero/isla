@@ -82,7 +82,7 @@ async function inicia() {
   });
 
   const reloj = new THREE.Timer();
-  let cuadros = 0;
+  let cuadros = 0, lento = 1 / 60;
   const capas = Object.values(mundo.capas).filter(c => c && c.actualiza);
   function cuadro() {
     reloj.update();
@@ -94,6 +94,13 @@ async function inicia() {
     ui.actualiza(dt);
     renderer.render(escena, camara);
     if (++cuadros === 3) { document.body.classList.add('listo'); window.__listo = true; }
+    // Calidad adaptable: si el equipo no sostiene ~30 cuadros por segundo, baja la resolución poco a poco
+    lento = lento * 0.97 + dt * 0.03;
+    if (cuadros > 120 && cuadros % 90 === 0 && !q.has('captura')) {
+      const pr = renderer.getPixelRatio();
+      if (lento > 1 / 27 && pr > 0.7) renderer.setPixelRatio(Math.max(0.7, pr - 0.25));
+      else if (lento < 1 / 50 && pr < Math.min(devicePixelRatio, calidad.dpr)) renderer.setPixelRatio(Math.min(devicePixelRatio, calidad.dpr, pr + 0.25));
+    }
   }
   renderer.setAnimationLoop(cuadro);
   avance('Listo', 1);

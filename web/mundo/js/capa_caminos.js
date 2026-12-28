@@ -15,7 +15,9 @@ export async function monta(mundo) {
   const faroles = [], bancas = [], rutas = [];
   const pos = [], uv = [], idx = [], posP = [], idxP = [];
 
+  let capa = 0;
   for (const c of D.caminos) {
+    capa += 0.006;                                     // cada calle un pelo más alta que la anterior: sin parpadeo en los cruces
     const curva = new THREE.CatmullRomCurve3(c.pts.map(([e, n]) => new THREE.Vector3(e, 0, -n)), false, 'centripetal');
     const largo = curva.getLength(), n = Math.max(2, Math.round(largo / PASO));
     const pts = curva.getSpacedPoints(n);
@@ -28,7 +30,7 @@ export async function monta(mundo) {
       for (const k of CORTES) {
         const x = p.x + nx * k * c.ancho / 2, z = p.z + nz * k * c.ancho / 2;
         // Las orillas siguen el terreno; el centro no se hunde: la calle queda casi a nivel de lado a lado
-        let y = Math.max(altura(x, -z), hc - 0.25) + 0.07;
+        let y = Math.max(altura(x, -z), hc - 0.25) + 0.06 + capa;
         if (c.puente) y = Math.max(y, c.puente);
         pos.push(x, y, z); uv.push(k * c.ancho / 2, i * PASO);
       }
@@ -98,11 +100,27 @@ export async function monta(mundo) {
   grupo.add(halo);
   mundo.escena.add(grupo);
 
+  // Resplandor de cada linterna (puntos aditivos que siempre miran a la cámara)
+  const gp = new THREE.BufferGeometry();
+  gp.setAttribute('position', new THREE.Float32BufferAttribute(faroles.flatMap(f => [f.x, f.y + 3.37, f.z]), 3));
+  const brillo = new THREE.Points(gp, new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uF: { value: 0 }, uAlto: { value: 720 } },
+    vertexShader: 'uniform float uAlto; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(uAlto * 2.6 / -mv.z, 2.0, 220.0); }',
+    fragmentShader: 'uniform float uF; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 3.0); gl_FragColor = vec4(vec3(1.0, 0.66, 0.32) * a * uF, 1.0); }',
+  }));
+  brillo.frustumCulled = false;
+  brillo.renderOrder = 4;
+  grupo.add(brillo);
+
   const sF = await siembra(mundo, 'farol', faroles.map(f => matrizDe(f.x, -f.z, f.y, 0)), { choca: false, sombra: false });
   const sB = await siembra(mundo, 'banca', bancas, { choca: false });
 
   return {
     rutas, faroles,
-    actualiza() { halo.material.uniforms.uF.value = mundo.amb.luces * 0.55; halo.visible = mundo.amb.luces > 0.02; },
+    actualiza() {
+      const k = mundo.amb.luces;
+      halo.material.uniforms.uF.value = k * 0.55; halo.visible = brillo.visible = k > 0.02;
+      brillo.material.uniforms.uF.value = k * 0.9; brillo.material.uniforms.uAlto.value = mundo.renderer.domElement.height;
+    },
   };
 }

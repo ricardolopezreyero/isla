@@ -93,15 +93,15 @@ const texFronda = () => lienzo(512, 160, (g, w, h) => {              // hoja de 
   g.fillStyle = 'rgb(150,132,108)'; g.fillRect(0, 0, 0.055 * w, h);          // franja opaca: tronco de la palmera lejana
 });
 
-const texFollaje = (flor) => lienzo(256, 256, (g, w) => {            // racimo de hojas anchas (con o sin flor)
-  const r = azarDe(flor ? 31 : 23);
+const texFollaje = (flor) => lienzo(256, 256, (g, w) => {            // racimo de hojas anchas (con o sin flor: color CSS)
+  const r = azarDe(flor ? 31 + flor.length : 23);
   for (let i = 0; i < 150; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * w * 0.40, k = 0.55 + 0.45 * (i / 150);
     hojaForma(g, w / 2 + Math.cos(a) * d, w / 2 + Math.sin(a) * d, 30 + r() * 26, 9 + r() * 7, a + (r() - 0.5) * 1.6, verde(r, k));
   }
   if (flor) for (let i = 0; i < 90; i++) {
     const a = r() * Math.PI * 2, d = Math.sqrt(r()) * w * 0.42, x = w / 2 + Math.cos(a) * d, y = w / 2 + Math.sin(a) * d, rr = 4 + r() * 5;
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();          // blanca: el color lo pone el tinte de la instancia
+    g.fillStyle = flor; g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill();
     g.fillStyle = 'rgba(255,225,120,0.9)'; g.beginPath(); g.arc(x, y, rr * 0.28, 0, 7); g.fill();
   }
 });
@@ -128,8 +128,8 @@ const texCopa = () => lienzo(256, 256, (g, w) => {                   // copa vis
 const texCorteza = (anillos) => lienzo(128, 256, (g, w, h) => {
   const r = azarDe(anillos ? 71 : 73);
   g.fillStyle = anillos ? 'rgb(150,132,108)' : 'rgb(96,74,54)'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '40,30,20' : '200,180,150'},${0.06 + r() * 0.1})`; g.fillRect(r() * w, r() * h, 2 + r() * 3, 10 + r() * 50); }
-  if (anillos) for (let y = 0; y < h; y += 16) { g.fillStyle = 'rgba(60,46,34,0.5)'; g.fillRect(0, y + r() * 3, w, 3); }
+  for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(${r() < 0.5 ? '40,30,20' : '200,180,150'},${0.04 + r() * (anillos ? 0.05 : 0.1)})`; g.fillRect(r() * w, r() * h, 2 + r() * 3, 10 + r() * 50); }
+  if (anillos) for (let y = 0; y < h; y += 13) { g.strokeStyle = `rgba(70,54,40,${0.22 + r() * 0.2})`; g.lineWidth = 1.5 + r() * 1.5; g.beginPath(); const y0 = y + r() * 6; g.moveTo(0, y0); g.bezierCurveTo(w * 0.3, y0 + r() * 6 - 3, w * 0.7, y0 + r() * 6 - 3, w, y0); g.stroke(); }
 }, { alfa: false });
 
 // ── Materiales (con viento) ─────────────────────────────────────────────────────────────────
@@ -162,7 +162,7 @@ function materiales() {
   M = {
     fronda: hojaMat(texFronda()),
     follaje: hojaMat(texFollaje(false)),
-    flor: hojaMat(texFollaje(true)),
+    flores: ['#e0248a', '#f6f1e6', '#ff6a2a', '#d81e2c', '#ffc23a'].map(c => hojaMat(texFollaje(c))),
     platano: hojaMat(texPlatano()),
     tronco: conViento(new THREE.MeshStandardMaterial({ map: texCorteza(true), roughness: 0.95, vertexColors: true }), 1),
     corteza: new THREE.MeshStandardMaterial({ map: texCorteza(false), roughness: 0.95, vertexColors: true }),
@@ -304,10 +304,10 @@ function platanera(semilla) {
   return { cerca: [{ geo: T.geo(), mat: mat.corteza }, { geo: H.geo(), mat: mat.platano }], lejos: [], radio: 0 };
 }
 
-function arbusto(semilla, flor) {
+function arbusto(semilla, flor = -1) {
   const r = azarDe(semilla), mat = materiales(), H = new Malla();
   tarjetas(H, r, 11, 0, 0.45, 0, 0.75, 0.65, 0.75, 0.62, 0.5);
-  return { cerca: [{ geo: H.geo(), mat: flor ? mat.flor : mat.follaje }], lejos: [], radio: 0 };
+  return { cerca: [{ geo: H.geo(), mat: flor >= 0 ? mat.flores[flor] : mat.follaje }], lejos: [], radio: 0 };
 }
 
 /** Catálogo de especies. `variantes` formas distintas por especie para que no se vean clonadas. */
@@ -316,7 +316,7 @@ export function especies() {
     cocotero: [cocotero(101), cocotero(102), cocotero(103)],
     arbol: [arbol(201), arbol(202), arbol(203)],
     platanera: [platanera(301), platanera(302)],
-    arbusto: [arbusto(401, false), arbusto(402, false)],
-    flor: [arbusto(501, true), arbusto(502, true)],
+    arbusto: [arbusto(401), arbusto(402)],
+    flor: [0, 1, 2, 3, 4].map(k => arbusto(501 + k, k)),
   };
 }

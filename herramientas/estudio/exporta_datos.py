@@ -44,6 +44,10 @@ def main():
             if isinstance(v, float):
                 p[k] = round(v, 3)
     (SAL / "plano.json").write_text(json.dumps(dict(meta=meta, piezas=P, caminos=C), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # La carta del restaurante (del catálogo maestro de platillos), ligera para la web
+    cat = json.loads((RAIZ / "data" / "platillos.json").read_text(encoding="utf-8"))
+    menu = dict(titulo=cat["titulo"], secciones=[dict(titulo=s["titulo"], platos=[dict(nombre=x["nombre"], descripcion=x["descripcion"]) for x in s["piezas"][:8]]) for s in cat["secciones"]])
+    (SAL / "menu.json").write_text(json.dumps(menu, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     from collections import Counter
     print("piezas:", dict(Counter(p["tipo"] for p in P)), "| caminos:", len(C))
     print("alturas:", float(T.H.min()), float(T.H.max()))

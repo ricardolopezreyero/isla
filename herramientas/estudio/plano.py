@@ -113,7 +113,7 @@ def plano(T):
         C.append(dict(nombre=nombre, pts=[(float(a), float(b)) for a, b in pts], ancho=ancho, luz=luz))
 
     arco(146, 214, 205, 5.0, nombre="Paseo del hotel")
-    arco(148, 212, 330, 5.0, nombre="Calle de las alas")
+    arco(148, 212, 353, 5.0, nombre="Calle de las alas")
     arco(100, 130, 185, 4.0, nombre="Villas sureste")
     arco(58, 92, 185, 4.0, nombre="Villas este")
     arco(262, 318, 185, 4.0, nombre="Villas oeste baja")
@@ -125,9 +125,21 @@ def plano(T):
         pts = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, tramos)]
         C.append(dict(nombre=nombre, pts=[(float(x), float(y)) for x, y in pts], ancho=ancho, luz=luz))
 
-    recta(geo.pol(180, rc - 395), geo.pol(180, rc - 60), 6.0, "Eje del lobby a la playa")
-    recta(geo.pol(geo.TH_REST, r_costa(T, geo.TH_REST) - 240), geo.pol(geo.TH_REST, 1880), 4.5, "Al restaurante")
-    recta(geo.pol(0, r_costa(T, 0) - 330), (0, 1985), 5.0, "A Villa Horizonte")
+    def poli(puntos, ancho, nombre, luz=True, cada=6.0):
+        pts = []
+        for a, b in zip(puntos[:-1], puntos[1:]):
+            n = max(2, int(np.hypot(b[0] - a[0], b[1] - a[1]) / cada))
+            pts += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, n, endpoint=False)]
+        pts.append(puntos[-1])
+        C.append(dict(nombre=nombre, pts=[(float(x), float(y)) for x, y in pts], ancho=ancho, luz=luz))
+
+    # El eje del resort: llegada → lobby → alberca (se rodea por ambos lados) → playa. Nada cruza un edificio.
+    recta((0, -(rc - 410)), (0, -(rc - 353)), 6.0, "Llegada al lobby", tramos=10)
+    recta((0, -(rc - 311)), (0, -(rc - 200)), 6.0, "Eje del lobby a la alberca", tramos=20)
+    poli([(0, -(rc - 200)), (-43, -(rc - 200)), (-43, -(rc - 149)), (0, -(rc - 149)), (0, -(rc - 62))], 5.0, "Andador poniente de la alberca al hotel y la playa")
+    poli([(0, -(rc - 200)), (43, -(rc - 200)), (43, -(rc - 149)), (0, -(rc - 149))], 5.0, "Andador oriente de la alberca del hotel")
+    recta(geo.pol(geo.TH_REST, r_costa(T, geo.TH_REST) - 240), geo.pol(geo.TH_REST, 1919), 4.5, "Al restaurante")
+    recta(geo.pol(0, r_costa(T, 0) - 330), (0, 2044), 5.0, "A Villa Horizonte")
     recta(geo.pol(318, r_costa(T, 318) - 315), geo.pol(0, r_costa(T, 0) - 330), 4.0, "Camino norte", luz=False, tramos=60)
     recta(geo.pol(92, r_costa(T, 92) - 185), geo.pol(100, r_costa(T, 100) - 185), 4.0, "Enlace este")
     # Calzada elevada sobre el mar hasta la terminal de la pista

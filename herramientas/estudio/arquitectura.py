@@ -171,12 +171,9 @@ def horizonte():
         B.caja(-1.0, 4 * bay + 1.0, -9.0 + 3 * 2.2 - 1.0, 6.8, zz - 0.3, zz + 0.1, "estuco")
         B.caja(-0.9, 4 * bay + 0.9, 2.1, 6.7, zz - 0.34, zz - 0.3, "teca")
         B.mueve_desde(mB, (17.5, -14.0, 0), math.radians(-24)); D.mueve_desde(mD, (17.5, -14.0, 0), math.radians(-24))
-        if s < 0:
-            for PP, m in ((B, mB), (D, mD)):
-                import bmesh
-                from mathutils import Matrix
-                PP.bm.verts.ensure_lookup_table()
-                vs = PP.bm.verts[m:]
+        if s < 0:                                               # el ala poniente es el espejo de la oriente
+            import bmesh
+            for PP, vs in ((B, mB), (D, mD)):
                 bmesh.ops.scale(PP.bm, vec=(-1, 1, 1), verts=vs)
                 bmesh.ops.reverse_faces(PP.bm, faces=list({f for v in vs for f in v.link_faces}))
     # Terraza: camastros, jacuzzi para 20, sala hundida con fuego, mesa de gala para 60
@@ -291,7 +288,7 @@ def alberca():
 # ── Restaurante principal: salón de doble altura y terrazas en abanico hacia el atardecer ───
 def restaurante():
     B, D = _par("restaurante")
-    z = 0.6
+    z = 2.4                       # el salón queda alto: las tres terrazas bajan 0.9 m cada una hasta el jardín
 
     def arco(r, a0=0.0, a1=math.pi, n=28, cy=-2.0):
         return [(r * math.cos(a0 + (a1 - a0) * i / n), cy + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
@@ -337,7 +334,9 @@ def restaurante():
             D.esfera(-20 + i * 5, -17 + j * 6, 6.6 - ((i + j) % 3) * 0.6, 0.2, "luz_calida", sub=1)
     for a in (0.5, 1.2, math.pi - 1.2, math.pi - 0.5):
         K.brasero(B, 49.5 * math.cos(a), -2 + 49.5 * math.sin(a), z - 1.8, 0.55)
-    K.escalones(B, -3, 3, -24, z, 4)
+    K.escalones(B, -4, 4, -24, z, 16)
+    for r, zz, n in ((33.1, z, 6), (43.1, z - 0.9, 6), (52.1, z - 1.8, 4)):      # escalinatas entre terrazas
+        K.escalones(B, -2.5, 2.5, -2 + r, zz, n, dir_y=1)
     return B, D
 
 

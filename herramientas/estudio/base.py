@@ -69,6 +69,12 @@ class Pieza:
         self.bm = bmesh.new()
         self.mats = []
         self.recalcula = True
+        self._grupos = []          # grupos abiertos con inicio(): cada primitiva nueva se anota en todos
+
+    def _anota(self, verts):
+        for g in self._grupos:
+            g.extend(verts)
+        return verts
 
     def _mi(self, mat):
         if mat not in self.mats:
@@ -90,7 +96,7 @@ class Pieza:
         r = bmesh.ops.create_cube(self.bm, size=1.0, matrix=m)
         for f in {f for v in r["verts"] for f in v.link_faces}:
             f.material_index = mi
-        return r["verts"]
+        return self._anota(r["verts"])
 
     def transforma(self, verts, m):
         bmesh.ops.transform(self.bm, matrix=m, verts=verts)
@@ -100,15 +106,17 @@ class Pieza:
         bmesh.ops.reverse_faces(self.bm, faces=self.bm.faces)
 
     def inicio(self):
-        """Marca: los vértices creados después se pueden mover juntos con `mueve_desde`."""
-        self.bm.verts.ensure_lookup_table()
-        return len(self.bm.verts)
+        """Abre un grupo: los vértices creados después se pueden mover juntos con `mueve_desde(grupo, …)`.
+        (Se anotan uno por uno: el orden interno de los vértices de Blender no es de fiar.)"""
+        g = []
+        self._grupos.append(g)
+        return g
 
-    def mueve_desde(self, marca, loc=(0, 0, 0), rz=0.0, escala=1.0):
-        self.bm.verts.ensure_lookup_table()
-        vs = self.bm.verts[marca:]
+    def mueve_desde(self, grupo, loc=(0, 0, 0), rz=0.0, escala=1.0):
+        self._grupos = [g for g in self._grupos if g is not grupo]
         m = Matrix.Translation(loc) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((escala, escala, escala, 1))
-        bmesh.ops.transform(self.bm, matrix=m, verts=vs)
+        bmesh.ops.transform(self.bm, matrix=m, verts=grupo)
+        return grupo
 
     def cilindro(self, x, y, z0, z1, r, mat, seg=24, r2=None, tapas=True, suave=True):
         mi = self._mi(mat)
@@ -118,7 +126,7 @@ class Pieza:
         for f in {f for v in res["verts"] for f in v.link_faces}:
             f.material_index = mi
             f.smooth = suave and len(f.verts) == 4
-        return res["verts"]
+        return self._anota(res["verts"])
 
     def esfera(self, x, y, z, r, mat, sx=1.0, sy=1.0, sz=1.0, sub=2):
         mi = self._mi(mat)
@@ -127,7 +135,7 @@ class Pieza:
         for f in {f for v in res["verts"] for f in v.link_faces}:
             f.material_index = mi
             f.smooth = True
-        return res["verts"]
+        return self._anota(res["verts"])
 
     def poligono(self, pts, z0, z1, mat, suave=False):
         """Prisma con base poligonal (lista de (x, y), antihorario) entre z0 y z1."""
@@ -143,18 +151,19 @@ class Pieza:
             caras.append(f)
         for f in caras:
             f.material_index = mi
+        self._anota(ab + ar)
         return caras
 
     def cara(self, pts3, mat, suave=False):
         mi = self._mi(mat)
-        f = self.bm.faces.new([self.bm.verts.new(p) for p in pts3])
+        f = self.bm.faces.new(self._anota([self.bm.verts.new(p) for p in pts3]))
         f.material_index = mi
         f.smooth = suave
         return f
 
     def malla(self, co, caras, mat, suave=True):
         mi = self._mi(mat)
-        vs = [self.bm.verts.new(tuple(p)) for p in co]
+        vs = self._anota([self.bm.verts.new(tuple(p)) for p in co])
         for c in caras:
             f = self.bm.faces.new([vs[i] for i in c])
             f.material_index = mi

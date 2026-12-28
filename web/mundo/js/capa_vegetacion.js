@@ -61,18 +61,17 @@ export async function monta(mundo) {
   const bloques = new Map();
   const dens = mundo.calidad.veg;
   let total = 0;
-  function pon(especie, e, n, escala, r, tinte) {
+  function pon(especie, e, n, escala, r, tinte, variante) {
     const h = altura(e, n);
     if (h < 0.9) return;
     const bi = Math.floor(e / BLOQUE), bj = Math.floor(n / BLOQUE), clave = bi * 1000 + bj;
     let b = bloques.get(clave);
     if (!b) { b = { cx: (bi + 0.5) * BLOQUE, cz: -(bj + 0.5) * BLOQUE, cy: h, plantas: {}, cerca: null, lejos: null, esCerca: false }; bloques.set(clave, b); }
-    const v = Math.floor(r() * E[especie].length), lista = (b.plantas[especie + v] ??= { especie, v, items: [] });
+    const v = variante ?? Math.floor(r() * E[especie].length), lista = (b.plantas[especie + v] ??= { especie, v, items: [] });
     lista.items.push({ x: e, y: h - 0.05, z: -n, giro: r() * 6.283, s: escala, tinte });
     total++;
   }
   const verdeAzar = r => { const k = 0.82 + r() * 0.3; return [k * (0.92 + r() * 0.16), k, k * (0.85 + r() * 0.2)]; };
-  const FLORES = [[1.0, 0.16, 0.52], [1.0, 0.95, 0.90], [1.0, 0.35, 0.12], [0.95, 0.12, 0.16], [1.0, 0.72, 0.2]];
   const r = azarDe(20260);
 
   // 1) Orillas de las calles: cocoteros alternados y setos en flor
@@ -92,7 +91,7 @@ export async function monta(mundo) {
         const d = ruta.ancho / 2 + 1.5 + r() * 1.4, pe = e + nx * lado2 * d, pn = n + nn * lado2 * d;
         if (enEdificio(pe, pn) || enCalle(pe, pn)) continue;
         const flor = r() < 0.55;
-        pon(flor ? 'flor' : 'arbusto', pe, pn, 0.8 + r() * 0.7, r, flor ? FLORES[(ruta.largo + i / 40 | 0) % FLORES.length] : verdeAzar(r));
+        pon(flor ? 'flor' : 'arbusto', pe, pn, 0.8 + r() * 0.7, r, verdeAzar(r), flor ? (ruta.largo + i / 40 | 0) % 5 : undefined);
       }
     }
   }
@@ -118,7 +117,7 @@ export async function monta(mundo) {
     } else if (k < 0.05) { especie = r() < 0.6 ? 'arbol' : 'cocotero'; escala = 0.8 + r() * 0.5; }   // llano: manchones
     else if (k < 0.05 + 0.05 * dens) { especie = 'arbusto'; escala = 0.9 + r() * 0.8; }
     if (!especie || enCalle(pe, pn) || enEdificio(pe, pn)) continue;
-    pon(especie, pe, pn, escala, r, especie === 'flor' ? FLORES[Math.floor(r() * FLORES.length)] : verdeAzar(r));
+    pon(especie, pe, pn, escala, r, verdeAzar(r));
   }
 
   // ── Dibujo por bloques ──────────────────────────────────────────────────────────────────

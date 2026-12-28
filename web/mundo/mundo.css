@@ -11,3 +11,75 @@ body.listo #carga { opacity: 0; visibility: hidden; }
 .riel { width: min(320px, 70vw); height: 2px; background: #ffffff22; overflow: hidden; }
 .riel i { display: block; height: 100%; width: 0; background: var(--oro); transition: width .4s ease; }
 #estado { margin: 0; font-size: 13px; letter-spacing: .08em; color: #ffffffaa; }
+
+/* ── Interfaz del recorrido ─────────────────────────────────────────────────────────────── */
+#ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; font-size: 14px; }
+#ui > * { pointer-events: auto; }
+.oculto { display: none !important; }
+kbd { display: inline-block; min-width: 1.5em; padding: 1px 5px; margin: 0 2px; border: 1px solid #ffffff55; border-radius: 4px; font: 600 11px/1.5 ui-monospace, Menlo, monospace; text-align: center; color: #fff; background: #ffffff14; }
+button, select { font: inherit; color: var(--papel); background: #0d1517aa; border: 1px solid #ffffff2e; border-radius: 999px; padding: 7px 14px; cursor: pointer; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: background .2s, border-color .2s; }
+button:hover, select:hover { background: #0d1517dd; border-color: var(--oro); }
+button.on { background: var(--oro); color: var(--tinta); border-color: var(--oro); }
+button kbd { margin-left: 8px; }
+
+.barra { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 18px; padding: max(14px, env(safe-area-inset-top)) 18px 26px; background: linear-gradient(#0009, #0000); pointer-events: none !important; }
+.barra > * { pointer-events: auto; }
+.logo { color: var(--papel); text-decoration: none; line-height: 1; text-shadow: 0 1px 8px #0008; }
+.logo b { font: 300 24px/1 "Didot", "Bodoni MT", "Playfair Display", Georgia, serif; letter-spacing: .3em; }
+.logo span { display: block; margin-top: 5px; font-size: 9px; letter-spacing: .44em; text-transform: uppercase; color: var(--oro); }
+.lugar { flex: 1; font: 300 17px/1 "Didot", "Bodoni MT", Georgia, serif; letter-spacing: .08em; text-shadow: 0 1px 10px #000a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.botones { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.calidad { appearance: none; -webkit-appearance: none; }
+
+.hora { position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translate(-50%, 140%); display: grid; grid-template-columns: auto auto minmax(160px, 320px); align-items: center; gap: 10px 12px; padding: 12px 16px; border-radius: 18px; background: #0d1517c4; border: 1px solid #ffffff22; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transition: transform .35s ease; }
+.hora.abierta { transform: translate(-50%, 0); }
+.hora output { font: 300 22px/1 "Didot", Georgia, serif; min-width: 3.2em; text-align: center; }
+.hora input { width: 100%; accent-color: var(--oro); }
+.hora .pre { grid-column: 1 / -1; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.hora .pre button { padding: 5px 11px; font-size: 12px; }
+.hora .corre { width: 38px; height: 38px; padding: 0; }
+
+.tarjeta { position: absolute; left: 18px; bottom: max(18px, env(safe-area-inset-bottom)); max-width: min(360px, calc(100vw - 36px)); padding: 14px 18px 16px; border-radius: 16px; background: #0d1517b8; border: 1px solid #ffffff22; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); animation: sube .4s ease; }
+.tarjeta h3 { margin: 0 0 6px; font: 400 19px/1.2 "Didot", "Bodoni MT", Georgia, serif; letter-spacing: .04em; color: var(--oro); }
+.tarjeta p { margin: 0; line-height: 1.5; color: #f6f1e7dd; }
+.tarjeta button { margin-top: 12px; background: var(--oro); color: var(--tinta); border-color: var(--oro); font-weight: 600; }
+.tarjeta button kbd { color: var(--tinta); border-color: #0d151766; background: #0d15171a; }
+@keyframes sube { from { opacity: 0; transform: translateY(12px); } }
+
+.minimapa { position: absolute; right: 18px; bottom: 18px; width: 176px; height: 176px; border-radius: 50%; overflow: hidden; border: 2px solid #ffffffcc; box-shadow: 0 6px 24px #0007; cursor: pointer; }
+.minimapa canvas { width: 100%; height: 100%; display: block; }
+.yo { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border: 7px solid transparent; border-bottom: 16px solid #ff5a3c; border-top: 0; filter: drop-shadow(0 0 3px #fff); transform: translate(-50%, -50%); pointer-events: none; }
+
+.mapa { position: absolute; inset: 0; display: grid; place-items: center; background: #060b0ccc; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); padding: 16px; overflow: auto; }
+.hoja { position: relative; width: min(980px, 100%); display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(170px, 1fr); gap: 6px 22px; padding: 22px 24px 24px; border-radius: 20px; background: #101b1ef2; border: 1px solid #ffffff22; box-shadow: 0 20px 80px #000a; }
+.hoja h2 { grid-column: 1 / -1; margin: 0; font: 300 28px/1.1 "Didot", "Bodoni MT", Georgia, serif; letter-spacing: .06em; }
+.hoja > p { grid-column: 1 / -1; margin: 0 0 10px; color: #ffffff99; }
+.cierra { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; padding: 0; font-size: 20px; line-height: 1; }
+.lienzo { position: relative; aspect-ratio: 1; border-radius: 14px; overflow: hidden; cursor: crosshair; }
+.lienzo canvas { width: 100%; height: 100%; display: block; }
+.pin { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--oro); border: 2px solid #fff; cursor: pointer; box-shadow: 0 1px 6px #0009; }
+.pin span { position: absolute; left: 14px; top: -5px; white-space: nowrap; font: 600 11px/1.4 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px #000, 0 0 8px #000; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.pin:hover span { opacity: 1; }
+.lista { display: flex; flex-direction: column; gap: 7px; align-content: start; }
+.lista button { text-align: left; border-radius: 12px; }
+.carta .hoja { grid-template-columns: 1fr; width: min(720px, 100%); max-height: calc(100vh - 32px); overflow: auto; }
+.platos h3 { margin: 22px 0 8px; font: 400 13px/1 system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; color: var(--oro); }
+.platos article { padding: 10px 0; border-bottom: 1px solid #ffffff14; }
+.platos b { display: block; font: 400 17px/1.3 "Didot", Georgia, serif; }
+.platos span { display: block; margin-top: 3px; color: #ffffffa8; line-height: 1.45; font-size: 13px; }
+
+.ayuda { position: absolute; inset: 0; display: grid; place-items: center; background: #060b0c8c; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); text-align: center; padding: 20px; }
+.ayuda h1 { margin: 0 0 14px; font: 300 clamp(30px, 6vw, 54px)/1.05 "Didot", "Bodoni MT", Georgia, serif; letter-spacing: .08em; }
+.ayuda p { margin: 0 0 24px; line-height: 2.1; color: #ffffffd0; }
+.ayuda button { padding: 13px 44px; font-size: 15px; letter-spacing: .22em; text-transform: uppercase; background: var(--oro); color: var(--tinta); border-color: var(--oro); font-weight: 600; }
+
+@media (max-width: 720px) {
+  .barra { gap: 10px; padding-left: 12px; padding-right: 12px; }
+  .lugar { display: none; }
+  .botones { flex: 1; }
+  .botones button, .calidad { padding: 7px 11px; font-size: 13px; }
+  .hoja { grid-template-columns: 1fr; padding: 18px 16px; }
+  .lista { flex-direction: row; flex-wrap: wrap; }
+  .tarjeta { left: 12px; right: 12px; bottom: auto; top: 76px; max-width: none; }
+  .hora { width: calc(100vw - 24px); grid-template-columns: auto auto 1fr; }
+}
