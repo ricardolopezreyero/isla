@@ -110,6 +110,15 @@ export function montaUI(mundo) {
       const b = el('button', '', l.nombre); b.onclick = () => ir(p.e, p.n, p.rumbo, p.alto);
       mapa.querySelector('.lista').append(b);
     });
+    // Sitios de buceo y snorkel (los declara la capa del arrecife)
+    for (const s of mundo.capas.arrecife?.sitios || []) {
+      const d = el('b', 'pin mar', `<span>${s.nombre}</span>`);
+      d.style.left = M.X(s.e) / 6.4 + '%'; d.style.top = M.Y(s.n) / 6.4 + '%';
+      d.onclick = e => { e.stopPropagation(); ir(s.e, s.n, s.rumbo ?? 180); };
+      caja.append(d);
+      const b = el('button', 'mar', `Buceo · ${s.nombre}`); b.onclick = () => ir(s.e, s.n, s.rumbo ?? 180);
+      mapa.querySelector('.lista').append(b);
+    }
     caja.onclick = e => {
       const r = M.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640, y = (e.clientY - r.top) / r.height * 640;
       const pe = M.E(x), pn = M.N(y);
@@ -141,7 +150,7 @@ export function montaUI(mundo) {
   const ayuda = el('section', 'ayuda');
   ayuda.innerHTML = tactil
     ? `<div><h1>Recorre la isla</h1><p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.</p><button>Entrar</button></div>`
-    : `<div><h1>Recorre la isla</h1><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>E</kbd> interactuar · <kbd>Esc</kbd> soltar el ratón</p><button>Entrar</button></div>`;
+    : `<div><h1>Recorre la isla</h1><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: sentarte, encender luces · <kbd>N</kbd> sonido · <kbd>Esc</kbd> soltar el ratón</p><button>Entrar</button></div>`;
   raiz.append(ayuda);
   const entra = () => { ayuda.classList.add('oculto'); if (!tactil) mundo.renderer.domElement.requestPointerLock?.(); };
   ayuda.querySelector('button').onclick = entra;
@@ -150,6 +159,39 @@ export function montaUI(mundo) {
   const tarjeta = el('aside', 'tarjeta oculto');
   raiz.append(tarjeta);
   let cercana = null;
+
+  // ── Interacciones: sentarse, apagadores, lo que cada capa registre en mundo.interacciones ──
+  const pide = el('button', 'pide oculto');
+  raiz.append(pide);
+  let actual = null, esperaI = 0;
+  const usa = () => {
+    const yo = mundo.capas.yo;
+    if (yo?.sentado) { yo.levanta(); esperaI = 0; return; }
+    if (!actual) return;
+    try { actual.accion(actual); } catch (err) { console.error('[interacción]', err); }
+    esperaI = 0;
+  };
+  pide.onclick = e => { e.stopPropagation(); usa(); };
+  mundo.renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement && (actual || mundo.capas.yo?.sentado)) usa(); });
+  function buscaInteraccion() {
+    const yo = jugador.mapa, r = yo.rumbo * Math.PI / 180, fx = Math.sin(r), fz = -Math.cos(r);
+    let mejor = null, pm = 1e9;
+    if (!jugador.libre) for (const it of mundo.interacciones) {
+      const dx = it.pos.x - yo.e, dz = it.pos.z + yo.n, R = it.radio || 1.6;
+      if (dx > R || dx < -R || dz > R || dz < -R || Math.abs(it.pos.y - yo.h) > 2.6) continue;
+      const d = Math.hypot(dx, dz);
+      if (d > R) continue;
+      const frente = d < 0.6 ? 1 : (dx * fx + dz * fz) / d;
+      if (frente < 0.15) continue;
+      const nota = d * (1.7 - frente);
+      if (nota < pm) { pm = nota; mejor = it; }
+    }
+    actual = mejor;
+    const sentado = mundo.capas.yo?.sentado;
+    const txt = sentado ? 'Levantarse' : mejor ? (typeof mejor.texto === 'function' ? mejor.texto(mejor) : mejor.texto) : '';
+    pide.classList.toggle('oculto', !txt);
+    if (txt && pide.dataset.t !== txt) { pide.dataset.t = txt; pide.innerHTML = `${tactil ? '' : '<kbd>E</kbd>'}${txt}`; }
+  }
 
   // ── Abrir / cerrar hojas ─────────────────────────────────────────────────────────────────
   const hojas = [mapa, carta];
@@ -160,6 +202,10 @@ export function montaUI(mundo) {
   boton('Mapa', 'M', () => mapa.classList.contains('oculto') ? abre(mapa) : cierra());
   boton('Hora', 'H', () => hora.classList.toggle('abierta'));
   const bVuelo = boton('Volar', 'F', () => { jugador.libre = !jugador.libre; bVuelo.classList.toggle('on', jugador.libre); if (jugador.libre) jugador.pos.y += 1.7; });
+  boton('Vista', 'V', () => mundo.capas.yo?.cambiaVista?.());
+  let mudo = false;
+  const bSonido = boton('Sonido', 'N', () => { mudo = !mudo; mundo.capas.sonido?.silencia?.(mudo); bSonido.classList.toggle('on', !mudo); });
+  bSonido.classList.add('on');
   const sel = el('select', 'calidad', ['alta', 'media', 'baja'].map(c => `<option value="${c}"${c === mundo.calidad.nombre ? ' selected' : ''}>Calidad ${c}</option>`).join(''));
   sel.onchange = () => { localStorage.setItem('isla-calidad', sel.value); const u = new URL(location.href); u.searchParams.delete('calidad'); location.href = u; };
   botones.append(sel);
@@ -169,7 +215,10 @@ export function montaUI(mundo) {
     if (e.code === 'KeyM') mapa.classList.contains('oculto') ? abre(mapa) : cierra();
     else if (e.code === 'KeyH') hora.classList.toggle('abierta');
     else if (e.code === 'KeyF') bVuelo.click();
+    else if (e.code === 'KeyE' && (actual || mundo.capas.yo?.sentado)) usa();
     else if (e.code === 'KeyE' && cercana?.accion === 'menu' && !jugador.libre) abreCarta();
+    else if (e.code === 'KeyV') mundo.capas.yo?.cambiaVista?.();
+    else if (e.code === 'KeyN') bSonido.click();
     else if (e.code === 'Escape') cierra();
     else if (e.code === 'Enter' && !ayuda.classList.contains('oculto')) entra();
   });
@@ -178,6 +227,8 @@ export function montaUI(mundo) {
   return {
     actualiza(dt) {
       if (corre) { amb.fijaHora(amb.hora + dt * 0.05); desliza.value = amb.hora < 5 ? 24 : amb.hora; salida.textContent = horaTexto(amb.hora); }
+      esperaI -= dt;
+      if (esperaI <= 0) { esperaI = 0.12; buscaInteraccion(); }
       espera -= dt;
       if (espera > 0) return;
       espera = 0.25;

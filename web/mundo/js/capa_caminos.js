@@ -1,12 +1,14 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Capa de caminos: las calles y andadores del plano como cintas de adoquín tendidas sobre el terreno,
-// con faroles, bancas y el charco de luz cálida de cada farol por la noche.
+// con balizas de luz baja (sólo hacia abajo), bancas y el charco de luz cálida que cada una deja de noche.
 import * as THREE from 'three';
 import { D, altura } from './datos.js';
 import { material } from './materiales.js';
 import { siembra, matrizDe } from './modelos.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const PASO = 2.5;       // metros entre cortes de la cinta
+const CADA = 4;         // una baliza cada 10 m, alternando de lado: charcos de luz que casi se tocan
 const CORTES = [-1, -0.5, 0, 0.5, 1];
 
 export async function monta(mundo) {
@@ -46,8 +48,8 @@ export async function monta(mundo) {
         if (c.puente) { const r = baseP + i * 4; idxP.push(r, r + 4, r + 1, r + 1, r + 4, r + 5, r + 2, r + 3, r + 6, r + 3, r + 7, r + 6); }
       }
       // Mobiliario urbano
-      if (c.luz && i % Math.round(26 / PASO) === 3) {
-        const lado = (i / Math.round(26 / PASO) | 0) % 2 ? 1 : -1, d = c.ancho / 2 + 0.55;
+      if (c.luz && i % CADA === 1) {
+        const lado = (i / CADA | 0) % 2 ? 1 : -1, d = c.ancho / 2 + 0.32;
         const x = p.x + nx * lado * d, z = p.z + nz * lado * d;
         const y = c.puente ? Math.max(altura(x, -z), c.puente) : altura(x, -z);
         if (y > 0.8) faroles.push({ x, y, z });
@@ -84,43 +86,45 @@ export async function monta(mundo) {
   // Las calzadas elevadas sí son suelo (el terreno bajo ellas es mar)
   for (const r of rutas) if (r.puente) { mundo.colisiones.agrega(geo); break; }
 
-  // Charcos de luz bajo los faroles
+  // Balizas: luz baja y cálida que sólo mira hacia abajo (el cielo se queda oscuro y lleno de estrellas).
+  // Un poste de bronce de 70 cm con visera; la lámpara va escondida bajo la visera.
+  const m = new THREE.Matrix4();
+  const gPoste = mergeGeometries([
+    new THREE.BoxGeometry(0.09, 0.66, 0.09).translate(0, 0.33, 0),
+    new THREE.BoxGeometry(0.26, 0.035, 0.26).translate(0, 0.70, 0),
+    new THREE.BoxGeometry(0.16, 0.03, 0.16).translate(0, 0.015, 0),
+  ]);
+  const postes = new THREE.InstancedMesh(gPoste, new THREE.MeshStandardMaterial({ color: 0x3a2c20, roughness: 0.42, metalness: 0.75 }), faroles.length);
+  const lamparas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.19, 0.03, 0.19).translate(0, 0.668, 0),
+    new THREE.MeshBasicMaterial({ color: 0x000000 }), faroles.length);
+  faroles.forEach((f, i) => { m.makeTranslation(f.x, f.y, f.z); postes.setMatrixAt(i, m); lamparas.setMatrixAt(i, m); });
+  postes.frustumCulled = lamparas.frustumCulled = false;
+  postes.name = 'Balizas'; lamparas.name = 'Lámparas';
+  grupo.add(postes, lamparas);
+
+  // El charco de luz que cada baliza deja en el piso: intenso al pie, suave hacia afuera
   const halo = new THREE.InstancedMesh(
     new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uF: { value: 0 } },
       polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
       vertexShader: 'varying vec2 vU; void main(){ vU = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform float uF; varying vec2 vU; void main(){ float d = length(vU) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.2); gl_FragColor = vec4(vec3(1.0, 0.62, 0.30) * a * uF, 1.0); }',
+      fragmentShader: 'uniform float uF; varying vec2 vU; void main(){ float d = length(vU) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.0) + 0.6 * pow(max(0.0, 1.0 - d * 3.0), 2.0); gl_FragColor = vec4(vec3(1.0, 0.56, 0.24) * a * uF, 1.0); }',
     }), faroles.length);
-  const m = new THREE.Matrix4();
-  faroles.forEach((f, i) => halo.setMatrixAt(i, m.makeScale(13, 1, 13).setPosition(f.x, f.y + 0.16, f.z)));
+  faroles.forEach((f, i) => halo.setMatrixAt(i, m.makeScale(12, 1, 12).setPosition(f.x, f.y + 0.16, f.z)));
   halo.frustumCulled = false;
   halo.renderOrder = 3;
   grupo.add(halo);
   mundo.escena.add(grupo);
 
-  // Resplandor de cada linterna (puntos aditivos que siempre miran a la cámara)
-  const gp = new THREE.BufferGeometry();
-  gp.setAttribute('position', new THREE.Float32BufferAttribute(faroles.flatMap(f => [f.x, f.y + 3.37, f.z]), 3));
-  const brillo = new THREE.Points(gp, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uF: { value: 0 }, uAlto: { value: 720 } },
-    vertexShader: 'uniform float uAlto; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(uAlto * 2.6 / -mv.z, 2.0, 220.0); }',
-    fragmentShader: 'uniform float uF; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 3.0); gl_FragColor = vec4(vec3(1.0, 0.66, 0.32) * a * uF, 1.0); }',
-  }));
-  brillo.frustumCulled = false;
-  brillo.renderOrder = 4;
-  grupo.add(brillo);
-
-  const sF = await siembra(mundo, 'farol', faroles.map(f => matrizDe(f.x, -f.z, f.y, 0)), { choca: false, sombra: false });
   const sB = await siembra(mundo, 'banca', bancas, { choca: false });
 
   return {
     rutas, faroles,
     actualiza() {
       const k = mundo.amb.luces;
-      halo.material.uniforms.uF.value = k * 0.55; halo.visible = brillo.visible = k > 0.02;
-      brillo.material.uniforms.uF.value = k * 0.9; brillo.material.uniforms.uAlto.value = mundo.renderer.domElement.height;
+      halo.material.uniforms.uF.value = k * 1.1; halo.visible = k > 0.02;
+      lamparas.material.color.setRGB(1.0 * k * 2.2, 0.62 * k * 2.2, 0.30 * k * 2.2);
     },
   };
 }

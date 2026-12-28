@@ -1,5 +1,161 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Capa: El personaje del caminante y las cámaras. (Pendiente de construir.)
+// Capa «yo»: el cuerpo del visitante y sus cámaras. Por omisión se mira en primera persona; con V se cambia a
+// verse por detrás, de frente, de lado o desde arriba. El cuerpo vive en la capa de dibujo 1: la cámara en
+// primera persona no lo ve (no estorba), pero los espejos sí. También sienta al visitante y lo pone a nadar.
+//   ?yo=p05        qué personaje usa (p01…p14, o la dirección de un GLB del generador de avatares)
+//   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { huesosDe, posaSentado, posaNado, altoPelvis } from './pose.js';
+
+export const CAPA_CUERPO = 1;
+const VISTAS = ['primera', 'detras', 'frente', 'lado', 'arriba'];
+const NOMBRE = { primera: 'Primera persona', detras: 'Por detrás', frente: 'De frente', lado: 'De lado', arriba: 'Desde arriba' };
+const ASIENTO_OJOS = 0.74;        // altura de los ojos sobre el asiento
+
 export async function monta(mundo) {
-  return { actualiza() {} };
+  const { jugador, camara: cam } = mundo;
+  const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
+  const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  let vista = VISTAS.includes(mundo.q.get('vista')) ? mundo.q.get('vista') : (VISTAS.includes(lee('isla-vista')) ? lee('isla-vista') : 'primera');
+  const cual = mundo.q.get('yo') || lee('isla-yo') || 'p02';
+  const url = /\.glb($|\?)/.test(cual) ? cual : `./modelos/gente/${cual}.glb`;
+
+  const yo = { obj: null, huesos: null, mezcla: null, caminar: null, quieto: null, pelvis: 0.95, velocidad: 1.3 };
+  let sentado = null;               // { pos, rumbo, frente, relajado }
+  let distancia = 3.2, aviso = null, tAviso = 0;
+
+  // El cuerpo se carga sin detener la entrada al mundo
+  new GLTFLoader().loadAsync(url).then(gltf => {
+    const obj = gltf.scene;
+    obj.traverse(m => {
+      m.layers.set(CAPA_CUERPO);
+      if (!m.isMesh) return;
+      m.castShadow = true; m.frustumCulled = false;
+      if (m.material.map) m.material.map.anisotropy = 8;
+    });
+    obj.rotation.order = 'YXZ';
+    obj.name = 'Yo';
+    yo.obj = obj; yo.huesos = huesosDe(obj);
+    yo.mezcla = new THREE.AnimationMixer(obj);
+    const clip = n => gltf.animations.find(c => c.name === n) || gltf.animations[0];
+    if (gltf.animations.length) {
+      yo.caminar = yo.mezcla.clipAction(clip('caminar')); yo.quieto = yo.mezcla.clipAction(clip('quieto'));
+      yo.caminar.play(); yo.quieto.play(); yo.caminar.setEffectiveWeight(0);
+      yo.mezcla.update(0);
+    }
+    yo.pelvis = altoPelvis(obj, yo.huesos);
+    mundo.escena.add(obj);
+  }).catch(err => console.error('[yo] no pude cargar el cuerpo', url, err));
+
+  // Rótulo breve al cambiar de vista
+  const ui = document.getElementById('ui');
+  if (ui && !mundo.q.has('captura')) { aviso = document.createElement('div'); aviso.className = 'aviso-vista'; aviso.style.cssText = 'position:absolute;left:50%;top:84px;transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:#0d1517c9;color:#fff;font:600 13px system-ui;letter-spacing:.05em;opacity:0;transition:opacity .3s;pointer-events:none'; ui.append(aviso); }
+
+  const _f = new THREE.Vector3(), _fh = new THREE.Vector3(), _obj = new THREE.Vector3(), _pos = new THREE.Vector3(), _dir = new THREE.Vector3();
+  const _rayo = new THREE.Ray();
+
+  /** Acorta la cámara si entre el cuerpo y ella hay un muro o el terreno. */
+  function despeja(objetivo, deseada) {
+    _dir.subVectors(deseada, objetivo);
+    let d = _dir.length(); _dir.divideScalar(d || 1);
+    const bvh = mundo.colisiones?.bvh;
+    if (bvh) {
+      _rayo.origin.copy(objetivo); _rayo.direction.copy(_dir);
+      const g = bvh.raycastFirst(_rayo, THREE.DoubleSide, 0, d + 0.3);
+      if (g) d = Math.max(0.5, g.distance - 0.3);
+    }
+    for (let k = 1; k <= 4; k++) {                                   // el terreno (lomas, taludes)
+      const s = d * k / 4, y = objetivo.y + _dir.y * s, piso = mundo.altura(objetivo.x + _dir.x * s, -(objetivo.z + _dir.z * s)) + 0.25;
+      if (y < piso) { d = Math.max(0.5, d * (k - 1) / 4 + 0.2); break; }
+    }
+    return d;
+  }
+
+  const api = {
+    get vista() { return vista; },
+    get sentado() { return !!sentado; },
+    get cuerpo() { return yo.obj; },
+    vistas: VISTAS,
+    ponVista(v) {
+      if (!VISTAS.includes(v)) return;
+      vista = v; guarda('isla-vista', v);
+      if (aviso) { aviso.textContent = NOMBRE[v]; aviso.style.opacity = 1; tAviso = 1.6; }
+    },
+    cambiaVista() { api.ponVista(VISTAS[(VISTAS.indexOf(vista) + 1) % VISTAS.length]); },
+    /** Sienta al visitante: `pos` es el punto del asiento donde va el cuerpo; `rumbo` (grados) hacia dónde mira. */
+    sienta(pos, rumbo = 0, relajado = 0) {
+      const r = THREE.MathUtils.degToRad(rumbo);
+      sentado = { pos: new THREE.Vector3(pos.x, pos.y, pos.z), rumbo: r, frente: new THREE.Vector3(Math.sin(r), 0, -Math.cos(r)), relajado, de: jugador.pos.clone() };
+      jugador.rumbo = r; jugador.incl = 0; jugador.libre = false;
+    },
+    levanta() {
+      if (!sentado) return;
+      const s = sentado; sentado = null;
+      jugador.pos.set(s.pos.x + s.frente.x * 0.55, s.pos.y + 0.3, s.pos.z + s.frente.z * 0.55);
+      jugador.vel?.set(0, 0); jugador.velY = 0;
+    },
+
+    actualiza(dt, t) {
+      if (aviso && tAviso > 0) { tAviso -= dt; if (tAviso <= 0) aviso.style.opacity = 0; }
+      // Sentado: el cuerpo no se mueve del asiento; cualquier tecla de caminar lo levanta
+      if (sentado) {
+        const k = jugador.teclas, p = jugador.palanca;
+        if (jugador.libre || (k && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'Space'].some(c => k.has(c))) || (p && Math.hypot(p.x, p.y) > 0.35)) api.levanta();
+        else {
+          jugador.pos.set(sentado.pos.x, sentado.pos.y - 0.42, sentado.pos.z);
+          jugador.vel?.set(0, 0); jugador.velY = 0; jugador.enSuelo = true;
+          cam.position.set(sentado.pos.x, sentado.pos.y + ASIENTO_OJOS, sentado.pos.z);
+        }
+      }
+      const volando = jugador.libre, nadando = !!jugador.nadando && !sentado;
+      const sr = Math.sin(jugador.rumbo), cr = Math.cos(jugador.rumbo), ci = Math.cos(jugador.incl);
+      _f.set(sr * ci, Math.sin(jugador.incl), -cr * ci); _fh.set(sr, 0, -cr);
+
+      // ── El cuerpo ──
+      const o = yo.obj;
+      if (o) {
+        o.visible = !volando;
+        const v = jugador.vel ? jugador.vel.length() : 0;
+        if (yo.caminar) {
+          const anda = sentado ? 0 : nadando ? 1 : THREE.MathUtils.clamp(v / 0.5, 0, 1);
+          const w = yo.caminar.getEffectiveWeight() + (anda - yo.caminar.getEffectiveWeight()) * Math.min(1, dt * 8);
+          yo.caminar.setEffectiveWeight(w); yo.quieto.setEffectiveWeight(1 - w);
+          yo.caminar.timeScale = nadando ? 1.5 : THREE.MathUtils.clamp(v / yo.velocidad, 0.5, 2.3);
+          yo.mezcla.update(dt);
+        }
+        if (sentado) {
+          o.position.set(sentado.pos.x, sentado.pos.y + 0.10 - yo.pelvis, sentado.pos.z);
+          o.rotation.set(0, Math.PI - sentado.rumbo, 0);
+          posaSentado(yo.huesos, sentado.frente, 1, sentado.relajado);
+        } else if (nadando) {
+          const hondo = jugador.sumergido ? jugador.incl : 0;
+          o.position.set(jugador.pos.x - _fh.x * 0.95, cam.position.y - 0.28 - (jugador.sumergido ? 0.1 : 0), jugador.pos.z - _fh.z * 0.95);
+          o.rotation.set(1.42 - hondo, Math.PI - jugador.rumbo, 0);
+          posaNado(yo.huesos, _fh, t, 1);
+        } else {
+          o.position.copy(jugador.pos);
+          o.rotation.set(0, Math.PI - jugador.rumbo, 0);
+        }
+      }
+
+      // ── La cámara ──
+      const tercera = vista !== 'primera' && !volando;
+      if (tercera) cam.layers.enable(CAPA_CUERPO); else cam.layers.disable(CAPA_CUERPO);
+      if (!tercera) return;
+      _obj.copy(cam.position); _obj.y -= sentado ? 0.05 : 0.12;       // a la altura del cuello
+      let lejos = 3.2;
+      if (vista === 'detras') { _pos.copy(_obj).addScaledVector(_f, -3.2); _pos.y += 0.35; }
+      else if (vista === 'frente') { _pos.copy(_obj).addScaledVector(_fh, 2.7); _pos.y += 0.05 - Math.sin(jugador.incl) * 1.2; lejos = 2.7; }
+      else if (vista === 'lado') { _pos.set(_obj.x + cr * 3.0, _obj.y + 0.1 - Math.sin(jugador.incl) * 1.2, _obj.z + sr * 3.0); lejos = 3.0; }
+      else { _pos.copy(_obj).addScaledVector(_fh, -2.6); _pos.y += 8.5; lejos = 9; }
+      const d = despeja(_obj, _pos);
+      distancia += (Math.min(d, lejos + 0.5) - distancia) * Math.min(1, dt * (d < distancia ? 30 : 4));
+      _dir.subVectors(_pos, _obj).normalize();
+      cam.position.copy(_obj).addScaledVector(_dir, distancia);
+      if (vista === 'detras') cam.rotation.set(jugador.incl, -jugador.rumbo, 0, 'YXZ');
+      else cam.lookAt(_obj);
+    },
+  };
+  return api;
 }

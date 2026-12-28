@@ -83,3 +83,10 @@ button kbd { margin-left: 8px; }
   .tarjeta { left: 12px; right: 12px; bottom: auto; top: 76px; max-width: none; }
   .hora { width: calc(100vw - 24px); grid-template-columns: auto auto 1fr; }
 }
+
+/* Interacciones (sentarse, apagadores…) y sitios de buceo */
+.pide { position: absolute; left: 50%; bottom: max(22%, 120px); transform: translateX(-50%); padding: 10px 20px; border-radius: 999px; background: #0d1517c9; border: 1px solid var(--oro); color: #fff; font: 600 15px/1.2 system-ui, sans-serif; letter-spacing: .03em; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 24px #0007; cursor: pointer; transition: opacity .18s, transform .18s; }
+.pide.oculto { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(8px); }
+.pide kbd { margin: 0 10px 0 0; }
+.pin.mar { background: #39c6d6; }
+.lista button.mar { border-color: #39c6d6aa; }

@@ -29,7 +29,7 @@ export async function monta(mundo) {
     const VAR = p.tipo === 'villa' && p.variante === 1 ? -1 : 1;                 // la villa en espejo
     for (const [x, y, z] of ANCLAS[p.tipo] || []) anclas.push(new THREE.Vector3(p.e + x * VAR * c + y * s, p.h + z, -(p.n - x * VAR * s + y * c)));
   }
-  for (const f of mundo.capas.caminos?.faroles || []) anclas.push(new THREE.Vector3(f.x, f.y + 3.0, f.z));
+  for (const f of mundo.capas.caminos?.faroles || []) { const a = new THREE.Vector3(f.x, f.y + 0.62, f.z); a.baja = true; anclas.push(a); }   // balizas: luz baja y corta
   const luces = [];
   for (let i = 0; i < n; i++) {
     const l = new THREE.PointLight(0xffb066, 0, 30, 1.7);
@@ -54,7 +54,9 @@ export async function monta(mundo) {
       }
       for (const l of luces) {
         l.userData.sube = Math.min(1, (l.userData.sube ?? 0) + dt * 1.5);
-        l.intensity = l.userData.ancla ? 95 * k * l.userData.sube : 0;
+        const a = l.userData.ancla;
+        l.intensity = a ? (a.baja ? 9 : 95) * k * l.userData.sube : 0;
+        if (a) l.distance = a.baja ? 8 : 30;
       }
     },
   };

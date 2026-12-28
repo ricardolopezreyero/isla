@@ -3,6 +3,7 @@
 // justo frente al restaurante (como pide la biblia). De noche: luna, estrellas y luces cálidas encendidas.
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { Firmamento } from './firmamento.js';
 
 const AMANECE = 6.0, ANOCHECE = 20.5;
 const c = (r, g, b) => new THREE.Color(r, g, b);
@@ -13,7 +14,7 @@ export class Ambiente {
   constructor(escena, renderer, calidad) {
     this.escena = escena;
     this.renderer = renderer;
-    this.hora = 19.6;                      // la isla abre al atardecer
+    this.hora = 20.0;                      // la isla abre al atardecer, con el sol a punto de tocar el mar
     this.dirSol = new THREE.Vector3(0, 1, 0);       // hacia el sol (o la luna de noche)
     this.colSol = c(1, 1, 1);
     this.cenit = c(0.2, 0.4, 0.8);
@@ -26,6 +27,13 @@ export class Ambiente {
     this.cielo = new Sky();
     this.cielo.scale.setScalar(400000);
     this.cielo.name = 'Cielo';
+    // Brillo propio del cielo: al atardecer se baja para que el color no se queme a blanco (como expone un fotógrafo)
+    const mc = this.cielo.material;
+    mc.uniforms.uBrillo = { value: 1 };
+    mc.fragmentShader = mc.fragmentShader
+      .replace('uniform float mieDirectionalG;', 'uniform float mieDirectionalG;\n\t\tuniform float uBrillo;')
+      .replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * uBrillo, 1.0 );');
+    mc.needsUpdate = true;
     escena.add(this.cielo);
 
     this.sol = new THREE.DirectionalLight(0xffffff, 3);
@@ -42,25 +50,8 @@ export class Ambiente {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x6b6250, 0.6);
     escena.add(this.hemi);
 
-    // Estrellas
-    const n = 2600, pos = new Float32Array(n * 3), tam = new Float32Array(n);
-    for (let i = 0; i < n; i++) {
-      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u);
-      pos[i * 3] = r * Math.cos(a) * 50000; pos[i * 3 + 1] = Math.abs(u) * 50000 + 400; pos[i * 3 + 2] = r * Math.sin(a) * 50000;
-      tam[i] = 0.6 + Math.pow(Math.random(), 6) * 2.4;
-    }
-    const ge = new THREE.BufferGeometry();
-    ge.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    ge.setAttribute('tam', new THREE.BufferAttribute(tam, 1));
-    this.matEstrellas = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 } },
-      vertexShader: `attribute float tam; varying float vT; void main(){ vT = tam; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = tam * 2.2; }`,
-      fragmentShader: `uniform float uA; varying float vT; void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.96, 0.9) * (1.0 - smoothstep(0.1, 0.5, d)) * uA * (0.5 + vT * 0.3), 1.0); }`,
-    });
-    this.estrellas = new THREE.Points(ge, this.matEstrellas);
-    this.estrellas.frustumCulled = false;
-    this.estrellas.renderOrder = -1;
-    escena.add(this.estrellas);
+    // Estrellas reales, Vía Láctea, luna y nubes del día (traídas del proyecto «tierra»)
+    this.firmamento = new Firmamento(escena, renderer);
 
     escena.fog = new THREE.FogExp2(0xbfd4e6, 0.00011);
     this.pmrem = new THREE.PMREMGenerator(renderer);
@@ -85,22 +76,23 @@ export class Ambiente {
     const dSol = dir(elev, az, new THREE.Vector3());
     const noche = suave(1.0, -7.0, elev);
     this.noche = noche;
-    this.luces = suave(9.0, -1.0, elev);
+    this.luces = suave(16.0, -2.0, elev);                                 // se van encendiendo desde la tarde
 
     // Cielo físico
     const u = this.cielo.material.uniforms;
     u.sunPosition.value.copy(dSol);
-    u.rayleigh.value = THREE.MathUtils.lerp(1.1, 2.6, suave(22, 2, elev));
-    u.mieCoefficient.value = THREE.MathUtils.lerp(0.0035, 0.012, suave(25, 0, elev));
-    u.mieDirectionalG.value = 0.82;
-    if (u.cloudCoverage) { u.cloudCoverage.value = 0.36; u.cloudDensity.value = 0.5; u.cloudElevation.value = 0.55; }
+    u.rayleigh.value = THREE.MathUtils.lerp(1.1, 4.2, suave(24, 1, elev));
+    u.mieCoefficient.value = THREE.MathUtils.lerp(0.0035, 0.0022, suave(25, 0, elev));
+    u.mieDirectionalG.value = THREE.MathUtils.lerp(0.82, 0.93, suave(25, 0, elev));
+    u.uBrillo.value = THREE.MathUtils.lerp(0.34, 1.0, suave(3, 26, elev));
+    if (u.cloudCoverage) u.cloudCoverage.value = 0;                        // las nubes las pinta el firmamento (las reales)
 
     // Color e intensidad del sol según su altura
     const bajo = suave(0, 26, elev);
     mezcla(c(1.0, 0.42, 0.16), c(1.0, 0.95, 0.88), bajo, this.colSol);
     const fuerzaSol = 3.5 * suave(-1.5, 10, elev);
     // Luna: sale cuando el sol se va
-    const dLuna = dir(46, 205, new THREE.Vector3());
+    const dLuna = dir(42, 128, new THREE.Vector3());
     if (noche > 0.6) {
       this.dirSol.copy(dLuna);
       this.sol.color.set(0.55, 0.68, 1.0);
@@ -120,11 +112,11 @@ export class Ambiente {
     if (noche > 0.5) this.luzAgua.set(0.03, 0.045, 0.08);
     this.hemi.color.copy(this.cenit).lerp(this.horizonte, 0.45);
     this.hemi.groundColor.copy(this.horizonte).multiplyScalar(0.35).add(c(0.05, 0.045, 0.035));
-    this.hemi.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.75, 0.36, bajo), 0.9, noche) * (noche > 0.5 ? 5.0 : 1.0);
+    this.hemi.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.5, 0.36, bajo), 0.9, noche) * (noche > 0.5 ? 5.0 : 1.0);
     this.escena.fog.color.copy(this.horizonte).lerp(this.cenit, 0.25);
     this.escena.fog.density = THREE.MathUtils.lerp(0.00007, 0.00015, suave(20, 0, elev));
-    this.matEstrellas.uniforms.uA.value = suave(0.35, 1.0, noche);
-    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.74, 0.50, bajo), 1.15, noche);
+    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.84, 0.50, bajo), 1.15, noche);
+    this.firmamento.fija(this);
     this._sucio = true;
     for (const f of this.alCambiar) f(this);
   }
@@ -136,7 +128,7 @@ export class Ambiente {
     this.sol.target.position.set(cx, camPos.y - 2, cz);
     this.sol.position.copy(this.sol.target.position).addScaledVector(this.dirSol, 420);
     this.cielo.position.copy(camPos);
-    this.estrellas.position.set(camPos.x, 0, camPos.z);
+    this.firmamento.actualiza(camPos, t);
     const u = this.cielo.material.uniforms;
     if (u.time) u.time.value = t;
     if (this._sucio) {
