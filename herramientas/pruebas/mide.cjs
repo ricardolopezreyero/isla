@@ -8,14 +8,14 @@ const _RLR = 'Ricardo López Reyero', [, , cal = 'alta', eq = 'pc', sal] = proce
 const VISTAS = { alberca: null, playa: [60, -1312, 1.7, 250, -8, 62], selva: [1226, -571, 1.7, 20, -3, 62], aerea: [0, -2100, 420, 0, -14, 55], lobby: [0, -1008, 1.7, 180, -3, 62] };
 (async () => {
   let bytes = 0; const tipo = {}, urls = {};
-  const { pagina: p, ctx, cierra, errores, carga } = await abre({ consulta: `calidad=${cal}&gente=7`, ancho: movil ? 390 : 1440, alto: movil ? 844 : 900, escala: movil ? 3 : 2, movil, antes: async (pg, cx) => {
+  const { pagina: p, ctx, cierra, errores, carga } = await abre({ consulta: `calidad=${cal}&gente=7`, ancho: movil ? 390 : 1440, alto: movil ? 844 : 900, escala: movil ? 3 : 2, movil, pronto: true, antes: async (pg, cx) => {
     const c = await cx.newCDPSession(pg); await c.send('Network.enable');
     c.on('Network.responseReceived', e => { urls[e.requestId] = e.response.url; });
     c.on('Network.loadingFinished', e => { bytes += e.encodedDataLength; const k = (urls[e.requestId] || '').split('?')[0].split('.').pop().slice(0, 5); tipo[k] = (tipo[k] || 0) + e.encodedDataLength; });
     await pg.addInitScript(() => { window.__pausas = []; let a = 0; const f = () => { const t = performance.now(); if (window.__listo) { window.__t0 ??= t; if (a && t - window.__t0 < 12000 && t - a > 50) window.__pausas.push(Math.round(t - a)); } a = t; requestAnimationFrame(f); }; requestAnimationFrame(f); });
   } });
   const R = { calidad: cal, equipo: eq, listo_s: +carga.toFixed(1), MB_al_entrar: +(bytes / 1e6).toFixed(1) };
-  await p.waitForTimeout(12500); R.MB_a_los_12s = +(bytes / 1e6).toFixed(1); R.MB_por_tipo = Object.fromEntries(Object.entries(tipo).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => [k, +(v / 1e6).toFixed(1)]));
+  await p.waitForTimeout(12500); await p.waitForFunction('window.__completo'); R.MB_a_los_12s = +(bytes / 1e6).toFixed(1); R.MB_por_tipo = Object.fromEntries(Object.entries(tipo).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, v]) => [k, +(v / 1e6).toFixed(1)]));
   R.pausas_12s = await p.evaluate(() => ({ mas_50ms: window.__pausas.length, mas_100ms: window.__pausas.filter(x => x > 100).length, peor_ms: Math.max(0, ...window.__pausas) }));
   await p.evaluate(() => {
     const r = mundo.renderer, o0 = r.renderBufferDirect.bind(r); window.__c = null;

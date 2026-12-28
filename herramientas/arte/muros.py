@@ -9,10 +9,13 @@ import struct
 import sys
 import time
 import zlib
-import cv2
 import numpy as np
-from embreex import rtcore_scene as rs
-from embreex.mesh_construction import TriangleMesh
+try:                                                                             # sólo para buscar muros; quien nada más lee modelos (mundo.py) no los necesita
+    import cv2
+    from embreex import rtcore_scene as rs
+    from embreex.mesh_construction import TriangleMesh
+except ModuleNotFoundError as falta:
+    cv2 = rs = TriangleMesh = None; FALTA = falta.name
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "estudio"))
 import alturas as relieve  # noqa: E402
 import glb as modelos  # noqa: E402
@@ -224,6 +227,7 @@ def solo_jardin():
 
 if __name__ == "__main__":
     idx = json.loads((MOD / "indice.json").read_text()); objs = json.loads((MOD / "objetos/indice.json").read_text())["conjuntos"]; ruta = WEB / "datos/arte.json"; d = json.loads(ruta.read_text()) if ruta.exists() else {}; d = {"cuadros": d.get("cuadros", {}), "pedestales": d.get("pedestales", {})}; plano = json.loads((WEB / "datos/plano.json").read_text())
+    if rs is None: sys.exit(f"Falta {FALTA}: pip install embreex opencv-python-headless")
     pide = [a for a in sys.argv[1:] if not a.startswith("-")] or [e for e in EDIF if e in idx]; cuantas = {}
     for p in plano["piezas"]: k = p["tipo"] if p["tipo"] != "villa" else ("villa", "villa_b", "villa_c")[p.get("variante", 0)]; cuantas[k] = cuantas.get(k, 0) + 1
     for m in pide: t = time.time(); s, pe = curador(m, idx, objs); d["cuadros"][m] = s; d["pedestales"][m] = pe; print(f"{m:14s} {len(s):4d} obras + {len(pe)} pedestales × {cuantas.get(m, 0)}  alto medio {np.mean([x[5] for x in s]) if s else 0:.2f}  {time.time() - t:.1f}s", flush=True)
