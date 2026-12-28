@@ -99,14 +99,27 @@ Todo lo que hace que una persona se vea como se ve sale de dos archivos, y de ni
 | `herramientas/estudio/gente.py` | Lo que queda **horneado** en cada `web/mundo/modelos/gente/pXX.glb`: malla, texturas, uniforme, anteojos, `gente.json` y `CREDITOS.md` |
 | `web/mundo/js/molde_gente.js` | Lo que se calcula **al dibujar**: piel, ojos, pelo, tela, bordado, placa con nombre, cristales (`preparaModelo` una vez por GLB, `vistePersona` por persona, `moldea` para un cuerpo suelto) |
 
-Cambiar el molde cambia a todos a la vez. Para regenerar: `python herramientas/estudio/gente.py` (todo) o `--solo p03,p02` (unos cuantos); `GENTE_SALIDA=/otra/carpeta` construye fuera del sitio para comparar antes de instalar.
+Cambiar el molde cambia a todos a la vez. Para regenerar: `python herramientas/estudio/gente.py` (todo) o `--solo p03,p02` (unos cuantos); `GENTE_SALIDA=/otra/carpeta` construye fuera del sitio para comparar antes de instalar. La vuelta completa tarda unos 25 minutos en un núcleo; después hay que rehacer los retratos con `node herramientas/estudio/minis.cjs`.
+
+### La costura (`compone` en `gente.py`): cada persona se arma con piezas de varios cuerpos
+
+Los avatares de Rocketbox de un mismo sexo comparten esqueleto, malla base de la cabeza y desplegado UV, así que se pueden combinar. En la ficha: `fuente` (cara y pelo), `arriba` (prenda, brazos y escote), `abajo` (pantalón y zapato), `pies` (pierna desnuda y sandalia). Las claves cortas (`"A17"`, `"P02"`, `"B04"`) las traduce `FUENTE_DE`.
+
+1. **Cuello.** La cara de uno se une al cuello del otro por coordenada UV; el cuello sube unos milímetros por debajo de la cara y todo se lleva al tono de la cabeza. `corta_fino` recorta escotes y tirantes justo sobre la línea pintada y parte las caras vecinas para que no se abran rendijas al moverse.
+2. **Faldas y vestidos** (`falda`): tela hecha aquí, con pretina, pliegues y dobladillo con grueso. `MAXI` llega al tobillo y `MIDI` a media pantorrilla (el uniforme de ellas). Sigue a los muslos y a las pantorrillas, así que camina, se sienta y se recuesta con la persona. Debajo hay pierna de verdad con sandalia: ya no existe la bota pintada de piel.
+3. **Pantalón** (`plancha`): la pierna de mezclilla se alisa y se ensancha hasta quedar recta.
+4. **Lino** (`plano={'sup': 0..1, 'inf': 0..1}`): borra costuras, bolsas y estampados de la textura vieja; la arruga suave la pone `molde_gente.js` (`AJUSTES.arruga`).
+5. **Postura** (`relaja`): el clip «quieto» ahora es `idle_breathe_02` (10 s) con el peso en una pierna, hombros caídos y brazos sueltos. Los pies no se mueven del piso.
+6. **Final** (`acaba`): sombra propia por vértice, normales y dirección de mechón del pelo, y se quitan las caras que nunca se ven.
+
+Otras claves de la ficha: `iris` (color de ojos), `pelo_color`, `tono`, `zapato`, `sin_tatuaje`, `sin_collar`, `cejas`, `barba3`.
 
 ### La receta de belleza (`embellece` y `embellece_cara` en `gente.py`)
 
 La dirección es «de portada» para **personas originales**: no se imita la cara de nadie ni se usan nombres de personas reales. Las cantidades viven en la tabla `BELLEZA` (por sexo), cada persona recibe ±15 % de variación propia (semilla = su id) y una ficha puede corregirlas con `bella={...}` o apagarlas con `bella=False`.
 
 1. **Rostro (malla).** Los huesos faciales de Rocketbox sirven de máscara (sus pesos) y de punto de referencia (su posición); la deformación se hace en reposo, antes de insignias, zonas, anteojos y animación.
-   - Párpado superior girado sobre el globo (13.5° ellas, 10° ellos) e inferior apenas arriba: tapa 1–2 mm del iris y quita la mirada de susto.
+   - Párpado superior girado sobre el globo (16.5° ellas, 13.5° ellos) e inferior apenas arriba: tapa 1–2 mm del iris y quita la mirada de susto.
    - Ojo 7.5 % más grande y canto externo +1 mm (ellas).
    - Nariz 12 % (ellas) / 5 % (ellos) más angosta en alas y punta.
    - Labios hacia adelante (el inferior casi el doble que el superior) y comisuras arriba 2.1 / 1.6 mm: media sonrisa con la boca cerrada.
@@ -115,8 +128,8 @@ La dirección es «de portada» para **personas originales**: no se imita la car
 3. **Piel (textura).** `_empareja` quita la banda media de la textura (manchas, ojeras, lunares de 1–15 mm) y deja el poro fino y el modelado grande; `liso=0.55` en la ficha alisa además las líneas de expresión de las caras que se veían mayores. Luz pintada en pómulo, puente de la nariz, arco de cupido y bajo el ojo. El brillo real lo pone el molde: rugosidad mínima 0.40 en toda la piel y 0.27 sólo donde el canal B de `cabeza_mr` lo marca (labios).
 4. **Maquillaje (textura, sólo ellas).** Cuatro paletas según la claridad de la piel (`MAQUILLAJES`: clara, media, canela, oscura): sombra champaña/bronce sobre el párpado, delineado difuminado en el borde superior de la cuenca (más grueso hacia afuera), pestañas en hebras, rubor durazno y labio rosado. Si la textura ya traía carmín fuerte se rebaja a rosa natural. `maquillaje=False` o un número (0..1) en la ficha lo apaga o lo gradúa.
 5. **Cejas y barba.** Las cejas reciben pelitos en diagonal en lugar de mancha (`cejas=0.8` las dibuja cuando casi no existen). Ellos, con `barba3=True` (o 0..1), llevan barba de tres días: zona de bigote, mentón y quijada con borde difuminado, moteada, que además entra a la máscara de pelo para que brille como pelo y no como piel.
-6. **Pelo.** Los bordes casi transparentes de las mechas toman el color del pelo vecino (eran los puntos blancos); el molde sube la opacidad de la melena y baja el corte alfa (coronilla sin huecos), y apaga relieve y brillo de hebra en los rubios.
-7. **Ropa.** La tela se limpia de manchas grandes (`tela_limpia`, y `tela_lisa=True` para la mezclilla deslavada); `sin_botas=True` pinta de piel la caña de las botas (queda pierna y zapato); en los vestidos del personal blusa y falda se igualan a la misma claridad para leerse como una sola pieza.
+6. **Pelo.** Los bordes casi transparentes toman el color del pelo vecino, y el cuero cabelludo pintado, el de las tarjetas. Al dibujar van dos pasadas: una con corte alfa y `alphaToCoverage`, cuyo corte se compensa según el nivel de mipmap para que la melena no se adelgace de lejos, y otra fina, transparente, sólo a menos de 9 m (`AJUSTES.pelo.suave`), que suaviza las puntas. El brillo corre a lo largo del mechón (atributo `_HEBRA`).
+7. **Ropa.** La tela se limpia de manchas grandes; en los vestidos del personal blusa y falda se igualan a la misma claridad para leerse como una sola pieza.
    La cabeza (que baja hasta el escote) y el cuerpo usan texturas distintas: `_cose_cuello` mide la diferencia de tono en la costura y la reparte por el cuello, para que no quede un «babero» más claro.
 8. **Selección.** Las 36 fichas (`PERSONAS`) conservan sus ids `p01…p36`, el esqueleto y los clips; los cuerpos que no daban la talla (sacos, sudaderas, gorra, caras mayores) se cambiaron por variantes de los mejores (`tono`, `pelo_color`, ropa, anteojos, barba).
 
@@ -132,4 +145,8 @@ vistePersona(obj, { ficha, nombre: 'Valeria', camisa: UNIFORMES.spa.prenda, abaj
 
 ### Qué no hace todavía
 
-Con los cuerpos de Rocketbox no hay peinados nuevos (melena larga con ondas, trenza, coleta alta), ni vestidos de seda, halter o pareo, ni joyería propia; eso pide otra fuente de cuerpos o modelado. Las botas pintadas de piel conservan el grosor de la caña. La cabeza sigue en 1024 px.
+- Los peinados son los de Rocketbox: tarjetas de pelo gruesas y pocas. Muy de cerca (menos de medio metro) se notan los planos y alguna punta cortada; no hay rizos nuevos ni trenzas.
+- La cara sigue en 1024 px y no tiene gestos: la boca no se mueve al hablar y la mirada es fija.
+- La falda sigue a los huesos; no es tela simulada, y al sentarse el vestido corto se levanta como una pieza.
+- Las 36 personas salen de 33 cabezas distintas: p11 y p23, p07 y p33, y p24 y p26 comparten rasgos con otra tez, otro pelo u otra ropa.
+- El siguiente salto (piel escaneada, pelo de hebras, gestos) pide otra base de cuerpos, no más retoque de ésta.

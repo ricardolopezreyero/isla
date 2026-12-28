@@ -28,7 +28,7 @@ los catálogos de este repo se pueden llevar allá sin rehacerlos. Lo de Unreal 
 - **La isla completa:** volcán con cráter, selva, laguna turquesa con arrecife, playas, 3.7 km de lado a lado.
 - **Arquitectura:** 20 alas de hotel (800 habitaciones), lobby, alberca principal, club de playa, 3 tiendas,
   suite modelo, spa con 8 cabinas, restaurante La Encantada en terrazas, 80 villas (3 variantes),
-  **Villa Horizonte**, club náutico, marina con yates, pista con jets, casas de staff y mirador del cráter.
+  **Villa Horizonte**, seis casas del árbol, club náutico, marina con yates, pista con jets, casas de staff y mirador del cráter.
 - **Vida:** 1,450 habitantes con nombre e historia (870 visitantes y 580 del equipo) con los que se puede platicar
   ([14](14-habitantes-y-charla.md)); mariposas, colibríes, guacamayas, pelícanos, garzas y luciérnagas.
 - **Naturaleza:** ≈ 80,000 plantas de 35 especies con viento (palmas con cocos y dátiles, frutales, flores), 2,676 rocas,
@@ -112,10 +112,12 @@ Es 3D en tiempo real de buena calidad —materiales físicos con texturas de fot
 y profundidad, noche con luces cálidas— pero **no es fotorrealismo de cine**. Lo que más separa a esta
 versión de una foto:
 
-1. Sin luz rebotada (iluminación global): los interiores de día se ven planos.
-2. Vegetación procedural: de cerca se notan las hojas pintadas; los animales aguantan a media distancia.
-3. Personas: 14 personajes base (repetidos con ropa de distinto color); caras de calidad media de cerca.
-4. Pasto y arena sin relieve fino; edificios sin desgaste ni detalle pequeño (lámparas, cuadros, vajilla).
+1. No hay rebote de luz calculado; los interiores usan una aproximación (`techos.js`) que ya no los deja planos.
+2. La gente aguanta a dos metros; de muy cerca se nota la base de calidad media.
+3. Desde el aire, la selva deja ver huecos entre copas.
+4. Falta medir la fluidez en computadoras y celulares reales.
+
+El método, los escaneos y las herramientas propias están en [16-metodologia-de-realismo.md](16-metodologia-de-realismo.md).
 
 Todo eso se mejora por partes, con las recetas de arriba, sin rehacer el mundo.
 
