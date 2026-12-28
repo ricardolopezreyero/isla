@@ -13,7 +13,7 @@ export class Ambiente {
   constructor(escena, renderer, calidad) {
     this.escena = escena;
     this.renderer = renderer;
-    this.hora = 17.5;
+    this.hora = 19.6;                      // la isla abre al atardecer
     this.dirSol = new THREE.Vector3(0, 1, 0);       // hacia el sol (o la luna de noche)
     this.colSol = c(1, 1, 1);
     this.cenit = c(0.2, 0.4, 0.8);

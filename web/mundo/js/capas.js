@@ -8,6 +8,13 @@ export const CAPAS = [
   { nombre: 'caminos', texto: 'Tendiendo calles y encendiendo faroles…', carga: () => import('./capa_caminos.js') },
   { nombre: 'playa', texto: 'Acomodando palapas y camastros…', carga: () => import('./capa_playa.js') },
   { nombre: 'luces', texto: 'Encendiendo las luces…', carga: () => import('./capa_luces.js') },
+  { nombre: 'cuevas', texto: 'Escondiendo las cuevas…', carga: () => import('./capa_cuevas.js') },
+  { nombre: 'rocas', texto: 'Acomodando rocas en la orilla…', carga: () => import('./capa_rocas.js') },
+  { nombre: 'arrecife', texto: 'Poblando el arrecife…', carga: () => import('./capa_arrecife.js') },
+  { nombre: 'espejos', texto: 'Puliendo los espejos…', carga: () => import('./capa_espejos.js') },
   { nombre: 'gente', texto: 'Invitando a los huéspedes…', carga: () => import('./capa_gente.js') },
   { nombre: 'vegetacion', texto: 'Sembrando palmeras, selva y jardines…', carga: () => import('./capa_vegetacion.js') },
+  { nombre: 'fauna', texto: 'Soltando mariposas y pájaros…', carga: () => import('./capa_fauna.js') },
+  { nombre: 'yo', texto: 'Preparando tu personaje…', carga: () => import('./capa_yo.js') },
+  { nombre: 'sonido', texto: 'Afinando el sonido de la isla…', carga: () => import('./capa_sonido.js') },
 ];

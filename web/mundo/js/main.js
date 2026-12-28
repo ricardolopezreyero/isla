@@ -42,12 +42,16 @@ async function inicia() {
   const amb = new Ambiente(escena, renderer, calidad);
   const colisiones = new Colisiones();
   const jugador = new Jugador(camara, lienzo, colisiones);
-  const mundo = { THREE, escena, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 } };
+  // interacciones: cosas que se accionan con E / toque cuando el caminante está cerca ({ pos:Vector3, radio, texto, accion() })
+  const mundo = { THREE, escena, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [] };
   window.mundo = mundo;
 
   // Capas del mundo, una por una y aisladas: si una falla, el resto sigue
+  // Para probar una parte: ?solo=terreno,mar,arrecife carga sólo esas capas; ?sin=vegetacion,gente quita algunas
+  const solo = q.get('solo')?.split(','), sin = q.get('sin')?.split(',') || [];
   for (let i = 0; i < CAPAS.length; i++) {
     const { nombre, texto, carga } = CAPAS[i];
+    if ((solo && !solo.includes(nombre)) || sin.includes(nombre)) continue;
     avance(texto, 0.1 + 0.85 * i / CAPAS.length);
     try {
       const mod = await carga();

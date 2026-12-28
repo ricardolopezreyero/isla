@@ -13,6 +13,7 @@ export class Jugador {
     this.dom = dom;
     this.col = colisiones;                 // { piso(x, y, z) → altura | null, empuja(pos, radio, alto) }
     this.pos = new THREE.Vector3();        // pies
+    this.suelos = [];
     this.rumbo = 0;                        // radianes, 0 = norte (−Z), positivo hacia el este
     this.incl = 0;
     this.velY = 0;
@@ -38,6 +39,8 @@ export class Jugador {
   _suelo(x, z, y) {
     let h = alturaXZ(x, z);
     if (this.col) { const p = this.col.piso(x, y, z); if (p !== null && p > h) h = p; }
+    // Otras capas pueden corregir el piso (cuevas bajo el terreno, etc.): f(x, z, y, h) → nueva altura o undefined
+    for (const f of this.suelos) { const r = f(x, z, y, h); if (r !== undefined) h = r; }
     return h;
   }
 
