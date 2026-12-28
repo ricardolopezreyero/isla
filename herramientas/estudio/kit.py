@@ -374,9 +374,9 @@ def farol(P, x=0, y=0, z=0, alto=3.2):
 
 
 def llama(P, x, y, z, alto=0.6):
-    """Fuego: dos láminas cruzadas con la llama pintada (parpadea de noche)."""
-    w = alto * 0.42
-    for a in (0.4, 0.4 + PI / 2):
+    """Fuego: tres láminas cruzadas; las lenguas las mueve el sombreador «luz_fuego» de la web."""
+    w = alto * 0.46
+    for a in (0.4, 0.4 + PI / 3, 0.4 + 2 * PI / 3):
         dx, dy = math.cos(a) * w, math.sin(a) * w
         P.quad((x - dx, y - dy, z), (x + dx, y + dy, z), (x + dx, y + dy, z + alto), (x - dx, y - dy, z + alto), "luz_fuego", uv=[(0, 1), (1, 1), (1, 0), (0, 0)])
 
@@ -384,8 +384,12 @@ def llama(P, x, y, z, alto=0.6):
 def brasero(P, x=0, y=0, z=0, r=0.6):
     """Fogatero de piedra con fuego."""
     P.cilindro(x, y, z, z + 0.42, r, "piedra_oscura", seg=14)
-    P.cilindro(x, y, z + 0.42, z + 0.44, r * 0.78, "negro", seg=14)
-    llama(P, x, y, z + 0.43, alto=r * 1.25)
+    P.cilindro(x, y, z + 0.42, z + 0.44, r * 0.78, "luz_brasa", seg=14)
+    for i in range(5):                                          # leños recargados unos en otros sobre las brasas
+        a, g = i * 2 * PI / 5 + 0.3, P.inicio()
+        P.cilindro(0, 0, 0, r * 0.78, 0.05, "madera_oscura", seg=7, r2=0.036)
+        P.mueve_desde(g, (x + math.sin(a) * r * 0.60, y - math.cos(a) * r * 0.60, z + 0.45), a, rx=-0.92)
+    llama(P, x, y, z + 0.45, alto=r * 1.5)
     P.ancla("luz", x, y, z + 0.8, zona="fuego", tipo="fuego")
 
 
@@ -1238,7 +1242,7 @@ def sala_exterior(P, x=0, y=0, z=0, rz=0.0, tela="tela_blanca", largo=2.6):
     sillon(P, -largo / 2 - 0.15, 0.55, 0, rz=-PI / 2 - 0.25, tela=tela, madera="teca")
     sillon(P, largo / 2 + 0.15, 0.55, 0, rz=PI / 2 + 0.25, tela=tela, madera="teca")
     mesa_centro(P, 0, 0.25, 0, 1.2, 0.7, mat="teca", decor=False)
-    linterna(P, 0.25, 0.25, 0.37, alto=0.32)
+    conjunto(P, "resort_mesa_sala", 0, 0.25, 0.372)
     tapete(P, -largo / 2 - 0.3, largo / 2 + 0.3, -0.9, 1.3, 0.0, mat="tapete_fibra")
     P.mueve_desde(m, (x, y, z), rz)
 
@@ -1248,7 +1252,7 @@ def sala_interior(P, x=0, y=0, z=0, rz=0.0, largo=3.0, tela="lino", acento="tela
     m = P.inicio()
     sofa(P, 0, -1.55, 0, largo=largo, tela=tela, cojines=("tela_arena", acento, "capitone"))
     sillon(P, -0.75, 1.55, 0, rz=PI - 0.18); sillon(P, 0.75, 1.55, 0, rz=PI + 0.18)
-    mesa_centro(P, 0, 0.05, 0, 1.5, 0.8)
+    mesa_centro(P, 0, 0.05, 0, 1.5, 0.8, decor=False); conjunto(P, "resort_mesa_sala", 0, 0.05, 0.372)
     tapete(P, -largo / 2 - 0.4, largo / 2 + 0.4, -1.3, 1.5, 0.012)
     if lampara:
         lampara_pie(P, -largo / 2 - 0.45, -1.6, 0, zona=zona)
@@ -1288,10 +1292,9 @@ def perchero(P, x, y, z, rz=0.0, largo=1.8, n=7, telas=("tela_blanca", "tela_cor
     P.caja(-h, h, -0.012, 0.012, 1.6, 1.63, "bronce")
     for sx in (-h, h):
         P.caja(sx - 0.012, sx + 0.012, -0.012, 0.012, 0.0, 1.6, "bronce", sin="zZ"); P.caja(sx - 0.02, sx + 0.02, -0.25, 0.25, 0.0, 0.03, "bronce", sin="z")
-    for i in range(n):
-        cx = -h + 0.14 + i * (largo - 0.28) / max(1, n - 1)
-        largo_p = 0.7 + ((i * 7) % 5) * 0.12
-        P.caja(cx - 0.02, cx + 0.02, -0.21, 0.21, 1.56 - largo_p, 1.56, telas[i % len(telas)], sin="Z")
+    k = max(1, round((largo - 0.1) / 0.56))                    # prendas de verdad (fábrica de objetos): un conjunto cada medio metro
+    for i in range(k):
+        conjunto(P, "resort_perchero", -h + 0.05 + (i + 0.5) * (largo - 0.1) / k, 0, 1.6, rz=0, var="ABCD"[(i + n) % 4])
     P.mueve_desde(m, (x, y, z), rz)
 
 
@@ -1300,11 +1303,34 @@ def mesa_exhibe(P, x, y, z, rz=0.0, largo=1.8, ancho=0.9, cubierta="marmol"):
     m = P.inicio()
     h, f = largo / 2, ancho / 2
     P.caja(-h, h, -f, f, 0.82, 0.88, cubierta); P.caja(-h + 0.08, h - 0.08, -f + 0.08, f - 0.08, 0.0, 0.82, "nogal", sin="zZ")
-    for i, t in enumerate(("tela_turquesa", "tela_blanca", "tela_coral")):
-        for k in range(3 - i % 2):
-            P.caja(-h + 0.12 + i * 0.42, -h + 0.44 + i * 0.42, -f + 0.1, -f + 0.42, 0.88 + k * 0.04, 0.915 + k * 0.04, t if k != 1 else "tela_arena", sin="z")
-    P.cilindro(h - 0.32, 0.12, 0.88, 0.9, 0.21, "paja", seg=10); P.cilindro(h - 0.32, 0.12, 0.9, 1.0, 0.1, "paja", seg=8)
+    conjunto(P, "resort_boutique_mesa", 0, 0, 0.88, var="A" if cubierta == "marmol" else "B")
     florero(P, 0.1, f - 0.22, 0.88, h=0.42)
+    P.mueve_desde(m, (x, y, z), rz)
+
+
+def camilla(P, x=0, y=0, z=0, rz=0.0, manta="tela_arena"):
+    """Camilla de masaje de teca: patas torneadas, entrepaño con toallas, colchón con sábana que cae, manta al pie,
+    almohada y cuna facial. La cabecera queda en +Y; el colchón, a 76 cm."""
+    m = P.inicio()
+    sombra(P, -0.40, 0.40, -1.0, 1.0)
+    for sx in (-0.35, 0.35):
+        for sy in (-0.88, 0.88):
+            P.cilindro(sx, sy, 0.0, 0.58, 0.026, "teca", seg=8, r2=0.038, tapas=False)
+        P.caja(sx - 0.02, sx + 0.02, -0.86, 0.86, 0.50, 0.58, "teca", sin="yYZ")
+    for sy in (-0.88, 0.88):
+        P.caja(-0.33, 0.33, sy - 0.02, sy + 0.02, 0.50, 0.58, "teca", sin="xXZ")
+    P.bloque(-0.36, 0.36, -0.90, 0.90, 0.20, 0.225, "teca", r=0.006)
+    for i, t in enumerate(("tela_blanca", "tela_blanca", "tela_turquesa", "tela_blanca")):
+        for k in range(3 - i % 2):
+            P.caja(-0.24, 0.24, -0.72 + i * 0.36, -0.44 + i * 0.36, 0.225 + k * 0.055, 0.277 + k * 0.055, t, sin="z", suave=True)
+    P.caja(-0.42, 0.42, -1.0, 1.0, 0.58, 0.745, "tela_blanca", suave=True)
+    P.caja(-0.435, 0.435, -1.012, 0.62, 0.44, 0.758, "tela_blanca", sin="z", suave=True)              # sábana que cae a los lados
+    P.caja(-0.445, 0.445, -0.98, -0.42, 0.40, 0.772, manta, sin="z", suave=True)                       # manta tejida al pie
+    P.caja(-0.26, 0.26, 0.50, 0.84, 0.745, 0.83, "tela_blanca", sin="z", suave=True)
+    aro = [(0.15 * math.cos(a), 1.16 + 0.13 * math.sin(a)) for a in [i * PI / 5 for i in range(10)]]
+    for i, (ax, ay) in enumerate(aro):                                                                  # cuna facial
+        if i not in (7, 8):
+            P.caja(ax - 0.055, ax + 0.055, ay - 0.05, ay + 0.05, 0.70, 0.775, "tela_blanca", suave=True)
     P.mueve_desde(m, (x, y, z), rz)
 
 

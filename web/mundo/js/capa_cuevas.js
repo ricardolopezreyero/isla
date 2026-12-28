@@ -10,6 +10,7 @@
 // Para mover o rediseñar una cueva: sólo `defineCuevas()`.
 import * as THREE from 'three';
 import { D, altura } from './datos.js';
+import { cargaFlora, AZULEJOS } from './flora.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // ── Azar y ruido ────────────────────────────────────────────────────────────────────────────
@@ -119,7 +120,7 @@ function defineCuevas() {
       { e: 268, n: 188, h: 376.2, r: 10, canal: 2, f: 1.6 }, { e: 269, n: 194, h: 376.0, r: 9, canal: 2, f: 1.5 }, { e: 271, n: 200, h: 376.3, r: 7, canal: 2, f: 1.1 }, { e: 262, n: 211, h: 376.8, r: 6, canal: 2, f: 0.9 },
     ],
     colB1: [1.0, 0.30, 0.06], colB2: [1.0, 0.56, 0.20],
-    hongos: [], cristales: [{ e: 284, n: 197, h: 378, r: 7, cuantos: 90 }, { e: 277, n: 204, h: 378, r: 6, cuantos: 60 }, { e: 259, n: 213, h: 378.5, r: 5, cuantos: 46 }], colCristal: [0.62, 0.30, 1.0],
+    hongos: [], cristales: [{ e: 284, n: 197, h: 378, r: 7, cuantos: 170 }, { e: 277, n: 204, h: 378, r: 6, cuantos: 130 }, { e: 259, n: 213, h: 378.5, r: 5, cuantos: 90 }], colCristal: [0.62, 0.30, 1.0],
     chispas: [{ e: 276, n: 193, r: 12, cuantos: 500 }, { e: 262, n: 211, r: 7, cuantos: 150 }],
     fuentes: [
       { e: 240, n: 229, h: 379.5, tipo: 'viento', radio: 34, vol: 0.7 }, { e: 276, n: 193, h: 378, tipo: 'gotas', radio: 24, vol: 0.35 },
@@ -158,8 +159,8 @@ function defineCuevas() {
     ],
     pilares: [pilar(7, -527, 12, 46, 1.9, 0.7), pilar(33, -552, 18, 46, 1.2, 0.5)],
     brillos: [],
-    colB1: [0.10, 0.95, 0.85], colB2: [1.0, 0.52, 0.18],
-    hongos: [], cristales: [{ e: 33, n: -552, h: 23, r: 5, cuantos: 40 }, { e: 7, n: -527, h: 23, r: 6, cuantos: 34 }], colCristal: [0.45, 0.95, 0.92],
+    colB1: [0.17, 0.52, 0.55], colB2: [1.0, 0.52, 0.18],
+    hongos: [], cristales: [{ e: 33, n: -552, h: 23, r: 5, cuantos: 40 }, { e: 7, n: -527, h: 23, r: 6, cuantos: 34 }], colCristal: [0.40, 0.78, 0.86],
     velas: [[13, -558.8], [16.2, -560.6], [24.2, -560.2], [27.8, -558.6], [9, -556.6], [30.4, -555.6], [28.2, -535.2]],
     luciernagas: [{ e: 18, n: -536, r: 24, cuantos: 1400 }],
     fuentes: [
@@ -474,26 +475,26 @@ class Malla {
   get nv() { return this.p.length / 3; }
   /** Tubo por una lista de puntos {x,y,z,r,(mx,my)}; `luz(x,y,z,nx,ny,nz,o)` da la luz horneada. */
   tubo(pts, lados, luz, tapa = true) {
-    const o = [0, 0, 0, 0], base = this.nv;
+    const o = [0, 0, 0, 0], base = this.nv, baja = pts[pts.length - 1].y < pts[0].y;       // si el tubo baja, las caras se voltean para que miren afuera
     for (let k = 0; k < pts.length; k++) {
       const p = pts[k];
       for (let s = 0; s < lados; s++) {
         const a = s / lados * Math.PI * 2 + (p.giro || 0), cx = Math.cos(a), cz = Math.sin(a);
-        const x = p.x + cx * p.r, z = p.z + cz * p.r;
+        const rr = p.r * (p.lob ? 1 + p.lob * Math.sin(a * 3 + p.fase) + p.lob * 0.6 * Math.sin(a * 5 - p.fase * 1.7 + p.y * 1.3) : 1), x = p.x + cx * rr, z = p.z + cz * rr;
         luz(x, p.y, z, cx, p.ny || 0, cz, o);
         this.p.push(x, p.y, z); this.n.push(cx, p.ny || 0, cz); this.l.push(o[0], o[1], o[2], o[3]); this.m.push(p.mx || 0, p.my || 0);
       }
     }
     for (let k = 0; k < pts.length - 1; k++) for (let s = 0; s < lados; s++) {
       const a = base + k * lados + s, b = base + k * lados + (s + 1) % lados, d = a + lados, e = b + lados;
-      this.i.push(a, d, b, b, d, e);
+      if (baja) this.i.push(a, b, d, b, e, d); else this.i.push(a, d, b, b, d, e);
     }
     if (tapa) {                                                // punta
       const u = pts[pts.length - 1], v = this.nv;
       luz(u.x, u.y, u.z, 0, u.punta || -1, 0, o);
       this.p.push(u.x, u.y + (u.punta || -1) * u.r * 1.5, u.z); this.n.push(0, u.punta || -1, 0); this.l.push(o[0], o[1], o[2], o[3]); this.m.push(u.mx || 0, u.my || 0);
       const f = base + (pts.length - 1) * lados;
-      for (let s = 0; s < lados; s++) this.i.push(f + s, v, f + (s + 1) % lados);
+      for (let s = 0; s < lados; s++) baja ? this.i.push(f + s, f + (s + 1) % lados, v) : this.i.push(f + s, v, f + (s + 1) % lados);
     }
   }
   geo() {
@@ -520,24 +521,23 @@ function materialCueva(comun, c, o = {}) {
   for (const k of ['RAIZ', 'ESPEJO', 'HOJA', 'HONGO', 'INSTANCIAS']) if (o[k]) defines[k] = 1;
   const u = {
     ...comun,
-    uTinte: { value: new THREE.Color(...c.tinte) }, uNiebla: { value: new THREE.Color(...c.niebla) }, uDens: { value: c.densidad },
+    uTinte: { value: new THREE.Color(...c.tinte).multiplyScalar(c.roca === 'volcanica' ? 0.66 : 0.78) }, uNiebla: { value: new THREE.Color(...c.niebla) }, uDens: { value: c.densidad },
     uColB1: { value: new THREE.Color(...(c.colB1 || [0.2, 0.9, 0.8])) }, uColB2: { value: new THREE.Color(...(c.colB2 || [0.25, 1.0, 0.7])) },
-    uNivel: { value: c.nivel ?? -1e4 }, tRoca: { value: c.roca === 'volcanica' ? comun.tVolc.value : comun.tCaliza.value },
+    uNivel: { value: c.nivel ?? -1e4 }, tRoca: { value: comun.tCaliza.value },
     uMapa: { value: o.mapa || null }, uMusgo: { value: c.musgo ?? 0 }, uCalcita: { value: c.calcita ?? 0 }, uGrietas: { value: c.grietas ?? 0 },
   };
   return new THREE.ShaderMaterial({
     uniforms: u, defines, side: THREE.DoubleSide, fog: false,
     vertexShader: `
       attribute vec4 aLuz;
-      #ifdef RAIZ
-        attribute vec2 aMece;
-      #endif
+      attribute vec2 aMece;                                   // raíz: cuánto se mece y su fase · piedra: x = 1 si la hizo la gota
       #ifdef INSTANCIAS
         attribute vec4 aLuzI;
       #endif
       uniform float uT, uNivel;
-      varying vec3 vP, vW, vN; varying vec4 vLuz; varying vec2 vUv;
+      varying vec3 vP, vW, vN; varying vec4 vLuz; varying vec2 vUv; varying float vGota;
       void main(){
+        vGota = aMece.x;
         vec3 p = position, n = normal;
         vUv = uv;
         #ifdef USE_INSTANCING
@@ -568,7 +568,7 @@ function materialCueva(comun, c, o = {}) {
       uniform sampler2D tRoca, tRocaN, tArena, tAlt, uMapa;
       uniform vec3 uSol, uColSol, uCielo, uTinte, uNiebla, uColB1, uColB2;
       uniform float uT, uDens, uLinterna, uAmb, uBio, uNivel, uLadoAlt, uDia, uMusgo, uCalcita, uGrietas;
-      varying vec3 vP, vW, vN; varying vec4 vLuz; varying vec2 vUv;
+      varying vec3 vP, vW, vN; varying vec4 vLuz; varying vec2 vUv; varying float vGota;
       ${GLSL_RUIDO}
       void main(){
         float labio = 0.0;
@@ -589,16 +589,21 @@ function materialCueva(comun, c, o = {}) {
         vec3 alb; vec3 Np = N; float brilloProp = 0.0; float mojado = 0.0; vec3 brasa = vec3(0.0);
         #if defined(HOJA)
           vec4 hoja = texture2D(uMapa, vUv);
-          if (hoja.a < 0.45) discard;
-          alb = hoja.rgb * 0.9; ao = mix(ao, 1.0, 0.5);
+          if (hoja.a < 0.4) discard;
+          alb = hoja.rgb * vec3(1.15, 1.25, 1.0) * (0.75 + 0.5 * vn3(vP * 0.8)); ao = mix(ao, 1.0, 0.35);
           Np = normalize(N + vec3(0.0, 0.6, 0.0));
         #elif defined(HONGO)
-          float sombrero = smoothstep(0.02, 0.08, vUv.y);
-          alb = mix(vec3(0.55, 0.52, 0.42), vec3(0.35, 0.55, 0.50), sombrero);
-          brilloProp = sombrero * (0.55 + 0.45 * sin(uT * 0.9 + vUv.x * 40.0));
+          float sombrero = smoothstep(0.58, 0.9, vUv.y), lamina = smoothstep(0.2, 0.42, vUv.y) * (1.0 - smoothstep(0.55, 0.7, vUv.y));
+          float raya = 0.55 + 0.45 * sin(vUv.x * 6.2832 * 28.0), mota = smoothstep(0.62, 0.72, vn3(vP * 90.0));
+          alb = mix(vec3(0.62, 0.56, 0.44), mix(vec3(0.16, 0.34, 0.33), vec3(0.55, 0.75, 0.66), mota), sombrero);
+          float canto = pow(1.0 - abs(dot(N, V)), 2.0);                                  // la carne es translúcida: brilla en el borde
+          brilloProp = (lamina * (0.45 + 0.55 * raya) + sombrero * (0.10 + 0.55 * canto + 0.25 * mota) + (1.0 - sombrero) * (1.0 - lamina) * 0.16 * vUv.y * 5.0) * (0.82 + 0.18 * sin(uT * 0.9 + vP.x * 3.0 + vP.z * 5.0));
         #elif defined(RAIZ)
           float veta = vn3(vec3(vP.x * 9.0, vP.y * 1.3, vP.z * 9.0));
-          alb = mix(vec3(0.24, 0.16, 0.10), vec3(0.62, 0.48, 0.33), veta) * (0.75 + 0.5 * vn3(vP * 2.0));
+          vec3 wr = pow(abs(N), vec3(3.0)); wr /= wr.x + wr.y + wr.z;
+          float corteza = texture2D(tRoca, vec2(vP.z * 1.6, vP.y * 0.34)).g * (wr.x + wr.y) + texture2D(tRoca, vec2(vP.x * 1.6, vP.y * 0.34)).g * wr.z;     // la piedra estirada a lo largo se lee como corteza fibrosa
+          alb = mix(vec3(0.17, 0.12, 0.08), vec3(0.42, 0.33, 0.23), veta) * (0.35 + 1.5 * corteza) * (0.75 + 0.5 * vn3(vP * 2.0));
+          alb = mix(alb, vec3(0.12, 0.17, 0.06), smoothstep(0.55, 0.8, vn3(vP * vec3(1.7, 0.6, 1.7))) * smoothstep(0.05, 0.4, L) * 0.7);
           Np = normalize(N + 0.5 * vec3(vn3(vP * vec3(14.0, 2.0, 14.0)) - 0.5, 0.0, vn3(vP * vec3(14.0, 2.0, 14.0) + 7.0) - 0.5));
         #else
           // Roca en tres proyecciones (sin costuras), a dos escalas
@@ -611,11 +616,14 @@ function materialCueva(comun, c, o = {}) {
           // De cerca: la misma piedra cuatro veces más fina (grano nítido a un palmo)
           float cerca = 1.0 - smoothstep(5.0, 22.0, dist);
           vec3 fina = texture2D(tRoca, vP.zy / 1.07).rgb * w.x + texture2D(tRoca, vP.xz / 1.07).rgb * w.y + texture2D(tRoca, vP.xy / 1.07).rgb * w.z;
-          alb *= mix(1.0, clamp(dot(fina, vec3(0.333)) * 2.6 + 0.12, 0.35, 1.9), 0.75 * cerca);
+          alb *= mix(1.0, clamp(dot(fina, vec3(0.333)) * 1.75 + 0.12, 0.35, 1.8), 0.75 * cerca);
           // Cortinas de calcita: el agua bajó siglos por aquí y dejó pliegues crema que brillan
           float pared = 1.0 - smoothstep(0.45, 0.8, N.y);
           float pliegue = vn3(vec3(vP.x * 2.1, vP.y * 0.16, vP.z * 2.1) + gran * 1.2), hilo = vn3(vec3(vP.x * 7.0, vP.y * 0.45, vP.z * 7.0));
           float calcita = uCalcita * pared * smoothstep(0.46, 0.72, vn3(vP * vec3(0.17, 0.05, 0.17) + 3.0) + 0.18 * pliegue);
+          #ifndef RAIZ
+            calcita = max(calcita, vGota * (0.55 + 0.4 * hilo) * step(0.01, uCalcita));
+          #endif
           alb = mix(alb, mix(vec3(0.50, 0.36, 0.21), vec3(0.86, 0.77, 0.61), smoothstep(0.2, 0.8, pliegue * 0.7 + hilo * 0.3)), calcita * 0.85);
           vec3 nx = texture2D(tRocaN, vP.zy / 4.6).xyz * 2.0 - 1.0, ny = texture2D(tRocaN, vP.xz / 4.6).xyz * 2.0 - 1.0, nz = texture2D(tRocaN, vP.xy / 4.6).xyz * 2.0 - 1.0;
           Np = normalize(N + (vec3(0.0, nx.y, nx.x) * w.x + vec3(ny.x, 0.0, ny.y) * w.y + vec3(nz.x, nz.y, 0.0) * w.z) * 1.1);
@@ -667,7 +675,7 @@ function materialCueva(comun, c, o = {}) {
         col += rasante * (uColB1 * vLuz.z * 0.35 + uColB2 * vLuz.w * uBio * 0.3 + uCielo * L * 0.25);
         col += brasa * uBio;
         #ifdef HONGO
-          col += uColB2 * brilloProp * (0.35 + uBio);
+          col += uColB2 * brilloProp * (0.10 + 0.55 * uBio);
         #endif
         float f = 1.0 - exp(-dist * uDens);
         col = mix(col, uNiebla * (1.0 + 14.0 * L * uDia) + uColB1 * 0.012 * step(-1e3, uNivel), f);
@@ -704,8 +712,8 @@ export async function monta(mundo) {
   const tex = (ruta, srgb = true) => { const t = new THREE.TextureLoader().load(ruta); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const tu = terreno?.u;
   const comun = {
-    tCaliza: { value: tu?.tRoca.value || tex('./tex/roca.jpg') }, tVolc: { value: tu?.tVolc.value || tex('./tex/roca_volcanica.jpg') },
-    tRocaN: { value: tu?.nRoca.value || tex('./tex/roca_n.jpg', false) }, tArena: { value: tu?.tArena.value || tex('./tex/arena.jpg') },
+    tCaliza: { value: tu?.tPena.value || tex('./tex/escaneo/roca.webp') }, // roca escaneada, neutra: el color lo pone `tinte`
+    tRocaN: { value: tu?.nPena.value || tex('./tex/escaneo/roca_n.webp', false) }, tArena: { value: tu?.tArena.value || tex('./tex/arena.jpg') },
     tAlt: { value: D.texAlturas }, uLadoAlt: { value: 2 * D.meta.media + D.meta.paso },
     uT: { value: 0 }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color() }, uCielo: { value: new THREE.Color() },
     uLinterna: { value: 0.3 }, uAmb: { value: 0.03 }, uBio: { value: 1 }, uDia: { value: 1 },
@@ -816,15 +824,27 @@ export async function monta(mundo) {
       let largo = (grande ? 1.6 + r() * 3.4 : 0.3 + r() * r() * 1.9) * (0.75 + alto / 24);
       largo = Math.min(largo, alto * 0.5, cerca < 3.2 ? Math.max(0.25, alto - 2.9) : 99);
       const rad = 0.05 + largo * (0.075 + r() * 0.075);
-      const dx = (r() - 0.5) * 0.10, dz = (r() - 0.5) * 0.10, pts = [], giro = r() * 6;
-      for (let s = 0; s <= 4; s++) { const t = s / 4; pts.push({ x: x + dx * largo * t, y: yt + 0.35 - (largo + 0.35) * t, z: z + dz * largo * t, r: rad * (Math.pow(1 - t, 1.35) * 0.94 + 0.06) * (1 + 0.22 * vn(x * 3 + s, t * 3, z * 3)), ny: -0.25, giro }); }
-      M.tubo(pts, grande ? 7 : 5, luz);
+      // Crece por capas: arranca abierta como falda del techo, baja con anillos y costillas y remata en popote
+      const dx = (r() - 0.5) * 0.10, dz = (r() - 0.5) * 0.10, pts = [], giro = r() * 6, fase = r() * 6.28, filas = largo > 1.4 ? 12 : largo > 0.7 ? 8 : 5, lados = largo > 1.4 ? 12 : largo > 0.7 ? 8 : 6;
+      for (let s = 0; s <= filas; s++) {
+        const t = s / filas, falda = 0.9 * Math.exp(-t * 9), cuerpo = Math.pow(1 - t, 1.15) * 0.92 + 0.07, anillo = 1 + 0.10 * Math.sin(t * largo * 9 + fase) + 0.10 * vn(x * 3 + s * 0.7, t * 5, z * 3);
+        pts.push({ x: x + dx * largo * t, y: yt + 0.35 - (largo + 0.35) * t, z: z + dz * largo * t, r: rad * (cuerpo + falda) * anillo, ny: -0.22 - 0.5 * Math.exp(-t * 9), giro, lob: 0.13 * (1 - t), fase, mx: 1 });
+      }
+      M.tubo(pts, lados, luz);
+      if (largo > 1.2) for (let h = 0, nh = 2 + (r() * 4 | 0); h < nh; h++) {                      // hijas alrededor: nunca crecen solas
+        const a = r() * 6.28, d = rad * (1.3 + r() * 1.6), hx = x + Math.cos(a) * d, hz = z + Math.sin(a) * d, hl = largo * (0.15 + r() * 0.35), hr = 0.035 + hl * 0.07, hy = techoDesde(c, hx, yt - 1.2, hz);
+        if (hy === null || Math.abs(hy - yt) > 1.2) continue;
+        M.tubo([0, 0.12, 0.35, 0.65, 1].map(t => ({ x: hx, y: hy + 0.25 - (hl + 0.25) * t, z: hz, r: hr * (Math.pow(1 - t, 1.1) * 0.9 + 0.08 + 0.8 * Math.exp(-t * 9)), ny: -0.25, giro: a, mx: 1 })), 6, luz);
+      }
       c.puntas.push({ x, y: yt - largo, z });
       const enPlaya = c.id === 'lago' && z > 546 && z < 568 && Math.abs(x - 18) < 17;
       if (r() < 0.4 && cerca > 2.8 && !enPlaya && (c.nivel === undefined || yp > c.nivel + 0.1)) {   // la gota de abajo también hizo su montículo (nunca en medio del paso)
-        const la = Math.min(alto * 0.3, 0.25 + largo * (0.3 + r() * 0.6)), ra = 0.06 + la * (0.16 + r() * 0.12), pt2 = [];
-        for (let s = 0; s <= 3; s++) { const t = s / 3; pt2.push({ x, y: yp - 0.3 + (la + 0.3) * t, z, r: ra * (Math.pow(1 - t, 0.9) * 0.9 + 0.1), ny: 0.45, giro, punta: 1 }); }
-        M.tubo(pt2, 6, luz);
+        const la = Math.min(alto * 0.3, 0.25 + largo * (0.3 + r() * 0.6)), ra = 0.10 + la * (0.17 + r() * 0.10), pt2 = [], fs = la > 0.8 ? 11 : 7;
+        for (let s = 0; s <= fs; s++) {                                   // platos apilados y cabeza redonda: la gota salpica al caer
+          const t = s / fs, plato = 1 + 0.13 * Math.sin(t * la * 11 + fase) + 0.12 * vn(x * 2 + s, 3.1, z * 2), pie = 0.75 * Math.exp(-t * 7), cabeza = Math.sqrt(Math.max(0.02, 1 - Math.pow(fija((t - 0.72) / 0.29, 0, 1), 2)));
+          pt2.push({ x, y: yp - 0.3 + (la + 0.3) * t, z, r: ra * (0.78 - 0.34 * t + pie) * plato * cabeza, ny: 0.30 + 0.6 * Math.exp(-t * 7) + 0.8 * fija((t - 0.8) / 0.2, 0, 1), giro, punta: 0.4, lob: 0.10 * (1 - t), fase, mx: 1 });
+        }
+        M.tubo(pt2, la > 0.8 ? 12 : 8, luz);
       }
       k++;
     }
@@ -858,17 +878,14 @@ export async function monta(mundo) {
     const r = c.azar;
     // Hongos bioluminiscentes
     if (c.setas.length) {
-      // sombrero + pie; uv.y marca qué es sombrero y uv.x da el desfase del pulso
-      const g = new THREE.BufferGeometry(), p = [], n = [], uv = [], ix = [];
-      const L = 6;
-      for (let a = 0; a <= 3; a++) for (let s = 0; s < L; s++) {                       // sombrero (media esfera achatada)
-        const t = a / 3 * Math.PI * 0.5, an = s / L * 6.283, rr = Math.sin(t) * 0.09;
-        p.push(Math.cos(an) * rr, 0.085 + Math.cos(t) * 0.045, Math.sin(an) * rr); n.push(Math.cos(an) * Math.sin(t), Math.cos(t), Math.sin(an) * Math.sin(t)); uv.push(0, 0.1 + 0.3 * a);
-      }
-      for (let a = 0; a < 3; a++) for (let s = 0; s < L; s++) { const q = a * L + s, w = a * L + (s + 1) % L; ix.push(q, w, q + L, w, w + L, q + L); }
-      const b0 = p.length / 3;
-      for (let a = 0; a < 2; a++) for (let s = 0; s < L; s++) { const an = s / L * 6.283; p.push(Math.cos(an) * 0.014, a * 0.09, Math.sin(an) * 0.014); n.push(Math.cos(an), 0, Math.sin(an)); uv.push(0, 0); }
-      for (let s = 0; s < L; s++) { const q = b0 + s, w = b0 + (s + 1) % L; ix.push(q, w, q + L, w, w + L, q + L); }
+      // perfil torneado: pie que se adelgaza, laminillas por debajo, borde y campana. uv.y: 0 pie · 0.5 laminillas · 1 sombrero; uv.x: vuelta
+      const g = new THREE.BufferGeometry(), p = [], n = [], uv = [], ix = [], L = 12;
+      const PERFIL = [[0.021, -0.02, 0], [0.013, 0.03, 0], [0.011, 0.075, 0.1], [0.020, 0.086, 0.4], [0.055, 0.076, 0.5], [0.083, 0.060, 0.55], [0.090, 0.060, 0.8], [0.086, 0.076, 0.95], [0.070, 0.098, 1], [0.045, 0.114, 1], [0.020, 0.122, 1], [0.001, 0.125, 1]];
+      PERFIL.forEach(([rp, y, z], a) => {
+        const A = PERFIL[Math.max(0, a - 1)], B = PERFIL[Math.min(PERFIL.length - 1, a + 1)], tx = B[0] - A[0], ty = B[1] - A[1], l = Math.hypot(tx, ty) || 1;
+        for (let s = 0; s <= L; s++) { const an = s / L * 6.2832, on = z > 0.5 ? 1 + 0.05 * Math.sin(an * 3 + 1) : 1; p.push(Math.cos(an) * rp * on, y, Math.sin(an) * rp * on); n.push(Math.cos(an) * ty / l, -tx / l, Math.sin(an) * ty / l); uv.push(s / L, z); }
+      });
+      for (let a = 0; a < PERFIL.length - 1; a++) for (let s = 0; s < L; s++) { const q = a * (L + 1) + s, w = q + L + 1; ix.push(q, w, q + 1, q + 1, w, w + 1); }
       g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       g.setAttribute('aLuz', new THREE.Float32BufferAttribute(new Float32Array(p.length / 3 * 4), 4));
       g.setIndex(ix);
@@ -937,9 +954,9 @@ export async function monta(mundo) {
           for (let t = 0; t < z.r * 2.4 && muestra(c, x, y, zz) < -0.05; t += 0.15) { x += Math.cos(dir) * 0.15; zz += Math.sin(dir) * 0.15; y += dy * 0.15; }
           if (muestra(c, x, y, zz) < -0.05 || (c.nivel !== undefined && y < c.nivel + 0.15) || distRuta(c, x, zz) < 1.7) continue;
           gradiente(c, x, y, zz); const l = Math.hypot(..._g) || 1, n = v3.set(-_g[0] / l, -_g[1] / l, -_g[2] / l).clone();
-          const cuantos = 7 + (rc() * 10 | 0), talla = 0.35 + rc() * 0.75;
+          const cuantos = 11 + (rc() * 16 | 0), talla = 0.45 + rc() * rc() * 1.35;
           for (let k = 0; k < cuantos; k++, hechos++) {
-            const eje = n.clone().add(new THREE.Vector3(rc() - 0.5, rc() - 0.35, rc() - 0.5).multiplyScalar(1.25)).normalize(), largo = talla * (0.35 + rc() * rc() * 1.3), ra = largo * (0.09 + rc() * 0.07);
+            const eje = n.clone().add(new THREE.Vector3(rc() - 0.5, rc() - 0.35, rc() - 0.5).multiplyScalar(1.25)).normalize(), largo = talla * (0.25 + rc() * rc() * 1.45) * (k < 2 ? 1.3 : 1), ra = largo * (0.10 + rc() * 0.09);
             q4.setFromUnitVectors(new THREE.Vector3(0, 1, 0), eje);
             M4.push(new THREE.Matrix4().compose(new THREE.Vector3(x + (rc() - 0.5) * talla * 0.8, y + (rc() - 0.5) * talla * 0.5, zz + (rc() - 0.5) * talla * 0.8).addScaledVector(n, -0.12), q4, new THREE.Vector3(ra, largo, ra)));
           }
@@ -953,7 +970,7 @@ export async function monta(mundo) {
           ${GLSL_RUIDO}
           void main(){ vec3 V = normalize(vV), N = normalize(vN); float fr = pow(1.0 - abs(dot(N, V)), 2.5);
             float alma = smoothstep(0.0, 1.1, vL.y), velo = vn3(vec3(vL.xz * 3.0, vL.y * 5.0) + vS * 30.0);
-            vec3 col = uCol * (0.10 + 0.42 * alma + 0.22 * velo) + mix(uCol, vec3(1.0), 0.6) * fr * 0.85;
+            vec3 col = uCol * (0.05 + 0.30 * alma * alma + 0.24 * velo * velo + 0.30 * smoothstep(0.62, 0.9, velo)) + mix(uCol, vec3(1.0), 0.55) * fr * 0.55;     // turbio en la base, claro en la punta, con velos y fracturas
             vec3 R = reflect(-V, N); col += vec3(1.0, 0.9, 0.8) * pow(max(R.y, 0.0), 24.0) * 0.9 + uCalido * pow(max(dot(R, normalize(vec3(sin(vS * 6.28), -0.2, cos(vS * 6.28)))), 0.0), 9.0) * 0.55;
             col *= 0.88 + 0.12 * sin(uT * 0.7 + vS * 6.28);
             gl_FragColor = vec4(col * uF, 1.0);
@@ -1085,7 +1102,12 @@ export async function monta(mundo) {
         const libre = hastaPiso ? Math.sin(Math.PI * t) : t;                             // las que llegan al piso sólo se mecen en medio
         pts.push({ x: x + ox, y: arriba - largo * t, z: z + oz, r: r0 * (1 - 0.72 * t) * (hastaPiso && t > 0.85 ? 1 + (t - 0.85) * 5 : 1), mx: (gruesa ? 0.012 : 0.05) * libre * Math.min(1.6, largo / 6), my: f, giro: s * 0.4 });
       }
-      R.tubo(pts, gruesa ? 7 : 4, c.luz, !hastaPiso);
+      for (const q of pts) { q.lob = gruesa ? 0.22 : 0.1; q.fase = f + q.y * 0.55; }
+      R.tubo(pts, gruesa ? 12 : 5, c.luz, !hastaPiso);
+      if (gruesa) for (let h = 0, nh = 2 + (r() * 3 | 0); h < nh; h++) {                             // hebras que se trenzan alrededor de la madre
+        const fh = r() * 6.28, vuelta = 0.35 + r() * 0.5, rh = r0 * (0.18 + r() * 0.2);
+        R.tubo(pts.map((q, s) => ({ ...q, x: q.x + Math.cos(fh + s * vuelta) * (q.r * 1.02 + rh * 0.4), z: q.z + Math.sin(fh + s * vuelta) * (q.r * 1.02 + rh * 0.4), r: rh * (1 - 0.5 * s / pts.length), lob: 0.1 })), 5, c.luz, true);
+      }
     };
     // Racimos: bajo cada tragaluz, y manchones por el techo de las dos salas de arriba
     const racimos = [...c.pozos.map(s => ({ x: s.x, z: s.z, r: s.r + 1.6, n: 26, gruesas: 4 }))];
@@ -1105,26 +1127,19 @@ export async function monta(mundo) {
 
   // ── Helechos donde entra claridad (cuevas 1 y 3) ──────────────────────────────────────────
   {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 96;
-    const g2 = cv.getContext('2d'), ra = azarDe(31);
-    g2.strokeStyle = '#3d5a1c'; g2.lineWidth = 2.2; g2.beginPath(); g2.moveTo(6, 48); g2.lineTo(250, 48); g2.stroke();
-    for (let i = 0; i < 46; i++) {
-      const t = i / 45, x = 10 + t * 238, la = (6 + 36 * Math.sin(Math.PI * Math.pow(t, 0.7))) * (0.85 + ra() * 0.3);
-      for (const lado of [-1, 1]) {
-        g2.fillStyle = `rgb(${30 + ra() * 40 | 0},${88 + ra() * 70 | 0},${22 + ra() * 30 | 0})`;
-        g2.beginPath(); g2.moveTo(x - 2.4, 48); g2.quadraticCurveTo(x + 2, 48 + lado * la * 0.6, x + 7, 48 + lado * la); g2.quadraticCurveTo(x + 6, 48 + lado * la * 0.4, x + 3.4, 48); g2.fill();
-      }
-    }
-    const tHoja = new THREE.CanvasTexture(cv); tHoja.colorSpace = THREE.SRGBColorSpace; tHoja.anisotropy = 4;
-    // una mata: frondas arqueadas en corona
-    const p = [], n = [], uv = [], ix = [], rf = azarDe(77);
-    for (let f = 0; f < 9; f++) {
-      const an = f / 9 * 6.283 + rf() * 0.5, la = 0.75 + rf() * 0.5, ar = 0.5 + rf() * 0.35, b = p.length / 3, S = 5;
+    const tHoja = (await cargaFlora(mundo.calidad)).color, [hu, hv, hw, hh] = AZULEJOS.helecho;         // la misma fronda escaneada de la selva
+    // una mata: frondas arqueadas en corona, dobladas en V por el nervio y con la punta vencida
+    const p = [], n = [], uv = [], ix = [], rf = azarDe(77), NF = DENS > 0.7 ? 15 : 9;
+    for (let f = 0; f < NF; f++) {
+      const joven = f > NF * 0.65, an = f * 2.4 + rf() * 0.5, la = (joven ? 0.55 : 0.85) + rf() * 0.45, ar = (joven ? 1.05 : 0.5) + rf() * 0.3, b = p.length / 3, S = 6, w = la * 0.095, ca = Math.cos(an), sa = Math.sin(an), tuerce = (rf() - 0.5) * 0.5;
       for (let s = 0; s <= S; s++) {
-        const t = s / S, d = la * t, y = Math.sin(t * Math.PI * 0.62) * ar * la + 0.04, w = 0.17;
-        for (const lado of [-1, 1]) { p.push(Math.cos(an) * d - Math.sin(an) * w * lado, y, Math.sin(an) * d + Math.cos(an) * w * lado); n.push(0, 1, 0); uv.push(t, 0.5 + lado * 0.5); }
+        const t = s / S, d = la * t * (joven ? 0.72 : 1), y = Math.sin(t * Math.PI * (joven ? 0.5 : 0.66)) * ar * la * 0.8 + 0.03, gx = tuerce * t * t * la;
+        for (const lado of [-1, 0, 1]) {
+          const q = w * lado; p.push(ca * d - sa * (q + gx), y + (lado ? w * 0.45 : 0), sa * d + ca * (q + gx));
+          const nx = -0.45 * ca * t + sa * lado * 0.4, nz = -0.45 * sa * t - ca * lado * 0.4, l = Math.hypot(nx, 1, nz); n.push(nx / l, 1 / l, nz / l); uv.push(hu + hw * (0.03 + 0.95 * t), hv + hh * (0.5 + lado * 0.49));
+        }
       }
-      for (let s = 0; s < S; s++) { const q = b + s * 2; ix.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); }
+      for (let s = 0; s < S; s++) for (const k of [0, 1]) { const q = b + s * 3 + k; ix.push(q, q + 1, q + 3, q + 1, q + 4, q + 3); }
     }
     for (const c of [raices, lago]) {
       const r = azarDe(5 + c.id.length), puestos = [], cuantos = Math.round((c === raices ? 420 : 90) * DENS), o = [0, 0, 0, 0];
@@ -1228,7 +1243,7 @@ export async function monta(mundo) {
 
   // ── Afuera: rocas que esconden cada boca, anillos de piedra en los tragaluces ─────────────
   const matRoca = new THREE.MeshStandardMaterial({ map: comun.tCaliza.value, normalMap: comun.tRocaN.value, roughness: 0.95, vertexColors: true, color: 0x8d887a });
-  const matRocaV = new THREE.MeshStandardMaterial({ map: comun.tVolc.value, normalMap: comun.tRocaN.value, roughness: 0.95, vertexColors: true, color: 0x8a7a74 });
+  const matRocaV = new THREE.MeshStandardMaterial({ map: comun.tCaliza.value, normalMap: comun.tRocaN.value, roughness: 0.95, vertexColors: true, color: 0x8a7a74 });
   function penasco(G, r, x, z, rad, o = {}) {
     const base = new THREE.IcosahedronGeometry(1, rad > 1.1 ? 3 : 2);
     const pp = base.getAttribute('position'), sem = r() * 100, ay = o.aplasta ?? 0.62 + r() * 0.3, ax = 0.8 + r() * 0.5, giro = r() * 6.283;

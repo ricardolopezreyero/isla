@@ -319,9 +319,9 @@ class Pieza:
         self._grupos = [g for g in self._grupos if g is not grupo]
         return grupo
 
-    def mueve_desde(self, grupo, loc=(0, 0, 0), rz=0.0, escala=1.0):
+    def mueve_desde(self, grupo, loc=(0, 0, 0), rz=0.0, escala=1.0, rx=0.0):
         self._grupos = [g for g in self._grupos if g is not grupo]
-        m = Matrix.Translation(loc) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((escala, escala, escala, 1))
+        m = Matrix.Translation(loc) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Diagonal((escala, escala, escala, 1))
         bmesh.ops.transform(self.bm, matrix=m, verts=grupo)
         return grupo
 

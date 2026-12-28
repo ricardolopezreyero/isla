@@ -116,11 +116,13 @@ export class Ambiente {
     const aCen = c(0.20, 0.26, 0.50), aHor = c(1.0, 0.55, 0.30);
     const nCen = c(0.010, 0.018, 0.045), nHor = c(0.030, 0.045, 0.095);
     mezcla(aCen, dCen, bajo, this.cenit); mezcla(aHor, dHor, bajo, this.horizonte);
+    const azul = suave(1.8, -2.8, elev);                                   // la hora azul: metido el sol, la luz la pone el cielo
+    this.cenit.lerp(c(0.085, 0.135, 0.34), azul); this.horizonte.lerp(c(0.40, 0.31, 0.44), azul);
     this.cenit.lerp(nCen, noche); this.horizonte.lerp(nHor, noche);
     mezcla(c(1.0, 0.72, 0.5), c(1, 1, 1), bajo, this.luzAgua).multiplyScalar(THREE.MathUtils.lerp(1.0, 0.035, noche) * (0.35 + 0.65 * suave(-2, 14, elev) + 0.0));
     if (noche > 0.5) this.luzAgua.set(0.03, 0.045, 0.08);
-    this.hemi.color.copy(this.cenit).lerp(this.horizonte, 0.45);
-    this.hemi.groundColor.copy(this.horizonte).multiplyScalar(0.22).add(c(0.20, 0.165, 0.11).multiplyScalar(1 - noche)).add(c(0.02, 0.018, 0.014));
+    this.hemi.color.copy(this.cenit).lerp(this.horizonte, 0.45 - 0.25 * azul);
+    this.hemi.groundColor.copy(this.horizonte).multiplyScalar(0.22).add(c(0.20, 0.165, 0.11).multiplyScalar((1 - noche) * (1 - 0.8 * azul))).add(c(0.02, 0.018, 0.014));
     this.hemi.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.5, 0.36, bajo), 0.9, noche) * (noche > 0.5 ? 5.0 : 1.0);
     this.escena.fog.color.copy(this.horizonte).lerp(this.cenit, 0.25);
     this.escena.fog.density = THREE.MathUtils.lerp(0.00007, 0.00015, suave(20, 0, elev));

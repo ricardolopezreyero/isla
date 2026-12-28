@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { altura } from './datos.js';
 import { material, actualizaMateriales } from './materiales.js';
-import { azarDe, uViento } from './flora.js';
+import { azarDe, uViento, cargaFlora, AZULEJOS } from './flora.js';
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const Y = new THREE.Vector3(0, 1, 0), UNO = new THREE.Vector3(1, 1, 1);
@@ -20,24 +20,31 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 /** Polar de la casa: ángulo en grados desde el frente (−Z) en el sentido del reloj, y radio → [x, z]. */
 const pol = (a, r) => [r * Math.sin(a * RAD), -r * Math.cos(a * RAD)];
-const tabla = t => [t * 0.93, t * 0.75, t * 0.57];                              // tono de una tabla de teca
+const tabla = t => [t * 0.95, t * 0.86, t * 0.75];                              // tono de una tabla de teca
 
 // Tonos (multiplican el color del material por vértice)
 const BLANCO = [1, 0.955, 0.87], ARENA = [0.80, 0.68, 0.52], LINO = [0.90, 0.84, 0.72], YUTE = [0.62, 0.45, 0.27], TURQ = [0.15, 0.58, 0.62], CORAL = [0.92, 0.40, 0.29], OLIVA = [0.52, 0.56, 0.36];
-const TECA = [0.80, 0.62, 0.45], CLARA = [1.12, 0.94, 0.72], NOGAL = [0.47, 0.35, 0.27], OSCURA = [0.25, 0.20, 0.17], HIERRO = [0.10, 0.10, 0.10], CUERDA = [1.5, 1.3, 1.0], BARRO = [1.15, 0.56, 0.38];
+const TECA = [0.84, 0.77, 0.68], CLARA = [1.10, 1.02, 0.90], NOGAL = [0.47, 0.41, 0.35], OSCURA = [0.25, 0.20, 0.17], HIERRO = [0.10, 0.10, 0.10], CUERDA = [1.5, 1.3, 1.0], BARRO = [1.15, 0.56, 0.38];
 
 // ── Dónde va cada casa ──────────────────────────────────────────────────────────────────────
 // e, n: pie del árbol · mira: hacia dónde ve la proa (grados) · alto: altura de la plataforma sobre el pie.
 // puerta (pasarelas de ladera): por qué lado del octágono sale la pasarela, en grados desde el frente (180 = atrás).
 // ventana: claros que se piden a la vegetación hacia la vista [distancia, radio].
 export const CASAS = [
-  { id: 'casa1', nombre: 'Casa de la Ceiba · acantilado del noreste', e: 964, n: 1279, mira: 26, alto: 9.0, acceso: 'caracol', techo: 'pagoda', hojas: 'ramA', semilla: 11, acento: TURQ, telescopio: true, aIni: 175, ventana: [[16, 10], [28, 12], [40, 13]] },
-  { id: 'casa2', nombre: 'Las Gemelas · península norte', e: 345, n: 1705, mira: 310, alto: 9.4, acceso: 'gemelas', techo: 'teja', hojas: 'ramB', semilla: 23, acento: CORAL, rama: true, proa: 'daybed', ventana: [[16, 10], [28, 12], [42, 14], [58, 16], [76, 18]] },
-  { id: 'casa3', nombre: 'Nido del Poniente · acantilado del noroeste', e: -613, n: 1376, mira: 309, alto: 9.0, acceso: 'zigzag', techo: 'palapa', hojas: 'ramA', semilla: 37, acento: ARENA, rama: true, proa: 'tina', ventana: [[16, 10], [28, 12], [40, 13]] },
-  { id: 'casa4', nombre: 'Balcón del Volcán · ladera sur', e: 120, n: -150, mira: 150, alto: 10.5, acceso: 'caracol', techo: 'palapa', hojas: 'ramB', semilla: 41, acento: TURQ, telescopio: true, aIni: 180, ventana: [[16, 10], [28, 12], [42, 14]] },
-  { id: 'casa5', nombre: 'Atalaya del Cráter · bosque alto del poniente', e: -140, n: 250, mira: 258, alto: 9.0, acceso: 'ladera', puerta: 225, techo: 'pagoda', hojas: 'ramA', semilla: 59, acento: CORAL, rama: true, proa: 'tina', ventana: [[16, 10], [28, 12], [42, 14]] },
-  { id: 'casa6', nombre: 'Vigía de la Marina · selva del sureste', e: 820, n: -450, mira: 145, alto: 7.6, acceso: 'ladera', puerta: 180, techo: 'teja', hojas: 'ramB', semilla: 67, acento: OLIVA, rama: true, proa: 'daybed', ventana: [[16, 10], [28, 12], [42, 14], [58, 16]] },
+  { id: 'casa1', nombre: 'Casa de la Ceiba · acantilado del noreste', e: 964, n: 1279, mira: 26, alto: 9.0, acceso: 'caracol', techo: 'pagoda', hojas: 'ramA', semilla: 11, acento: TURQ, telescopio: true, aIni: 175, ficha: ["Casa de la Ceiba", "Una escalera de caracol abraza el tronco y, a nueve metros, el bosque se abre de golpe: mar abierto hacia el noreste, donde sale el sol. Techo de palma en dos aguas, tres camas dobles bajo mosquitero, dos sofás de lino, barra de teca y un telescopio en la proa. Para seis. Lo mejor: despertar antes que nadie y ver encenderse el agua."],
+    ventana: [[16, 10], [28, 12], [40, 13]] },
+  { id: 'casa2', nombre: 'Las Gemelas · península norte', e: 345, n: 1705, mira: 310, alto: 9.4, acceso: 'gemelas', techo: 'teja', hojas: 'ramB', semilla: 23, acento: CORAL, rama: true, proa: 'daybed', ficha: ["Las Gemelas", "Dos árboles, una sola casa. Se sube por uno y se cruza al otro por un puente de cuerda que cruje lo justo. Una rama viva atraviesa el piso y la proa termina en una cama de día para dos, con la península norte y la puesta de sol enfrente. Techo de teja de madera, detalles coral. Para seis, o para dos parejas que saben perderse."],
+    ventana: [[16, 10], [28, 12], [42, 14], [58, 16], [76, 18]] },
+  { id: 'casa3', nombre: 'Nido del Poniente · acantilado del noroeste', e: -613, n: 1376, mira: 309, alto: 9.0, acceso: 'zigzag', techo: 'palapa', hojas: 'ramA', semilla: 37, acento: ARENA, rama: true, proa: 'tina', ficha: ["Nido del Poniente", "La torre de escaleras sube en zigzag entre las copas hasta una tina de madera asomada al acantilado. Aquí el día se acaba despacio: el sol baja justo frente a la proa y las linternas toman su lugar. Palma, lino color arena, tres camas con mosquitero. Para seis. Lo mejor: el agua caliente y el último rayo, al mismo tiempo."],
+    ventana: [[16, 10], [28, 12], [40, 13]] },
+  { id: 'casa4', nombre: 'Balcón del Volcán · ladera sur', e: 120, n: -150, mira: 150, alto: 10.5, acceso: 'caracol', techo: 'palapa', hojas: 'ramB', semilla: 41, acento: TURQ, telescopio: true, aIni: 180, ficha: ["Balcón del Volcán", "La más alta de las seis: diez metros y medio sobre la ladera sur, con la isla entera a los pies. Se ven la selva, los techos, la línea blanca de la playa y, con el telescopio, los barcos que llegan. Caracol alrededor del tronco, palapa y acentos turquesa. Para seis. De noche el volcán queda atrás, negro contra las estrellas."],
+    ventana: [[16, 10], [28, 12], [42, 14]] },
+  { id: 'casa5', nombre: 'Atalaya del Cráter · bosque alto del poniente', e: -140, n: 250, mira: 258, alto: 9.0, acceso: 'ladera', puerta: 225, techo: 'pagoda', hojas: 'ramA', semilla: 59, acento: CORAL, rama: true, proa: 'tina', ficha: ["Atalaya del Cráter", "Escondida en el bosque alto, se llega a pie plano por una pasarela que sale de la ladera y de pronto deja el suelo muy abajo. La niebla de la mañana pasa por dentro de la casa. Tina de madera en la proa, hacia el poniente, y una rama que entra a la sala como si fuera dueña. Para seis. La más callada."],
+    ventana: [[16, 10], [28, 12], [42, 14]] },
+  { id: 'casa6', nombre: 'Vigía de la Marina · selva del sureste', e: 820, n: -450, mira: 145, alto: 7.6, acceso: 'ladera', puerta: 180, techo: 'teja', hojas: 'ramB', semilla: 67, acento: OLIVA, rama: true, proa: 'daybed', ficha: ["Vigía de la Marina", "Entre la selva del sureste, con los mástiles asomando entre las hojas. La pasarela llega por atrás y la casa se guarda la vista hasta el final: una cama de día en la proa y la marina encendiéndose al anochecer. Teja de madera y verdes oliva. Para seis. Lo mejor: bajar descalzo a cenar y volver con linterna."],
+    ventana: [[16, 10], [28, 12], [42, 14], [58, 16]] },
 ];
+const BAJO_TECHO = { x0: -5.6, x1: 5.6, y0: -5.6, y1: 5.6, z0: 0, z1: 4.6, px: 0.85, nx: 0.85, fr: 1, at: 0.7, ao: 0, luz: true };   // sin muros: entra luz por los cuatro lados y se apaga hacia el tronco
 const RADIO = 6.6, LADOS = 8, APOTEMA = RADIO * Math.cos(Math.PI / LADOS);     // la plataforma: un octágono
 const GEMELA = { ang: 270, dist: 24.5 };                                         // dónde queda el segundo árbol de «Las Gemelas»
 /** Punto del marco de una casa (x derecha, z atrás; el frente es −Z) → [e, n] del mapa. */
@@ -234,7 +241,7 @@ class Taller {
   cruz(b, x, y, z, ancho, alto, n = 2, giro0 = 0) {
     const C = this.cubo(b);
     for (let k = 0; k < n; k++) {
-      const K = this._k(x, y, z, 0, giro0 + k * Math.PI / n, 0), q = [[-1, 0, 0, 1], [1, 0, 1, 1], [1, 1, 1, 0], [-1, 1, 0, 0]].map(([a, c, u, v]) => this._emite(C, K, a * ancho / 2, c * alto, 0, 0, 0.4, 1, u, v, 1));
+      const K = this._k(x, y, z, 0, giro0 + k * Math.PI / n, 0), q = [[-1, 0, 0, 0], [1, 0, 1, 0], [1, 1, 1, 1], [-1, 1, 0, 1]].map(([a, c, u, v]) => this._emite(C, K, a * ancho / 2, c * alto, 0, 0, 0.4, 1, u, v, 1));
       C.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
     }
   }
@@ -275,118 +282,80 @@ class Taller {
   }
 }
 
-// ── El lienzo del árbol: corteza, liana y dos ramilletes de hoja, pintados a mano ──────────
+// ── Las hojas y la corteza del árbol, escaneados ────────────
 const CORT = -100;                                                              // la corteza va en su propia textura: u corrido
-const MOS = { liana: [0.379, 0, 0.117, 1], ramA: [0.504, 0.004, 0.492, 0.492], ramB: [0.504, 0.504, 0.492, 0.492] };
-function lienzoArbol() {
-  const W = 1024, cv = document.createElement('canvas'); cv.width = cv.height = W;
-  const g = cv.getContext('2d', { willReadFrequently: true }), r = azarDe(771);
-  g.fillStyle = 'rgb(120,108,90)'; g.fillRect(0, 0, 384, W);        // franja opaca: ahí cae la corteza (u < 0) al proyectar sombras
-  // Liana: dos hebras trenzadas con hojitas acorazonadas
-  g.save(); g.beginPath(); g.rect(388, 0, 120, W); g.clip();
-  for (const [fase, ancho, c] of [[0, 5, '74,58,38'], [2.1, 3.2, '96,78,50']]) { g.strokeStyle = `rgb(${c})`; g.lineWidth = ancho; g.beginPath(); for (let y = 0; y <= W; y += 8) { const x = 448 + Math.sin(y * 0.021 + fase) * 13 + Math.sin(y * 0.007 + fase) * 9; if (y) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
-  for (let i = 0; i < 44; i++) {
-    const y = 12 + r() * (W - 30), x = 448 + Math.sin(y * 0.021) * 13 + Math.sin(y * 0.007) * 9, s = r() < 0.5 ? -1 : 1, l = 15 + r() * 19, k = 0.6 + r() * 0.45;
-    g.save(); g.translate(x, y); g.rotate(s * (0.5 + r() * 0.9));
-    g.fillStyle = `rgb(${44 * k | 0},${92 * k | 0},${38 * k | 0})`; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(s * l * 0.5, -l * 0.75, s * l * 1.3, -l * 0.2, s * l * 1.25, l * 0.35); g.bezierCurveTo(s * l * 0.8, l * 0.55, s * l * 0.3, l * 0.4, 0, 0); g.fill();
-    g.strokeStyle = 'rgba(170,196,120,0.45)'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, 0); g.lineTo(s * l * 1.1, l * 0.25); g.stroke();
-    g.restore();
-  }
-  g.restore();
-  // Ramilletes: racimos de hojas en torno al centro, los de atrás más oscuros; el borde queda desflecado
-  const ramillete = (x0, y0, L, o) => {
-    g.save(); g.beginPath(); g.rect(x0 + 3, y0 + 3, L - 6, L - 6); g.clip();
-    const cx = x0 + L / 2, cy = y0 + L / 2, lob = Array.from({ length: 7 }, () => 0.72 + r() * 0.28);
-    const alcance = a => { const k = ((a / TAU) % 1 + 1) % 1 * 7, i = Math.floor(k), f = k - i; return lerp(lob[i], lob[(i + 1) % 7], f * f * (3 - 2 * f)); };
-    for (let k = 0; k < 11; k++) { const a = r() * TAU, d = L * (0.16 + r() * 0.22) * alcance(a); g.strokeStyle = 'rgba(58,46,32,0.9)'; g.lineWidth = 1.5 + r() * 2.5; g.beginPath(); g.moveTo(cx + (r() - 0.5) * 30, cy + (r() - 0.5) * 30); g.quadraticCurveTo(cx + Math.cos(a + 0.4) * d * 0.5, cy + Math.sin(a + 0.4) * d * 0.5, cx + Math.cos(a) * d, cy + Math.sin(a) * d); g.stroke(); }
-    for (let k = 0; k < o.grupos; k++) {
-      const f = k / o.grupos, a = r() * TAU, d = Math.pow(r(), 0.6) * L * 0.4 * alcance(a), px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d;
-      const dir = a + (r() - 0.5) * 1.9, tono = (0.36 + 0.64 * f * f) * (0.8 + r() * 0.4), nh = o.hojas[0] + Math.floor(r() * (o.hojas[1] - o.hojas[0] + 1)), seca = r() < 0.018;
-      for (let j = 0; j < nh; j++) {
-        const an = dir + (nh > 1 ? (j / (nh - 1) - 0.5) * o.abre : 0) + (r() - 0.5) * 0.25, l = L * (o.largo[0] + r() * (o.largo[1] - o.largo[0])), w = l * o.ancho * (0.85 + r() * 0.3);
-        const b0 = seca ? [150, 128, 52] : o.base, b1 = seca ? [176, 150, 66] : o.claro;
-        const c1 = b0.map(v => v * tono * (0.9 + r() * 0.2) | 0), c2 = b1.map(v => Math.min(255, v * tono * (0.95 + r() * 0.2)) | 0);
-        g.save(); g.translate(px, py); g.rotate(an);
-        const gr = g.createLinearGradient(0, 0, l, 0); gr.addColorStop(0, `rgb(${c1})`); gr.addColorStop(1, `rgb(${c2})`);
-        g.fillStyle = gr; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.42, -w, l, 0); g.quadraticCurveTo(l * 0.42, w, 0, 0); g.fill();
-        g.fillStyle = 'rgba(0,0,0,0.2)'; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * 0.42, w, l, 0); g.closePath(); g.fill();   // media hoja en sombra
-        g.strokeStyle = `rgba(190,208,132,${0.2 + 0.26 * f})`; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(l * 0.96, 0); g.stroke();
-        g.restore();
-      }
-    }
-    g.restore();
-  };
-  ramillete(512, 0, 512, { grupos: 250, hojas: [5, 7], abre: 2.3, largo: [0.05, 0.078], ancho: 0.22, base: [34, 70, 28], claro: [84, 126, 48] });     // ceiba: hoja palmeada
-  ramillete(512, 512, 512, { grupos: 420, hojas: [1, 3], abre: 1.5, largo: [0.06, 0.095], ancho: 0.34, base: [24, 62, 28], claro: [66, 112, 46] });   // higuerón: hoja ancha y lustrosa
-  // Lo transparente toma el verde de la hoja (sin alfa) para que los bordes no salgan negros al filtrar
-  const img = g.getImageData(0, 0, W, W), px = img.data;
-  for (let j = 0; j < W; j++) for (let i = 384, p = (j * W + 384) * 4; i < W; i++, p += 4) if (px[p + 3] < 12) { const liana = i < 512; px[p] = liana ? 60 : 44; px[p + 1] = liana ? 76 : 84; px[p + 2] = liana ? 40 : 34; px[p + 3] = 0; }
-  const tx = (datos, w, h, srgb, repite) => { const t = new THREE.DataTexture(datos, w, h, THREE.RGBAFormat); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repite) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; return t; };
-  return { mapa: tx(new Uint8Array(px.buffer), W, W, true, false), ...corteza(tx) };
-}
-
-/** Corteza que se repite sin costura (1.75 m × 3.4 m): placas grises, grietas cortas, arrugas, lenticelas y liquen; con su relieve. */
-function corteza(tx) {
-  const AB = 512, AL = 1024, col = new Uint8Array(AB * AL * 4), nor = new Uint8Array(AB * AL * 4), alto = new Float32Array(AB * AL);
-  const P = new Uint8Array(256); { const q = azarDe(4409); for (let i = 0; i < 256; i++) P[i] = i; for (let i = 255; i > 0; i--) { const j = Math.floor(q() * (i + 1)), t = P[i]; P[i] = P[j]; P[j] = t; } }
-  /** Ruido de valores con periodo (px, py) celdas; k cambia la semilla. */
-  const ru = (x, y, px, py, k) => {
-    const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
-    const xa = ((x0 % px) + px) % px, xb = (xa + 1) % px, ya = ((y0 % py) + py) % py, yb = (ya + 1) % py, h = (i, j) => P[(i + P[(j + k) & 255]) & 255];
-    const a = h(xa, ya), b = h(xb, ya), c = h(xa, yb), d = h(xb, yb);
-    return (a + (b - a) * u + (c - a + (a - b + d - c) * u) * v) / 255;
-  };
-  const fbm = (u, v, fx, fy, k) => 0.55 * ru(u * fx, v * fy, fx, fy, k) + 0.3 * ru(u * fx * 2, v * fy * 2, fx * 2, fy * 2, k + 17) + 0.15 * ru(u * fx * 4, v * fy * 4, fx * 4, fy * 4, k + 31);
-  const paso = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  for (let j = 0; j < AL; j++) for (let i = 0; i < AB; i++) {
-    const u = i / AB, v = j / AL, on = 0.28 * (fbm(u, v, 4, 6, 1) - 0.5) + 0.05 * (ru(u * 16, v * 37, 16, 37, 5) - 0.5);
-    const corta = paso(0.3, 0.55, ru(u * 9, v * 11, 9, 11, 9)), n1 = ru((u + on) * 12, v * 9, 12, 9, 13), n1b = ru((u - on) * 26, v * 18, 26, 18, 21);
-    const arruga = (1 - paso(0, 0.04, Math.abs(ru(u * 7, (v + on * 0.2) * 31, 7, 31, 27) - 0.5))) * paso(0.5, 0.68, ru(u * 4, v * 7, 4, 7, 33));
-    const grieta = Math.max((1 - paso(0, 0.055, Math.abs(n1 - 0.5))) * corta, 0.45 * (1 - paso(0, 0.05, Math.abs(n1b - 0.5))) * (1 - corta * 0.7), 0.55 * arruga);
-    const placa = fbm(u, v, 5, 4, 41), grano = ru(u * 122, v * 54, 122, 54, 47), lent = paso(0.74, 0.86, ru(u * 24, v * 250, 24, 250, 53)) * paso(0.45, 0.6, ru(u * 9, v * 20, 9, 20, 59));
-    const liquen = paso(0.54, 0.68, fbm(u, v, 3, 5, 61)) * (0.6 + 0.4 * grano), musgo = paso(0.6, 0.74, fbm(u, v, 4, 3, 71)) * 0.3;
-    alto[j * AB + i] = 0.5 + 0.6 * (placa - 0.5) - 0.42 * grieta + 0.08 * (grano - 0.5) - 0.15 * lent;
-    const luz = (0.78 + 0.44 * placa) * (1 - 0.45 * grieta) * (0.93 + 0.14 * grano) * (1 - 0.25 * lent);
-    let cr = 150 * luz, cg = 130 * luz, cb = 104 * luz;
-    cr = lerp(cr, 192 * (0.9 + 0.2 * grano), liquen * 0.6); cg = lerp(cg, 184 * (0.9 + 0.2 * grano), liquen * 0.6); cb = lerp(cb, 160 * (0.9 + 0.2 * grano), liquen * 0.6);
-    cr = lerp(cr, 96, musgo); cg = lerp(cg, 102, musgo); cb = lerp(cb, 60, musgo);
-    const p = (j * AB + i) * 4; col[p] = cr; col[p + 1] = cg; col[p + 2] = cb; col[p + 3] = 255;
-  }
-  for (let j = 0; j < AL; j++) for (let i = 0; i < AB; i++) {                 // relieve → normales
-    const h = (a, b) => alto[((b + AL) % AL) * AB + (a + AB) % AB], dx = (h(i + 1, j) - h(i - 1, j)) * 4.5, dy = (h(i, j + 1) - h(i, j - 1)) * 4.5, l = Math.hypot(dx, dy, 1), p = (j * AB + i) * 4;
-    nor[p] = 128 - dx / l * 127; nor[p + 1] = 128 - dy / l * 127; nor[p + 2] = 255 / l; nor[p + 3] = 255;
-  }
-  return { corteza: tx(col, AB, AL, true, true), relieve: tx(nor, AB, AL, false, true) };
+const MOS = {};                                                                  // azulejos del atlas escaneado: se llenan al cargar la flora (hojas.json)
+function azulejos() {
+  const A = AZULEJOS, f = A.helecho;
+  Object.assign(MOS, { ramA: A.ramaGrande, ramB: A.ramaAncha, liana: f && [f[0] + f[2] * 0.02, f[1], f[2] * 0.96, f[3]] });
 }
 
 /**
- * Material del árbol: una sola pasada para corteza y follaje. El follaje (uv dentro del lienzo) se mece y deja pasar la luz, como
- * la flora de la isla; la corteza (uv corrido −100 en u) usa su propia textura repetida, con relieve.
+ * Material del árbol: una sola pasada para corteza y follaje, con las mismas hojas y cortezas escaneadas de la selva.
+ * El follaje (uv dentro del atlas) se mece y deja pasar la luz; la corteza (uv corrido −100 en u) se repite en metros,
+ * mezclada consigo misma a otra escala para que en un tronco tan grueso no se note la repetición.
  */
-function materialArbol() {
-  const L = lienzoArbol();
-  const U = { uT: uViento, uSolV: { value: V(0, 1, 0) }, uSolC: { value: new THREE.Color(1, 1, 1) }, uCorteza: { value: L.corteza } };
-  const m = new THREE.MeshStandardMaterial({ map: L.mapa, normalMap: L.relieve, normalScale: new THREE.Vector2(0.75, 0.75), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8, metalness: 0, vertexColors: true });
-  m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float viento; uniform float uT;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
+function materialArbol(tex) {
+  const U = { uT: uViento, uSolV: { value: V(0, 1, 0) }, uSolC: { value: new THREE.Color(1, 1, 1) }, tHojaN: { value: tex.normal }, tCorteza: { value: tex.corteza }, tCortezaN: { value: tex.cortezaN }, uLado: { value: tex.lado } };
+  const m = new THREE.MeshStandardMaterial({ map: tex.color, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, roughness: 0.58, metalness: 0, vertexColors: true });
+  const mece = sh => { sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute float viento; uniform float uT;')
+    .replace('#include <begin_vertex>', `#include <begin_vertex>
         { float fase = position.x * 0.21 + position.z * 0.17;
           float w1 = sin(uT * 1.1 + fase + position.y * 0.15), w2 = sin(uT * 2.7 + fase * 1.7 + position.x * 0.8 + position.z * 0.6);
-          transformed.x += viento * (w1 * 0.16 + w2 * 0.045); transformed.z += viento * (w1 * 0.09 - w2 * 0.04); transformed.y += viento * w2 * 0.03; }`);
+          transformed.x += viento * (w1 * 0.16 + w2 * 0.045); transformed.z += viento * (w1 * 0.09 - w2 * 0.04); transformed.y += viento * w2 * 0.03; }`); };
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U); mece(sh);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uSolV; uniform vec3 uSolC; uniform sampler2D uCorteza;')
-      .replace('#include <map_fragment>', 'float esHoja = step(-50.0, vMapUv.x);\n vec4 sampledDiffuseColor = mix(texture2D(uCorteza, vMapUv), texture2D(map, vMapUv), esHoja);\n diffuseColor *= sampledDiffuseColor;')
-      .replace('#include <alphatest_fragment>', 'diffuseColor.a = min(1.0, diffuseColor.a * (1.0 + length(vViewPosition) * 0.02));\n#include <alphatest_fragment>')
-      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n if (esHoja > 0.5) normal = normalize(vNormal);')      // la hoja se ilumina con la normal de su copa, por las dos caras
+      .replace('#include <common>', `#include <common>
+        uniform vec3 uSolV, uSolC; uniform sampler2D tHojaN; uniform mediump sampler2DArray tCorteza, tCortezaN; uniform float uLado;
+        void marcoUV(vec3 P, vec2 uv, out vec3 T, out vec3 B, out vec3 N) {
+          vec3 q0 = dFdx(P), q1 = dFdy(P); vec2 s0 = dFdx(uv), s1 = dFdy(uv); float d = s0.x * s1.y - s1.x * s0.y; d = d < 0.0 ? -1.0 : 1.0;
+          T = (q0 * s1.y - q1 * s0.y) * d; B = (q0 * s1.x - q1 * s0.x) * d; N = cross(q0, q1);
+          T /= length(T) + 1e-9; B /= length(B) + 1e-9; N /= length(N) + 1e-12;
+        }`)
+      .replace('#include <map_fragment>', `
+        bool esHoja = vMapUv.x > -50.0;
+        vec2 hx = dFdx(vMapUv), hy = dFdy(vMapUv); float nivel = max(0.0, 0.5 * log2(max(dot(hx, hx), dot(hy, hy)) * uLado * uLado + 1e-9));
+        vec2 uc = vMapUv * vec2(2.0, 1.95), ug = vMapUv * vec2(1.0, 0.9) + 0.37; vec4 texel; float parche = 0.0;
+        if (esHoja) { texel = textureGrad(map, vMapUv, hx, hy); texel.a = min(1.0, texel.a * (1.0 + nivel * 0.07)); }
+        else {
+          vec3 fina = textureGrad(tCorteza, vec3(uc, 2.0), hx * 2.0, hy * 1.95).rgb, gruesa = textureGrad(tCorteza, vec3(ug, 3.0), hx, hy * 0.9).rgb;
+          parche = smoothstep(0.42, 0.62, 0.5 + 0.28 * sin(vMapUv.y * 5.3 + sin(vMapUv.x * 6.2832) * 1.7) + 0.24 * sin(vMapUv.y * 11.0 + cos(vMapUv.x * 6.2832) * 2.3) + (gruesa.g - 0.4) * 0.8);
+          texel = vec4(mix(fina, gruesa, parche * 0.75), 1.0);
+        }
+        diffuseColor *= texel;`)
+      .replace('#include <alphatest_fragment>', `
+        if (esHoja) { float a = diffuseColor.a, duro = clamp((a - 0.5) / max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0); diffuseColor.a = mix(duro, clamp(a * 1.12, 0.0, 1.0), smoothstep(1.0, 2.6, nivel)); if (diffuseColor.a < 0.2) discard; }`)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+        float pasaLuz = 0.0;
+        { vec3 T, B, N;
+          if (esHoja) {                                              // la hoja se ilumina con la normal de su copa, más el relieve de cada hoja
+            normal *= faceDirection; vec3 nt = textureGrad(tHojaN, vMapUv, hx, hy).xyz; pasaLuz = nt.z; nt.xy = nt.xy * 2.0 - 1.0; float z = sqrt(max(0.05, 1.0 - dot(nt.xy, nt.xy)));
+            marcoUV(-vViewPosition, vMapUv, T, B, N); normal = normalize(mix(normal, normalize(T * nt.x + B * nt.y + N * z), 0.5 * (1.0 - smoothstep(2.2, 4.5, nivel))));
+          } else {
+            vec3 nt = mix(textureGrad(tCortezaN, vec3(uc, 2.0), hx * 2.0, hy * 1.95).xyz, textureGrad(tCortezaN, vec3(ug, 3.0), hx, hy * 0.9).xyz, parche * 0.75) * 2.0 - 1.0;
+            marcoUV(-vViewPosition, vMapUv, T, B, N); normal = normalize(normal * max(nt.z, 0.2) + (T * nt.x + B * nt.y) * 1.5);
+          }
+        }`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = esHoja ? mix(roughness, 0.92, smoothstep(0.5, 3.5, nivel)) : 0.88;')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.directSpecular *= 0.3; reflectedLight.indirectSpecular *= 0.2; reflectedLight.indirectDiffuse *= 1.0 + 0.4 * esHoja;
-        reflectedLight.directDiffuse += esHoja * diffuseColor.rgb * uSolC * (0.08 + 0.18 * max(dot(-normal, uSolV), 0.0) + 0.2 * pow(max(dot(normalize(vViewPosition), -uSolV), 0.0), 4.0)) * 0.3183;`);
+        reflectedLight.directSpecular *= esHoja ? 0.5 : 0.4; reflectedLight.indirectSpecular *= esHoja ? 0.3 : 0.2; reflectedLight.indirectDiffuse *= esHoja ? 1.32 : 1.1;
+        #if NUM_DIR_LIGHTS > 0
+        if (pasaLuz > 0.02 && esHoja) {
+          float atras = max(dot(-normal, directLight.direction), 0.0), halo = pow(max(dot(-geometryViewDir, directLight.direction), 0.0), 5.0);
+          vec3 savia = diffuseColor.rgb * vec3(0.94, 1.12, 0.48);
+          reflectedLight.directDiffuse += savia * directLight.color * pasaLuz * (0.10 + 0.62 * atras + 0.85 * halo) * RECIPROCAL_PI;
+          reflectedLight.directDiffuse += savia * uSolC * pasaLuz * (0.05 + 0.10 * pow(max(dot(-geometryViewDir, uSolV), 0.0), 3.0));
+        }
+        #endif`);
   };
   m.customProgramCacheKey = () => 'casas-arbol';
   m.name = 'casas_arbol';
-  const sombra = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: L.mapa, alphaTest: 0.5, side: THREE.DoubleSide });   // la sombra lleva la silueta de las hojas
+  // la sombra lleva la silueta de las hojas; la corteza (uv corrido) es maciza
+  const sombra = new THREE.MeshDepthMaterial({ map: tex.color, alphaTest: 0.5, side: THREE.DoubleSide });
+  sombra.onBeforeCompile = sh => { sh.uniforms.uT = uViento; mece(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a = vMapUv.x > -50.0 ? texture2D(map, vMapUv, -1.2).a * 1.25 : 1.0;'); };
+  sombra.customProgramCacheKey = () => 'casas-arbol-sombra';
   return { m, U, sombra };
 }
 
@@ -489,7 +458,7 @@ function arbol(T, o) {
     const [p] = pen[Math.floor(r() * (pen.length - 2))], f = 0.45 + r() * 0.5, x = p.x * f, z = p.z * f, y1 = p.y - 0.6, largo = 3 + r() * 4.5, an = r() * TAU, ax = Math.cos(an) * 0.3, az = Math.sin(an) * 0.3, cl = 0.8 + r() * 0.3;
     if (Math.hypot(x, z) < (o.libre || 0)) continue;
     let ant = null;
-    for (let j = 0; j <= 4; j++) { const v = j / 4, w = 0.15 + 1.1 * v * v, col = [cl, cl, cl]; const q = [T._emite(C, K, x - ax, y1 - largo * v, z - az, az, 0.3, -ax, tl[0], tl[1] + v * tl[3], col, w), T._emite(C, K, x + ax, y1 - largo * v, z + az, az, 0.3, -ax, tl[0] + tl[2], tl[1] + v * tl[3], col, w)]; if (ant) C.i.push(ant[0], ant[1], q[1], ant[0], q[1], q[0]); ant = q; }
+    for (let j = 0; j <= 4; j++) { const v = j / 4, w = 0.15 + 1.1 * v * v, col = [cl, cl, cl]; const q = [T._emite(C, K, x - ax, y1 - largo * v, z - az, az, 0.3, -ax, tl[0] + v * tl[2], tl[1], col, w), T._emite(C, K, x + ax, y1 - largo * v, z + az, az, 0.3, -ax, tl[0] + v * tl[2], tl[1] + tl[3], col, w)]; if (ant) C.i.push(ant[0], ant[1], q[1], ant[0], q[1], q[0]); ant = q; }
   }
   // Ramas que cuelgan a los lados de la vista: follaje en primer plano desde la proa
   for (const q of o.cuelgan || []) {
@@ -538,7 +507,7 @@ function duela(T, pts, y, hueco = 0) {
   for (let k = 0; k < n; k++) {
     const za = z0 + k * w + 1e-4, zb = z0 + (k + 1) * w - 1e-4, [a0, a1] = corte(za), [b0, b1] = corte(zb);
     if (a0 > a1 || b0 > b1) continue;
-    const col = 0.8 + r() * 0.28, tono = [col * 0.95, col * (0.76 + r() * 0.05), col * (0.57 + r() * 0.07)];
+    const col = 0.8 + r() * 0.28, tono = [col * 0.97, col * (0.87 + r() * 0.05), col * (0.76 + r() * 0.07)];
     const tabla = (xa0, xa1, xb0, xb1) => {
       if (xa1 - xa0 < 0.02 && xb1 - xb0 < 0.02) return;
       T.prisma('madera', [[xa0, za + junta / 2], [xa1, za + junta / 2], [xb1, zb - junta / 2], [xb0, zb - junta / 2]], y - g, y, { col: tono, soloArriba: true });
@@ -1046,7 +1015,7 @@ function charcosDeLuz(items) {
 export async function monta(mundo) {
   const fino = mundo.calidad.nombre !== 'baja';
   const clon = (nombre, extra = {}) => { const m = material(nombre).clone(); m.vertexColors = true; Object.assign(m, extra); m.name = 'casas_' + nombre; return m; };
-  const arb = materialArbol();
+  const arb = materialArbol(await cargaFlora(mundo.calidad)); azulejos();
   const MAT = {
     arbol: arb.m, madera: clon('teca'), paja: clon('paja'), tela: clon('tela_blanca'), gasa: clon('gasa', { opacity: 0.34 }),
     luz: material('linterna'), piedra: material('piedra_bola'), fuego: material('luz_fuego'),
@@ -1085,6 +1054,7 @@ export async function monta(mundo) {
     sitios.push({ id: c.id, nombre: c.nombre, e: +se.toFixed(1), n: +sn.toFixed(1), h: +altura(se, sn).toFixed(2), rumbo: (((c.mira + info.rumboLlegada) % 360) + 360) % 360 });
     miradores.push({ id: c.id, nombre: c.nombre, e: +me.toFixed(1), n: +mn.toFixed(1), h: +(h0 + info.H).toFixed(2), rumbo: c.mira });
     rutas[c.id] = info.ruta.map(p => { const q = aMundo(p); return { e: +q.x.toFixed(2), n: +(-q.z).toFixed(2), h: +q.y.toFixed(2) }; });
+    mundo.techos?.agrega?.(BAJO_TECHO, c.e, c.n, h0 + info.H, c.mira);
     casas.push({ c, g, mallas, centro: V(c.e, h0 + c.alto, -c.n) });
     grupo.add(g);
   }
@@ -1101,7 +1071,7 @@ export async function monta(mundo) {
   let espera = 0;
   const _sv = new THREE.Vector3();
   return {
-    casas: CASAS, asientos, sitios, miradores, rutas, despejes: DESPEJES, triangulos: tris,   // rutas: por dónde se sube a cada casa, del pie a la proa
+    casas: CASAS, fichas: CASAS.map(c => ({ e: c.e, n: c.n, radio: 30, nombre: c.ficha[0], texto: c.ficha[1] })), asientos, sitios, miradores, rutas, despejes: DESPEJES, triangulos: tris,   // rutas: por dónde se sube a cada casa, del pie a la proa
     actualiza(dt, t) {
       const amb = mundo.amb, cam = mundo.camara.position;
       if (!mundo.capas.edificios) actualizaMateriales(amb, t);        // si se carga sola (pruebas), ella misma enciende sus linternas
@@ -1109,7 +1079,7 @@ export async function monta(mundo) {
       arb.U.uSolV.value.copy(amb.dirSol).transformDirection(mundo.camara.matrixWorldInverse);
       arb.U.uSolC.value.copy(amb.sol.color).multiplyScalar(amb.sol.intensity);
       const k = amb.luces;
-      brillo.visible = k > 0.02; brillo.material.uniforms.uF.value = k * 0.8; brillo.material.uniforms.uT.value = t; brillo.material.uniforms.uAlto.value = mundo.renderer.domElement.height;
+      brillo.visible = k > 0.02; brillo.material.uniforms.uF.value = k * 0.5; brillo.material.uniforms.uT.value = t; brillo.material.uniforms.uAlto.value = mundo.renderer.domElement.height;
       charco.visible = k > 0.02; charco.material.uniforms.uF.value = k; charco.material.uniforms.uT.value = t;
       espera -= dt;
       if (espera > 0) return;

@@ -14,7 +14,7 @@ import { DESPEJES as DESPEJES_CASAS } from './capa_casas.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { D, altura } from './datos.js';
-import { especies, uViento, azarDe } from './flora.js';
+import { especies, cargaFlora, uViento, azarDe } from './flora.js';
 import { material } from './materiales.js';
 
 const BLOQUE = 200, CELDA = 32;
@@ -82,9 +82,10 @@ function charcosDeLuz(items) {
 }
 
 export async function monta(mundo) {
-  const [mk, sv, indice] = await Promise.all([
+  const [mk, sv, indice, escaneo] = await Promise.all([
     pixeles('./datos/mascaras.png'), pixeles('./datos/selva.png'),
     fetch('./modelos/indice.json').then(r => r.json()).catch(() => ({})),
+    cargaFlora(mundo.calidad),                           // hojas, flores y cortezas escaneadas
   ]);
   const { media } = D.meta, lado = 2 * media, cal = mundo.calidad, dens = cal.veg ?? 1;
   const px = (im, e, n, canal) => {
@@ -160,7 +161,7 @@ export async function monta(mundo) {
   for (const c of DESPEJES_CASAS) despeja(c.e, c.n, c.r, !!c.duro);
 
   // ── Almacén de plantas ──────────────────────────────────────────────────────────────────
-  const F = especies(cal), V = F.lista;
+  const F = especies(escaneo), V = F.lista;
   const PX = [], PY = [], PZ = [], PG = [], PS = [], PT = [], PV = [];
   const ocupado = new Map(), CO = 6;
   const libre = (e, n, r) => {
@@ -591,17 +592,19 @@ export async function monta(mundo) {
     b.y0 = Math.min(b.y0, PY[i]); b.y1 = Math.max(b.y1, PY[i] + sp.alto * PS[i]);
   }
   const profLejos = new THREE.MeshDepthMaterial({ map: F.mat.mapa, alphaTest: 0.5, side: THREE.DoubleSide });
-  profLejos.onBeforeCompile = sh => { Object.assign(sh.uniforms, F.mat.U); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 origen; uniform vec3 uCerca;').replace('#include <begin_vertex>', '#include <begin_vertex>\nif (distance(origen * 0.01 + modelMatrix[3].xz, uCerca.xy) < uCerca.z) transformed = vec3(0.0);'); };
+  profLejos.onBeforeCompile = sh => { Object.assign(sh.uniforms, F.mat.U); F.mat.recorta(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 origen; uniform vec3 uCerca;').replace('#include <begin_vertex>', '#include <begin_vertex>\nif (distance(origen * 0.01 + modelMatrix[3].xz, uCerca.xy) < uCerca.z) transformed = vec3(0.0);'); };
   let trisLejos = 0;
+  // Talla propia de cada árbol (ancho y alto): dos vecinos de la misma forma no salen iguales. Los frutales no, que su fruta se corta donde está.
+  const talla = i => { const sp = V[PV[i]]; if (sp.clase !== 'arbol' || sp.frutas.length) return [1, 1]; const h = Math.sin(PX[i] * 12.9898 + PZ[i] * 78.233) * 43758.5453, a = h - Math.floor(h), b = a * 57.31 % 1; return sp.nombre === 'selva' ? [1.02 + a * 0.40, 0.84 + b * 0.42] : [0.93 + a * 0.18, 0.91 + b * 0.20]; };      // en la selva las copas se tocan
   for (const [k, b] of bloques) {
     const bi = Math.floor(k / 4096 + 0.5), bj = k - bi * 4096, cx = (bi + 0.5) * BLOQUE, cz = -(bj + 0.5) * BLOQUE;
     const pos = new Float32Array(b.nv * 3), nor = new Int8Array(b.nv * 3), uv = new Uint16Array(b.nv * 2), col = new Uint8Array(b.nv * 3), ori = new Int16Array(b.nv * 2), idx = new Uint32Array(b.ni);
     let v = 0, q = 0;
     const hornea = i => {
-      const L = V[PV[i]].lejos, s = PS[i], cg = Math.cos(PG[i]), sg = Math.sin(PG[i]), t = PT[i], ox = PX[i] - cx, oz = PZ[i] - cz, n = L.p.length / 3;
+      const L = V[PV[i]].lejos, s = PS[i], cg = Math.cos(PG[i]), sg = Math.sin(PG[i]), t = PT[i], ox = PX[i] - cx, oz = PZ[i] - cz, n = L.p.length / 3, [kx, ky] = talla(i);
       for (let a = 0; a < n; a++) {
         const x = L.p[a * 3], y = L.p[a * 3 + 1], z = L.p[a * 3 + 2], nx = L.n[a * 3], nz = L.n[a * 3 + 2], w = (v + a) * 3;
-        pos[w] = ox + (x * cg + z * sg) * s; pos[w + 1] = PY[i] + y * s; pos[w + 2] = oz + (-x * sg + z * cg) * s;
+        pos[w] = ox + (x * cg + z * sg) * s * kx; pos[w + 1] = PY[i] + y * s * ky; pos[w + 2] = oz + (-x * sg + z * cg) * s * kx;
         nor[w] = (nx * cg + nz * sg) * 127; nor[w + 1] = L.n[a * 3 + 1] * 127; nor[w + 2] = (-nx * sg + nz * cg) * 127;
         col[w] = Math.min(255, L.c[a * 3] * t[0] * 127.5); col[w + 1] = Math.min(255, L.c[a * 3 + 1] * t[1] * 127.5); col[w + 2] = Math.min(255, L.c[a * 3 + 2] * t[2] * 127.5);
         uv[(v + a) * 2] = L.u[a * 2] * 65535; uv[(v + a) * 2 + 1] = L.u[a * 2 + 1] * 65535;
@@ -631,7 +634,7 @@ export async function monta(mundo) {
   F.mat.lejos.onBeforeCompile = sh => { ocL(sh); sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= 2.0;'); };
 
   // b) Cerca: instancias con todo el detalle alrededor del caminante (una llamada de dibujo por especie)
-  const R = cal.nombre === 'baja' ? 55 : cal.nombre === 'media' ? 70 : 85, RC = R * 0.5, RT = cal.nombre === 'baja' ? 18 : cal.nombre === 'media' ? 24 : 30;
+  const R = cal.nombre === 'baja' ? 55 : cal.nombre === 'media' ? 70 : 80, RC = R * 0.53, RT = cal.nombre === 'baja' ? 18 : cal.nombre === 'media' ? 24 : 30;
   F.mat.U.uEnc.value.set(RC - 16, RC - 7); F.mat.U.uEncT.value.set(RT - 9, RT - 2.6);
   const rejilla = new Map();
   for (let i = 0; i < NP; i++) { const k = Math.floor(PX[i] / CELDA) * 4096 + Math.floor(PZ[i] / CELDA); let l = rejilla.get(k); if (!l) rejilla.set(k, l = []); l.push(i); }
@@ -643,7 +646,7 @@ export async function monta(mundo) {
     if (p) { grupo.remove(p.im); p.im.dispose(); }
     const sp = V[id], cap = Math.max(16, Math.ceil(n * 1.5));
     const im = new THREE.InstancedMesh(sp.cerca, sp.clase === 'chica' ? F.mat.chico : F.mat.cerca, cap);
-    im.castShadow = sp.clase === 'arbol' || (sp.clase === 'mata' && sp.alto > 2.2); im.receiveShadow = true; im.frustumCulled = false; im.name = 'flora:' + sp.nombre;
+    im.castShadow = sp.clase === 'arbol' || (sp.clase === 'mata' && sp.alto > 2.2); im.receiveShadow = true; im.frustumCulled = false; im.name = 'flora:' + sp.nombre; im.customDepthMaterial = F.mat.sombra;
     im.setColorAt(0, c3.setRGB(1, 1, 1));
     grupo.add(im);
     pozos[id] = { im, cap };
@@ -665,7 +668,7 @@ export async function monta(mundo) {
       const l = listas[id], n = l.length;
       if (!n) { if (pozos[id]) pozos[id].im.count = 0; continue; }
       const im = pozo(id, n);
-      for (let a = 0; a < n; a++) { const p = l[a], t = PT[p]; q4.setFromAxisAngle(ejeY, PG[p]); im.setMatrixAt(a, m4.compose(v3.set(PX[p], PY[p], PZ[p]), q4, s3.setScalar(PS[p]))); im.setColorAt(a, c3.setRGB(t[0], t[1], t[2])); }
+      for (let a = 0; a < n; a++) { const p = l[a], t = PT[p], [kx, ky] = talla(p); q4.setFromAxisAngle(ejeY, PG[p]); im.setMatrixAt(a, m4.compose(v3.set(PX[p], PY[p], PZ[p]), q4, s3.set(PS[p] * kx, PS[p] * ky, PS[p] * kx))); im.setColorAt(a, c3.setRGB(t[0], t[1], t[2])); }
       im.count = n; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
       nCerca += n;
     }

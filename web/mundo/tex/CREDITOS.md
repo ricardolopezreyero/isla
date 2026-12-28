@@ -8,6 +8,8 @@
 | `escaneo/losa` `adoquin` `concreto` `asfalto` | Poly Haven: marble_01 · rock_2 + rock_surface · concrete_floor_02 · asphalt_07 | CC0 |
 | `escaneo/teca` `nogal` `roble` `deck` `duela` `paja` | Poly Haven: teak_veneer · smoked_walnut_veneer · oak_veneer_03 · teak_veneer + walnut_veneer_02 · oak_veneer_03 + teak_veneer · thatch_roof_angled | CC0 |
 | `escaneo/lino` `yute` `punto` | Poly Haven: rough_linen · hessian_230 · waffle_pique_cotton | CC0 |
+| `escaneo/hojarasca` | Poly Haven: forest_leaves_03 | CC0 |
+| `flora/` (hojas, cortezas) | Poly Haven; detalle en [`flora/CREDITOS.md`](flora/CREDITOS.md) | CC0 |
 | `agua_n.jpg` | `waternormals.jpg` de los ejemplos de three.js | MIT |
 
 El resto de las texturas del mundo (mosaico, mármol, cuadros, flores) se pintan en código

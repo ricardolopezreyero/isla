@@ -253,6 +253,9 @@ export async function monta(mundo) {
     });
   } catch (err) { console.error('[objetos] anclas', err); }
 
+  // Lo que otras capas dejaron dicho (`conjuntos` en lo que devuelve su `monta`)
+  for (const c of Object.values(mundo.capas || {})) if (c?.conjuntos) agrega(c.conjuntos);
+
   const medida = { n: 0, ultima: 0, max: 0, suma: 0 };
   let espera = 0;
   const ultima = new THREE.Vector3(1e9, 0, 0);

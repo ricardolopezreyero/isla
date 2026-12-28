@@ -67,7 +67,7 @@ function charcosDeLuz(items) {
 }
 
 export async function monta(mundo) {
-  const palapas = [], camastros = [], sombrillas = [], asientos = [], despejes = [], brillos = [], charcos = [];
+  const conjuntos = [], palapas = [], camastros = [], sombrillas = [], asientos = [], despejes = [], brillos = [], charcos = [];
   const obra = new Obra();
   let azar = 1234567; const r = () => { azar = (azar * 1664525 + 1013904223) >>> 0; return azar / 4294967296; };
   let nGrupo = 0, nBalinesas = 0;
@@ -87,11 +87,14 @@ export async function monta(mundo) {
     for (const lado of [-1, 1]) {
       const t = (th + 90) * Math.PI / 180, ce = e + Math.sin(t) * lado * 1.15, cn = n + Math.cos(t) * lado * 1.15, ch = altura(ce, cn);
       camastros.push(matrizDe(ce, cn, ch, th + 180));
-      obra.cil(TOALLAS[(palapas.length + sombrillas.length + (lado > 0 ? 3 : 0)) % TOALLAS.length], -lado * 1.15, ch - h + 0.42, 0.62, 0.075, 0.075, 0.44, 9, 0, 0, Math.PI / 2);
+      const k = palapas.length * 2 + sombrillas.length + (lado > 0 ? 1 : 0), th0 = th * Math.PI / 180;
+      if (k % 3 === 0) conjuntos.push({ id: 'villa_camastro', var: 'ABC'[(k / 3) % 3], pos: new THREE.Vector3(ce + Math.sin(th0) * 0.72, ch + 0.44, -(cn + Math.cos(th0) * 0.72)), rumbo: th + 180 });   // alguien lo está usando: libro, lentes, toalla
+      else obra.cil(TOALLAS[(palapas.length + sombrillas.length + (lado > 0 ? 3 : 0)) % TOALLAS.length], -lado * 1.15, ch - h + 0.42, 0.62, 0.075, 0.075, 0.44, 9, 0, 0, Math.PI / 2);
     }
     obra.cil('teca', 0, 0.5, 0, 0.36, 0.36, 0.035, 16);                    // mesa redonda abrazada al poste
     obra.cil('teca', 0, 0.25, 0, 0.09, 0.11, 0.5, 8);
     if ((palapas.length + sombrillas.length) % 2 === 0) linterna(0.2, 0.52, 0.12);
+    else conjuntos.push({ id: 'resort_mesita_palapa', pos: new THREE.Vector3(e, h + 0.518, -n), rumbo: th + 180 });
     despejes.push({ e, n, r: 3.2 });
   }
 
@@ -172,6 +175,15 @@ export async function monta(mundo) {
   tramo(62, 88, 1.6);                // villas del oriente
   tramo(106, 124, 1.6);              // villas del sureste
 
+  // ── La tarde en la arena: toallas tendidas, castillos, palas y tablas (fábrica de objetos) ──
+  const enArena = (id, th, atras, giro = 0, v) => {
+    const [e, n] = pol(th, costa(th) - atras), h = altura(e, n);
+    if (h > 0.45 && h < 3.6) { conjuntos.push({ id, var: v, pos: new THREE.Vector3(e, h, -n), rumbo: th + giro }); despejes.push({ e, n, r: 1.6 }); }
+  };
+  for (let th = 155.2, k = 0; th <= 206; th += 2.4, k++) if (Math.abs(th - 180) > 2.6) enArena('resort_playa_juego', th, 7.4 - (k % 3) * 0.7, (k * 37) % 30 - 15, 'BACBCA'[k % 6]);
+  enArena('resort_playa_tablas', 177.0, 29, 0); enArena('resort_playa_tablas', 183.4, 29, 0);
+  enArena('resort_playa_bandera', 178.6, 17); enArena('resort_playa_bandera', 181.4, 17);
+
   await Promise.all([
     siembra(mundo, 'palapa', palapas, { choca: false }),
     siembra(mundo, 'sombrilla', sombrillas, { choca: false }),
@@ -202,7 +214,7 @@ export async function monta(mundo) {
   console.info(`[playa] ${palapas.length} palapas, ${sombrillas.length} sombrillas, ${camastros.length} camastros, ${nBalinesas} camas balinesas, ${FOGATAS.length} fogatas · ${asientos.length} asientos propios`);
 
   return {
-    palapas: palapas.length, sombrillas: sombrillas.length, camastros: camastros.length, balinesas: nBalinesas, asientos, despejes,
+    palapas: palapas.length, sombrillas: sombrillas.length, camastros: camastros.length, balinesas: nBalinesas, asientos, despejes, conjuntos,
     actualiza(dt, t) {
       const u = brillo.material.uniforms;
       u.uF.value = mundo.amb.luces * 0.85; u.uT.value = t; u.uAlto.value = mundo.renderer.domElement.height;

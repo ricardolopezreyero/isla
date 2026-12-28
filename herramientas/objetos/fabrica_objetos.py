@@ -127,7 +127,7 @@ def main():
                 for eje, (real, quiero) in enumerate(zip(dim, reg["medidas"])):
                     if quiero and abs(real - quiero) > max(0.004, 0.12 * quiero):
                         avisos.append(f"{id_}: mide {real * 100:.1f} cm en {'XYZ'[eje]} y se declaró {quiero * 100:.1f} cm")
-            if lo[2] < -0.02 and hi[2] > 0.06:                 # lo que cuelga de su origen (batas, toallas) sí baja
+            if lo[2] < -0.02 and hi[2] > 0.06 and "muro" not in reg.get("donde", ""):                 # lo que cuelga de su origen (batas, toallas) sí baja
                 avisos.append(f"{id_}: se hunde {-lo[2] * 100:.1f} cm bajo su base (el origen debe quedar en la base)")
             nodos.append((id_, arr))
             fichas[id_] = dict(id=id_, nombre=reg["nombre"], familia=fam, sub=reg["sub"], medidas=[round(float(d) * 100, 1) for d in dim], tris=tris,

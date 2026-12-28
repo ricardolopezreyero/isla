@@ -8,6 +8,7 @@ const cargador = new THREE.TextureLoader();
 const cache = new Map();
 const vivos = [];          // materiales que reaccionan a la hora (luces) o al tiempo (agua, fuego)
 let aniso = 8;
+const CHICO = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;      // teléfonos y tabletas: texturas pintadas a la mitad
 
 function tex(archivo, m, color = true) {
   const t = cargador.load(new URL('../tex/' + archivo, import.meta.url).href);   // relativo a este módulo: sirve igual desde /mundo/ y /catalogo/
@@ -55,30 +56,37 @@ function vetas(g, L, n, tono, a, ancho = 2, quiebre = 40) {
   }
 }
 
-function mosaico(g, L) {
-  const n = 32;
-  g.fillStyle = 'rgb(150,214,220)'; g.fillRect(0, 0, L, L);
+/** Ruido suave que se repite cada `n` celdas (0..1), para texturas sin costura. */
+function ruidoTeja(n, k) {
+  const v = new Float32Array(n * n); semilla = 4001 + k * 131 + n; for (let i = 0; i < v.length; i++) v[i] = azar();
+  return (x, y) => {                                               // x, y en 0..1
+    x = (x - Math.floor(x)) * n; y = (y - Math.floor(y)) * n;
+    const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), w = fy * fy * (3 - 2 * fy), x1 = (xi + 1) % n, y0 = (yi % n) * n, y1 = ((yi + 1) % n) * n, x0 = xi % n;
+    return (v[y0 + x0] * (1 - u) + v[y0 + x1] * u) * (1 - w) + (v[y1 + x0] * (1 - u) + v[y1 + x1] * u) * w;
+  };
+}
+function mosaico(g, L) {                                           // teselas de vidrio de 2.5 cm: cada una con su tono, su canto claro y su boquilla
+  const n = 64, d = L / n, nube = ruidoTeja(6, 3);
+  g.fillStyle = 'rgb(176,214,214)'; g.fillRect(0, 0, L, L);
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const k = azar();
-    g.fillStyle = rgb(36 + k * 44, 156 + k * 58, 182 + k * 52);
-    g.fillRect(i * L / n + 0.8, j * L / n + 0.8, L / n - 1.6, L / n - 1.6);
+    const k = azar(), m = nube(i / n, j / n), c = k > 0.94 ? [186, 226, 220] : k < 0.07 ? [22, 104, 142] : [30 + k * 44 + m * 26, 138 + k * 50 + m * 34, 166 + k * 44 + m * 26], x = i * d + 1, y = j * d + 1, w = d - 2;
+    g.fillStyle = rgb(...c); g.fillRect(x, y, w, w);
+    const q = g.createLinearGradient(x, y, x + w, y + w); q.addColorStop(0, gris(255, 0.28)); q.addColorStop(0.35, gris(255, 0.02)); q.addColorStop(1, gris(0, 0.16));
+    g.fillStyle = q; g.fillRect(x, y, w, w);
   }
 }
-function marmol(g, L) {                                            // calacatta: fondo blanco cálido, pocas vetas largas gris-oro
-  g.fillStyle = 'rgb(240,238,233)'; g.fillRect(0, 0, L, L);
-  for (let k = 0; k < 14; k++) { const x = azar() * L, y = azar() * L, r = 60 + azar() * 120; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, gris(205, 0.16)); q.addColorStop(1, gris(205, 0)); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
-  for (let k = 0; k < 5; k++) {
-    const x = azar() * L, dir = (azar() - 0.5) * 1.2, oro = azar() < 0.35, s0 = semilla;
-    for (const [w, a] of [[14, 0.035], [5, 0.07], [1.4, 0.16]]) {
-      semilla = 1000 + k * 77;                                       // las tres pasadas siguen el mismo trazo
-      let px = x, py = -20;
-      g.strokeStyle = oro ? rgb(168, 140, 96, a) : rgb(118, 122, 130, a); g.lineWidth = w; g.beginPath(); g.moveTo(px, py);
-      while (py < L + 20) { px += dir * 40 + (azar() - 0.5) * 22; py += 34 + azar() * 40; g.lineTo(px, py); }
-      g.stroke();
-    }
-    semilla = s0 + k;
+function marmol(g, L) {                                            // calacatta: nubes tibias y vetas que se ramifican, gris con un hilo de oro; sin costura
+  const im = g.createImageData(L, L), d = im.data;
+  const a = ruidoTeja(3, 1), b = ruidoTeja(3, 2), c = ruidoTeja(7, 4), e = ruidoTeja(17, 5), f = ruidoTeja(41, 6), h = ruidoTeja(5, 7), o = ruidoTeja(4, 8);
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+    const u = x / L, v = y / L;
+    const wx = (a(u, v) - 0.5) * 0.42 + (c(u, v) - 0.5) * 0.15 + (e(u, v) - 0.5) * 0.05 + (f(u, v) - 0.5) * 0.016, wy = (b(u, v) - 0.5) * 0.42 + (c(v, u) - 0.5) * 0.15 + (e(v, u) - 0.5) * 0.05;
+    const t1 = Math.abs(Math.sin((u + v + wx * 2.1) * Math.PI)), t2 = Math.abs(Math.sin((2 * u - v + wy * 2.6 + 0.21) * Math.PI)), t3 = Math.abs(Math.sin((3 * v - u + wx * 3.4 + 0.6) * Math.PI));
+    const p = h(u + wx, v + wy), v1 = Math.exp(-t1 * (9 + 26 * p)) * (0.25 + 0.75 * p), v2 = Math.exp(-t2 * 34) * Math.max(0, p * 1.7 - 0.55), v3 = Math.exp(-t3 * 60) * Math.max(0, 0.8 - p) * 0.55;
+    const nube = (c(u + wx, v + wy) * 0.6 + e(u, v) * 0.4 - 0.5) * 9, hilo = Math.exp(-t1 * 90) * 0.5, oro = Math.max(0, o(u, v) * 2 - 1), k = Math.min(0.62, v1 * 0.42 + v2 * 0.34 + v3 * 0.3 + hilo * 0.3), i = (y * L + x) * 4;
+    d[i] = 241 + nube - k * (118 - 46 * oro); d[i + 1] = 238 + nube - k * (112 - 14 * oro); d[i + 2] = 232 + nube - k * (98 + 36 * oro); d[i + 3] = 255;
   }
-  vetas(g, L, 10, 150, 0.04, 1, 30);
+  g.putImageData(im, 0, 0);
 }
 function tejido(g, L) {                                            // trama de lino: hilos finos en los dos sentidos
   g.fillStyle = gris(236); g.fillRect(0, 0, L, L);
@@ -220,15 +228,47 @@ function ratan(g, L) {                                             // ratán tej
     g.fillStyle = 'rgba(60,36,14,0.45)'; g.fillRect(i, j, 1.5, 1.5);
   }
 }
-function llama(g, L) {                                             // lenguas de fuego: amarillo al centro, naranja y rojo afuera
-  g.clearRect(0, 0, L, L);
-  for (const [c, k] of [['rgb(214,60,14)', 1], ['rgb(255,132,24)', 0.74], ['rgb(255,214,90)', 0.46], ['rgb(255,246,200)', 0.22]]) {
-    g.fillStyle = c;
-    for (let i = 0; i < 5; i++) {
-      const x = L * (0.5 + (i - 2) * 0.15 * k), alto = L * (0.55 + 0.4 * ((i * 37) % 5) / 5) * (0.5 + k * 0.5), a = L * 0.13 * k;
-      g.beginPath(); g.moveTo(x - a, L); g.quadraticCurveTo(x - a * 1.3, L - alto * 0.5, x + a * 0.2, L - alto); g.quadraticCurveTo(x + a * 1.4, L - alto * 0.45, x + a, L); g.fill();
-    }
-  }
+/** Fuego vivo: lenguas de ruido que suben y se deshilachan sobre las láminas cruzadas; claro en la base, naranja y rojo en la punta.
+ *  UV 0..1 con v = 0 en la base. Cada fogata lleva su propio compás (sale de su lugar en el mundo). */
+function fuego() {
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    uniforms: { uT: { value: 0 }, uF: { value: 1 } },
+    vertexShader: `varying vec2 vU; varying vec3 vP, vN; varying float vS;
+      void main() {
+        vU = uv; vec4 p = vec4( position, 1.0 ); vec3 n = normal;
+        #ifdef USE_INSTANCING
+          p = instanceMatrix * p; n = mat3( instanceMatrix ) * n;
+        #endif
+        vec4 w = modelMatrix * p; vS = floor( w.x * 0.7 ) * 3.17 + floor( w.z * 0.7 ) * 5.31;
+        vec4 mv = viewMatrix * w; vP = - mv.xyz; vN = normalMatrix * n; gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `uniform float uT, uF; varying vec2 vU; varying vec3 vP, vN; varying float vS;
+      float h2( vec2 p ) { p = fract( p * vec2( 123.34, 345.45 ) ); p += dot( p, p + 34.345 ); return fract( p.x * p.y ); }
+      float vn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1, 0 ) ), f.x ), mix( h2( i + vec2( 0, 1 ) ), h2( i + vec2( 1, 1 ) ), f.x ), f.y ); }
+      float fb( vec2 p ) { return vn( p ) * 0.55 + vn( p * 2.1 + 7.3 ) * 0.29 + vn( p * 4.3 + 3.1 ) * 0.16; }
+      void main() {
+        float v = clamp( vU.y, 0.0, 1.0 ), x = ( vU.x - 0.5 ) * 2.0, s = mod( vS, 61.0 ), t = uT * 1.25 + s;
+        float n = fb( vec2( x * 1.7 + s, v * 2.3 - t * 1.9 ) ), q = fb( vec2( x * 3.4 - s, v * 3.6 - t * 3.1 ) );
+        x += ( n - 0.5 ) * ( 0.25 + 1.5 * v ) + 0.10 * sin( t * 2.3 + v * 4.0 ) * v;
+        float ancho = 0.80 * pow( 1.0 - v, 0.62 ) * smoothstep( -0.10, 0.16, v ) + 0.02;
+        float lengua = 0.55 + 0.45 * sin( ( x + s ) * 9.0 + n * 5.0 );                     // se abre en varias puntas
+        float d = 1.0 - abs( x ) / ancho, f = smoothstep( 0.0, 0.9, d ) * ( 1.0 - v * ( 0.55 + 0.75 * ( 1.0 - lengua ) ) );
+        f = clamp( f * 1.55 - q * ( 0.25 + 1.05 * v ), 0.0, 1.0 );
+        f *= smoothstep( 1.0, 0.72, v ) * smoothstep( 0.0, 0.05, v ) * smoothstep( 0.04, 0.45, abs( dot( normalize( vN ), normalize( vP ) ) ) );
+        if ( f < 0.004 ) discard;
+        vec3 c = mix( vec3( 0.60, 0.045, 0.004 ), vec3( 1.0, 0.24, 0.022 ), smoothstep( 0.0, 0.35, f ) );
+        c = mix( c, vec3( 1.0, 0.56, 0.13 ), smoothstep( 0.30, 0.68, f ) ); c = mix( c, vec3( 1.0, 0.84, 0.46 ), smoothstep( 0.68, 1.0, f ) );
+        gl_FragColor = vec4( c * f * uF * ( 0.9 + 1.5 * f ), smoothstep( 0.0, 0.8, f ) * 0.62 );
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  m.name = 'luz_fuego'; m.userData.luz = { dia: 1, noche: 1 };
+  m.userData.anima = (t, k) => { m.uniforms.uT.value = t; m.uniforms.uF.value = 1.55 - 0.45 * k; };
+  vivos.push(m);
+  return m;
 }
 function arteMar(g, w, h) {                                        // óleo abstracto: bandas de mar, bruma y arena
   const bandas = [[232, 226, 212], [214, 226, 224], [126, 190, 196], [38, 132, 150], [20, 86, 112], [206, 180, 140], [236, 222, 196]];
@@ -371,13 +411,13 @@ const RECETAS = {
   roca_obj: () => esc('roca', 2.7, [0.30, 0.27, 0.235]),
   travertino: () => esc('losa', 2.4, [0.60, 0.52, 0.41], { rug: 0.85 }),
   caliza: () => esc('losa', 3.2, [0.68, 0.63, 0.54], { rug: 0.75 }),
-  marmol: () => S({ color: col(0.97, 0.96, 0.94), map: t('marmol', () => pinta(512, 3.2, marmol)), roughness: 0.14, metalness: 0.0, envMapIntensity: 1.2 }),
+  marmol: () => S({ color: col(0.97, 0.96, 0.94), map: t('marmol', () => pinta(CHICO ? 512 : 1024, 3.0, marmol)), roughness: 0.14, metalness: 0.0, envMapIntensity: 1.2 }),
   concreto: () => esc('concreto', 2, [0.40, 0.39, 0.37], { rug: 1.4 }),
   asfalto: () => esc('asfalto', 2, [0.085, 0.085, 0.09]),
   blanco_pintura: () => S({ color: col(0.86, 0.86, 0.84), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   blanco_laca: () => S({ color: col(0.95, 0.95, 0.94), roughness: 0.22, envMapIntensity: 1.2 }),
   adoquin: () => esc('adoquin', 2.4, [0.52, 0.47, 0.39], { rug: 1.15 }),
-  mosaico: () => S({ color: col(0.80, 0.98, 1.0), map: t('mosaico', () => pinta(512, 1.6, mosaico)), roughness: 0.3 }),
+  mosaico: () => S({ color: col(0.80, 0.98, 1.0), map: t('mosaico', () => pinta(CHICO ? 512 : 1024, 1.6, mosaico)), roughness: 0.3 }),
   // Madera y techos
   teca: () => esc('teca', 1, [0.40, 0.235, 0.125], { rug: 0.9 }),
   nogal: () => esc('nogal', 1, [0.155, 0.090, 0.055], { rug: 0.62 }),
@@ -420,7 +460,7 @@ const RECETAS = {
   zellige: () => S({ color: col(0.34, 0.66, 0.62), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.14, envMapIntensity: 1.0 }),
   zellige_crudo: () => S({ color: col(0.95, 0.80, 0.70), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.16, envMapIntensity: 0.9 }),
   zellige_olivo: () => S({ color: col(0.42, 0.46, 0.30), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.18, envMapIntensity: 0.9 }),
-  marmol_verde: () => S({ color: col(0.16, 0.34, 0.27), map: t('marmol', () => pinta(512, 3.2, marmol)), roughness: 0.12, envMapIntensity: 1.2 }),
+  marmol_verde: () => S({ color: col(0.16, 0.34, 0.27), map: t('marmol', () => pinta(CHICO ? 512 : 1024, 3.0, marmol)), roughness: 0.12, envMapIntensity: 1.2 }),
   pano_verde: () => tela(col(0.10, 0.27, 0.20)),
   terciopelo: () => tela(col(0.15, 0.28, 0.36), { roughness: 0.8 }),
   tela_olivo: () => tela(col(0.36, 0.38, 0.24)),
@@ -428,7 +468,7 @@ const RECETAS = {
   cuero_miel: () => S({ color: col(0.50, 0.27, 0.12), roughness: 0.46, side: THREE.DoubleSide }),
   cuero_negro: () => S({ color: col(0.05, 0.045, 0.045), roughness: 0.42, side: THREE.DoubleSide }),
   luz_cava: () => luz('luz_cava', col(0.42, 0.27, 0.16), col(1.0, 0.50, 0.20), 0.10, 0.42, { roughness: 0.7 }, 'int', 0.34),
-  luz_brasa: () => { const tx = t('brasa', () => pinta(128, 0.4, brasa)); const m = luz('luz_brasa', col(0.25, 0.10, 0.05), col(1.0, 0.42, 0.12), 1.0, 2.6, { map: tx, emissiveMap: tx }); m.userData.parpadea = true; return m; },
+  luz_brasa: () => { const tx = t('brasa', () => pinta(128, 0.4, brasa)); const m = luz('luz_brasa', col(0.25, 0.10, 0.05), col(1.0, 0.42, 0.12), 0.8, 1.1, { map: tx, emissiveMap: tx }); m.userData.parpadea = true; return m; },
   velo: () => S({ color: col(0.98, 0.97, 0.94), roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false, map: trama() }),
   foco: () => luz('foco', col(1, 1, 1), col(1.0, 0.80, 0.52), 0.35, 4.2, { map: t('foco', () => pinta(64, 1, foco, true, true)), emissiveMap: t('foco_luz', () => pinta(64, 1, focoLuz, true, true)), alphaTest: 0.5 }, 'int', 4.6),
   sombra_suave: () => new THREE.MeshBasicMaterial({ color: 0x120a05, map: t('sombra', () => pinta(64, 1, sombra)), transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
@@ -475,7 +515,7 @@ const RECETAS = {
   luz_alberca: () => luz('luz_alberca', col(0.8, 0.95, 1.0), col(0.45, 0.95, 1.0), 0.15, 6.0, {}, 'agua'),
   luz_farol: () => luz('luz_farol', col(0.95, 0.90, 0.78), col(1.0, 0.58, 0.24), 0.05, 2.6),
   luz_vela: () => luz('luz_vela', col(1.0, 0.85, 0.6), col(1.0, 0.62, 0.25), 0.6, 5.0, { side: THREE.DoubleSide }),
-  luz_fuego: () => { const tx = t('llama', () => pinta(128, 1, llama)); const m = luz('luz_fuego', col(1.0, 0.6, 0.25), col(1.0, 0.45, 0.12), 1.8, 4.5, { map: tx, emissiveMap: tx, alphaTest: 0.35, side: THREE.DoubleSide }); m.userData.parpadea = true; return m; },
+  luz_fuego: fuego,
   luz_pista: () => luz('luz_pista', col(0.8, 0.9, 1.0), col(0.7, 0.85, 1.0), 0.2, 7.0),
   pantalla_luz: () => luz('pantalla_luz', col(0.92, 0.86, 0.74), col(1.0, 0.72, 0.42), 0.04, 2.4, { side: THREE.DoubleSide, map: trama() }, 'int', 3.2),
 };

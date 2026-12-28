@@ -62,7 +62,6 @@ Luego: `fabrica_objetos.py` y `herramientas/estudio/fabrica.py <modelo>` (ver «
 - **Metros.** Origen del objeto **en su base** (z = 0 es donde se apoya), **+Z arriba, frente hacia +Y**.
   Los objetos alargados (cubiertos, cuchillos) van a lo largo de Y con la punta hacia +Y.
 - **Nombres en español, snake_case, sin marcas reales** (las etiquetas se inventan: «Casa Encantada», «Faro»…).
-  Nada de cuevas en ningún texto: el catálogo es público.
 - `medidas=(ancho X, fondo Y, alto Z)` reales. Si se omite, la fábrica mide y lo anota (útil para platillos).
 - `sub` = sección del catálogo; `donde` = dónde va (una frase); `v` = versión: súbela al mejorar el objeto.
 - **Topes de triángulos** (`max_tris`): cubierto ≤ 130 · plato ≤ 150 · copa/vaso ≤ 220 · botella ≤ 250 ·
@@ -183,7 +182,7 @@ conjuntos sin tocar edificios: `mundo.capas.objetos.agrega([{ id, var, pos: Vect
 
 ## Qué hay hoy
 
-Familia **mesa** (restaurante, bar y cocina): 225 tipos de objeto y 28 conjuntos (101 variantes).
-Familias **habitacion** (154 tipos, 23 conjuntos) y **bano** (46 tipos, 10 conjuntos): cuartos de hotel y suite, y también
-las villas donde usan los muebles vestidos del kit. El resto del
-catálogo (meta: 600) son las demás familias.
+656 tipos de objeto en cinco familias: **mesa** (restaurante, bar y cocina, 225), **habitacion** (154), **bano** (46),
+**villa** (197: villas y Villa Horizonte) y **resort** (34: recepción, boutique, spa, alberca grande, playa y marina,
+que además reúsan lo de las otras familias). Una capa puede dejar los suyos en `conjuntos` (en lo que devuelve su
+`monta`) y `capa_objetos.js` los recoge: así lo hace `capa_playa.js`.

@@ -242,9 +242,13 @@ export function montaUI(mundo) {
         const d = Math.hypot(p.e - yo.e, p.n - yo.n) / R;
         if (d < 1 && d < dm) { dm = d; mejor = p; }
       }
+      for (const capa of Object.values(mundo.capas)) for (const f of capa?.fichas || []) {      // las que aporta cada capa: { e, n, radio, nombre, texto }
+        const d = Math.hypot(f.e - yo.e, f.n - yo.n) / f.radio;
+        if (d < 1 && d < dm) { dm = d; mejor = f; }
+      }
       if (mejor !== cercana?.pieza) {
         if (mejor) {
-          const [titulo, texto, accion] = FICHAS[mejor.tipo];
+          const [titulo, texto, accion] = mejor.texto ? [mejor.nombre, mejor.texto] : FICHAS[mejor.tipo];
           cercana = { pieza: mejor, accion };
           tarjeta.innerHTML = `<h3>${titulo || mejor.nombre || ''}</h3><p>${texto}</p>${accion === 'menu' ? `<button>Ver la carta${tactil ? '' : ' <kbd>E</kbd>'}</button>` : ''}`;
           const b = tarjeta.querySelector('button'); if (b) b.onclick = abreCarta;
