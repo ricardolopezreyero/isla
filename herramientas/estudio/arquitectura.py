@@ -15,12 +15,13 @@ def _par(nombre):
 
 
 # ── Villa de lujo con alberca infinita (80 en la isla) ──────────────────────────────────────
-def villa():
+def _villa():
     """Planta baja: estancia con tele en el muro de piedra, recibidor con espejo, cocina con isla y comedor, todo de
     cristal hacia la alberca. Planta alta: recámara principal con baño (tina con vista) y azotea-lounge con jacuzzi,
     a la que se sube por la escalera exterior del costado derecho. Terraza: alberca infinita con asoleadero,
     camastros, cama balinesa y comedor bajo la pérgola."""
     B, Ls, D = Pieza("villa__base"), Pieza("villa__base_lisa"), Pieza("villa__det")
+    F = Pieza("villa__fino")                                                       # muebles de adentro: sólo en la villa donde uno está
     z = 0.45
     pool = (-8.0, 4.5, 4.0, 11.0)
     K.podio(B, -13, 13, -9.5, 11, z, hueco=pool)
@@ -31,7 +32,7 @@ def villa():
     B.caja(-9.5, 9.5, -8.0, 0.5, z - 0.02, z + 0.02, "duela")
     B.caja(-9.5, -1.0, -8.0, -7.7, z, t, "estuco"); B.caja(1.0, 9.5, -8.0, -7.7, z, t, "estuco")
     B.caja(-1.0, 1.0, -8.0, -7.7, 2.75, t, "estuco")
-    B.caja(-9.8, -9.5, -8.0, 0.5, z, t, "piedra_muro")
+    B.caja(-9.8, -9.5, -8.0, 0.5, z, t, "laja")
     B.caja(9.5, 9.8, -8.0, 0.5, z, t, "estuco")
     K.cristal(B, D, -9.5, 2.0, 0.5, z, t)
     K.cristal(B, D, 4.2, 9.5, 0.5, z, t)
@@ -39,11 +40,12 @@ def villa():
     Ls.piso(-10.8, 10.8, 0.6, 2.5, t - 0.012, "teca", abajo=True)
     B.caja(-10.92, 10.92, 2.5, 2.64, t - 0.08, t + 0.38, "teca")                   # canto de madera del volado
     K.forro(Ls, -9.5, -1.0, -7.7, z, t); K.forro(Ls, 1.0, 9.5, -7.7, z, t); K.forro(Ls, -7.7, 0.5, 9.5, z, t, eje="y", cara=-1)
+    K.forro(Ls, -7.7, 0.5, -9.5, z, t, eje="y", cara=1, mat="laja")
     K.cielo_raso(Ls, -9.5, 9.5, -7.7, 0.5, t, zona="estancia")
     # Planta alta: recámara principal con baño, balcón y azotea-lounge
     zu, t2 = t + 0.34, 6.95
     B.caja(-9.5, 2.0, -8.0, -7.7, zu, t2, "estuco")
-    B.caja(-9.8, -9.5, -8.0, -1.5, zu, t2, "piedra_muro")
+    B.caja(-9.8, -9.5, -8.0, -1.5, zu, t2, "laja")
     B.caja(1.95, 2.07, -8.0, -1.5, zu, t2, "estuco")
     K.cristal(B, D, -9.5, -0.7, -1.5, zu, t2); K.cristal(B, D, 0.9, 1.95, -1.5, zu, t2, paso=1.2)
     B.caja(-10.6, 3.2, -8.8, 0.4, t2, t2 + 0.3, "estuco")
@@ -52,79 +54,123 @@ def villa():
     Ls.piso(-9.5, 1.95, -7.7, -1.5, zu + 0.012, "duela"); Ls.piso(-10.8, 2.1, -1.5, 2.5, zu + 0.012, "deck"); Ls.piso(2.1, 10.8, -8.9, 2.5, zu + 0.012, "deck")
     Ls.caja(-5.86, -5.74, -7.7, -4.0, zu, t2, "interior", sin="zZy"); Ls.caja(-5.86, -5.74, -2.9, -1.5, zu, t2, "interior", sin="zZ"); Ls.caja(-5.86, -5.74, -4.0, -2.9, zu + 2.3, t2, "interior", sin="Z")
     K.forro(Ls, -9.5, 1.95, -7.7, zu, t2); K.forro(Ls, -7.7, -1.5, 1.95, zu, t2, eje="y", cara=-1)
+    K.forro(Ls, -7.7, -1.5, -9.5, zu, t2, eje="y", cara=1, mat="laja")
     K.cielo_raso(Ls, -5.74, 1.95, -7.7, -1.5, t2, zona="recamara"); K.cielo_raso(Ls, -9.5, -5.86, -7.7, -1.5, t2, cajillo=0.3, zona="bano")
     K.celosia_plana(Ls, -9.5, -5.9, -1.36, zu, t2)                                  # celosía que da intimidad al baño
     K.baranda(Ls, -10.8, 10.8, 2.45, zu); K.baranda(Ls, -1.5, 2.45, -10.8, zu, eje="y")
     K.baranda(Ls, -6.3, 2.45, 10.8, zu, eje="y"); K.baranda(Ls, -8.9, -7.7, 10.8, zu, eje="y"); K.baranda(Ls, 2.1, 10.8, -8.9, zu)
     # Escalera exterior de piedra a la azotea (rampa de colisión; peldaños en el detalle)
-    Ls.caja(10.85, 12.2, -7.6, -6.4, z, zu, "piedra_muro", sin="z"); Ls.piso(10.85, 12.2, -7.6, -6.4, zu + 0.005, "travertino")
+    Ls.caja(10.85, 12.2, -7.6, -6.4, z, zu, "laja", sin="z"); Ls.piso(10.85, 12.2, -7.6, -6.4, zu + 0.005, "travertino")
     Ls.quad((12.2, 0.2, z), (11.0, 0.2, z), (11.0, -6.4, zu - 0.06), (12.2, -6.4, zu - 0.06), "travertino")
     for x, cara in ((12.2, 1), (11.0, -1)):
         pts = [(x, -6.4, z), (x, 0.2, z), (x, -3.1, (z + zu) / 2 - 0.03), (x, -6.4, zu - 0.06)]
-        Ls.quad(*(pts if cara > 0 else pts[::-1]), "piedra_muro")
+        Ls.quad(*(pts if cara > 0 else pts[::-1]), "laja")
     ne = 21
     for e in range(ne):
         ya, yb = 0.2 - 6.6 * e / ne, 0.2 - 6.6 * (e + 1) / ne
         D.caja(11.0, 12.2, yb, ya, z + (zu - z) * e / ne, z + (zu - z) * (e + 1) / ne, "travertino", sin="zxXy")
-    # ── Planta baja amueblada ──
-    K.tv(D, -9.49, -3.6, z, rz=-K.PI / 2, ancho=1.8, consola=2.8, zona="estancia")
-    K.sofa(D, -5.3, -3.6, z, largo=3.2, rz=K.PI / 2, cojines=("tela_arena", "tela_turquesa", "capitone"))
-    K.sofa(D, -7.5, -6.5, z, largo=2.4, rz=0)
+    # ── Planta baja amueblada: sala · recibidor · lectura y juegos · bar · cocina y comedor ──
+    #  Lo que se sirve encima son anclas «conjunto»; K.trio("ABC") = decoración laguna (villa), buganvilia (villa_b) y
+    #  volcán (villa_c). Pasillos libres: puerta → recibidor → salida a la terraza (x 1.5–4.2) y sala → terraza.
+    def planta(x, y, zz, var, exterior=False):
+        """Planta de verdad en su maceta; en la pieza lisa va el núcleo que estorba el paso."""
+        K.conjunto(D, "villa_planta_exterior" if exterior else "villa_planta", x, y, zz, rz=K.azar(x, y) * 6, var=K.trio(var))
+        Ls.cilindro(x, y, zz, zz + 0.30, 0.11, "teca", seg=6)
+    K.zoclo(F, -9.48, -1.05, -7.688, z); K.zoclo(F, 1.05, 3.8, -7.688, z); K.zoclo(F, -7.0, 0.4, 9.488, z, eje="y", cara=-1)
+    K.focos(F, [(-8.6, -7.0), (-7.5, -7.0), (-6.4, -7.0), (-2.65, -7.0), (0, -6.6), (0, -3.2), (2.35, -6.95), (4.6, -5.6), (8.9, -5.6), (-2.6, -1.2), (8.9, -1.0), (4.4, -1.0)], t - 0.012)
+    # Sala frente al muro de laja
+    K.tv(D, -9.476, -3.6, z, rz=-K.PI / 2, ancho=1.8, consola=2.8, zona="estancia"); K.conjunto(D, "villa_musica", -9.476, -3.6, z + 0.62, rz=-K.PI / 2, var=K.trio("ABC")); K.conjunto(D, "villa_musica_piso", -9.2, -1.55, z, rz=-K.PI / 2, var=K.trio("ABA"))
+    K.sofa(D, -5.3, -3.6, z, largo=3.2, rz=K.PI / 2, cojines=()); K.vestir_sofa(F, -5.3, -3.6, z, 3.2, rz=K.PI / 2)
+    K.sofa(D, -7.5, -6.5, z, largo=2.4, rz=0, cojines=()); K.vestir_sofa(F, -7.5, -6.5, z, 2.4, manta=False)
     K.sillon(D, -8.2, -1.0, z, rz=K.PI - 0.25); K.sillon(D, -6.8, -1.0, z, rz=K.PI + 0.25)
-    K.mesa_centro(D, -7.4, -3.6, z, 0.9, 1.6)
-    K.tapete(D, -9.1, -4.5, -5.7, -1.6, z + 0.02)
+    K.mesa_centro(D, -7.4, -3.6, z, 0.9, 1.6, decor=False); K.conjunto(D, "villa_sala_mesa", -7.4, -3.6, z + 0.37, rz=K.PI / 2, var=K.trio("ABC"))
+    K.tapete(D, -9.1, -4.5, -5.7, -1.6, z + 0.02); K.conjunto(D, "villa_canasta", -5.2, -1.55, z, var=K.trio("ABA"))
     K.lampara_pie(D, -5.2, -5.9, z, zona="estancia")
-    K.maceta(D, -9.0, -7.2, z, r=0.3, alto=0.55, h=1.9); K.maceta(D, -9.0, 0.0, z, r=0.26, alto=0.5, h=1.5); K.maceta(D, 9.0, 0.0, z, r=0.3, alto=0.55, h=1.9)
-    K.cuadro(D, -7.5, -7.688, z + 1.25, z + 2.55, 1.7, rz=0, arte="arte_mar")
+    planta(-9.0, -7.1, z, "BAC"); planta(-9.0, 0.0, z, "ACB"); planta(9.05, 0.0, z, "CAB")
+    K.conjunto(D, "villa_cuadro", -7.5, -7.686, z + 1.95, var=K.trio("BFC"))
+    # Entrada y recibidor
     K.puerta(D, -1.0, -7.85, z, ancho=1.0, alto=2.3, rz=0, abre=K.G(100)); K.puerta(D, 1.0, -7.85, z, ancho=1.0, alto=2.3, rz=K.PI, abre=-K.G(100))
-    D.caja(-3.4, -1.9, -7.69, -7.32, z + 0.72, z + 0.78, "nogal"); D.caja(-3.3, -3.22, -7.66, -7.36, z, z + 0.72, "nogal", sin="zZ"); D.caja(-2.08, -2.0, -7.66, -7.36, z, z + 0.72, "nogal", sin="zZ")
-    K.espejo(D, -2.65, -7.688, z + 1.0, z + 2.35, 1.1, rz=0, luz=True); K.florero(D, -3.05, -7.5, z + 0.78, h=0.46)
-    K.apagador(D, 1.3, -7.688, z, rz=0, zona="estancia")
-    K.cocina(D, 5.9, -7.69, z, rz=0, largo=5.6, alto=2.4, zona="cocina")
-    K.mesa_comedor(D, 5.9, -1.85, z, largo=2.8, rz=0, sillas=3)
-    for x in (5.15, 6.65):
-        K.lampara_colgante(D, x, -1.85, t - 0.14, cuelga=1.25, r=0.33, zona="estancia", ancla=(x < 6))
-    K.cuadro(D, 9.488, -2.0, z + 1.2, z + 2.5, 1.5, rz=K.PI / 2, arte="arte_sol")
-    K.apagador(D, 9.488, -5.2, z, rz=K.PI / 2, zona="cocina")
+    K.conjunto(D, "villa_tapete", 0, -7.0, z + 0.022, rz=K.PI, var="B"); K.conjunto(D, "villa_tapete", 0, -8.65, z, rz=K.PI, var="A")
+    K.consola(F, -2.65, -7.688, z, largo=1.5, flores=False); K.conjunto(D, "villa_consola_entrada", -2.65, -7.688, z + 0.80, var=K.trio("ABC"))
+    K.espejo(F, -2.65, -7.688, z + 1.0, z + 2.35, 1.1, rz=0, luz=True); K.conjunto(D, "villa_percheros", -4.55, -7.688, z, var=K.trio("ABC"))
+    K.apagador(F, 1.3, -7.688, z, rz=0, zona="estancia")
+    K.mesa_recibidor(F, 0, -4.9, z + 0.02, C=Ls); K.tapete(D, -1.25, 1.25, -6.15, -3.65, z + 0.02, mat="tapete_fibra")
+    K.lampara_villa(F, 0, -4.9, t - 0.14, cuelga=0.85, r=0.42, zona="estancia", ancla=False)
+    # Rincón de lectura contra el librero que separa la sala, y mesa de juegos
+    K.librero(F, -3.95, -3.8, z + 0.02, rz=-K.PI / 2, tramos=3, C=Ls)
+    K.tapete(D, -3.65, -1.35, -4.6, -1.4, z + 0.02)
+    K.sillon(F, -2.75, -3.85, z, rz=-K.PI / 2 - 0.3); K.sillon(F, -2.75, -2.15, z, rz=-K.PI / 2 + 0.3)
+    K.mesa_lateral(F, -2.85, -3.0, z); K.conjunto(D, "villa_lectura", -2.85, -3.0, z + 0.5, rz=-K.PI / 2, var=K.trio("ACD")); K.lampara_pie(F, -3.35, -4.85, z, zona="estancia", ancla=False)
+    planta(-3.3, -0.15, z, "CBA"); K.mesa_juegos(F, 0.35, -1.85, z + 0.02)
+    # Bar de la casa
+    K.vitrina(F, 2.35, -7.688, z + 0.02, C=Ls); K.barra_villa(F, 2.35, -6.05, z + 0.02, largo=1.65, C=Ls)
+    for x in (1.95, 2.75):
+        K.lampara_villa(F, x, -6.05, t - 0.14, cuelga=1.1, r=0.12, mat="laton", zona="estancia", ancla=False)
+    # Cocina de autor y comedor servido
+    K.cocina_villa(F, 6.65, -7.688, z + 0.02, C=Ls, largo=5.6)
+    K.conjunto(D, "villa_mayordomo", 9.05, -4.0, z, rz=K.PI / 2, var=K.trio("ABA"))
+    K.mesa_villa(F, 6.4, -1.85, z + 0.02, largo=2.8, sillas=3, vars_puesto=[K.trio("ACB")], var=K.trio("ABC"))
+    K.conjunto(D, "villa_menu", 7.62, -1.85, z + 0.7625, rz=K.PI / 2, var="A"); K.conjunto(D, "villa_mandil", 3.32, -7.686, z + 1.66, var="A"); K.conjunto(D, "villa_carrito", -1.75, -0.12, z + 0.02, rz=K.PI, var=K.trio("ABC"))
+    for x in (5.65, 7.15):
+        K.lampara_villa(F, x, -1.85, t - 0.14, cuelga=1.25, r=0.33, zona="estancia", ancla=(x < 6))
+    K.conjunto(D, "villa_cuadro", 9.486, -1.9, z + 1.85, rz=K.PI / 2, var=K.trio("AGC"))
+    K.apagador(F, 9.488, -5.2, z, rz=K.PI / 2, zona="cocina")
     for a, b in ((-9.4, -8.7), (1.35, 1.95), (4.25, 4.85), (8.7, 9.4)):
-        K.cortina(D, a, b, 0.38, z + 0.03, t - 0.16, pliegues=5)
+        K.cortina(D, a, b, 0.38, z + 0.03, t - 0.16, pliegues=5, riel=(-9.4, 1.95) if a < 0 else (4.25, 9.4) if a > 8 else False)
     # ── Planta alta amueblada ──
-    K.cama_king(D, -1.9, -6.5, zu, rz=0, zona="recamara")
+    K.zoclo(F, -5.7, 1.9, -7.688, zu); K.zoclo(F, -7.6, -1.6, 1.938, zu, eje="y", cara=-1); K.focos(F, [(-4.6, -7.0), (1.1, -6.9), (-2.8, -2.4), (0.9, -2.4), (-8.9, -6.6), (-7.6, -6.6), (-6.4, -6.6), (-8.4, -2.2)], t2 - 0.012)
+    K.cama_king(D, -1.9, -6.5, zu, rz=0, zona="recamara", vestir=K.trio("ABD"), buros=K.trio("ABC")); K.dosel(D, -1.9, -6.62, zu + 0.012)
+    K.conjunto(D, "villa_cama_desayuno", -1.9, -6.05, zu + 0.60, var=K.trio("ABC"))
     K.tapete(D, -4.3, 0.5, -7.0, -3.9, zu + 0.02)
-    K.tv(D, 1.938, -4.4, zu, rz=K.PI / 2, ancho=1.4, consola=2.0, zona="recamara")
-    K.closet(D, -5.18, -6.45, zu, largo=2.3, rz=-K.PI / 2, fondo=0.54)
-    K.sillon(D, -3.5, -2.8, zu, rz=-0.3); K.sillon(D, -2.0, -2.8, zu, rz=0.3); K.mesa_lateral(D, -2.75, -2.6, zu)
-    K.cuadro(D, -5.728, -2.2, zu + 1.2, zu + 2.2, 0.8, rz=-K.PI / 2, arte="arte_palma")
-    K.apagador(D, -5.728, -4.3, zu, rz=-K.PI / 2, zona="recamara"); K.apagador(D, -5.872, -4.3, zu, rz=K.PI / 2, zona="bano")
-    K.cortina(D, -5.7, -5.1, -1.62, zu + 0.03, t2 - 0.16, pliegues=5); K.cortina(D, 1.35, 1.9, -1.62, zu + 0.03, t2 - 0.16, pliegues=4)
+    K.tv(F, 1.938, -4.1, zu, rz=K.PI / 2, ancho=1.4, consola=2.0, zona="recamara", vestir=K.trio("ABC"))
+    K.tocador_vanidad(F, 1.05, -7.688, zu + 0.012)
+    K.closet(F, -5.18, -6.45, zu, largo=2.3, rz=-K.PI / 2, fondo=0.54, vestir=K.trio("ABC"))
+    K.sillon(F, -3.5, -2.8, zu, rz=-0.3); K.sillon(F, -2.0, -2.8, zu, rz=0.3); K.mesa_lateral(F, -2.75, -2.6, zu); K.conjunto(D, "villa_lectura", -2.75, -2.6, zu + 0.5, var=K.trio("BDA"))
+    K.conjunto(D, "villa_cuadro", -5.726, -2.2, zu + 1.75, rz=-K.PI / 2, var=K.trio("DEH")); K.conjunto(D, "villa_cuadro", 1.936, -2.3, zu + 1.75, rz=K.PI / 2, var=K.trio("JHE"))
+    K.apagador(F, -5.728, -4.3, zu, rz=-K.PI / 2, zona="recamara"); K.apagador(F, -5.872, -4.3, zu, rz=K.PI / 2, zona="bano")
+    K.cortina(D, -5.7, -5.1, -1.62, zu + 0.03, t2 - 0.16, pliegues=5, riel=(-5.7, 1.9)); K.cortina(D, 1.35, 1.9, -1.62, zu + 0.03, t2 - 0.16, pliegues=4)
+    # Balcón: dos sillones viendo al mar y el telescopio
+    K.sillon(D, -4.6, 0.7, zu + 0.012, rz=0.2, tela="tela_blanca", madera="teca"); K.sillon(D, -3.1, 0.7, zu + 0.012, rz=-0.2, tela="tela_blanca", madera="teca"); K.mesa_lateral(F, -3.85, 0.85, zu + 0.012, r=0.21, alto=0.42, mat="teca"); K.conjunto(D, "villa_mesita_sol", -3.85, 0.85, zu + 0.432, var=K.trio("CAB"))
+    K.conjunto(D, "villa_telescopio", -0.6, 1.5, zu + 0.012, var=K.trio("ABA"))
     D.piso(-9.5, -5.86, -7.7, -1.5, zu + 0.024, "marmol")
-    K.tocador_doble(D, -8.2, -7.688, zu, rz=0, largo=2.3, zona="bano")
-    K.wc(D, -6.4, -7.69, zu + 0.02, rz=0)
-    K.regadera(D, -9.49, -4.6, zu + 0.02, rz=-K.PI / 2, ancho=1.3, fondo=1.4)
-    K.tina(D, -7.6, -2.7, zu + 0.024, rz=K.PI / 2)
-    K.espejo(D, -5.872, -6.2, zu + 0.12, zu + 2.25, 0.9, rz=K.PI / 2, luz=True)
-    K.lampara_colgante(D, -7.6, -2.7, t2 - 0.14, cuelga=0.9, r=0.26, zona="bano")
-    K.maceta(D, -9.1, -2.0, zu + 0.02, r=0.22, alto=0.45, h=1.3)
-    # Azotea-lounge: pérgola, sala, jacuzzi de piedra y fuego
+    K.tocador_doble(F, -8.2, -7.688, zu, rz=0, largo=2.3, zona="bano", vestir=K.trio("ABC"))
+    K.wc(F, -6.4, -7.69, zu + 0.02, rz=0, vestir=K.trio("ABC"))
+    K.regadera(F, -9.49, -4.6, zu + 0.02, rz=-K.PI / 2, ancho=1.3, fondo=1.4, muro=True, vestir=K.trio("ABC"))
+    K.tina(F, -7.6, -2.7, zu + 0.024, rz=K.PI / 2, vestir=K.trio("ABC"))
+    K.espejo(F, -5.872, -6.2, zu + 0.12, zu + 2.25, 0.9, rz=K.PI / 2, luz=True)
+    K.lampara_villa(F, -7.6, -2.7, t2 - 0.14, cuelga=0.9, r=0.26, zona="bano")
+    K.conjunto(D, "villa_bano_rincon", -5.872, -2.68, zu + 0.024, rz=K.PI / 2, var=K.trio("ABC")); planta(-9.1, -2.0, zu + 0.02, "DDD")
+    # Azotea-lounge: pérgola con sala, bar, jacuzzi de piedra y fuego
     K.pergola(Ls, 3.0, 9.8, -6.6, -1.6, zu, zu + 2.6)
-    K.sala_exterior(D, 6.4, -3.9, zu + 0.012, rz=0)
-    K.jacuzzi(D, 8.3, 0.4, zu, r=1.15, alto=0.7, prof=0.68, seg=16, fondo=0.0)
-    K.brasero(D, 4.0, 0.6, zu, 0.45)
-    K.linterna(D, 2.5, 2.1, zu, alto=0.5); K.linterna(D, 10.4, -8.5, zu, alto=0.5); K.maceta(D, 10.2, -5.6, zu, r=0.3, alto=0.55, h=1.7)
+    K.sala_azotea(D, 6.4, -3.9, zu + 0.012); K.barra_villa(F, 5.2, -8.0, zu + 0.012, largo=1.9, C=Ls, conj="villa_azotea_bar", piedra="travertino")
+    K.jacuzzi_villa(D, 8.3, 0.4, zu + 0.012, r=1.15, alto=0.7, prof=0.68, zg=-K.PI / 2)
+    K.conjunto(D, "villa_jacuzzi", 8.3 + 1.36 * math.cos(K.G(215)), 0.4 + 1.36 * math.sin(K.G(215)), zu + 0.712, rz=K.G(125), var=K.trio("ABC"))
+    K.conjunto(D, "villa_toallas", 10.45, -2.6, zu + 0.012, rz=K.PI / 2, var=K.trio("ABA"))
+    K.brasero(D, 4.0, 0.6, zu, 0.45); K.conjunto(D, "villa_fuego", 2.75, 0.1, zu + 0.012, rz=-K.PI / 2, var=K.trio("ABA"))
+    K.linterna(D, 2.5, 2.1, zu, alto=0.5); K.linterna(D, 10.4, -8.5, zu, alto=0.5)
+    planta(10.25, -5.7, zu + 0.012, "ABC", True); planta(2.6, -8.4, zu + 0.012, "CDA", True)
     D.ancla("luz", 6.4, -4.0, zu + 2.3, zona="azotea", tipo="colgante")
-    # ── Terraza: deck, camastros, cama balinesa, comedor bajo la pérgola ──
+    # ── Terraza: deck, camastros, cama balinesa, asador, regadera de jardín y comedor bajo la pérgola ──
     B.caja(5.2, 12.8, 1.2, 10.8, z, z + 0.04, "deck")
     for i in range(3):
-        K.camastro(D, 6.4 + i * 1.9, 8.2, z + 0.04, rz=K.PI)
+        K.camastro(D, 6.4 + i * 1.9, 8.2, z + 0.04, rz=K.PI, toalla=False); K.conjunto(D, "villa_camastro", 6.4 + i * 1.9, 8.92, z + 0.48, rz=K.PI, var=K.trio(("ABC", "BCA", "CAB")[i]))
+    for i in range(2):
+        K.mesa_lateral(F, 7.35 + i * 1.9, 8.0, z + 0.04, r=0.23, alto=0.42, mat="teca"); K.conjunto(D, "villa_mesita_sol", 7.35 + i * 1.9, 8.0, z + 0.46, rz=K.PI, var=K.trio(("ABC", "BCA")[i]))
     K.sombrilla(D, 7.35, 6.6, z + 0.04); K.sombrilla(D, 9.25, 6.6, z + 0.04, tela="tela_arena")
     K.cama_balinesa(D, 7.2, 3.3, z + 0.04, rz=K.PI)
     K.camastro_agua(D, -7.2, 5.2, z - 0.30, rz=K.PI); K.camastro_agua(D, -5.8, 5.2, z - 0.30, rz=K.PI)
+    K.conjunto(D, "villa_flotadores", 1.2, 8.2, z - 0.05, rz=0.4, var=K.trio("ABC")); K.conjunto(D, "villa_alberca_borde", -1.6, 3.45, z, var=K.trio("ABC"))
     K.pergola(B, -12.6, -8.9, 4.0, 10.2, z, z + 2.7)
-    K.mesa_comedor(D, -10.75, 7.1, z, largo=3.6, rz=K.PI / 2, sillas=4, mat="teca", cojin="tela_blanca")
+    K.mesa_villa(D, -10.75, 7.1, z, largo=3.6, rz=K.PI / 2, sillas=4, mat="teca", tela="tela_blanca", puesto="puesto_casual", vars_puesto=[K.trio("ABA")], centro="villa_terraza_centro", var=K.trio("ABC"))
     for y in (5.9, 8.3):
-        K.lampara_colgante(D, -10.75, y, z + 2.92, cuelga=0.95, r=0.3, zona="terraza", ancla=(y < 6))
+        K.lampara_villa(F, -10.75, y, z + 2.92, cuelga=0.95, r=0.3, zona="terraza", ancla=(y < 6))
+    K.asador(D, -11.45, 1.5, z, C=Ls); K.regadera_exterior(F, 12.72, 4.6, z + 0.04, rz=K.PI / 2)
+    K.conjunto(D, "villa_snorkel", 9.815, -1.0, z, rz=-K.PI / 2, var=K.trio("ABA")); K.conjunto(D, "villa_paddle", 9.815, -3.0, z, rz=-K.PI / 2, var="A")
+    planta(-9.35, 1.1, z, "ABC", True); planta(4.7, 3.2, z, "BCA", True); planta(12.3, 1.7, z + 0.04, "DAB", True)
     for x, y in ((-8.6, 10.6), (5.0, 10.6), (12.5, 10.5), (4.9, 1.6), (-12.6, 3.4)):
         K.linterna(D, x, y, z, alto=0.55)
+    for x, y in ((-8.45, 3.6), (4.95, 5.6), (4.95, 9.0)):
+        K.conjunto(D, "villa_antorcha", x, y, z, var="A")
     K.brasero(D, 11.0, 10.0, z + 0.04, 0.4)
     # Entrada trasera y jardineras
     K.escalones(B, -2.0, 2.0, -9.5, z, 3)
@@ -133,56 +179,118 @@ def villa():
     K.jardinera(Ls, -10.7, -2.2, 2.0, 2.4, zu, 0.4, planta="flor_buganvilia", cuelga=1.3, y_cuelga=2.68)
     for sx in (-2.6, 2.6):
         K.linterna(D, sx, -9.0, z, alto=0.6)
-    return B, Ls, D
+    return B, Ls, D, F
+
+
+def villa():
+    """La villa con la decoración «laguna» (turquesa, latón y nogal). Ver `_villa` y `_variante`."""
+    return _decora(_villa(), 0)
+
+
+def _decora(piezas, i):
+    """Escoge, en cada ancla hecha con K.trio("ABC"), la letra de la decoración i (0 laguna · 1 buganvilia · 2 volcán)."""
+    for P in piezas:
+        for _, _, _, datos in P._anclas:
+            if isinstance(datos.get("var"), str) and "|" in datos["var"]:
+                datos["var"] = datos["var"].split("|")[i]
+    return piezas
 
 
 # ── Ala del hotel: 4 pisos × 10 habitaciones = 40 (20 alas = 800 habitaciones) ──────────────
 def _habitacion(D, xl, z, hc, zona, k=0, w=5.0):
     """Habitación de hotel de 5 × 9.8 m amueblada pieza por pieza (xl = paño izquierdo; el pasillo queda en y = −7,
-    el ventanal en y = 3 y la terraza hasta y = 5.65). Vestíbulo con clóset, baño completo, recámara con cama king
-    viendo a la tele con el océano, salita junto al ventanal y terraza amueblada."""
+    el ventanal en y = 3 y la terraza hasta y = 5.65). Recibidor con maletero y clóset, baño completo, minibar,
+    recámara con cama king contra un muro de lambrín viendo a la tele con el océano, escritorio, salita junto al
+    ventanal y terraza. Lo chico son anclas `conjunto` (familias habitacion y bano de la fábrica de objetos): la
+    variante de cada una sale de `k`, para que dos cuartos vecinos nunca sean gemelos."""
     acento = ("tela_turquesa", "tela_coral", "tela_arena")[k % 3]
     xr = xl + w - 5.0                                       # lo que va contra el muro derecho se recorre con el ancho
-    # Vestíbulo: puerta, apagador y clóset
-    K.puerta(D, xl + 0.45, -6.84, z, ancho=1.0, alto=2.3, rz=0, abre=K.G(84))
+    V = lambda n: "ABCD"[(k * (1 + n % 3) + n + k // 4) % 4]
+    zp = z + 0.012                                          # duela terminada
+    D.ancla("cuarto", xl + w / 2, 0.0, z, zona=zona, an=round(w / 2, 2), y0=-7.0, y1=5.7, alto=round(hc, 2))
+    # Entrada: marco, puerta de cerradura con tarjeta, número en el pasillo, tapete, maletero, percheros y clóset
+    K.marco_puerta(D, xl + 0.45, -6.9, z, ancho=1.0, alto=2.3, fondo=0.20)
+    K.puerta(D, xl + 0.50, -6.84, z, ancho=0.91, alto=2.25, rz=0, abre=K.G(84), vestir=V(1))
+    num = "".join(c for c in zona if c.isdigit())
+    if num:
+        K.conjunto(D, "placa_cuarto", xl + 1.70, -7.0, z + 1.52, rz=K.PI, var=num)
+    K.conjunto(D, "pasillo_puerta", xl + 0.95, -7.0, z + 0.006, rz=K.PI, var=V(2))
     K.apagador(D, xl + 0.125, -5.55, z, rz=-K.PI / 2, zona=zona)
-    K.closet(D, xl + 1.36, -5.85, z, largo=1.7, rz=K.PI / 2, fondo=0.54)
-    # Baño: lavabo doble con espejo iluminado, espejo de cuerpo completo, regadera de cristal y sanitario
-    D.piso(xl + 2.0, xr + 4.89, -6.8, -3.7, z + 0.022, "marmol")
-    K.tocador_doble(D, xr + 4.878, -5.55, z, rz=K.PI / 2, largo=1.9, zona=zona, sencillo=True)
+    K.conjunto(D, "recibidor_cuarto", xl + 0.11, -4.42, zp, rz=-K.PI / 2, var=V(3))
+    K.closet(D, xl + 1.36, -5.85, z, largo=1.7, rz=K.PI / 2, fondo=0.54, vestir=V(4))
+    # Baño: marco con puerta corrediza guardada en el muro, lavabo doble, regadera de azulejo, sanitario y toallas
+    D.piso(xl + 1.9, xr + 4.89, -6.8, -3.7, z + 0.022, "marmol")
+    K.marco_puerta(D, xl + 1.95, -4.7, z, ancho=1.0, alto=2.3, fondo=0.10, rz=K.PI / 2)
+    D.caja(xl + 1.932, xl + 1.968, -4.72, -4.55, z + 0.02, z + 2.27, "nogal", sin="zZy"); D.caja(xl + 1.926, xl + 1.974, -4.60, -4.585, z + 0.92, z + 1.16, "bronce")
+    K.tocador_doble(D, xr + 4.878, -5.55, z, rz=K.PI / 2, largo=1.9, zona=zona, sencillo=True, vestir=V(5))
     K.espejo(D, xl + 3.3, -3.712, z + 0.12, z + 2.2, 0.8, rz=K.PI)
-    K.regadera(D, xl + 2.61, -6.79, z + 0.02, rz=0, ancho=1.2, fondo=1.3)
-    K.wc(D, xl + 3.85, -6.79, z + 0.02, rz=0)
+    K.regadera(D, xl + 2.61, -6.79, z + 0.02, rz=0, ancho=1.2, fondo=1.3, muro=True, vestir=V(6))
+    K.wc(D, xl + 3.85, -6.79, z + 0.02, rz=0, vestir=V(7))
+    K.conjunto(D, "toallero_muro", xr + 4.36, -3.70, z + 0.024, rz=K.PI, var=V(8))
+    K.conjunto(D, "bata_gancho", xl + 2.0, -5.02, z + 0.024, rz=-K.PI / 2, var=V(9))
+    K.conjunto(D, "secadora_muro", xr + 4.89, -4.28, z + 0.024, rz=K.PI / 2)
     if w > 6:                                               # las suites anchas llevan tina exenta
-        K.tina(D, xr + 3.6, -5.9, z + 0.022, rz=0.0)
-    # Recámara
-    K.cama_king(D, xr + 3.69, -1.55, z, rz=K.PI / 2, acento=acento, zona=zona, banco=False, cabecera=3.0, cojin=False, ligera=True)
-    K.tv(D, xl + 0.122, -1.55, z, rz=-K.PI / 2, ancho=1.3, consola=2.2, zona=zona)
-    D.ancla("luz", xl + w / 2, -1.2, z + hc - 0.45, zona=zona, tipo="indirecta")          # una sola luz por habitación, al centro
-    K.escritorio(D, xl + 0.122, 1.0, z, rz=-K.PI / 2, largo=1.25, zona=zona, lampara=False)
+        K.tina(D, xr + 3.6, -5.9, z + 0.022, rz=0.0, vestir=V(1))
+    # Minibar y café, entre el recibidor y la tele
+    K.minibar(D, xl + 0.122, -3.12, z, rz=-K.PI / 2, largo=0.84, vestir=V(10))
+    # Recámara: muro de cabecera en lambrín con filo de bronce
+    K.izquierda(D, xr + 4.877, -3.58, 0.24, zp, z + hc - 0.013, "lambrin")
+    D.caja(xr + 4.866, xr + 4.89, 0.236, 0.250, zp, z + hc - 0.013, "bronce", sin="zZX")
+    K.cama_king(D, xr + 3.69, -1.55, z, rz=K.PI / 2, acento=acento, zona=zona, banco=False, cabecera=3.0, cojin=False, ligera=True, vestir=V(0), buros=V(11))
+    K.tv(D, xl + 0.122, -1.55, z, rz=-K.PI / 2, ancho=1.3, consola=2.0, zona=zona, vestir=V(12))
+    D.ancla("luz", xl + w / 2, -1.2, z + 1.95, zona=zona, tipo="indirecta")          # una sola luz por habitación, a media altura: no quema el plafón
+    K.escritorio(D, xl + 0.122, 1.0, z, rz=-K.PI / 2, largo=1.25, vestir=V(13), comoda=True)
     K.cuadro(D, xr + 3.4, -3.568, z + 1.3, z + 2.3, 0.8, rz=0, arte=("arte_mar", "arte_palma", "arte_sol")[(k // 3 + k) % 3])
     # Salita junto al ventanal
-    K.sofa(D, xr + 4.39, 1.45, z, largo=1.9, rz=K.PI / 2, cojines=("tela_arena", acento), corrido=True)
-    K.mesa_centro(D, xr + 3.2, 1.45, z, 0.6, 1.0, decor=False)
-    D.caja(xr + 3.06, xr + 3.34, 1.2, 1.56, z + 0.37, z + 0.40, "bronce", sin="z")
     K.tapete(D, xr + 2.45, xr + 4.8, 0.3, 2.6, z + 0.02)
+    K.sofa(D, xr + 4.39, 1.45, z, largo=1.9, rz=K.PI / 2, cojines=("tela_arena", acento), corrido=True, manta=V(14))
+    K.mesa_centro(D, xr + 3.2, 1.45, z, 0.6, 1.0, decor=False, vestir=V(15))
+    K.lampara_pie(D, xr + 4.62, 0.30, zp, alto=1.55, ancla=False)
     K.cuadro(D, xr + 4.878, 1.45, z + 1.35, z + 2.25, 1.1, rz=K.PI / 2, arte=("arte_sol", "arte_mar", "arte_palma")[k % 3])
-    K.cortina(D, xl + 0.15, xl + 0.7, 2.88, z + 0.03, z + hc - 0.04, pliegues=4)
-    K.cortina(D, xr + 4.55, xr + 4.86, 2.88, z + 0.03, z + hc - 0.04, pliegues=3)
+    K.conjunto(D, "rincon_planta", xl + 0.46, 2.30, zp, var=V(16))
+    zc = z + hc - 0.168
+    K.cortina(D, xl + 0.15, xl + 0.75, 2.84, z + 0.018, zc, pliegues=6, fondo=0.06, riel=(xl + 0.13, xr + 4.87), velo=(xl + 0.72, xl + 1.75))
+    K.cortina(D, xr + 4.50, xr + 4.86, 2.84, z + 0.018, zc, pliegues=4, fondo=0.06)
     for xx in (xl + 1.76, xr + 3.4):
         D.caja(xx - 0.03, xx + 0.03, 2.955, 3.045, z, z + hc, "bronce_oscuro", sin="zZ")
-    # Terraza: dos sillones con mesita, o diván
+    D.caja(xl + 0.11, xr + 3.4, 2.97, 3.03, zp, z + 0.05, "bronce_oscuro", sin="z")
+    # Remates: zoclo, focos empotrados
+    K.zoclo(D, -5.8, 3.0, xl + 0.11, z, eje="y", cara=1); K.zoclo(D, 0.25, 3.0, xr + 4.89, z, eje="y", cara=-1)
+    K.zoclo(D, xl + 2.0, xr + 4.87, -3.58, z, cara=1)
+    K.zoclo(D, -6.8, -3.7, xr + 4.89, z + 0.01, eje="y", cara=-1, mat="marmol"); K.zoclo(D, xl + 3.22, xr + 4.89, -6.8, z + 0.01, cara=1, mat="marmol")
+    K.zoclo(D, xl + 2.0, xr + 4.89, -3.7, z + 0.01, cara=-1, mat="marmol"); K.zoclo(D, -5.48, -4.75, xl + 2.0, z + 0.01, eje="y", cara=1, mat="marmol")
+    K.focos(D, [(xl + 0.95, -5.9), (xl + 0.95, -4.3), (xl + 2.6, -6.1), (xr + 3.95, -5.55), (xl + 3.3, -4.25), (xl + 1.0, -2.6), (xl + 1.0, -0.5),
+                (xr + 3.7, -2.95), (xr + 3.7, -0.15), (xl + 1.0, 1.5), (xr + 3.7, 1.5)], z + hc - 0.013)
+    # Terraza: dos sillones con mesita servida, o diván
+    zt = z + 0.012
     if k % 2 == 0:
-        K.sillon(D, xl + 0.95, 4.35, z + 0.02, rz=-0.15, tela="tela_blanca", madera="teca"); K.sillon(D, xl + 2.25, 4.35, z + 0.02, rz=0.15, tela="tela_blanca", madera="teca")
-        D.caja(xl + 1.42, xl + 1.78, 4.42, 4.78, z + 0.02, z + 0.42, "teca", sin="z")
+        K.sillon(D, xl + 0.95, 4.35, zt, rz=-0.15, tela="tela_blanca", madera="teca"); K.sillon(D, xl + 2.25, 4.35, zt, rz=0.15, tela="tela_blanca", madera="teca")
+        K.mesa_lateral(D, xl + 1.60, 4.55, zt, r=0.21, alto=0.45, mat="teca", vestir=V(17))
     else:
-        K.daybed(D, xl + 1.35, 4.2, z + 0.02, rz=0, largo=1.9, acento=acento)
-        K.linterna(D, xl + 2.7, 5.0, z + 0.02, alto=0.42)
+        K.daybed(D, xl + 1.40, 4.2, zt, rz=0, largo=1.9, acento=acento, vestir=V(17))
+        K.mesa_lateral(D, xl + 2.62, 4.35, zt, r=0.19, alto=0.45, mat="teca", vestir=V(18))
+    K.conjunto(D, "terraza_rincon", xl + 0.42, 5.22, zt, var=V(19))
+    K.conjunto(D, "terraza_tendedero", xr + 4.905, 4.55, zt, rz=K.PI / 2, var=V(20))
 
 
-def _nivel(Ls, D, xa, n, mod, z, hc, p, pref="h"):
+def habitacion_b():
+    return habitacion("habitacion_b", 1)
+
+
+def habitacion(nombre="habitacion", k=0):
+    """Módulo amueblado de la habitación de hotel (sin muros: ésos son del ala). Va aparte para que sus muebles se
+    dibujen sólo en los cuartos cercanos: 800 cuartos cuestan lo que cuestan los de alrededor. Origen: centro del
+    cuarto, a nivel de piso. Las anclas las declara el ala, cuarto por cuarto."""
+    D = Pieza(nombre + "__det")
+    _habitacion(D, -2.5, 0.0, 3.0, "", k)
+    D._saca_anclas()
+    return (D,)
+
+
+def _nivel(Ls, D, xa, n, mod, z, hc, p, pref="h", modulo=None):
     """Un piso de habitaciones en hilera (de xa a xa + n·mod): pisos, muro del pasillo con puertas, plafón con luz,
-    barandas, muros entre cuartos, ventanales, baños y el amueblado de cada habitación."""
+    barandas, muros entre cuartos, ventanales, baños y el amueblado de cada habitación. Con `modulo` = (nombre par,
+    nombre non) los muebles no se hornean aquí: se declara dónde va cada módulo y sólo se conservan sus anclas."""
     xb = xa + n * mod
     # Pisos: duela adentro, deck en la terraza
     Ls.piso(xa, xb, -6.8, 3.0, z + 0.012, "duela"); Ls.piso(xa, xb, 3.0, 5.72, z + 0.012, "deck")
@@ -209,13 +317,19 @@ def _nivel(Ls, D, xa, n, mod, z, hc, p, pref="h"):
         # Ventanal: paño fijo y hueco de la corrediza abierta hacia la terraza
         K.frente(Ls, x + 0.11, x + mod - 1.6, 3.0, z, z + hc - 0.15, "vidrio")
         if (i * 7 + p * 3) % 5 == 0:                                            # algunas habitaciones con la cortina corrida
-            K.frente(Ls, x + 0.2, x + mod - 1.62, 2.9, z + 0.02, z + hc - 0.16, "cortina")
+            K._onda(Ls, x + 0.76, x + mod - 1.62, 2.88, z + 0.02, z + hc - 0.168, "x", "cortina", 13, 0.045, k=3)
         # Muros del baño
         Ls.caja(x + 1.9, x + 2.0, -6.8, -4.7, z, z + hc, "interior", sin="zZy"); Ls.caja(x + 1.9, x + 2.0, -4.7, -3.7, z + 2.3, z + hc, "interior", sin="Zy")
         Ls.caja(x + 1.9, x + mod - 0.11, -3.7, -3.58, z, z + hc, "interior", sin="zZX")
         if (i + p) % 2 == 0:
             K.jardinera(Ls, x + mod - 2.5, x + mod - 0.4, 5.02, 5.5, z, 0.45, planta="flor_buganvilia" if k % 4 == 0 else "hoja_clara", cuelga=1.5 if p and k % 4 == 0 else 0.0, y_cuelga=5.79)
-        _habitacion(D, x, z, hc, f"{pref}{p + 1}{i + 1:02d}", k, w=mod)
+        if modulo:
+            sobra = Pieza("sobra")
+            _habitacion(sobra, x, z, hc, f"{pref}{p + 1}{i + 1:02d}", k, w=mod)
+            D.copia_anclas(sobra); sobra.bm.free()
+            D.ancla("modulo", x + mod / 2, 0.0, z, modelo=modulo[k % 2])
+        else:
+            _habitacion(D, x, z, hc, f"{pref}{p + 1}{i + 1:02d}", k, w=mod)
 
 
 def _nucleo(Ls, D, L, z0, zt, pisos, hp):
@@ -263,7 +377,7 @@ def ala():
         if p:
             B.caja(-L - 0.2, L + 0.2, -9.2, 5.75, z - 0.30, z, "estuco")
             Ls.piso(-L, L, 3.0, 5.7, z - 0.305, "teca", abajo=True)                # plafón de madera de la terraza
-        _nivel(Ls, D, -L, n, mod, z, hc, p)
+        _nivel(Ls, D, -L, n, mod, z, hc, p, modulo=("habitacion", "habitacion_b"))
     # Azotea: losa con gran alero de madera al frente, bar con palapa y barandas
     B.caja(-L - 0.2, L + 0.2, -9.8, -1.5, zt - 0.30, zt + 0.1, "estuco"); B.caja(-L - 1.2, L + 1.2, -1.5, 6.6, zt - 0.30, zt + 0.1, "estuco")
     Ls.piso(-L - 1.1, L + 1.1, 3.05, 6.5, zt - 0.305, "teca", abajo=True)
@@ -326,15 +440,33 @@ def _tramo(Ls, D, ini, fin, ancho, ne=14, base_z=None, mat="travertino", lado="p
 
 
 # ── Villa Horizonte: la más especial (25 suites, 60 personas, península con vista de 270°) ──
+def suite_ala():
+    """Módulo amueblado de las suites de las alas de Horizonte (6.6 m de ancho): como `habitacion`, se dibuja sólo en
+    los cuartos cercanos."""
+    D = Pieza("suite_ala__det")
+    _habitacion(D, -3.3, 0.0, 3.3, "", 0, w=6.6)
+    D._saca_anclas()
+    return (D,)
+
+
+def suite_ala_e():
+    """El mismo módulo en espejo, para el ala poniente."""
+    D = Pieza("suite_ala_e__det")
+    _habitacion(D, -3.3, 0.0, 3.3, "", 1, w=6.6)
+    D._saca_anclas(); D.espejo_x()
+    return (D,)
+
+
 def horizonte():
     """Llegada monumental: marquesina de madera entre dos pilonos de piedra volcánica, espejos de agua negros con
     fuego y puertas de 5 m. Pabellón de doble altura (salón, bar, espejos, comedor); arriba, la suite del anfitrión,
     a la que se sube por la escalera de piedra de la llegada. Dos alas de 12 suites amuebladas con galería, escalera
     y azotea. Terraza: alberca con asoleadero, jacuzzi, sala hundida con fuego y mesa de gala bajo la pérgola."""
     B, Ls, D = Pieza("horizonte__base"), Pieza("horizonte__base_lisa"), Pieza("horizonte__det")
+    F = Pieza("horizonte__fino")                                                   # interiores del pabellón y mesas de gala: sólo de cerca
     z = 0.6
     pool = (-20.0, 20.0, 16.0, 28.0)
-    K.podio(B, -46, 46, -30, 40, z, hueco=pool, fondo=-6.0)
+    K.podio(B, -47, 47, -30, 40, z, hueco=pool, fondo=-6.0)
     K.alberca(B, *pool, z, prof=1.4)
     Ls.caja(-20, -13.5, 16, 28, z - 1.4, z - 0.32, "mosaico", sin="zxyY"); Ls.caja(-13.5, -12.7, 16, 28, z - 1.4, z - 0.86, "mosaico", sin="zxyY")
     for i in range(4):
@@ -346,9 +478,11 @@ def horizonte():
     K.cristal(B, D, -16, -3, -2, z, t, paso=3.2); K.cristal(B, D, 3, 16, -2, z, t, paso=3.2)
     K.cristal(B, D, -22, -2, -16, z, t, eje="y", paso=4); K.cristal(B, D, -22, -2, 16, z, t, eje="y", paso=4)
     for x in (-16, -8, 8, 16):
-        B.caja(x - 0.35, x + 0.35, -2.35, -1.65, z, t, "piedra_muro")
+        B.caja(x - 0.35, x + 0.35, -2.35, -1.65, z, t, "laja")
     K.marco(B, -21, 21, -24.5, 3.5, -12.6, -6.6, -23.4, -22.32, t, zu, "estuco")          # losa con el hueco de la escalera
     Ls.piso(-20.8, 20.8, -1.6, 3.3, t - 0.012, "teca", abajo=True); B.caja(-21.02, 21.02, 3.4, 3.56, t - 0.1, zu + 0.05, "teca")
+    for a, b, c in ((-16, -3, z), (3, 16, z), (-3, 3, z + 5.2)):
+        K.forro(Ls, a, b, -22, c, t, mat="laja")                                   # el muro de llegada, por dentro, en laja de hilada chica
     K.cielo_raso(Ls, -16, 16, -22, -2.3, t, cajillo=2.0, zona="salon", baja=0.35)
     # Suite del anfitrión
     B.caja(-11, 11, -20, -19.7, zu, t2, "estuco")
@@ -358,21 +492,56 @@ def horizonte():
     Ls.piso(-11, 11, -19.7, -6, zu + 0.012, "duela")
     K.forro(Ls, -11, 11, -19.7, zu, t2); K.forro(Ls, -19.7, -6, -11, zu, t2, eje="y", cara=1); K.forro(Ls, -19.7, -6, 11, zu, t2, eje="y", cara=-1)
     K.cielo_raso(Ls, -11, 11, -19.7, -6, t2, cajillo=0.8, zona="anfitrion", baja=0.2)
+    Ls.piso(-20.8, 20.8, -5.85, 3.3, zu + 0.012, "deck"); Ls.piso(11.3, 20.8, -21.4, -5.85, zu + 0.012, "deck"); Ls.piso(-20.8, -11.3, -21.4, -5.85, zu + 0.012, "deck")
     K.baranda(Ls, -20.8, 20.8, 3.3, zu); K.baranda(Ls, -24.3, 3.3, -20.8, zu, eje="y"); K.baranda(Ls, -24.3, 3.3, 20.8, zu, eje="y")
     K.baranda(Ls, -20.8, -12.6, -24.3, zu); K.baranda(Ls, -6.6, 20.8, -24.3, zu); K.baranda(Ls, -12.6, -7.9, -22.3, zu); K.baranda(Ls, -24.3, -23.4, -12.64, zu, eje="y")
-    K.cama_king(D, 0, -18.5, zu, zona="anfitrion", cabecera=4.2)
-    K.tapete(D, -3.2, 3.2, -19.0, -14.6, zu + 0.02)
-    K.sala_interior(D, -6.6, -10.2, zu, rz=K.PI / 2, largo=3.0, zona="anfitrion")
-    K.tv(D, -10.988, -15.6, zu, rz=-K.PI / 2, ancho=1.9, consola=3.0, zona="anfitrion")
-    K.tina(D, 7.6, -8.4, zu + 0.012, rz=0.0); D.piso(4.6, 11, -19.7, -6, zu + 0.02, "marmol")
-    K.tocador_doble(D, 7.8, -19.688, zu, rz=0, largo=2.6, zona="anfitrion"); K.regadera(D, 10.99, -13.0, zu + 0.02, rz=K.PI / 2, ancho=1.5, fondo=1.5)
-    K.espejo(D, 10.988, -16.6, zu + 0.12, zu + 2.4, 1.1, rz=K.PI / 2, luz=True); K.wc(D, 5.2, -19.69, zu + 0.02)
-    K.closet(D, -6.5, -19.69, zu, largo=3.2, rz=0); K.maceta(D, 10.2, -6.9, zu, r=0.32, alto=0.6, h=2.0)
-    K.apagador(D, -1.6, -19.688, zu, rz=0, zona="anfitrion")
+    K.cama_king(D, 0, -18.5, zu, zona="anfitrion", cabecera=4.2, vestir="D", buros="C"); K.dosel(F, 0, -18.62, zu + 0.012, ancho=2.24, largo=2.24, alto=2.7)
+    K.conjunto(F, "villa_cama_desayuno", 0, -18.05, zu + 0.60, var="A"); K.tapete(D, -3.2, 3.2, -19.0, -14.6, zu + 0.02)
+    # Muros de verdad: al poniente oficina y sala; al oriente vestidor y baño. Cada quien con su puerta o su vano.
+    for s in (-1, 1):
+        xm = s * 4.46
+        for y0, y1 in ((-19.7, -15.6), (-14.55, -12.2), (-8.4, -6.0)) if s < 0 else ((-19.7, -15.6), (-14.55, -11.9), (-10.6, -6.0)):
+            Ls.caja(xm - 0.07, xm + 0.07, y0, y1, zu, t2, "interior", sin="zZ")
+        for y0, y1 in ((-15.6, -14.55), (-12.2, -8.4)) if s < 0 else ((-15.6, -14.55), (-11.9, -10.6)):
+            Ls.caja(xm - 0.07, xm + 0.07, y0, y1, zu + 2.5, t2, "interior", sin="Z")
+            K.marco_puerta(F, xm, y0, zu, ancho=y1 - y0, alto=2.5, fondo=0.14, rz=K.PI / 2)
+        Ls.caja(min(s * 4.5, s * 11), max(s * 4.5, s * 11), -13.67, -13.53, zu, t2, "interior", sin="zZ")
+        K.zoclo(F, -14.55, -12.2 if s < 0 else -11.9, s * 4.39, zu, eje="y", cara=-s); K.zoclo(F, -19.6, -15.6, s * 4.39, zu, eje="y", cara=-s); K.zoclo(F, -8.4 if s < 0 else -10.6, -6.2, s * 4.39, zu, eje="y", cara=-s)
+        K.conjunto(F, "villa_cuadro", s * 4.388, -17.5, zu + 1.8, rz=K.PI / 2 if s > 0 else -K.PI / 2, var="GC"[s > 0]); K.conjunto(F, "villa_cuadro", s * 4.388, -13.4, zu + 1.75, rz=K.PI / 2 if s > 0 else -K.PI / 2, var="DI"[s > 0])
+    K.focos(F, [(x, y) for x in (-3.4, 3.4) for y in (-17.5, -14.5, -11.0, -7.8)] + [(x, y) for x in (-9.8, -7.7, -5.6, 5.6, 7.7, 9.8) for y in (-18.4, -15.2, -12.4)], t2 - 0.012)
+    for x, y, zona_ in ((-7.7, -16.6, "anfitrion"), (7.7, -16.6, "anfitrion"), (7.7, -10.0, "anfitrion")):
+        D.ancla("luz", x, y, t2 - 0.5, zona=zona_, tipo="indirecta")
+    # Estar de la recámara, frente al mar
+    K.sillon(F, -1.0, -9.4, zu, rz=-0.35); K.sillon(F, 1.0, -9.4, zu, rz=0.35); K.mesa_lateral(F, 0, -9.2, zu); K.conjunto(F, "villa_lectura", 0, -9.2, zu + 0.5, var="A"); K.conjunto(F, "villa_telescopio", 2.6, -4.6, zu + 0.012, var="B")
+    K.consola(F, 4.388, -8.4, zu, rz=K.PI / 2, largo=1.6, flores=False); K.conjunto(F, "villa_piano", 4.19, -8.4, zu + 0.80, rz=K.PI / 2, var="A"); K.conjunto(F, "villa_cuadro", 4.386, -8.4, zu + 1.85, rz=K.PI / 2, var="J")
+    K.conjunto(F, "villa_jarron_piso", -3.9, -19.2, zu, var="A"); K.conjunto(F, "villa_jarron_piso", 3.9, -19.2, zu, var="A")
+    # Sala del anfitrión con chimenea
+    K.sala_villa(F, -7.5, -9.6, zu, rz=K.PI / 2, largo=3.0, var="C", zona="anfitrion"); K.tv(F, -10.988, -9.6, zu, rz=-K.PI / 2, ancho=1.9, consola=3.0, zona="anfitrion"); K.conjunto(F, "villa_musica", -10.988, -9.6, zu + 0.62, rz=-K.PI / 2, var="C")
+    K.chimenea(F, -7.7, -13.53, zu, ancho=2.4, alto=t2 - zu - 0.2); K.conjunto(F, "villa_fuego", -5.6, -13.1, zu, var="A"); K.conjunto(F, "villa_planta", -10.2, -6.9, zu, var="B"); K.conjunto(F, "villa_planta", -10.3, -12.9, zu, var="A")
+    # Oficina: escritorio viendo a la puerta, librero de muro a muro, maqueta y planos
+    K.librero(F, -7.7, -19.48, zu + 0.012, tramos=7, C=Ls, doble=False, vars_=("A", "B", "C", "D", "E", "F", "B")); K.escritorio_direccion(F, -7.7, -16.9, zu + 0.012); K.tapete(F, -9.7, -5.7, -18.6, -14.6, zu + 0.02)
+    for x in (-8.35, -7.05):
+        K.silla_comoda(F, x, -15.4, zu + 0.012, rz=K.PI, tela="cuero_miel")
+    K.mesa_lateral(F, -10.2, -14.5, zu, r=0.45, alto=0.72); K.conjunto(F, "villa_oficina_piso", -10.2, -14.5, zu + 0.72, var="B"); K.conjunto(F, "villa_oficina_piso", -4.95, -19.0, zu, var="A"); K.conjunto(F, "villa_cuadro", -10.986, -17.2, zu + 1.8, rz=-K.PI / 2, var="B")
+    K.escalera_movil(F, -9.4, -19.28, zu + 0.012)
+    # Vestidor
+    D.piso(4.53, 11, -13.53, -6, zu + 0.02, "marmol"); K.closet_abierto(F, 7.05, -19.688, zu + 0.012, tramos=5, vars_="ABCAB"); K.closet_abierto(F, 10.988, -16.75, zu + 0.012, rz=K.PI / 2, tramos=4, vars_="BCAB"); K.isla_vestidor(F, 7.3, -16.6, zu + 0.012)
+    K.espejo(F, 6.4, -13.672, zu + 0.12, zu + 2.4, 1.1, rz=K.PI, luz=True); K.tocador_vanidad(F, 9.0, -13.672, zu + 0.012, rz=K.PI); K.tapete(F, 5.6, 9.0, -18.2, -15.0, zu + 0.02, mat="tapete_fibra"); K.puff(F, 5.3, -17.9, zu + 0.012, tela="terciopelo")
+    # Baño con la tina viendo al mar
+    K.tina(F, 7.6, -8.4, zu + 0.024, rz=0.0, vestir="B"); K.tocador_doble(F, 7.7, -13.528, zu, rz=0, largo=2.6, zona="anfitrion", vestir="A"); K.regadera(F, 10.99, -10.0, zu + 0.02, rz=K.PI / 2, ancho=1.5, fondo=1.5, muro=True, vestir="B")
+    K.wc(F, 10.1, -13.528, zu + 0.02, vestir="A"); K.conjunto(F, "villa_bano_rincon", 4.532, -8.8, zu + 0.024, rz=-K.PI / 2, var="A"); K.conjunto(F, "villa_planta", 10.2, -6.9, zu + 0.02, var="B"); K.conjunto(F, "villa_planta", 5.2, -6.8, zu + 0.02, var="D")
+    K.apagador(D, -2.6, -19.688, zu, rz=0, zona="anfitrion")
     for a, b in ((-10.9, -10.2), (-1.6, -1.0), (1.0, 1.6), (10.2, 10.9)):
         K.cortina(D, a, b, -6.14, zu + 0.03, t2 - 0.22, pliegues=5)
-    K.sala_exterior(D, 14.5, -1.5, zu, rz=K.PI); K.sala_exterior(D, -14.5, -1.5, zu, rz=K.PI)
-    K.jacuzzi(Ls, 16.6, -12.0, zu, r=1.6, alto=0.6, prof=0.75, seg=16, fondo=0.0)
+    K.sala_azotea(F, 14.5, -1.5, zu, rz=K.PI); K.sala_azotea(F, -14.5, -1.5, zu, rz=K.PI)
+    K.jacuzzi_villa(Ls, 16.6, -12.0, zu, r=1.6, alto=0.6, prof=0.68, zg=K.PI); K.conjunto(F, "villa_jacuzzi", 14.79, -12.0, zu + 0.6, rz=K.PI / 2, var="A"); K.conjunto(F, "villa_toallas", 13.4, -14.6, zu, rz=-K.PI / 2, var="A")
+    K.barra_villa(F, 17.0, -6.6, zu, largo=2.0, C=Ls, conj="villa_azotea_bar", piedra="travertino", var="A")
+    for x, y in ((-20.2, 2.8), (-12.0, 2.8), (12.0, 2.8), (20.2, 2.8), (12.2, -8.4), (20.2, -10.5), (-12.2, -9.5), (-20.2, -10.5), (-3.0, 2.8), (3.0, 2.8)):
+        K.linterna(D, x, y, zu + 0.012, alto=0.55)
+    for x, y in ((14.5, -1.6), (-14.5, -1.6), (16.6, -9.4)):
+        D.ancla("luz", x, y, zu + 2.4, zona="azotea", tipo="colgante")
+    for x, y, q in ((19.9, -7.6, "A"), (19.9, 2.4, "C"), (-19.9, 2.4, "C"), (12.4, -19.6, "B"), (-12.4, -7.0, "D")):
+        K.conjunto(F, "villa_planta_exterior", x, y, zu, var=q)
     for i in range(3):
         K.camastro(D, -17.6 + i * 1.6, -12.0, zu, rz=K.PI)
     # ── Llegada monumental ──
@@ -384,7 +553,7 @@ def horizonte():
         Ls.piso(min(sx * 6.35, sx * 15.05), max(sx * 6.35, sx * 15.05), -28.45, -25.55, z + 0.505, "agua_alberca")
         K.brasero(Ls, sx * 15.9, -27.0, z, 0.55); K.brasero(Ls, sx * 5.5, -27.0, z, 0.55)
         K.maceta(D, sx * 3.9, -25.5, z, r=0.5, alto=0.9, h=2.8)
-        K.espejo(D, sx * 6.6, -21.99, z + 0.3, z + 3.9, 2.6, rz=0, luz=True); K.consola(D, sx * 6.6, -21.96, z, largo=2.6, lampara=True, zona="salon")
+        K.espejo(D, sx * 6.6, -21.99, z + 0.3, z + 3.9, 2.6, rz=0, luz=True); K.consola(D, sx * 6.6, -21.96, z, largo=2.6, flores=False, lampara=True, zona="salon"); K.conjunto(F, "villa_consola_entrada", sx * 6.6 - 0.35, -21.96, z + 0.80, var="AC"[sx > 0])
     for k in range(3):
         K.atras(Ls, 8.5 + k * 2.6 - 0.07, 8.5 + k * 2.6 + 0.07, -22.312, z + 0.5, t - 0.5, "luz_indirecta")
     B.caja(-9.5, 9.5, -29.6, -24.6, z + 5.4, z + 5.8, "teca"); Ls.piso(-9.3, 9.3, -29.4, -24.7, z + 5.395, "luz_indirecta", abajo=True)
@@ -399,18 +568,58 @@ def horizonte():
     Ls.quad((-6.6, -24.57, z), (-15.4, -24.57, z), (-15.4, -24.57, zm + 1.0), (-6.6, -24.57, z + 1.0), "piedra_muro"); Ls.quad((-15.4, -24.56, z), (-6.6, -24.56, z), (-6.6, -24.56, z + 1.0), (-15.4, -24.56, zm + 1.0), "piedra_muro")
     Ls.caja(-15.4, -6.6, -24.62, -24.5, zm + 1.0, zm + 1.06, "teca", ry=math.atan2(zm - z, 8.8), pivote=(-15.4, -24.56, zm + 1.03)) if False else None
     # ── Interior del pabellón: recibidor, salas, bar y comedor ──
-    D.cilindro(0, -17.5, z + 0.72, z + 0.8, 1.3, "marmol", seg=16); D.cilindro(0, -17.5, z, z + 0.72, 0.5, "nogal", seg=10, tapas=False); K.florero(D, 0, -17.5, z + 0.8, h=1.3)
+    K.mesa_recibidor(F, 0, -17.5, z + 0.02, r=1.0, C=Ls, var="A"); K.tapete(F, -2.0, 2.0, -19.5, -15.5, z + 0.02)
+    for sx, sy, q in ((-3.7, -19.6, "A"), (3.7, -19.6, "B"), (-3.7, -14.9, "C"), (3.7, -14.9, "D")):
+        K.pedestal(F, sx, sy, z + 0.02, var=q, C=Ls)
     for sx in (-1, 1):
-        K.sala_interior(D, sx * 9.5, -6.2, z, rz=sx * -K.PI / 2, largo=3.6, zona="salon"); K.maceta(D, sx * 15.0, -3.2, z, r=0.45, alto=0.8, h=2.8)
-    K.sala_interior(D, -9.0, -15.0, z, rz=K.PI / 2, largo=3.2, zona="salon", acento="tela_coral", lampara=False)
-    D.caja(8.5, 15.0, -19.6, -18.9, z, z + 1.06, "marmol", sin="z"); D.caja(8.35, 15.15, -19.7, -18.75, z + 1.06, z + 1.12, "nogal")
-    K.barra_botellas(D, 8.6, 15.4, -21.9, z + 1.2, niveles=5, alto=0.5)
+        K.sala_villa(F, sx * 9.5, -6.2, z + 0.02, rz=sx * -K.PI / 2, largo=3.6, var="AB"[sx > 0], zona="salon"); K.conjunto(F, "villa_planta", sx * 15.0, -3.2, z + 0.02, var="CB"[sx > 0]); K.conjunto(F, "villa_planta", sx * 7.1, -2.9, z + 0.02, var="BA"[sx > 0])
+    K.sala_villa(F, -5.3, -10.6, z + 0.02, rz=K.PI / 2, largo=2.6, tela="terciopelo", var="B", zona="salon", lampara=False)
+    # Cine privado: caja de madera de 4.2 m de alto con dos filas de butacas; su frente es la cava y su costado, la galería
+    cx0, cx1, cy0, cy1, ch = -15.8, -8.3, -21.9, -14.5, z + 4.2
+    Ls.caja(cx0, cx1, cy1 - 0.16, cy1, z, ch, "nogal", sin="zZ"); Ls.caja(cx1 - 0.16, cx1, -19.4, cy1 - 0.16, z, ch, "interior", sin="zZ"); Ls.caja(cx1 - 0.16, cx1, cy0, -20.6, z, ch, "interior", sin="zZ"); Ls.caja(cx1 - 0.16, cx1, -20.6, -19.4, z + 2.6, ch, "interior", sin="Z")
+    Ls.caja(cx0, cx0 + 0.1, cy0, cy1, z, ch, "nogal", sin="zZ"); Ls.caja(cx0 - 0.02, cx1 + 0.12, cy0, cy1 + 0.12, ch, ch + 0.12, "nogal", sin="y"); K.frente(F, cx0, cx1 + 0.12, cy1 + 0.121, ch - 0.03, ch - 0.005, "luz_indirecta")
+    ix0, ix1, iy0, iy1 = cx0 + 0.1, cx1 - 0.16, cy0 - 0.09, cy1 - 0.16
+    K.izquierda(F, ix1 - 0.012, -19.4, iy1, z, ch, "lambrin"); K.atras(F, ix0, ix1, iy1 - 0.012, z, ch, "lambrin"); K.frente(F, ix0, ix1, iy0 + 0.012, z, ch, "lambrin"); K.derecha(F, ix0 + 0.012, iy0, iy1, z, ch, "terciopelo"); K.izquierda(F, ix1 - 0.012, iy0, -20.6, z, ch, "lambrin")
+    F.piso(ix0, ix1, iy0, iy1, z + 0.03, "terciopelo"); F.piso(ix0, ix1, iy0, iy1, ch - 0.01, "negro", abajo=True)
+    F.poligono([(ix0 + 0.02, -20.6), (ix0 + 0.06, -20.6), (ix0 + 0.06, -15.4), (ix0 + 0.02, -15.4)], z + 0.82, z + 3.72, "negro"); K.derecha(F, ix0 + 0.075, -20.4, -15.6, z + 0.92, z + 3.62, "pantalla_mar", uv=True)
+    K.derecha(F, ix0 + 0.03, -20.7, -15.3, z + 0.74, z + 0.80, "luz_indirecta"); K.marco_puerta(F, cx1 - 0.08, -20.6, z, ancho=1.2, alto=2.6, fondo=0.16, rz=K.PI / 2)
+    Ls.caja(-11.35, ix1, iy0, iy1, z, z + 0.20, "nogal", sin="zyYX") ; F.piso(-11.35, ix1, iy0, iy1, z + 0.212, "terciopelo"); K.izquierda(F, -11.352, iy0, iy1, z + 0.15, z + 0.18, "luz_indirecta")
+    for k, (bx, bz) in enumerate(((-12.6, z + 0.03), (-10.1, z + 0.212))):
+        for i in range(3):
+            K.butaca(F, bx, -19.0 + i * 1.5, bz, rz=K.PI / 2, cobija=(i + k) % 3 == 0)
+        for i in range(2):
+            F.bloque(bx - 0.2, bx + 0.24, -18.25 + i * 1.5 - 0.17, -18.25 + i * 1.5 + 0.17, bz, bz + 0.58, "nogal", r=0.01, sin="z"); K.conjunto(F, "villa_cine", bx + 0.02, -18.25 + i * 1.5, bz + 0.58, rz=K.PI / 2, var="ABC"[(i + k) % 3])
+    K.focos(F, [(ix0 + 0.9 + (i * 0.618 % 1) * 6.0, iy0 + 0.4 + (i * 0.377 % 1) * 6.2) for i in range(26)], ch - 0.012, d=0.035)
+    for y, f in ((iy0 + 0.10, K.frente), (iy1 - 0.10, K.atras)):                    # candilejas arriba y al pie de los dos muros
+        f(F, ix0 + 0.1, ix1 - 0.1, y, ch - 0.30, ch - 0.26, "luz_indirecta"); F.piso(ix0 + 0.1, ix1 - 0.1, min(y, y + (0.09 if f is K.atras else -0.09)), max(y, y + (0.09 if f is K.atras else -0.09)), ch - 0.30, "nogal", abajo=True)
+    for y in (-18.9, -16.4):
+        K.izquierda(F, ix1 - 0.05, y - 0.05, y + 0.05, z + 1.75, z + 2.25, "luz_indirecta"); F.caja(ix1 - 0.09, ix1 - 0.012, y - 0.08, y + 0.08, z + 1.70, z + 2.30, "laton", sin="X")
+    K.conjunto(F, "villa_proyector", ix1 - 0.015, -17.5, z + 2.95, rz=K.PI / 2, var="A"); D.ancla("luz", -11.0, -18.0, z + 3.4, zona="cine", tipo="indirecta"); K.apagador(F, -8.288, -21.1, z, rz=-K.PI / 2, zona="cine")
+    # Cava a la vista en el frente del cine, con su mesa de cata
+    K.cava_muro(F, -12.1, cy1, z + 0.02, ancho=7.0, alto=3.4); K.mesa_alta(F, -12.2, -11.9, z + 0.02); Ls.caja(-12.9, -11.5, -12.1, -11.7, z, z + 0.9, "nogal", sin="z")
+    for x in (-12.7, -11.7):
+        K.lampara_villa(F, x, -11.9, t - 0.35, cuelga=5.4, r=0.16, mat="laton", zona="salon", ancla=False)
+    # Galería del costado del cine
+    for y, q in ((-18.4, "A"), (-16.9, "F"), (-15.35, "C")):
+        K.conjunto(F, "villa_cuadro", cx1 + 0.002, y, z + 1.75, rz=-K.PI / 2, var=q); K.luz_cuadro(F, cx1, y, z + 2.58, rz=-K.PI / 2); K.conjunto(F, "villa_ficha", cx1 + 0.002, y + 0.86, z + 1.25, rz=-K.PI / 2, var="A")
+    K.conjunto(F, "villa_mascara", 4.5, -21.985, z + 1.9, var="A"); K.conjunto(F, "villa_jarron_piso", -4.4, -21.55, z + 0.02, var="A"); K.conjunto(F, "villa_tapete", 0, -21.0, z + 0.022, rz=K.PI, var="B")
+    # Piano de cola viendo al salón
+    K.piano(F, 5.0, -6.1, z + 0.02, rz=K.PI + 0.12); Ls.caja(4.55, 5.45, -7.0, -6.2, z + 0.70, z + 0.95, "laca_negra", sin=""); K.conjunto(F, "villa_carrito", 3.6, -10.2, z + 0.02, rz=K.PI / 2, var="A")
+    # Bar con botellas de verdad y comedor de gala
+    Ls.caja(8.5, 15.0, -19.6, -19.0, z, z + 1.04, "marmol_verde", sin="z"); K.frente(F, 8.5, 15.0, -18.998, z + 0.08, z + 1.0, "lambrin"); F.bloque(8.35, 15.15, -19.72, -18.72, z + 1.06, z + 1.12, "marmol_verde", r=0.012); K.frente(F, 8.6, 14.9, -18.99, z + 1.01, z + 1.04, "luz_indirecta"); F.caja(8.6, 14.9, -18.80, -18.77, z + 0.20, z + 0.225, "laton", sin="")
+    F.caja(8.5, 15.4, -21.98, -21.45, z + 0.02, z + 0.92, "nogal", sin="yz"); K.frentes(F, 8.5, 15.4, -21.449, z + 0.10, z + 0.90, 8, 1, parada=True); F.bloque(8.48, 15.42, -21.99, -21.42, z + 0.92, z + 0.96, "marmol_verde", r=0.008, sin="y")
+    K.barra_botellas(F, 8.6, 15.4, -21.97, z + 1.35, niveles=4, alto=0.5, reales=True)
+    for x in (10.2, 13.3):
+        K.conjunto(F, "villa_bar", x, -19.24, z + 1.12, var="AB"[x > 12])
     for i in range(6):
-        K.taburete(D, 9.2 + i * 1.05, -18.2, z, rz=K.PI)
-    K.mesa_comedor(D, 8.5, -12.0, z, largo=5.2, rz=0, sillas=6)
+        K.banco_barra(F, 9.2 + i * 1.05, -18.1, z + 0.02, alto=0.80, rz=K.PI, tela="cuero_miel")
+    K.tapete(F, 5.3, 11.7, -13.9, -10.1, z + 0.02); K.mesa_villa(F, 8.5, -12.0, z + 0.03, largo=5.2, ancho=1.25, sillas=6, puesto="puesto_gala", vars_puesto=["A"], centro=None, mantel=True, tarjetas=True, tela="terciopelo")
+    for x in (7.4, 9.6):
+        K.conjunto(F, "villa_gala_centro", x, -12.0, z + 0.7725, var="A")
+    K.conjunto(F, "villa_mayordomo", 14.6, -12.0, z + 0.02, rz=K.PI / 2, var="B")
     for i in range(7):
         for j in range(2):
-            K.lampara_colgante(D, -9 + i * 3, -14 + j * 6, t - 0.4, cuelga=2.2 + ((i + j) % 3) * 0.6, r=0.45, zona="salon", ancla=((i + j) % 3 == 0))
+            K.lampara_villa(F, -9 + i * 3, -14 + j * 6, t - 0.4, cuelga=2.2 + ((i + j) % 3) * 0.6, r=0.45, zona="salon", ancla=((i + j) % 3 == 0))
     # ── Dos alas de suites: 3 niveles × 4 suites, galería atrás, escalera y azotea ──
     hp, bay = 3.6, 6.6
     Lw, zt = 4 * bay, z + 3 * hp
@@ -420,7 +629,7 @@ def horizonte():
             zz = z + q * hp
             if q:
                 B.caja(-0.2, Lw + 0.2, -9.2, 5.75, zz - 0.3, zz, "estuco"); Ls.piso(0, Lw, 3.0, 5.7, zz - 0.305, "teca", abajo=True)
-            _nivel(Ls, D, 0.0, 4, bay, zz, hp - 0.3, q, pref="e" if s > 0 else "p")
+            _nivel(Ls, D, 0.0, 4, bay, zz, hp - 0.3, q, pref="e" if s > 0 else "p", modulo=("suite_ala",) * 2 if s > 0 else ("suite_ala_e",) * 2)
         B.caja(-1.0, Lw + 0.2, -9.8, -1.5, zt - 0.3, zt + 0.1, "estuco"); B.caja(-1.0, Lw + 1.0, -1.5, 6.6, zt - 0.3, zt + 0.1, "estuco")
         Ls.piso(-0.9, Lw + 0.9, 3.05, 6.5, zt - 0.305, "teca", abajo=True); B.caja(-1.02, Lw + 1.02, 6.5, 6.66, zt - 0.36, zt + 0.16, "teca")
         K.baranda(Ls, -0.9, Lw + 0.9, 6.4, zt + 0.1); K.baranda(Ls, -0.9, Lw, -9.7, zt + 0.1); K.baranda(Ls, -9.7, 6.4, -0.9, zt + 0.1, eje="y"); K.baranda(Ls, -1.5, 6.4, Lw + 0.9, zt + 0.1, eje="y")
@@ -431,17 +640,20 @@ def horizonte():
         K.sala_exterior(D, 8.0, -5.0, zt + 0.1, rz=0); K.jacuzzi(Ls, 17.5, -5.0, zt + 0.1, r=1.7, alto=0.6, prof=0.75, seg=16, fondo=0.0)
         _nucleo(Ls, D, Lw, z, zt, 3, hp)
         for P, g in zip((B, Ls, D), gs):
-            P.mueve_desde(g, (17.5, -14.0, 0), math.radians(-24))
+            P.mueve_desde(g, (19.9, -14.0, 0), math.radians(-24))        # 2.4 m más afuera: ya no se mete al pabellón
             if s < 0:                                           # el ala poniente es el espejo de la oriente
                 P.espejo_x(g)
     # ── Terraza ──
     for i in range(10):
-        K.camastro(D, -18 + i * 4.0, 12.6, z, rz=K.PI)
+        K.camastro(D, -18 + i * 4.0, 12.6, z, rz=K.PI, toalla=False); K.conjunto(F, "villa_camastro", -18 + i * 4.0, 13.32, z + 0.44, rz=K.PI, var="ABC"[i % 3])
         if i % 2 == 0:
-            K.sombrilla(D, -16 + i * 4.0, 11.2, z, r=1.8)
+            K.sombrilla(D, -16 + i * 4.0, 11.2, z, r=1.8); K.mesa_lateral(F, -16 + i * 4.0, 12.5, z, r=0.23, alto=0.42, mat="teca"); K.conjunto(F, "villa_mesita_sol", -16 + i * 4.0, 12.5, z + 0.42, rz=K.PI, var="ABC"[i // 2 % 3])
     for sx in (-1, 1):
         K.cama_balinesa(D, sx * 23.5, 18.5, z, rz=K.PI); K.cama_balinesa(D, sx * 23.5, 25.5, z, rz=K.PI)
-    K.jacuzzi(Ls, -31, 22, z, r=3.6, alto=0.45, prof=0.95)
+    K.jacuzzi_villa(Ls, -31, 22, z, r=3.6, alto=0.5, prof=0.9, seg=48, faldon="travertino", escalon=False)
+    for g, q in ((60, "A"), (180, "B"), (300, "C")):
+        K.conjunto(F, "villa_jacuzzi", -31 + 3.81 * math.cos(K.G(g)), 22 + 3.81 * math.sin(K.G(g)), z + 0.5, rz=K.G(g - 90), var=q)
+    K.conjunto(F, "villa_toallas", -26.2, 18.6, z, rz=0.6, var="A"); K.conjunto(F, "villa_flotadores", 4, 21, z - 0.05, var="A"); K.conjunto(F, "villa_flotadores", -7, 24, z - 0.05, rz=2, var="C")
     Ls.cilindro(31, 22, z, z + 0.45, 4.6, "piedra_muro", seg=24)
     Ls.cilindro(31, 22, z + 0.05, z + 0.47, 3.9, "tela_arena", seg=24)
     Ls.cilindro(31, 22, z + 0.06, z + 0.48, 3.0, "travertino", seg=24)
@@ -451,19 +663,27 @@ def horizonte():
         D.ancla("asiento", 31 + 3.45 * math.cos(a), 22 + 3.45 * math.sin(a), z + 0.47, rz=a + K.PI / 2, tipo="banco")
     K.pergola(Ls, -16.5, 16.5, 31.4, 36.6, z, z + 3.3)
     for i in range(5):
-        K.mesa_comedor(D, -12.8 + i * 6.4, 34.0, z, largo=5.6, rz=0, sillas=6, mat="teca", cojin="tela_blanca")
-        K.lampara_colgante(D, -12.8 + i * 6.4, 34.0, z + 3.5, cuelga=1.3, r=0.42, zona="gala", ancla=(i % 2 == 0))
-        K.lampara_colgante(D, -9.6 + i * 6.4, 34.0, z + 3.5, cuelga=1.0, r=0.3, zona="gala", ancla=False) if i < 4 else None
+        K.mesa_villa(F, -12.8 + i * 6.4, 34.0, z, largo=5.6, ancho=1.25, sillas=6, mat="teca", tela="tela_blanca", puesto="puesto_gala", vars_puesto=["A"], centro=None, mantel=True, tarjetas=(i == 2))
+        for x in (-1.25, 1.25):
+            K.conjunto(F, "villa_gala_centro", -12.8 + i * 6.4 + x, 34.0, z + 0.7425, var="AB"[i % 2])
+        K.lampara_villa(F, -12.8 + i * 6.4, 34.0, z + 3.5, cuelga=1.3, r=0.42, zona="gala", ancla=(i % 2 == 0))
+        K.lampara_villa(F, -9.6 + i * 6.4, 34.0, z + 3.5, cuelga=1.0, r=0.3, zona="gala", ancla=False) if i < 4 else None
+    K.barra_villa(F, -20.2, 34.0, z, rz=-K.PI / 2, largo=2.6, bancos=4, C=Ls, conj="villa_azotea_bar", piedra="travertino", var="B"); K.asador(F, 20.6, 34.0, z, rz=K.PI / 2, largo=3.0, C=Ls)
+    for x, y, q in ((-17.6, 31.0, "A"), (17.6, 31.0, "A"), (-17.6, 37.0, "C"), (17.6, 37.0, "C"), (-5.0, 5.0, "C"), (5.0, 5.0, "C")):
+        K.conjunto(F, "villa_planta_exterior", x, y, z, var=q)
+    for x in (-22, -14, 14, 22):
+        K.conjunto(F, "villa_antorcha", x, 30.2, z, var="A")
     for x in (-40, -30, 30, 40):
         K.brasero(Ls, x, 37.5, z, 0.5)
     for x in range(-44, 45, 8):
         K.jardinera(Ls, x - 1.5, x + 1.5, -29.6, -28.8, z, 0.5, planta="hoja" if x % 16 else "flor_buganvilia") if abs(x) > 16 else None
     for x in (-18.5, -10, 10, 18.5):
         K.linterna(D, x, 30.0, z, alto=0.55); K.linterna(D, x, 14.6, z, alto=0.55)
-    K.baranda(Ls, -46, -22, 39.9, z); K.baranda(Ls, 22, 46, 39.9, z)
-    K.baranda(Ls, 28, 39.9, -46, z, eje="y"); K.baranda(Ls, 28, 39.9, 46, z, eje="y")
+    K.baranda(Ls, -47, -22, 39.9, z); K.baranda(Ls, 22, 47, 39.9, z)
+    K.baranda(Ls, 28, 39.9, -47, z, eje="y"); K.baranda(Ls, 28, 39.9, 47, z, eje="y")
     K.escalones(B, -9, 9, -30, z, 4)
-    return B, Ls, D
+    F.mats = ["luz_cava" if m == "luz_botellero" else m for m in F.mats]
+    return _decora((B, Ls, D, F), 0)
 
 
 # ── Lobby: gran palapa abierta con espejo de agua ───────────────────────────────────────────
@@ -822,41 +1042,62 @@ def suite():
     K.forro(B, -1.2, 3.0, 6.25, z, t, eje="y", cara=-1); K.forro(B, -5.0, -1.32, 6.25, z, t, eje="y", cara=-1)
     K.cielo_raso(B, -6.25, 1.4, -5, 3, t, zona="sala"); K.cielo_raso(B, 1.52, 6.25, -1.2, 3, t, zona="recamara"); K.cielo_raso(B, 1.52, 6.25, -5, -1.32, t, cajillo=0.3, zona="bano")
     K.apagador(D, -3.3, -4.985, z, rz=0, zona="sala"); K.apagador(D, 1.385, -1.0, z, rz=K.PI / 2, zona="recamara"); K.apagador(D, 1.535, -2.75, z, rz=-K.PI / 2, zona="bano")
-    K.puerta(D, -4.6, -5.1, z, ancho=1.1, alto=2.3, rz=0, abre=K.G(80))
+    zp = z + 0.02
+    D.ancla("cuarto", 0.0, 0.0, z, zona="suite", an=7.3, y0=-5.7, y1=8.1, alto=3.1)
+    K.marco_puerta(D, -4.6, -5.1, z, ancho=1.1, alto=2.3, fondo=0.20); K.puerta(D, -4.55, -5.04, z, ancho=1.01, alto=2.25, rz=0, abre=K.G(84), vestir="A")
+    K.conjunto(D, "placa_cuarto", -3.22, -5.2, z + 1.52, rz=K.PI, var="100"); K.conjunto(D, "pasillo_puerta", -4.05, -5.2, z + 0.012, rz=K.PI, var="B")
+    K.conjunto(D, "recibidor_cuarto", -2.68, -4.985, zp, rz=0, var="C")
+    K.marco_puerta(D, 1.46, -2.5, z, ancho=1.0, alto=2.3, fondo=0.12, rz=K.PI / 2)
+    D.caja(1.442, 1.478, -2.52, -2.35, z + 0.03, z + 2.27, "nogal", sin="zZy"); D.caja(1.436, 1.484, -2.40, -2.385, z + 0.92, z + 1.16, "bronce")
+    # Remates: zoclo, focos empotrados y muro de cabecera en lambrín
+    for a, b in ((-3.4, 1.4),):
+        K.zoclo(D, a, b, -4.988, z + 0.01, cara=1)
+    K.zoclo(D, 1.52, 6.24, -1.188, z + 0.01, cara=1); K.zoclo(D, -1.18, 3.0, 6.238, z + 0.01, eje="y", cara=-1); K.zoclo(D, -4.99, -2.56, 1.388, z + 0.01, eje="y", cara=-1)
+    K.zoclo(D, 1.53, 4.86, -4.988, z + 0.015, cara=1, mat="marmol"); K.zoclo(D, 1.53, 6.24, -1.332, z + 0.015, cara=-1, mat="marmol"); K.zoclo(D, -3.46, -1.33, 6.238, z + 0.015, eje="y", cara=-1, mat="marmol"); K.zoclo(D, -4.98, -2.56, 1.532, z + 0.015, eje="y", cara=1, mat="marmol")
+    K.izquierda(D, 6.232, -1.18, 2.98, zp, t - 0.14, "lambrin")
+    K.focos(D, [(-5.2, -4.0), (-4.05, -4.2), (-2.4, -4.0), (-0.4, -4.0), (-5.0, -0.6), (-2.6, -0.6), (-5.0, 1.8), (-2.6, 1.8), (0.1, 0.2), (0.1, -2.2), (0.1, 2.2)], t - 0.013)
+    K.focos(D, [(5.6, -0.55), (5.6, 2.35), (3.2, 0.9), (3.2, 2.3), (3.2, -0.5), (2.6, -4.1), (3.8, -4.1), (5.5, -4.2), (5.3, -2.6), (2.3, -2.4)], t - 0.013)
     # Recámara: cama king contra el muro derecho, cortinas y arte
-    K.cama_king(D, 5.05, 0.9, z, rz=K.PI / 2, zona="recamara")
+    K.cama_king(D, 5.05, 0.9, z, rz=K.PI / 2, zona="recamara", vestir="D", buros="C")
     K.tapete(D, 2.3, 5.6, -0.7, 2.6, z + 0.02)
     K.cuadro(D, 3.6, -1.19, z + 1.25, z + 2.35, 0.9, rz=0, arte="arte_palma"); K.cuadro(D, 2.45, -1.19, z + 1.25, z + 2.35, 0.9, rz=0, arte="arte_sol")
-    K.cortina(D, 5.3, 6.2, 2.88, z + 0.03, t - 0.05); K.cortina(D, -6.2, -5.3, 2.88, z + 0.03, t - 0.05)
-    K.cortina(D, 1.25, 1.75, 2.88, z + 0.03, t - 0.05, pliegues=4); K.cortina(D, -1.75, -1.25, 2.88, z + 0.03, t - 0.05, pliegues=4)
-    K.maceta(D, 1.9, 2.5, z, r=0.26, alto=0.5, h=1.5)
+    zc = t - 0.16
+    K.cortina(D, 5.55, 6.2, 2.82, z + 0.03, zc, fondo=0.06, riel=(1.55, 6.24), velo=(3.4, 5.6)); K.cortina(D, -6.2, -5.55, 2.82, z + 0.03, zc, fondo=0.06, riel=(-6.24, -1.2), velo=(-5.6, -3.6))
+    K.cortina(D, 1.55, 1.95, 2.82, z + 0.03, zc, pliegues=4, fondo=0.06); K.cortina(D, -1.75, -1.25, 2.82, z + 0.03, zc, pliegues=4, fondo=0.06)
+    K.conjunto(D, "rincon_planta", 1.95, 2.25, zp, var="B")
     # Estancia: tele con el océano en el muro de piedra, sofá, dos sillones, mesa de centro y tapete
-    K.tv(D, -6.24, -0.6, z, rz=-K.PI / 2, ancho=1.7, consola=2.6, zona="sala")
-    K.sofa(D, -2.45, -0.6, z, largo=2.9, rz=K.PI / 2, cojines=("tela_arena", "tela_turquesa", "capitone"))
+    K.tv(D, -6.24, -0.6, z, rz=-K.PI / 2, ancho=1.7, consola=2.6, zona="sala", vestir="B")
+    K.sofa(D, -2.45, -0.6, z, largo=2.9, rz=K.PI / 2, cojines=("tela_arena", "tela_turquesa", "tela_blanca"), manta="B")
     K.sillon(D, -4.3, 1.55, z, rz=K.PI + 0.25); K.sillon(D, -4.3, -2.75, z, rz=-0.25)
-    K.mesa_centro(D, -4.2, -0.6, z, 0.8, 1.4)
+    K.mesa_centro(D, -4.2, -0.6, z, 0.8, 1.4, decor=False, vestir="D")
     K.tapete(D, -5.5, -1.8, -2.9, 1.7, z + 0.02)
-    K.lampara_pie(D, -2.3, 1.5, z, zona="sala"); K.mesa_lateral(D, -2.5, -2.45, z)
-    K.escritorio(D, -1.2, -4.98, z, rz=0, largo=1.7, zona="sala", espejo_arriba=True)
-    K.closet(D, 0.8, -3.4, z, largo=2.6, rz=K.PI / 2)
-    K.cuadro(D, -5.4, -4.985, z + 1.1, z + 2.5, 1.15, rz=0, arte="arte_mar")
-    K.maceta(D, -5.75, 2.45, z, r=0.3, alto=0.55, h=1.8); K.florero(D, -6.0, 0.35, z + 0.62, h=0.42)
+    K.lampara_pie(D, -2.3, 1.5, z, zona="sala"); K.mesa_lateral(D, -2.5, -2.45, z, vestir="A")
+    K.escritorio(D, -1.0, -4.98, z, rz=0, largo=1.7, zona="sala", espejo_arriba=True, vestir="D", comoda=True)
+    K.closet(D, 0.8, -3.71, z, largo=2.28, rz=K.PI / 2, vestir="B")
+    K.minibar(D, -5.45, -4.985, z, rz=0, largo=1.2, vestir="D"); K.conjunto(D, "bienvenida_champana", -5.45, -4.72, z + 0.92)
+    K.conjunto(D, "rincon_planta", -5.72, 2.32, zp, var="A")
+    K.mesa_redonda(D, 0.1, 0.2, zp, r=0.5, sillas=2, mantel=False, giro=0.7, servicio="servida", casual=True); K.lampara_colgante(D, 0.1, 0.2, t - 0.013, cuelga=1.35, r=0.24, ancla=False)
     # Baño: lavabo doble con espejo, espejo de cuerpo completo, regadera de lluvia, tina exenta y sanitario
-    K.tocador_doble(D, 3.2, -4.985, z, rz=0, largo=2.3, zona="bano")
+    K.tocador_doble(D, 3.3, -4.985, z, rz=0, largo=2.3, zona="bano", vestir="D")
     K.espejo(D, 1.535, -3.75, z + 0.12, z + 2.25, 0.95, rz=-K.PI / 2, luz=True)
-    K.regadera(D, 5.55, -4.99, z + 0.02, rz=0, ancho=1.36, fondo=1.5)
-    K.tina(D, 3.7, -2.25, z + 0.024, rz=K.PI / 2)
-    K.wc(D, 6.24, -2.75, z + 0.02, rz=K.PI / 2)
-    K.maceta(D, 1.85, -1.65, z + 0.02, r=0.2, alto=0.4, h=1.1)
-    K.lampara_colgante(D, 3.7, -2.25, t - 0.13, cuelga=0.9, r=0.26, zona="bano")
+    K.regadera(D, 5.55, -4.99, z + 0.02, rz=0, ancho=1.36, fondo=1.5, muro=True, espejo_x=True, vestir="D")
+    K.tina(D, 3.7, -2.05, z + 0.024, rz=-K.PI / 2, vestir="A")
+    K.wc(D, 6.24, -2.45, z + 0.02, rz=K.PI / 2, vestir="C")
+    K.conjunto(D, "toallero_muro", 2.35, -1.32, z + 0.024, rz=K.PI, var="B"); K.conjunto(D, "bata_gancho", 1.52, -3.0, z + 0.024, rz=-K.PI / 2, var="B")
+    K.cuadro(D, 4.35, -1.335, z + 1.25, z + 2.15, 0.7, rz=K.PI, arte="arte_mar")
+    K.conjunto(D, "rincon_planta", 1.84, -4.66, z + 0.024, var="C")
+    K.lampara_colgante(D, 3.7, -2.05, t - 0.013, cuelga=0.9, r=0.26, zona="bano")
     # Terraza: deck, camastros, diván, sala de fuego y alberca de borde infinito con escalón de entrada
     B.caja(-7.2, 1.8, 3.2, 8.0, z, z + 0.04, "deck")
     B.caja(2.2, 5.8, 5.2, 5.75, z - 0.75, z - 0.35, "mosaico")                        # escalón-banca dentro del agua
     K.camastro(D, -5.9, 6.3, z + 0.04, rz=K.PI); K.camastro(D, -4.6, 6.3, z + 0.04, rz=K.PI)
-    K.mesa_lateral(D, -5.25, 5.6, z + 0.04, r=0.2, alto=0.4, mat="teca")
+    K.mesa_lateral(D, -5.25, 6.35, z + 0.04, r=0.2, alto=0.4, mat="teca", vestir="C")
+    for x in (-5.9, -4.6):
+        K.conjunto(D, "camastro_toalla", x, 6.3, z + 0.48, rz=K.PI)
     K.sombrilla(D, -5.25, 4.9, z + 0.04)
-    K.daybed(D, -1.4, 4.3, z + 0.04, rz=0, largo=2.3)
-    K.mesa_centro(D, -1.4, 5.6, z + 0.04, 1.1, 0.6, mat="teca", decor=False); K.linterna(D, -1.15, 5.6, z + 0.41, alto=0.3)
+    K.daybed(D, -1.4, 4.3, z + 0.04, rz=0, largo=2.3, vestir="B")
+    K.mesa_centro(D, -1.4, 5.6, z + 0.04, 1.1, 0.6, mat="teca", decor=False, vestir="B")
+    K.conjunto(D, "terraza_rincon", 1.35, 3.75, z + 0.04, var="B"); K.conjunto(D, "alberca_cesto", 1.75, 5.5, z + 0.04)
     for x, y in ((-7.0, 7.8), (1.6, 7.8), (6.6, 4.9)):
         K.linterna(D, x, y, z + (0.04 if x < 2 else 0), alto=0.55)
     K.brasero(B, 0.9, 7.1, z + 0.04, 0.42)
@@ -1189,21 +1430,38 @@ def banca():
     return B, D
 
 
-MODELOS = {f.__name__: f for f in (villa, ala, horizonte, lobby, alberca, restaurante, suite, tienda, spa, cabina_spa, club_playa,
+MODELOS = {f.__name__: f for f in (villa, ala, habitacion, habitacion_b, suite_ala, suite_ala_e, horizonte, lobby, alberca, restaurante, suite, tienda, spa, cabina_spa, club_playa,
                                    club_nautico, staff, mirador, yate, marina, pista, avion, camastro, sombrilla, palapa, farol, banca)}
 BISEL = {"villa": 0.03, "ala": 0.03, "horizonte": 0.04, "lobby": 0.03, "alberca": 0.03, "restaurante": 0.04, "suite": 0.025, "tienda": 0.03,
          "spa": 0.03, "club_nautico": 0.03, "yate": 0.05}
 
 
-def _variante(nombre, espejo=False, cambia=None):
+def _conjuntos_en_espejo(P):
+    """Los conjuntos no se reflejan (los letreros saldrían al revés): sólo cambia su lugar. A los que no son simétricos
+    se les corre el origen a lo largo de su frente, se les gira o se cambian por su pareja, para que no queden fuera
+    del mueble."""
+    corre = {"villa_bano_rincon": -1.04, "villa_fuego": -0.62, "villa_percheros": 0.30}
+    pareja = {"villa_cojines_izq": "villa_cojines_der", "villa_cojines_der": "villa_cojines_izq", "buro_izq": "buro_der", "buro_der": "buro_izq"}
+    for clase, a, b, datos in P._anclas:
+        id_ = datos.get("id") if clase == "conjunto" else None
+        if id_ in pareja:
+            datos["id"] = pareja[id_]
+        elif id_ == "villa_manta":
+            b.co = a.co * 2 - b.co
+        elif id_ in corre:
+            f = (b.co - a.co).normalized(); d = f.copy(); d.x, d.y, d.z = f.y * corre[id_], -f.x * corre[id_], 0.0
+            a.co += d; b.co += d
+
+
+def _variante(nombre, espejo=False, cambia=None, decoracion=0):
     """Variante de la villa: en espejo y/o con otra paleta, para que 80 villas no se vean clonadas.
     (Las anclas se reflejan junto con la geometría.)"""
     def f():
-        piezas = villa()
+        piezas = _decora(_villa(), decoracion)
         for P in piezas:
             P.nombre = nombre + "__" + P.nombre.split("__")[1]
             if espejo:
-                P.espejo_x()
+                P.espejo_x(); _conjuntos_en_espejo(P)
             if cambia:
                 P.mats = [cambia.get(m, m) for m in P.mats]
         return piezas
@@ -1211,6 +1469,6 @@ def _variante(nombre, espejo=False, cambia=None):
     return f
 
 
-MODELOS["villa_b"] = _variante("villa_b", espejo=True, cambia={"tela_turquesa": "tela_coral", "flor_buganvilia": "flor_blanca"})
-MODELOS["villa_c"] = _variante("villa_c", cambia={"estuco": "estuco_arena", "piedra_muro": "piedra_volcanica", "tela_turquesa": "tela_arena"})
+MODELOS["villa_b"] = _variante("villa_b", espejo=True, decoracion=1, cambia={"tela_turquesa": "tela_coral", "flor_buganvilia": "flor_blanca", "zellige": "zellige_crudo", "marmol_verde": "marmol", "tapete": "tapete_fibra"})
+MODELOS["villa_c"] = _variante("villa_c", decoracion=2, cambia={"estuco": "estuco_arena", "piedra_muro": "piedra_volcanica", "tela_turquesa": "tela_olivo", "laja": "laja_volcan", "zellige": "zellige_olivo", "marmol_verde": "piedra_oscura"})
 BISEL["villa_b"] = BISEL["villa_c"] = BISEL["villa"]

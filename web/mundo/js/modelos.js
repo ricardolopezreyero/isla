@@ -1,7 +1,8 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Carga de modelos (modelos/<nombre>.glb) y siembra por instancias. Un modelo se dibuja una sola vez por
 // material aunque aparezca 80 veces (InstancedMesh). Cada modelo trae dos mallas: «base» (siempre visible)
-// y «det» (muebles y montantes), que sólo se dibuja cerca del caminante.
+// y «det» (muebles y montantes), que sólo se dibuja cerca del caminante. Puede traer una tercera, «fino» (cocina,
+// baños, sillería y herrajes de adentro), que sólo se dibuja en el edificio donde uno está o en el de junto.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { material, NO_CHOCA } from './materiales.js';
@@ -13,15 +14,15 @@ const cache = new Map();
 export function cargaModelo(nombre, ruta = './modelos/') {
   if (!cache.has(nombre)) {
     cache.set(nombre, cargador.loadAsync(`${ruta}${nombre}.glb`).then(gltf => {
-      const partes = { base: [], det: [] };
+      const partes = { base: [], det: [], fino: [] };
       gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse(o => {
         if (!o.isMesh) return;
         let n = o.name, p = o.parent;
-        while (p && !/__(base|det)/.test(n)) { n = p.name; p = p.parent; }
+        while (p && !/__(base|det|fino)/.test(n)) { n = p.name; p = p.parent; }
         const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
         const nm = o.material.name;
-        (/__det/.test(n) ? partes.det : partes.base).push({ geo, nombreMat: nm, mat: material(nm) });
+        (/__fino/.test(n) ? partes.fino : /__det/.test(n) ? partes.det : partes.base).push({ geo, nombreMat: nm, mat: material(nm) });
       });
       return partes;
     }));
@@ -42,7 +43,7 @@ export function matrizDe(e, n, h, mira = 0, escala = 1, m = new THREE.Matrix4())
  *  matrices: Matrix4[] · opciones: { sombra, colisiones, radioDet, det }
  * Devuelve { grupo, actualiza(camPos) } — `actualiza` enciende el detalle sólo en las instancias cercanas.
  */
-export async function siembra(mundo, nombre, matrices, { sombra = true, recibe = true, choca = true, radioDet = 230, det = true } = {}) {
+export async function siembra(mundo, nombre, matrices, { sombra = true, recibe = true, choca = true, radioDet = 230, radioFino = matrices.length > 10 ? 50 : 100, det = true } = {}) {
   const partes = await cargaModelo(nombre);
   const grupo = new THREE.Group();
   grupo.name = nombre;
@@ -65,11 +66,11 @@ export async function siembra(mundo, nombre, matrices, { sombra = true, recibe =
   }
   // Detalle: instancias dinámicas, sólo las cercanas
   const dets = [];
-  if (det && partes.det.length) {
+  if (det && (partes.det.length || partes.fino.length)) {
     const centros = matrices.map(m => new THREE.Vector3().setFromMatrixPosition(m));
-    for (const { geo, mat } of partes.det) {
+    for (const [parte, radio] of [[partes.det, radioDet], [partes.fino, Math.min(radioFino, radioDet)]]) for (const { geo, mat } of parte) {
       const im = new THREE.InstancedMesh(geo, mat, n);
-      im.count = 0;
+      im.count = 0; im.visible = false; im.userData.radio2 = radio * radio;
       im.castShadow = sombra && !mat.transparent && n < 12;
       im.receiveShadow = recibe;
       im.frustumCulled = false;
@@ -78,14 +79,16 @@ export async function siembra(mundo, nombre, matrices, { sombra = true, recibe =
     }
     let firma = '';
     const actualiza = camPos => {
-      const cerca = [];
-      for (let i = 0; i < n; i++) if (centros[i].distanceToSquared(camPos) < radioDet * radioDet) cerca.push(i);
-      const f = cerca.join(',');
+      const cerca = [], d2 = [], r2 = radioDet * radioDet, f2 = Math.min(radioFino, radioDet) ** 2;
+      for (let i = 0; i < n; i++) { const d = centros[i].distanceToSquared(camPos); if (d < r2) { cerca.push(i); d2.push(d); } }
+      const finas = cerca.filter((_, k) => d2[k] < f2);
+      const f = cerca.join(',') + '|' + finas.join(',');
       if (f === firma) return;
       firma = f;
       for (const im of dets) {
-        for (let k = 0; k < cerca.length; k++) im.setMatrixAt(k, matrices[cerca[k]]);
-        im.count = cerca.length;
+        const lista = im.userData.radio2 === f2 ? finas : cerca;
+        for (let k = 0; k < lista.length; k++) im.setMatrixAt(k, matrices[lista[k]]);
+        im.count = lista.length; im.visible = lista.length > 0;
         im.instanceMatrix.needsUpdate = true;
       }
     };

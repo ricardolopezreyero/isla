@@ -1,7 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Capa de gente: la isla viva. Personas vestidas que caminan por las calles, platican de pie, se sientan en
 // los restaurantes, salas y rincones del jardín, se recuestan en los camastros, bailan en la playa por la
-// noche y hacen yoga al amanecer. Los modelos (modelos/gente/p01…p14.glb) comparten esqueleto y traen los
+// noche y hacen yoga al amanecer. Los modelos (modelos/gente/p01…p36.glb) comparten esqueleto y traen los
 // clips «caminar» y «quieto»; sentarse, recostarse, bailar y el yoga son poses por código (pose.js).
 // Se cargan en segundo plano y sólo se animan y dibujan las personas cercanas al visitante.
 // Los asientos vienen de los modelos (ancla `asiento` de indice.json) y de las capas de paisaje (`asientos`);
@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
+import { preparaModelo, vistePersona } from './molde_gente.js';
 import { D, altura } from './datos.js';
 import { azarDe } from './flora.js';
 import { anclasMundo } from './anclas.js';
@@ -337,12 +338,7 @@ export async function monta(mundo) {
       const carga = async () => {
         for (let p; (p = cola.shift());) {
           const gltf = await cargador.loadAsync(RUTA + p.archivo);
-          gltf.scene.traverse(m => {
-            if (!m.isMesh) return;
-            m.castShadow = true; m.frustumCulled = false;
-            if (m.material.map) m.material.map.anisotropy = 4;
-            m.material.envMapIntensity = 0.8;
-          });
+          preparaModelo(gltf, p, { mundo });
           viste({ p, gltf, paleta });
         }
       };
@@ -402,18 +398,8 @@ export async function monta(mundo) {
     {
       const obj = clona(molde.gltf.scene);
       const rr = azarDe(900 + o.k * 31), av = o.persona?.avatar;
-      obj.traverse(m => {
-        if (!m.isMesh) return;
-        const nombre = m.material.name;
-        if (av && molde.p.tintables?.[nombre]) {                            // la ropa de su ficha
-          const color = nombre === 'camisa' || nombre === 'vestido' ? av.camisa : av.abajo;
-          if (color) { m.material = m.material.clone(); m.material.color.set(color); }
-        } else if (!esStaff && molde.p.tintables?.[nombre] && rr() < 0.75) {       // cada quien con su ropa
-          m.material = m.material.clone();
-          const claro = nombre === 'pantalon' || nombre === 'falda' ? ['#f3f0e8', '#e6dcc8', '#d2bc98', '#2b3a55', '#26262b', '#2f5f6c'] : molde.paleta;
-          m.material.color.set(claro[Math.floor(rr() * claro.length)]);
-        }
-      });
+      // Piel, pelo, tela, bordado y placa con su nombre: todo sale del molde
+      vistePersona(obj, { ficha: molde.p, mundo, camisa: av?.camisa, abajo: av?.abajo, vivo: av?.vivo, nombre: esStaff ? o.persona?.nombre : null, azar: av ? null : rr, paleta: molde.paleta });
       obj.scale.setScalar(av?.talla || 0.96 + rr() * 0.08);
       obj.rotation.order = 'YXZ';
       obj.visible = false;

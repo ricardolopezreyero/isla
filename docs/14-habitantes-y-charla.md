@@ -89,3 +89,47 @@ npx wrangler secret put ANTHROPIC_API_KEY          # pega la llave de la Consola
 | Modelo o topes | `wrangler.jsonc` |
 
 Probar sin teclado, desde la consola: `mundo.capas.charla.abre(448)`, `.di('hola')`, `.vamos()`, `.cierra()`. `?cerebro=local` fuerza el motor local; `?gente=<número>` fija quiénes salen.
+
+## 6. Molde (cómo se ve la gente)
+
+Todo lo que hace que una persona se vea como se ve sale de dos archivos, y de ningún retoque a mano:
+
+| Dónde | Qué decide |
+|---|---|
+| `herramientas/estudio/gente.py` | Lo que queda **horneado** en cada `web/mundo/modelos/gente/pXX.glb`: malla, texturas, uniforme, anteojos, `gente.json` y `CREDITOS.md` |
+| `web/mundo/js/molde_gente.js` | Lo que se calcula **al dibujar**: piel, ojos, pelo, tela, bordado, placa con nombre, cristales (`preparaModelo` una vez por GLB, `vistePersona` por persona, `moldea` para un cuerpo suelto) |
+
+Cambiar el molde cambia a todos a la vez. Para regenerar: `python herramientas/estudio/gente.py` (todo) o `--solo p03,p02` (unos cuantos); `GENTE_SALIDA=/otra/carpeta` construye fuera del sitio para comparar antes de instalar.
+
+### La receta de belleza (`embellece` y `embellece_cara` en `gente.py`)
+
+La dirección es «de portada» para **personas originales**: no se imita la cara de nadie ni se usan nombres de personas reales. Las cantidades viven en la tabla `BELLEZA` (por sexo), cada persona recibe ±15 % de variación propia (semilla = su id) y una ficha puede corregirlas con `bella={...}` o apagarlas con `bella=False`.
+
+1. **Rostro (malla).** Los huesos faciales de Rocketbox sirven de máscara (sus pesos) y de punto de referencia (su posición); la deformación se hace en reposo, antes de insignias, zonas, anteojos y animación.
+   - Párpado superior girado sobre el globo (13.5° ellas, 10° ellos) e inferior apenas arriba: tapa 1–2 mm del iris y quita la mirada de susto.
+   - Ojo 7.5 % más grande y canto externo +1 mm (ellas).
+   - Nariz 12 % (ellas) / 5 % (ellos) más angosta en alas y punta.
+   - Labios hacia adelante (el inferior casi el doble que el superior) y comisuras arriba 2.1 / 1.6 mm: media sonrisa con la boca cerrada.
+   - Ellas: quijada y mejilla baja 7.5 % más finas, cuello 5 % más fino. Ellos: mentón 1.6 mm al frente, quijada apenas más ancha. Pómulo marcado en ambos.
+2. **Figura (malla y esqueleto).** Cabeza 4.5 / 3.5 % más chica, piernas 4.5 / 3.5 % más largas (se estiran igual la malla y los huesos, por eso las animaciones y la validación de pisada siguen cuadrando), cintura 7 / 3 % más angosta.
+3. **Piel (textura).** `_empareja` quita la banda media de la textura (manchas, ojeras, lunares de 1–15 mm) y deja el poro fino y el modelado grande; `liso=0.55` en la ficha alisa además las líneas de expresión de las caras que se veían mayores. Luz pintada en pómulo, puente de la nariz, arco de cupido y bajo el ojo. El brillo real lo pone el molde: rugosidad mínima 0.40 en toda la piel y 0.27 sólo donde el canal B de `cabeza_mr` lo marca (labios).
+4. **Maquillaje (textura, sólo ellas).** Cuatro paletas según la claridad de la piel (`MAQUILLAJES`: clara, media, canela, oscura): sombra champaña/bronce sobre el párpado, delineado difuminado en el borde superior de la cuenca (más grueso hacia afuera), pestañas en hebras, rubor durazno y labio rosado. Si la textura ya traía carmín fuerte se rebaja a rosa natural. `maquillaje=False` o un número (0..1) en la ficha lo apaga o lo gradúa.
+5. **Cejas y barba.** Las cejas reciben pelitos en diagonal en lugar de mancha (`cejas=0.8` las dibuja cuando casi no existen). Ellos, con `barba3=True` (o 0..1), llevan barba de tres días: zona de bigote, mentón y quijada con borde difuminado, moteada, que además entra a la máscara de pelo para que brille como pelo y no como piel.
+6. **Pelo.** Los bordes casi transparentes de las mechas toman el color del pelo vecino (eran los puntos blancos); el molde sube la opacidad de la melena y baja el corte alfa (coronilla sin huecos), y apaga relieve y brillo de hebra en los rubios.
+7. **Ropa.** La tela se limpia de manchas grandes (`tela_limpia`, y `tela_lisa=True` para la mezclilla deslavada); `sin_botas=True` pinta de piel la caña de las botas (queda pierna y zapato); en los vestidos del personal blusa y falda se igualan a la misma claridad para leerse como una sola pieza.
+   La cabeza (que baja hasta el escote) y el cuerpo usan texturas distintas: `_cose_cuello` mide la diferencia de tono en la costura y la reparte por el cuello, para que no quede un «babero» más claro.
+8. **Selección.** Las 36 fichas (`PERSONAS`) conservan sus ids `p01…p36`, el esqueleto y los clips; los cuerpos que no daban la talla (sacos, sudaderas, gorra, caras mayores) se cambiaron por variantes de los mejores (`tono`, `pelo_color`, ropa, anteojos, barba).
+
+### Personal
+
+Ellas, vestido de una pieza con cinturón del tono «vivo»; ellos, camisa y pantalón. Todos llevan el bordado «IE · ISLA · LA ENCANTADA» sobre el pecho izquierdo y una placa a la derecha. El nombre de la placa y los colores por área se ponen al vestir:
+
+```js
+vistePersona(obj, { ficha, nombre: 'Valeria', camisa: UNIFORMES.spa.prenda, abajo: UNIFORMES.spa.abajo, vivo: UNIFORMES.spa.vivo });
+```
+
+`UNIFORMES` (en `molde_gente.js`, copiada en `gente.json → uniformes`) trae la paleta sugerida por zona del censo.
+
+### Qué no hace todavía
+
+Con los cuerpos de Rocketbox no hay peinados nuevos (melena larga con ondas, trenza, coleta alta), ni vestidos de seda, halter o pareo, ni joyería propia; eso pide otra fuente de cuerpos o modelado. Las botas pintadas de piel conservan el grosor de la caña. La cabeza sigue en 1024 px.

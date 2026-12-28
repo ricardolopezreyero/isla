@@ -31,8 +31,8 @@ META = 600                                   # cuántos tipos de objeto queremos
 CATALOGO = lib.RAIZ / "web" / "mundo" / "datos" / "catalogo.json"
 INDICE = lib.SAL / "indice.json"
 MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales.js"
-NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación y baño", "exterior": "Alberca, playa, spa, marina y jardín",
-                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio"}
+NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación", "bano": "Baño", "exterior": "Alberca, playa, spa, marina y jardín",
+                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte"}
 
 
 def carga_modulos():
@@ -127,7 +127,7 @@ def main():
                 for eje, (real, quiero) in enumerate(zip(dim, reg["medidas"])):
                     if quiero and abs(real - quiero) > max(0.004, 0.12 * quiero):
                         avisos.append(f"{id_}: mide {real * 100:.1f} cm en {'XYZ'[eje]} y se declaró {quiero * 100:.1f} cm")
-            if lo[2] < -0.004:
+            if lo[2] < -0.02 and hi[2] > 0.06:                 # lo que cuelga de su origen (batas, toallas) sí baja
                 avisos.append(f"{id_}: se hunde {-lo[2] * 100:.1f} cm bajo su base (el origen debe quedar en la base)")
             nodos.append((id_, arr))
             fichas[id_] = dict(id=id_, nombre=reg["nombre"], familia=fam, sub=reg["sub"], medidas=[round(float(d) * 100, 1) for d in dim], tris=tris,

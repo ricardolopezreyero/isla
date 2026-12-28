@@ -281,6 +281,15 @@ class Obra:
         finally:
             self._pila.pop()
 
+    @contextlib.contextmanager
+    def ligero_en(self):
+        """Dentro del `with`, las primitivas usan menos segmentos (piezas repetidas o muy chicas)."""
+        antes, self.ligero = self.ligero, True
+        try:
+            yield self
+        finally:
+            self.ligero = antes
+
     def _parte(self, mat):
         if not material_valido(mat):
             raise KeyError(f"material «{mat}» no está en lib.MATERIALES (agrégalo ahí y su receta en materiales.js)")
@@ -709,6 +718,88 @@ class Obra:
             return f
         self.rejilla(cara(1), n, n, mat, color_)
         self.rejilla(cara(-1), n, n, mat, color_, voltea=True)
+
+    def mullido(self, dx, dy, dz, mat, color_=None, r=0.02, n=(3, 3, 1), infla=0.0, arruga=0.0, semilla=0, fondo=True, forma=None):
+        """Bulto blando de dx × dy × dz con los cantos redondos, apoyado en z = 0: toallas gruesas, almohadas, mantas
+        dobladas, batas, pantuflas, jabones. `infla` = panza (m) al centro de las caras grandes, `arruga` = amplitud (m)
+        de ondas suaves en la tela, `n` = tramos por eje, `forma(P) → P` lo deforma al final (curvar, torcer, afilar)."""
+        h = np.array([dx, dy, dz], dtype=float) / 2
+        r = min(r, *(h * 0.98))
+        if self.ligero:
+            n = tuple(max(1, int(round(k * 0.6))) for k in n)
+        ejes = [np.concatenate([[-h[k]], np.linspace(-h[k] + r, h[k] - r, n[k] + 1), [h[k]]]) for k in range(3)]
+        pts, tris, base = [], [], 0
+        for eje in range(3):
+            o1, o2 = [(1, 2), (2, 0), (0, 1)][eje]
+            A, B = np.meshgrid(ejes[o1], ejes[o2], indexing="ij")
+            na, nb = A.shape
+            for s in (-1, 1):
+                if eje == 2 and s < 0 and not fondo:
+                    continue
+                Q = np.zeros((na * nb, 3))
+                Q[:, eje], Q[:, o1], Q[:, o2] = s * h[eje], A.ravel(), B.ravel()
+                i, j = np.meshgrid(np.arange(na - 1), np.arange(nb - 1), indexing="ij")
+                a, b, c, d = i * nb + j, (i + 1) * nb + j, (i + 1) * nb + j + 1, i * nb + j + 1
+                t = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])
+                pts.append(Q); tris.append((t if s > 0 else t[:, [0, 2, 1]]) + base); base += len(Q)
+        P, T = np.vstack(pts), np.vstack(tris)
+        dentro = np.clip(P, -(h - r), h - r)
+        q = P - dentro
+        P = dentro + q / np.maximum(np.linalg.norm(q, axis=1, keepdims=True), 1e-12) * r
+        u = P / h
+        if infla:
+            for e in range(3):
+                o1, o2 = [(1, 2), (2, 0), (0, 1)][e]
+                if h[e] <= min(h) * 1.6:                    # sólo se inflan las caras grandes (las del eje delgado)
+                    P[:, e] += np.sign(u[:, e]) * np.abs(u[:, e]) ** 2 * infla * (1 - np.clip(np.abs(u[:, o1]), 0, 1) ** 2.5) * (1 - np.clip(np.abs(u[:, o2]), 0, 1) ** 2.5)
+        if arruga:
+            k = 2 * PI / max(0.06, 0.22 * max(dx, dy))
+            f = semilla * 1.7
+            P[:, 2] += arruga * u[:, 2] * (np.sin(P[:, 0] * k + f) * 0.6 + np.sin(P[:, 1] * k * 1.3 + f * 2.1 + P[:, 0] * k * 0.5) * 0.4)
+            P[:, 0] += arruga * 0.6 * np.sin(P[:, 1] * k * 0.9 + f) * u[:, 0]
+        P[:, 2] += h[2]
+        if forma is not None:
+            P = np.asarray(forma(P), dtype=float)
+        self.malla(P, T, mat, color_, 180)
+
+    def manto(self, ancho, largo, caida, mat, color_=None, pie=None, nu=26, nv=22, relieve=None, vuelo=0.03, ondas=0.010, semilla=0, r=0.05):
+        """Tela tendida sobre un colchón (edredón, colcha, sábana, manta al pie): tapa de `ancho` (X) × `largo` (Y) en z = 0
+        que cae `caida` por los dos lados y `pie` por el extremo +Y (None = no cae). `relieve(x, y) → m` levanta la tapa
+        (arrugas, acolchado). La cabecera queda en −Y; el centro de la tapa, en el origen."""
+        W, L = ancho / 2, largo / 2
+        Lp = 0.0 if pie is None else pie
+
+        def tramo(m, c, k):                               # posiciones con más puntos en el doblez
+            return np.concatenate([np.linspace(-m, m, k + 1), [m + r * 0.5, m + r * 1.2], np.linspace(m + r * 1.2, m + c, 4)[1:]]) if c else np.linspace(-m, m, k + 1)
+        su = tramo(W, caida, nu)
+        su = np.concatenate([-su[::-1][:len(su) - nu - 1], su])
+        sv = tramo(L, Lp, nv)
+
+        def baja(e):                                       # e = tela que pasó del borde → (hacia afuera, hacia abajo)
+            if e <= 0:
+                return 0.0, 0.0
+            a = min(e / r, PI / 2) if r else PI / 2
+            return r * math.sin(a), r * (1 - math.cos(a)) + max(0.0, e - r * PI / 2)
+        P = []
+        for t in sv:
+            for s in su:
+                ex, ey = max(abs(s) - W, 0.0), max(t - L, 0.0)
+                ox, dx_ = baja(ex); oy, dy_ = baja(ey)
+                x, y, z = math.copysign(min(abs(s), W) + ox - r, s) if ex else s * (W - r) / W, min(t, L) + (oy - r if ey else -r * max(0.0, t / L) if Lp else 0.0), -max(dx_, dy_)
+                k = min(1.0, max(ex, ey) / max(caida, Lp, 1e-6))
+                if ex:
+                    x += math.copysign(k * (vuelo * 0.5 + ondas * (1 + math.sin(t * 15 + semilla) + 0.6 * math.sin(t * 31 + s + semilla * 2))), s)
+                if ey:
+                    y += k * (vuelo * 0.5 + ondas * (1 + math.sin(s * 13 + semilla * 1.3)))
+                if relieve is not None and not (ex or ey):
+                    borde = min(1.0, (W - abs(s)) / 0.12) * (min(1.0, (L - t) / 0.12) if Lp else 1.0)
+                    z += relieve(s, t) * max(0.0, borde)
+                P.append((x, y, z))
+        n = len(su)
+        i, j = np.meshgrid(np.arange(len(sv) - 1), np.arange(n - 1), indexing="ij")
+        a, b, c, d = i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j
+        T = np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])
+        self.malla(np.array(P), T, mat, color_, 180)
 
     def drapeado(self, r, caida, mat, color_=None, ondas=9, seg=36, vuelo=0.03, sy=1.0):
         """Mantel sobre mesa redonda (u ovalada con sy): tapa plana y faldón con ondas que se abren hacia abajo."""

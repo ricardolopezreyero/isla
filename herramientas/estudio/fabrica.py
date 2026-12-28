@@ -44,6 +44,7 @@ def construye(nombre, f, bisel):
         if len(P.bm.verts) == 0:
             P.bm.free()
             continue
+        # «__fino» = muebles de adentro que sólo se dibujan en el edificio donde uno está (ver js/modelos.js)
         # «__base» lleva bisel; «__base_lisa» (obra menuda, forros, escaleras) y «__det» no
         ob = P.termina(bisel=bisel if P.nombre.endswith("__base") else 0.0)
         ob.data.calc_loop_triangles()
@@ -53,7 +54,7 @@ def construye(nombre, f, bisel):
             bpy.data.objects.remove(ob)
             continue
         obs.append(ob)
-        clave = "det" if "__det" in P.nombre else "base"
+        clave = "fino" if "__fino" in P.nombre else "det" if "__det" in P.nombre else "base"
         info[clave] = info.get(clave, 0) + len(ob.data.loop_triangles)
     co = [ob.matrix_world @ v.co for ob in obs for v in ob.data.vertices]
     caja = [round(min(c[i] for c in co), 2) for i in range(3)] + [round(max(c[i] for c in co), 2) for i in range(3)]

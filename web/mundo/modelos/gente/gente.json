@@ -53,15 +53,104 @@
   "terracota": "#c26a4c",
   "petroleo": "#2f5f6c",
   "mostaza": "#d6a94a",
-  "rosa": "#e7b7b0"
+  "rosa": "#e7b7b0",
+  "marfil": "#efe9dc",
+  "bronce": "#a8834a",
+  "selva": "#23463a",
+  "oro_viejo": "#b08d57"
  },
- "ayuda": "Cada prenda tintable usa la textura del cuerpo en gris claro y pone el color con material.color (baseColorFactor): para variar, clona el material y cambia .color. «pelo» va con alphaTest 0.4 y doble cara; «cuerpo» (piel y calzado) y «cabeza» no se tiñen. «caminar» está en el sitio: avanza al personaje a `velocidad` m/s por timeScale. Todas las personas comparten huesos y pose de reposo: un clip sirve para cualquiera (entre mujer y hombre el piso se desplaza ±3 cm por la pista pelvis.position).",
+ "marca": "Isla La Encantada",
+ "molde": "web/mundo/js/molde_gente.js",
+ "materiales_del_molde": {
+  "cuerpo": "piel y calzado (color, normales, rugosidad en G; atributo _ZONA)",
+  "cabeza": "cara (color, normales, G = rugosidad, R = máscara de pelo pintado; atributo _ZONA)",
+  "pelo": "tarjetas de pelo, alfa recortada, doble cara",
+  "camisa|pantalon|falda|vestido": "prendas tintables (material.color)",
+  "vivo": "cinturón del vestido de uniforme: segundo tono, tintable",
+  "bordado": "parche del pecho con «Isla La Encantada»; su color es el tono vivo",
+  "placa": "placa del nombre, UV 0–1 en su frente (molde_gente.ponNombre dibuja el texto)",
+  "armazon|cristal": "anteojos (nodo «lentes», hijo del hueso cabeza; escala 0 = ocultos)"
+ },
+ "uniformes": {
+  "recepcion": {
+   "prenda": "#efe9dc",
+   "abajo": "#2b3a55",
+   "vivo": "#a8834a"
+  },
+  "mayordomia": {
+   "prenda": "#f3f0e8",
+   "abajo": "#26262b",
+   "vivo": "#b08d57"
+  },
+  "villas": {
+   "prenda": "#f3f0e8",
+   "abajo": "#26262b",
+   "vivo": "#b08d57"
+  },
+  "pisos": {
+   "prenda": "#e9e2d2",
+   "abajo": "#4a4338",
+   "vivo": "#8c6a3c"
+  },
+  "comedor": {
+   "prenda": "#efe9dc",
+   "abajo": "#26262b",
+   "vivo": "#7a2e2a"
+  },
+  "cocina": {
+   "prenda": "#f6f4ee",
+   "abajo": "#3a3d42",
+   "vivo": "#3a3d42"
+  },
+  "bar": {
+   "prenda": "#2c2f36",
+   "abajo": "#26262b",
+   "vivo": "#b08d57"
+  },
+  "spa": {
+   "prenda": "#dfe6dc",
+   "abajo": "#e6dcc8",
+   "vivo": "#6f8f7a"
+  },
+  "jardin": {
+   "prenda": "#5f7359",
+   "abajo": "#4a4338",
+   "vivo": "#d2bc98"
+  },
+  "mantenimiento": {
+   "prenda": "#7d8791",
+   "abajo": "#2b3a55",
+   "vivo": "#d2bc98"
+  },
+  "seguridad": {
+   "prenda": "#2b3a55",
+   "abajo": "#20242c",
+   "vivo": "#c9ccd1"
+  },
+  "nautico": {
+   "prenda": "#f3f0e8",
+   "abajo": "#2b3a55",
+   "vivo": "#2f5f6c"
+  },
+  "playa": {
+   "prenda": "#f3f0e8",
+   "abajo": "#d2bc98",
+   "vivo": "#2f5f6c"
+  },
+  "salud": {
+   "prenda": "#f6f4ee",
+   "abajo": "#e6dcc8",
+   "vivo": "#4f8a8b"
+  }
+ },
+ "ayuda": "Cada prenda tintable usa la textura del cuerpo en gris claro y pone el color con material.color (baseColorFactor): para variar, clona el material y cambia .color. «pelo» va con alphaTest 0.4 y doble cara; «cuerpo» (piel y calzado) y «cabeza» no se tiñen. El aspecto fino (piel, ojos, pelo, tela, bordado, placa, anteojos) lo pone molde_gente.js: preparaModelo(gltf, ficha) una vez por GLB y vistePersona(obj, {ficha, camisa, abajo, vivo, nombre, lentes, talla}) por persona. rol = huesped | staff; el personal (uniforme: true) lleva bordado y placa; ellas, «vestido» (una sola prenda) y ellos, «camisa+pantalon». «caminar» está en el sitio: avanza al personaje a `velocidad` m/s por timeScale. Todas las personas comparten huesos y pose de reposo: un clip sirve para cualquiera (entre mujer y hombre el piso se desplaza ±3 cm por la pista pelvis.position).",
  "personas": [
   {
+   "id": "p01",
    "archivo": "p01.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.743,
+   "altura": 1.78,
    "descripcion": "rubia, coleta; camisa arremangada y pantalón",
    "materiales": [
     "cuerpo",
@@ -74,10 +163,19 @@
     "camisa": "#f3f0e8",
     "pantalon": "#d2bc98"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 8398,
+   "triangulos": 9070,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -86,13 +184,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_01",
-   "kb": 1578
+   "kb": 1065
   },
   {
+   "id": "p02",
    "archivo": "p02.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.825,
+   "altura": 1.85,
    "descripcion": "castaño; camisa de lino y pantalón de vestir",
    "materiales": [
     "cuerpo",
@@ -105,10 +204,19 @@
     "camisa": "#a9c6de",
     "pantalon": "#2b3a55"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7205,
+   "triangulos": 7877,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -117,13 +225,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_08",
-   "kb": 1788
+   "kb": 997
   },
   {
+   "id": "p03",
    "archivo": "p03.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.739,
+   "altura": 1.767,
    "descripcion": "pelo negro suelto; blusa de tirantes y pantalón",
    "materiales": [
     "cuerpo",
@@ -136,10 +245,19 @@
     "camisa": "#e07a62",
     "pantalon": "#e6dcc8"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 8744,
+   "triangulos": 9416,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -148,13 +266,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_03",
-   "kb": 1916
+   "kb": 1203
   },
   {
+   "id": "p04",
    "archivo": "p04.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.823,
+   "altura": 1.84,
    "descripcion": "pelo oscuro ondulado; polo de rayas y bermudas",
    "materiales": [
     "cuerpo",
@@ -167,10 +286,19 @@
     "camisa": "#f3f0e8",
     "pantalon": "#d2bc98"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7196,
+   "triangulos": 7868,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -179,13 +307,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_01",
-   "kb": 1829
+   "kb": 992
   },
   {
+   "id": "p05",
    "archivo": "p05.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.79,
+   "altura": 1.817,
    "descripcion": "morena, pelo afro; blusa estampada y falda corta",
    "materiales": [
     "cuerpo",
@@ -198,10 +327,19 @@
     "camisa": "#d6a94a",
     "falda": "#f3f0e8"
    },
+   "prenda": "camisa+falda",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9054,
+   "triangulos": 9726,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -210,14 +348,15 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Party_02",
-   "kb": 2016
+   "kb": 1264
   },
   {
+   "id": "p06",
    "archivo": "p06.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.807,
-   "descripcion": "piel oscura, pelo corto; chaqueta ligera y pantalón",
+   "altura": 1.831,
+   "descripcion": "piel oscura, pelo corto; sobrecamisa de mezclilla y pantalón",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -225,11 +364,20 @@
     "pantalon"
    ],
    "tintables": {
-    "camisa": "#e6dcc8",
-    "pantalon": "#2f5f6c"
+    "camisa": "#a9c6de",
+    "pantalon": "#d2bc98"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [],
-   "triangulos": 6722,
+   "triangulos": 7394,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -238,27 +386,39 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_12",
-   "kb": 748
+   "kb": 809
   },
   {
+   "id": "p07",
    "archivo": "p07.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.736,
-   "descripcion": "pelo oscuro recogido; vestido de manga larga y botas",
+   "altura": 1.782,
+   "descripcion": "morena, melena ondulada castaña; blusa de tirantes y short",
    "materiales": [
     "cuerpo",
     "cabeza",
     "pelo",
-    "vestido"
+    "camisa",
+    "pantalon"
    ],
    "tintables": {
-    "vestido": "#c26a4c"
+    "camisa": "#e07a62",
+    "pantalon": "#f3f0e8"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 8618,
+   "triangulos": 9874,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -266,14 +426,15 @@
    },
    "velocidad": 1.295,
    "zancada": 1.597,
-   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_11",
-   "kb": 1647
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Party_01",
+   "kb": 1136
   },
   {
+   "id": "p08",
    "archivo": "p08.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.822,
+   "altura": 1.839,
    "descripcion": "rasgos asiáticos; camiseta y pantalón",
    "materiales": [
     "cuerpo",
@@ -286,10 +447,19 @@
     "camisa": "#2b3a55",
     "pantalon": "#e6dcc8"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7290,
+   "triangulos": 7962,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -298,13 +468,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_09",
-   "kb": 1194
+   "kb": 951
   },
   {
+   "id": "p09",
    "archivo": "p09.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.751,
+   "altura": 1.785,
    "descripcion": "rubia, moño; camiseta y pantalón, sandalias",
    "materiales": [
     "cuerpo",
@@ -317,10 +488,19 @@
     "camisa": "#9fb59b",
     "pantalon": "#f3f0e8"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 8240,
+   "triangulos": 8912,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -329,17 +509,19 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_17",
-   "kb": 1746
+   "kb": 1064
   },
   {
+   "id": "p10",
    "archivo": "p10.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.802,
-   "descripcion": "pelirrojo, pelo corto; camisa de manga corta y pantalón",
+   "altura": 1.85,
+   "descripcion": "moreno, pelo negro ondulado; polo y bermudas",
    "materiales": [
     "cuerpo",
     "cabeza",
+    "pelo",
     "camisa",
     "pantalon"
    ],
@@ -347,8 +529,19 @@
     "camisa": "#c26a4c",
     "pantalon": "#d2bc98"
    },
-   "alfa": [],
-   "triangulos": 6740,
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 7868,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -356,15 +549,16 @@
    },
    "velocidad": 1.282,
    "zancada": 1.496,
-   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_11",
-   "kb": 673
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_01",
+   "kb": 987
   },
   {
+   "id": "p11",
    "archivo": "p11.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.739,
-   "descripcion": "castaña, pelo largo suelto; blusa de manga larga, falda a la rodilla y botas",
+   "altura": 1.774,
+   "descripcion": "castaña, pelo largo suelto; blusa de manga larga y falda a la rodilla",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -376,10 +570,19 @@
     "camisa": "#f3f0e8",
     "falda": "#2b3a55"
    },
+   "prenda": "camisa+falda",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9391,
+   "triangulos": 10063,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -388,13 +591,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_15",
-   "kb": 1849
+   "kb": 1140
   },
   {
+   "id": "p12",
    "archivo": "p12.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.809,
+   "altura": 1.83,
    "descripcion": "rubio, pelo corto; camiseta y pantalón",
    "materiales": [
     "cuerpo",
@@ -406,8 +610,17 @@
     "camisa": "#2f5f6c",
     "pantalon": "#d2bc98"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
    "alfa": [],
-   "triangulos": 7064,
+   "triangulos": 7736,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -416,26 +629,43 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_16",
-   "kb": 690
+   "kb": 742
   },
   {
+   "id": "p13",
    "archivo": "p13.glb",
    "sexo": "f",
    "rol": "staff",
-   "altura": 1.736,
-   "descripcion": "morena, pelo recogido; uniforme: camisa blanca y pantalón oscuro",
+   "altura": 1.767,
+   "descripcion": "pelo negro corto; vestido sastre de manga larga, a la rodilla",
    "materiales": [
     "cuerpo",
     "cabeza",
-    "camisa",
-    "pantalon"
+    "pelo",
+    "vestido",
+    "bordado",
+    "placa",
+    "vivo"
    ],
    "tintables": {
-    "camisa": "#f3f0e8",
-    "pantalon": "#26262b"
+    "vestido": "#efe9dc"
    },
-   "alfa": [],
-   "triangulos": 7820,
+   "prenda": "vestido",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "vivo",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 9069,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -443,27 +673,41 @@
    },
    "velocidad": 1.295,
    "zancada": 1.597,
-   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Pilot_Female_02",
-   "kb": 653
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Female_03",
+   "kb": 1043
   },
   {
+   "id": "p14",
    "archivo": "p14.glb",
    "sexo": "m",
    "rol": "staff",
-   "altura": 1.81,
-   "descripcion": "castaño; uniforme: camisa blanca y pantalón oscuro",
+   "altura": 1.831,
+   "descripcion": "castaño oscuro; camisa de manga larga y pantalón de vestir",
    "materiales": [
     "cuerpo",
     "cabeza",
     "camisa",
-    "pantalon"
+    "pantalon",
+    "bordado",
+    "placa"
    ],
    "tintables": {
-    "camisa": "#f3f0e8",
-    "pantalon": "#26262b"
+    "camisa": "#efe9dc",
+    "pantalon": "#2b3a55"
    },
+   "prenda": "camisa+pantalon",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
    "alfa": [],
-   "triangulos": 6950,
+   "triangulos": 7720,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -472,7 +716,932 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_06",
-   "kb": 600
+   "kb": 723
+  },
+  {
+   "id": "p15",
+   "archivo": "p15.glb",
+   "sexo": "f",
+   "rol": "huesped",
+   "altura": 1.771,
+   "descripcion": "tez clara, pelo negro suelto; blusa de tirantes y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#f3f0e8",
+    "pantalon": "#d2bc98"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 9416,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_03",
+   "kb": 1204
+  },
+  {
+   "id": "p16",
+   "archivo": "p16.glb",
+   "sexo": "m",
+   "rol": "huesped",
+   "altura": 1.846,
+   "descripcion": "moreno, pelo negro; camisa de lino arremangada y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#f3f0e8",
+    "pantalon": "#d2bc98"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 7877,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_08",
+   "kb": 965
+  },
+  {
+   "id": "p17",
+   "archivo": "p17.glb",
+   "sexo": "f",
+   "rol": "huesped",
+   "altura": 1.758,
+   "descripcion": "castaña, pelo largo; camiseta y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#f3f0e8",
+    "pantalon": "#a9c6de"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 8563,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_08",
+   "kb": 1053
+  },
+  {
+   "id": "p18",
+   "archivo": "p18.glb",
+   "sexo": "m",
+   "rol": "huesped",
+   "altura": 1.855,
+   "descripcion": "castaño rizado; playera de manga larga y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#c26a4c",
+    "pantalon": "#e6dcc8"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 7804,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_06",
+   "kb": 1192
+  },
+  {
+   "id": "p19",
+   "archivo": "p19.glb",
+   "sexo": "f",
+   "rol": "huesped",
+   "altura": 1.788,
+   "descripcion": "rubia, pelo corto; blusa sin mangas y pantalón; lentes de sol",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#9fb59b",
+    "pantalon": "#f3f0e8"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": "sol",
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 9008,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_13",
+   "kb": 1153
+  },
+  {
+   "id": "p20",
+   "archivo": "p20.glb",
+   "sexo": "m",
+   "rol": "huesped",
+   "altura": 1.835,
+   "descripcion": "rubio, pelo corto; camiseta y pantalón; anteojos",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#e6dcc8",
+    "pantalon": "#2b3a55"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": "vista",
+   "barba": true,
+   "tela": {},
+   "alfa": [],
+   "triangulos": 7736,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_16",
+   "kb": 741
+  },
+  {
+   "id": "p21",
+   "archivo": "p21.glb",
+   "sexo": "f",
+   "rol": "huesped",
+   "altura": 1.767,
+   "descripcion": "pelo castaño claro largo; blusa y falda a la rodilla; anteojos",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "falda"
+   ],
+   "tintables": {
+    "camisa": "#f3f0e8",
+    "falda": "#c26a4c"
+   },
+   "prenda": "camisa+falda",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": "vista",
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 10063,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_15",
+   "kb": 1150
+  },
+  {
+   "id": "p22",
+   "archivo": "p22.glb",
+   "sexo": "m",
+   "rol": "huesped",
+   "altura": 1.825,
+   "descripcion": "atlético; camiseta sin mangas y short",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#f3f0e8",
+    "pantalon": "#2b3a55"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [],
+   "triangulos": 8192,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Sports_Male_04",
+   "kb": 736
+  },
+  {
+   "id": "p23",
+   "archivo": "p23.glb",
+   "sexo": "f",
+   "rol": "huesped",
+   "altura": 1.781,
+   "descripcion": "rubia, melena ondulada; blusa de tirantes y short",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#f3f0e8",
+    "pantalon": "#a9c6de"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 9874,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Party_01",
+   "kb": 1237
+  },
+  {
+   "id": "p24",
+   "archivo": "p24.glb",
+   "sexo": "m",
+   "rol": "huesped",
+   "altura": 1.831,
+   "descripcion": "piel morena oscura, pelo corto; sobrecamisa de mezclilla y pantalón; lentes de sol",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#2b3a55",
+    "pantalon": "#e6dcc8"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": "sol",
+   "barba": true,
+   "tela": {},
+   "alfa": [],
+   "triangulos": 7394,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_12",
+   "kb": 813
+  },
+  {
+   "id": "p25",
+   "archivo": "p25.glb",
+   "sexo": "f",
+   "rol": "huesped",
+   "altura": 1.767,
+   "descripcion": "pelo negro corto; blusa de tirantes y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#e07a62",
+    "pantalon": "#f3f0e8"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 8992,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Sports_Female_02",
+   "kb": 1044
+  },
+  {
+   "id": "p26",
+   "archivo": "p26.glb",
+   "sexo": "m",
+   "rol": "huesped",
+   "altura": 1.847,
+   "descripcion": "moreno, pelo negro rizado; playera de manga larga y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon"
+   ],
+   "tintables": {
+    "camisa": "#9fb59b",
+    "pantalon": "#e6dcc8"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": false,
+   "vivo": null,
+   "piezas": [
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 7804,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_06",
+   "kb": 1162
+  },
+  {
+   "id": "p27",
+   "archivo": "p27.glb",
+   "sexo": "f",
+   "rol": "staff",
+   "altura": 1.773,
+   "descripcion": "tez clara, pelo castaño largo; vestido camisero a la rodilla",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "vestido",
+    "bordado",
+    "placa",
+    "vivo"
+   ],
+   "tintables": {
+    "vestido": "#efe9dc"
+   },
+   "prenda": "vestido",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "vivo",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 10289,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_15",
+   "kb": 1185
+  },
+  {
+   "id": "p28",
+   "archivo": "p28.glb",
+   "sexo": "m",
+   "rol": "staff",
+   "altura": 1.843,
+   "descripcion": "pelo oscuro corto; camisa de manga corta y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "camisa",
+    "pantalon",
+    "bordado",
+    "placa"
+   ],
+   "tintables": {
+    "camisa": "#efe9dc",
+    "pantalon": "#2b3a55"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
+   "alfa": [],
+   "triangulos": 7948,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Pilot_Male_03",
+   "kb": 756
+  },
+  {
+   "id": "p29",
+   "archivo": "p29.glb",
+   "sexo": "f",
+   "rol": "staff",
+   "altura": 1.763,
+   "descripcion": "pelo castaño oscuro largo; vestido camisero a la rodilla",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "vestido",
+    "bordado",
+    "placa",
+    "vivo"
+   ],
+   "tintables": {
+    "vestido": "#efe9dc"
+   },
+   "prenda": "vestido",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "vivo",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 10289,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_15",
+   "kb": 1126
+  },
+  {
+   "id": "p30",
+   "archivo": "p30.glb",
+   "sexo": "m",
+   "rol": "staff",
+   "altura": 1.833,
+   "descripcion": "rasgos asiáticos, pelo negro; camisa de manga corta y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "camisa",
+    "pantalon",
+    "bordado",
+    "placa"
+   ],
+   "tintables": {
+    "camisa": "#efe9dc",
+    "pantalon": "#2b3a55"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [],
+   "triangulos": 7826,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Police_Male_05",
+   "kb": 751
+  },
+  {
+   "id": "p31",
+   "archivo": "p31.glb",
+   "sexo": "f",
+   "rol": "staff",
+   "altura": 1.761,
+   "descripcion": "pelo castaño; vestido de punto fino a la rodilla",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "vestido",
+    "bordado",
+    "placa",
+    "vivo"
+   ],
+   "tintables": {
+    "vestido": "#efe9dc"
+   },
+   "prenda": "vestido",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "vivo",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {
+    "vestido": "punto"
+   },
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 9516,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_11",
+   "kb": 1156
+  },
+  {
+   "id": "p32",
+   "archivo": "p32.glb",
+   "sexo": "m",
+   "rol": "staff",
+   "altura": 1.831,
+   "descripcion": "moreno, pelo negro; camisa de manga larga y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "camisa",
+    "pantalon",
+    "bordado",
+    "placa"
+   ],
+   "tintables": {
+    "camisa": "#efe9dc",
+    "pantalon": "#2b3a55"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
+   "alfa": [],
+   "triangulos": 7720,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_06",
+   "kb": 721
+  },
+  {
+   "id": "p33",
+   "archivo": "p33.glb",
+   "sexo": "f",
+   "rol": "staff",
+   "altura": 1.769,
+   "descripcion": "morena, pelo negro; vestido de punto fino a la rodilla",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "vestido",
+    "bordado",
+    "placa",
+    "vivo"
+   ],
+   "tintables": {
+    "vestido": "#efe9dc"
+   },
+   "prenda": "vestido",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "vivo",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {
+    "vestido": "punto"
+   },
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 9516,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_11",
+   "kb": 1135
+  },
+  {
+   "id": "p34",
+   "archivo": "p34.glb",
+   "sexo": "m",
+   "rol": "staff",
+   "altura": 1.846,
+   "descripcion": "moreno claro, pelo negro; camisa de lino arremangada y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "camisa",
+    "pantalon",
+    "bordado",
+    "placa"
+   ],
+   "tintables": {
+    "camisa": "#efe9dc",
+    "pantalon": "#2b3a55"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": true,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 7975,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_08",
+   "kb": 1010
+  },
+  {
+   "id": "p35",
+   "archivo": "p35.glb",
+   "sexo": "f",
+   "rol": "staff",
+   "altura": 1.766,
+   "descripcion": "morena, pelo castaño corto; vestido sastre",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "pelo",
+    "vestido",
+    "bordado",
+    "placa",
+    "vivo"
+   ],
+   "tintables": {
+    "vestido": "#efe9dc"
+   },
+   "prenda": "vestido",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "vivo",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [
+    "pelo"
+   ],
+   "triangulos": 9069,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.2333,
+    "quieto": 2.6667
+   },
+   "velocidad": 1.295,
+   "zancada": 1.597,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Female_03",
+   "kb": 1071
+  },
+  {
+   "id": "p36",
+   "archivo": "p36.glb",
+   "sexo": "m",
+   "rol": "staff",
+   "altura": 1.84,
+   "descripcion": "moreno, pelo negro corto; camisa de manga corta y pantalón",
+   "materiales": [
+    "cuerpo",
+    "cabeza",
+    "camisa",
+    "pantalon",
+    "bordado",
+    "placa"
+   ],
+   "tintables": {
+    "camisa": "#efe9dc",
+    "pantalon": "#2b3a55"
+   },
+   "prenda": "camisa+pantalon",
+   "uniforme": true,
+   "vivo": "#a8834a",
+   "piezas": [
+    "bordado",
+    "placa",
+    "lentes"
+   ],
+   "lentes": null,
+   "barba": false,
+   "tela": {},
+   "alfa": [],
+   "triangulos": 7948,
+   "huesos": 22,
+   "clips": {
+    "caminar": 1.1667,
+    "quieto": 2.7333
+   },
+   "velocidad": 1.282,
+   "zancada": 1.496,
+   "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Pilot_Male_03",
+   "kb": 748
   }
  ]
 }

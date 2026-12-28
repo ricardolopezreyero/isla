@@ -2,7 +2,7 @@
 
 # Créditos y licencias de `web/mundo/modelos/gente/`
 
-Todos los personajes (`p01.glb` … `p14.glb`) se generan con `herramientas/estudio/gente.py`
+Todos los personajes (`p01.glb` … `p36.glb`) se generan con `herramientas/estudio/gente.py`
 a partir de **un solo origen**:
 
 **Microsoft Rocketbox Avatar Library** — <https://github.com/microsoft/Microsoft-Rocketbox>
@@ -10,25 +10,53 @@ a partir de **un solo origen**:
 
 De ahí salen las mallas, los esqueletos, las texturas y la captura de movimiento. Aquí se
 redistribuyen modificados: escala a metros, esqueleto reducido a 22 huesos renombrados, dedos
-horneados, texturas reducidas a 1024 px, ropa pasada a gris para poder teñirla y clips
-remuestreados (caminata en el sitio a 1.3 m/s).
+horneados, texturas reducidas a 1024 px (color) y 512 px (normales y rugosidad, derivada del
+mapa especular), ropa pasada a gris para poder teñirla, variantes de tez y de color de pelo,
+gorras retiradas, retoque de rostro y figura (malla), piel emparejada, maquillaje, cejas y
+barba pintados sobre la textura, y clips remuestreados (caminata en el sitio a 1.3 m/s).
+
+Hechos aquí por código (no vienen de terceros): el parche bordado «Isla La Encantada», la placa del
+nombre, el cinturón del uniforme y los anteojos. El bordado es un dibujo rasterizado con las
+tipografías **Caladea** (SIL OFL 1.1) e **Inter** (SIL OFL 1.1); no se redistribuyen las fuentes.
 
 | Archivo | Avatar de origen | Licencia |
 |---|---|---|
-| `p01.glb` | `Assets/Avatars/Adults/Female_Adult_01` | MIT |
-| `p02.glb` | `Assets/Avatars/Adults/Male_Adult_08` | MIT |
-| `p03.glb` | `Assets/Avatars/Adults/Female_Adult_03` | MIT |
-| `p04.glb` | `Assets/Avatars/Adults/Male_Adult_01` | MIT |
-| `p05.glb` | `Assets/Avatars/Adults/Female_Party_02` | MIT |
-| `p06.glb` | `Assets/Avatars/Adults/Male_Adult_12` | MIT |
-| `p07.glb` | `Assets/Avatars/Adults/Female_Adult_11` | MIT |
-| `p08.glb` | `Assets/Avatars/Adults/Male_Adult_09` | MIT |
-| `p09.glb` | `Assets/Avatars/Adults/Female_Adult_17` | MIT |
-| `p10.glb` | `Assets/Avatars/Adults/Male_Adult_11` | MIT |
-| `p11.glb` | `Assets/Avatars/Adults/Female_Adult_15` | MIT |
-| `p12.glb` | `Assets/Avatars/Adults/Male_Adult_16` | MIT |
-| `p13.glb` | `Assets/Avatars/Professions/Pilot_Female_02` | MIT |
-| `p14.glb` | `Assets/Avatars/Professions/Business_Male_06` | MIT |
+| `p01.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_01` | MIT |
+| `p02.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_08` | MIT |
+| `p03.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_03` | MIT |
+| `p04.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_01` | MIT |
+| `p05.glb` (huésped) | `Assets/Avatars/Adults/Female_Party_02` | MIT |
+| `p06.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_12` | MIT |
+| `p07.glb` (huésped) | `Assets/Avatars/Adults/Female_Party_01` | MIT |
+| `p08.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_09` | MIT |
+| `p09.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_17` | MIT |
+| `p10.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_01` | MIT |
+| `p11.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_15` | MIT |
+| `p12.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_16` | MIT |
+| `p13.glb` (personal) | `Assets/Avatars/Professions/Business_Female_03` | MIT |
+| `p14.glb` (personal) | `Assets/Avatars/Professions/Business_Male_06` | MIT |
+| `p15.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_03` | MIT |
+| `p16.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_08` | MIT |
+| `p17.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_08` | MIT |
+| `p18.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_06` | MIT |
+| `p19.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_13` | MIT |
+| `p20.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_16` | MIT |
+| `p21.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_15` | MIT |
+| `p22.glb` (huésped) | `Assets/Avatars/Professions/Sports_Male_04` | MIT |
+| `p23.glb` (huésped) | `Assets/Avatars/Adults/Female_Party_01` | MIT |
+| `p24.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_12` | MIT |
+| `p25.glb` (huésped) | `Assets/Avatars/Professions/Sports_Female_02` | MIT |
+| `p26.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_06` | MIT |
+| `p27.glb` (personal) | `Assets/Avatars/Adults/Female_Adult_15` | MIT |
+| `p28.glb` (personal) | `Assets/Avatars/Professions/Pilot_Male_03` | MIT |
+| `p29.glb` (personal) | `Assets/Avatars/Adults/Female_Adult_15` | MIT |
+| `p30.glb` (personal) | `Assets/Avatars/Professions/Police_Male_05` | MIT |
+| `p31.glb` (personal) | `Assets/Avatars/Adults/Female_Adult_11` | MIT |
+| `p32.glb` (personal) | `Assets/Avatars/Professions/Business_Male_06` | MIT |
+| `p33.glb` (personal) | `Assets/Avatars/Adults/Female_Adult_11` | MIT |
+| `p34.glb` (personal) | `Assets/Avatars/Adults/Male_Adult_08` | MIT |
+| `p35.glb` (personal) | `Assets/Avatars/Professions/Business_Female_03` | MIT |
+| `p36.glb` (personal) | `Assets/Avatars/Professions/Pilot_Male_03` | MIT |
 
 | Clip | Archivo de origen (`Assets/Animations/…`) | Licencia |
 |---|---|---|

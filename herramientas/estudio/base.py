@@ -72,6 +72,7 @@ class Pieza:
         self._grupos = []          # grupos abiertos con inicio(): cada primitiva nueva se anota en todos
         self._fija = self.bm.faces.layers.int.new("orientada")   # 1 = cara con orientación de autor (no recalcular)
         self._uvf = self.bm.faces.layers.int.new("uvfija")       # 1 = cara con UV propias 0..1 (cuadros, pantallas, tapetes)
+        self._pond = self.bm.faces.layers.int.new("pondera")     # 1 = normales ponderadas por área (bloque, mullido): cara plana, canto que atrapa la luz
         self._uv = self.bm.loops.layers.uv.new("UVMap")
         self._anclas = []          # (tipo, vértice de posición, vértice de frente, datos): viajan con los grupos
 
@@ -121,6 +122,128 @@ class Pieza:
 
     def transforma(self, verts, m):
         bmesh.ops.transform(self.bm, matrix=m, verts=verts)
+
+    def _caras(self, co, caras, mat, giro=None):
+        """Cose caras con normales ponderadas (para bloque y mullido). `giro` = (rx, ry, rz, pivote)."""
+        mi = self._mi(mat)
+        vs = [self.bm.verts.new(tuple(p)) for p in co]
+        for c in caras:
+            f = self.bm.faces.new([vs[i] for i in c])
+            f.material_index = mi
+            f.smooth = True
+            f[self._fija] = 1
+            f[self._pond] = 1
+        if giro is not None and any(giro[:3]):
+            rx, ry, rz, piv = giro
+            p = Vector(piv)
+            bmesh.ops.transform(self.bm, verts=vs, matrix=Matrix.Translation(p) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Translation(-p))
+        return self._anota(vs)
+
+    def bloque(self, x0, x1, y0, y1, z0, z1, mat, r=0.012, rz=0.0, rx=0.0, ry=0.0, pivote=None, sin=""):
+        """Caja con los cantos matados a `r` (44 triángulos; 30 sin fondo): la hermana cara de `caja`, para cubiertas,
+        colchones, cabeceras y todo lo que se ve de cerca. `sin` = caras que no se hacen, como en `caja`: el canto de
+        una cara omitida llega derecho (el mueble queda pegado al muro o al piso)."""
+        lo, hi = [min(x0, x1), min(y0, y1), min(z0, z1)], [max(x0, x1), max(y0, y1), max(z0, z1)]
+        r = min(r, 0.49 * min(h - l for l, h in zip(lo, hi)))
+        fuera = {(e, s) for e, par in enumerate(("xX", "yY", "zZ")) for s, letra in zip((-1, 1), par) if letra in sin}
+        co, ind, caras = [], {}, []
+
+        def pt(e, s):                                  # punto de la esquina `s` que toca la cara del eje `e`
+            if (e, s) not in ind:
+                p = []
+                for b in range(3):
+                    borde = hi[b] if s[b] > 0 else lo[b]
+                    p.append(borde if b == e or (b, s[b]) in fuera else borde - s[b] * r)
+                ind[(e, s)] = len(co)
+                co.append(p)
+            return ind[(e, s)]
+
+        cen = [(a + b) / 2 for a, b in zip(lo, hi)]
+
+        def cara(ids):
+            a, b, c = (np.array(co[i]) for i in ids[:3])
+            n = np.cross(b - a, c - a)
+            m = np.mean([co[i] for i in ids], axis=0) - cen
+            caras.append(ids if n @ m > 0 else ids[::-1])
+
+        sg = (-1, 1)
+        for e in range(3):
+            o1, o2 = [b for b in range(3) if b != e]
+            for s0 in sg:
+                if (e, s0) not in fuera:
+                    ids = []
+                    for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                        s = [0, 0, 0]; s[e], s[o1], s[o2] = s0, a, b
+                        ids.append(pt(e, tuple(s)))
+                    cara(ids)
+            for a in sg:
+                for b in sg:
+                    if (o1, a) in fuera or (o2, b) in fuera:
+                        continue
+                    ids = []
+                    for c, se in ((o1, -1), (o1, 1), (o2, 1), (o2, -1)):
+                        s = [0, 0, 0]; s[o1], s[o2], s[e] = a, b, se
+                        ids.append(pt(c, tuple(s)))
+                    cara(ids)
+        for sx in sg:
+            for sy in sg:
+                for sz in sg:
+                    if not {(0, sx), (1, sy), (2, sz)} & fuera:
+                        cara([pt(e, (sx, sy, sz)) for e in range(3)])
+        return self._caras(co, caras, mat, (rx, ry, rz, pivote or cen))
+
+    def mullido(self, x0, x1, y0, y1, z0, z1, mat, r=0.05, infla=0.02, n=(3, 3, 1), rz=0.0, rx=0.0, ry=0.0, pivote=None, sin=""):
+        """Caja de relleno (cojines, colchones, almohadones): cantos muy redondos y caras que se abomban `infla` metros.
+        `n` = divisiones por eje. Con (3, 3, 1) y sin fondo cuesta unos 60 triángulos."""
+        lo, hi = np.array([min(x0, x1), min(y0, y1), min(z0, z1)]), np.array([max(x0, x1), max(y0, y1), max(z0, z1)])
+        cen, med = (lo + hi) / 2, (hi - lo) / 2
+        r = min(r, 0.98 * med.min())
+        fuera = {(e, s) for e, par in enumerate(("xX", "yY", "zZ")) for s, letra in zip((-1, 1), par) if letra in sin}
+        co, ind, caras = [], {}, []
+        tik = [np.concatenate([[-1.0], np.linspace(-1 + r / m, 1 - r / m, k + 1), [1.0]]) for m, k in zip(med, n)]
+
+        def pt(t):
+            q = tuple(np.round(t, 5))
+            if q not in ind:
+                p = np.array(t) * med
+                dentro = np.clip(p, -(med - r), med - r)
+                d = p - dentro
+                L = np.linalg.norm(d)
+                p = dentro + d / L * r if L > 1e-9 else p
+                a = [1 - min(1.0, abs(v)) ** 2.2 for v in t]
+                for e in range(3):                      # panza: máxima al centro de cada cara, nula en los cantos
+                    if abs(t[e]) > 0.999:
+                        o = [b for b in range(3) if b != e]
+                        p[e] += math.copysign(infla * (a[o[0]] * a[o[1]]) ** 0.6, t[e])
+                ind[q] = len(co)
+                co.append(p + cen)
+            return ind[q]
+
+        for e in range(3):
+            o1, o2 = [b for b in range(3) if b != e]
+            for s0 in (-1, 1):
+                if (e, s0) in fuera:
+                    continue
+                for i in range(len(tik[o1]) - 1):
+                    for j in range(len(tik[o2]) - 1):
+                        ids = []
+                        for a, b in ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)):
+                            t = [0, 0, 0]; t[e], t[o1], t[o2] = s0, tik[o1][a], tik[o2][b]
+                            ids.append(pt(t))
+                        ids = list(dict.fromkeys(ids))
+                        if len(ids) < 3:
+                            continue
+                        a, b, c = (co[k] for k in ids[:3])
+                        nn = np.cross(b - a, c - a)
+                        caras.append(ids if nn @ (np.mean([co[k] for k in ids], axis=0) - cen) > 0 else ids[::-1])
+        return self._caras(co, caras, mat, (rx, ry, rz, pivote or tuple(cen)))
+
+    def copia_anclas(self, otra):
+        """Trae las anclas de otra pieza (y sólo ellas): para muebles que se dibujan aparte pero se declaran aquí."""
+        for clase, a, b, datos in otra._anclas:
+            va, vb = self.bm.verts.new(a.co), self.bm.verts.new(b.co)
+            self._anota([va, vb])
+            self._anclas.append((clase, va, vb, datos))
 
     def espejo_x(self, grupo=None):
         """Refleja en X toda la pieza (o sólo un grupo). Las anclas se reflejan con ella."""
@@ -267,12 +390,37 @@ class Pieza:
         (col or bpy.context.scene.collection).objects.link(ob)
         if bisel > 0:
             aplica_bisel(ob, bisel, seg)
+        else:
+            pondera_normales(ob.data)
         uv_caja(ob.data)
-        for n in ("orientada", "uvfija"):
+        for n in ("orientada", "uvfija", "pondera"):
             a = ob.data.attributes.get(n)
             if a is not None:
                 ob.data.attributes.remove(a)
         return ob
+
+
+def pondera_normales(me):
+    """Normales ponderadas por área en las caras marcadas con «pondera» (bloque, mullido): las caras grandes quedan
+    planas y los cantos chicos hacen el brillo, sin gastar segmentos. Las demás caras conservan las suyas."""
+    capa = me.attributes.get("pondera")
+    if capa is None or not len(me.polygons):
+        return
+    np_ = len(me.polygons)
+    marca = np.empty(np_, dtype=np.int32); capa.data.foreach_get("value", marca)
+    if not marca.any():
+        return
+    nor = np.empty(np_ * 3, dtype=np.float32); me.polygons.foreach_get("normal", nor); nor = nor.reshape(-1, 3)
+    area = np.empty(np_, dtype=np.float32); me.polygons.foreach_get("area", area)
+    tot = np.empty(np_, dtype=np.int32); me.polygons.foreach_get("loop_total", tot)
+    li = np.empty(len(me.loops), dtype=np.int32); me.loops.foreach_get("vertex_index", li)
+    m = np.repeat(marca.astype(bool), tot)
+    acc = np.zeros((len(me.vertices), 3), dtype=np.float64)
+    np.add.at(acc, li[m], np.repeat(nor * (area[:, None] ** 1.5), tot, axis=0)[m])
+    acc /= np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-20)
+    sal = np.zeros((len(me.loops), 3))                      # vector cero = normal de siempre
+    sal[m] = acc[li[m]]
+    me.normals_split_custom_set(sal.tolist())
 
 
 def mat(nombre):

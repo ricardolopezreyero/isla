@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **172 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **186 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -550,6 +550,14 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 
 ![Habitación del hotel de noche: cama con cabecera iluminada, tele con el océano, luz cálida suave](img/2026-12-28_0343_hab-22.jpg)
 
+**04:52 UTC** — Casa del árbol 2, vista exterior.
+
+![Casa del árbol 2, vista exterior.](img/2026-12-28_0452_p-2.jpg)
+
+**04:53 UTC** — Casa del árbol 3, vista exterior.
+
+![Casa del árbol 3, vista exterior.](img/2026-12-28_0453_p-3.jpg)
+
 **04:56 UTC** — Evaluación, antes: habitación, baño, terraza y suite; bien resueltas pero vacías
 
 ![Evaluación, antes: habitación, baño, terraza y suite; bien resueltas pero vacías](img/2026-12-28_0456_hoja0.jpg)
@@ -557,6 +565,14 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **04:56 UTC** — Evaluación, antes: villa por dentro y por fuera, con nueve metros sin amueblar
 
 ![Evaluación, antes: villa por dentro y por fuera, con nueve metros sin amueblar](img/2026-12-28_0456_hoja6.jpg)
+
+**04:59 UTC** — Casa del árbol 4, vista exterior.
+
+![Casa del árbol 4, vista exterior.](img/2026-12-28_0459_p-4.jpg)
+
+**05:00 UTC** — Casa del árbol 5, vista exterior.
+
+![Casa del árbol 5, vista exterior.](img/2026-12-28_0500_p-5.jpg)
 
 **05:00 UTC** — Suite de día, antes: el cielo alumbraba parejo aunque hubiera techo
 
@@ -569,6 +585,48 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **05:06 UTC** — Luz bajo techo, después: entra por el ventanal, se apaga hacia el fondo y marca las esquinas
 
 ![Luz bajo techo, después: entra por el ventanal, se apaga hacia el fondo y marca las esquinas](img/2026-12-28_0506_luz.jpg)
+
+**05:46 UTC** — Casa del árbol 1, vista exterior.
+
+![Casa del árbol 1, vista exterior.](img/2026-12-28_0546_p-1.jpg)
+
+**05:47 UTC** — Casa del árbol 6, vista exterior.
+
+![Casa del árbol 6, vista exterior.](img/2026-12-28_0547_p-6.jpg)
+
+**05:53 UTC** — Interior de una casa del árbol: cama con gasa, sofá, daybed y hamaca.
+
+![Interior de una casa del árbol: cama con gasa, sofá, daybed y hamaca.](img/2026-12-28_0553_i-6.jpg)
+
+**14:32 UTC** — Habitación y suite con 200 objetos nuevos: cama, baño, minibar, clóset, regadera, terraza y escritorio.
+
+![Habitación y suite con 200 objetos nuevos: cama, baño, minibar, clóset, regadera, terraza y escritorio.](img/2026-12-28_1432_v-cuartos.jpg)
+
+**14:32 UTC** — Villas, antes (izquierda) y después (derecha): cocina, sala, recámara, baño, terraza y azotea.
+
+![Villas, antes (izquierda) y después (derecha): cocina, sala, recámara, baño, terraza y azotea.](img/2026-12-28_1432_v-vc1.jpg)
+
+**14:32 UTC** — Villa Horizonte y villas, antes y después, segunda hoja.
+
+![Villa Horizonte y villas, antes y después, segunda hoja.](img/2026-12-28_1432_v-vc2.jpg)
+
+### Avatares
+
+**06:14 UTC** — Los 36 cuerpos: visitantes y equipo con uniforme «Isla La Encantada». Se nota la costura en las pantorrillas, por corregir.
+
+![Los 36 cuerpos: visitantes y equipo con uniforme «Isla La Encantada». Se nota la costura en las pantorrillas, por corregir.](img/2026-12-28_0614_cuerpos-todos.jpg)
+
+**06:14 UTC** — Antes y después de la primera mujer del molde.
+
+![Antes y después de la primera mujer del molde.](img/2026-12-28_0614_portada-p03.jpg)
+
+**06:14 UTC** — Los 36 rostros del molde nuevo: piel, pelo, barba, anteojos y maquillaje suave.
+
+![Los 36 rostros del molde nuevo: piel, pelo, barba, anteojos y maquillaje suave.](img/2026-12-28_0614_rostros-todos.jpg)
+
+**06:15 UTC** — Antes y después del primer hombre del molde.
+
+![Antes y después del primer hombre del molde.](img/2026-12-28_0615_portada-p02.jpg)
 
 ### Conversación con los habitantes
 

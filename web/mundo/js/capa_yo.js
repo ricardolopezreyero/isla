@@ -6,6 +6,7 @@
 //   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { moldea } from './molde_gente.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
 export const CAPA_CUERPO = 1;
@@ -28,11 +29,11 @@ export async function monta(mundo) {
   // El cuerpo se carga sin detener la entrada al mundo
   new GLTFLoader().loadAsync(url).then(gltf => {
     const obj = gltf.scene;
+    moldea(gltf, {}, { mundo, anisotropia: 8 });
     obj.traverse(m => {
       m.layers.set(CAPA_CUERPO);
       if (!m.isMesh) return;
-      m.castShadow = true; m.frustumCulled = false;
-      if (m.material.map) m.material.map.anisotropy = 8;
+      m.frustumCulled = false;
     });
     obj.rotation.order = 'YXZ';
     obj.name = 'Yo';

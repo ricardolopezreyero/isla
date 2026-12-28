@@ -1630,6 +1630,26 @@
   "alto": 720
  },
  {
+  "archivo": "2026-12-28_0452_p-2.jpg",
+  "fecha": "2026-12-28 04:52",
+  "frente": "arquitectura",
+  "pie": "Casa del árbol 2, vista exterior.",
+  "origen": "p_2.png",
+  "huella": "767c9b854e4d",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0453_p-3.jpg",
+  "fecha": "2026-12-28 04:53",
+  "frente": "arquitectura",
+  "pie": "Casa del árbol 3, vista exterior.",
+  "origen": "p_3.png",
+  "huella": "d2409f6dcd4a",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
   "archivo": "2026-12-28_0456_hoja0.jpg",
   "fecha": "2026-12-28 04:56",
   "frente": "arquitectura",
@@ -1647,6 +1667,26 @@
   "origen": "hoja6.png",
   "huella": "c3c9a53f7b74",
   "ancho": 1920,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0459_p-4.jpg",
+  "fecha": "2026-12-28 04:59",
+  "frente": "arquitectura",
+  "pie": "Casa del árbol 4, vista exterior.",
+  "origen": "p_4.png",
+  "huella": "88b8d8443b7c",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0500_p-5.jpg",
+  "fecha": "2026-12-28 05:00",
+  "frente": "arquitectura",
+  "pie": "Casa del árbol 5, vista exterior.",
+  "origen": "p_5.png",
+  "huella": "ea6b072a7bcb",
+  "ancho": 1280,
   "alto": 720
  },
  {
@@ -1718,5 +1758,105 @@
   "huella": "846fd02fd39b",
   "ancho": 1280,
   "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0546_p-1.jpg",
+  "fecha": "2026-12-28 05:46",
+  "frente": "arquitectura",
+  "pie": "Casa del árbol 1, vista exterior.",
+  "origen": "p_1.png",
+  "huella": "30c9cf0986a6",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0547_p-6.jpg",
+  "fecha": "2026-12-28 05:47",
+  "frente": "arquitectura",
+  "pie": "Casa del árbol 6, vista exterior.",
+  "origen": "p_6.png",
+  "huella": "76889482e213",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0553_i-6.jpg",
+  "fecha": "2026-12-28 05:53",
+  "frente": "arquitectura",
+  "pie": "Interior de una casa del árbol: cama con gasa, sofá, daybed y hamaca.",
+  "origen": "i_6.png",
+  "huella": "9de151e75042",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0614_cuerpos-todos.jpg",
+  "fecha": "2026-12-28 06:14",
+  "frente": "avatares",
+  "pie": "Los 36 cuerpos: visitantes y equipo con uniforme «Isla La Encantada». Se nota la costura en las pantorrillas, por corregir.",
+  "origen": "cuerpos_todos.png",
+  "huella": "d654fd23dd82",
+  "ancho": 1920,
+  "alto": 1560
+ },
+ {
+  "archivo": "2026-12-28_0614_portada-p03.jpg",
+  "fecha": "2026-12-28 06:14",
+  "frente": "avatares",
+  "pie": "Antes y después de la primera mujer del molde.",
+  "origen": "portada_p03.png",
+  "huella": "5f17b0c5d3db",
+  "ancho": 1920,
+  "alto": 1240
+ },
+ {
+  "archivo": "2026-12-28_0614_rostros-todos.jpg",
+  "fecha": "2026-12-28 06:14",
+  "frente": "avatares",
+  "pie": "Los 36 rostros del molde nuevo: piel, pelo, barba, anteojos y maquillaje suave.",
+  "origen": "rostros_todos.png",
+  "huella": "3521fedeb148",
+  "ancho": 1920,
+  "alto": 1424
+ },
+ {
+  "archivo": "2026-12-28_0615_portada-p02.jpg",
+  "fecha": "2026-12-28 06:15",
+  "frente": "avatares",
+  "pie": "Antes y después del primer hombre del molde.",
+  "origen": "portada_p02.png",
+  "huella": "068137926948",
+  "ancho": 1920,
+  "alto": 1240
+ },
+ {
+  "archivo": "2026-12-28_1432_v-cuartos.jpg",
+  "fecha": "2026-12-28 14:32",
+  "frente": "arquitectura",
+  "pie": "Habitación y suite con 200 objetos nuevos: cama, baño, minibar, clóset, regadera, terraza y escritorio.",
+  "origen": "v_cuartos.jpg",
+  "huella": "b656dbdf9a1c",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-28_1432_v-vc1.jpg",
+  "fecha": "2026-12-28 14:32",
+  "frente": "arquitectura",
+  "pie": "Villas, antes (izquierda) y después (derecha): cocina, sala, recámara, baño, terraza y azotea.",
+  "origen": "v_vc1.jpg",
+  "huella": "1686928c5dde",
+  "ancho": 1500,
+  "alto": 2531
+ },
+ {
+  "archivo": "2026-12-28_1432_v-vc2.jpg",
+  "fecha": "2026-12-28 14:32",
+  "frente": "arquitectura",
+  "pie": "Villa Horizonte y villas, antes y después, segunda hoja.",
+  "origen": "v_vc2.jpg",
+  "huella": "aa8872a8a09a",
+  "ancho": 1500,
+  "alto": 2531
  }
 ]

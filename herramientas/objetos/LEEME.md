@@ -72,7 +72,8 @@ Luego: `fabrica_objetos.py` y `herramientas/estudio/fabrica.py <modelo>` (ver «
   segmentos (≈ −40 % de triángulos en todo lo que sea revolución).
 - Un conjunto debe caber en ~2 m y usar **pocos materiales** (cada material es una malla). Reúsa los genéricos de
   color (`mate`, `satinado`, `brillo`) antes de pedir uno nuevo.
-- `radio` = distancia a la que se deja de dibujar (cosas de mesa 26–30 m; repisas 30; piezas grandes hasta 40).
+- `radio` = distancia a la que se deja de dibujar (cosas de cuarto 9–14 m; de mesa 26–30 m; repisas 30; piezas
+  grandes hasta 40).
   `esencial=True` = también se dibuja en calidad baja (úsalo sólo para lo que más se ve).
 - **Marco del conjunto**: decide qué es el origen y escríbelo en `donde=`. Los de mesa: `puesto_*` origen en el
   centro del plato, comensal en −Y, canto de la mesa en y = −0.215; `centro_*` origen al centro de la mesa;
@@ -95,6 +96,8 @@ Luego: `fabrica_objetos.py` y `herramientas/estudio/fabrica.py <modelo>` (ver «
 | `o.rollo(r, largo, mat, color_)` | toalla de alberca enrollada, tapete de yoga |
 | `o.colgada(ancho, alto, mat, color_, pliegues)` | toalla en toallero, bata o manta colgada de una barra |
 | `o.cojin(ancho, fondo, alto, mat, color_)` · `o.drapeado(r, caida, mat, color_)` | almohadas, cojines · manteles con caída |
+| `o.mullido(dx, dy, dz, mat, color_, r, n, infla, arruga, forma)` | **bloque suave** de cantos redondos: toallas dobladas, batas, tapetes, jabón, esponja. `forma(P)` deforma los puntos (colgar, torcer) |
+| `o.manto(ancho, largo, caida, mat, color_, pie, relieve, vuelo, ondas)` | edredón o manta tendida sobre un colchón, con caída a los lados |
 | `o.malla(P, T, mat, color_)` | lo que no quepa en lo anterior (triángulos antihorario vistos desde afuera) |
 | `with o.en(x, y, z, rz, rx, ry, s):` | mueve, gira (grados) y escala lo que se modele dentro |
 | `o.pon("id", x, y, z, rz, rx, ry, s, ligero)` | coloca un objeto ya registrado (en conjuntos y en objetos compuestos) |
@@ -155,6 +158,18 @@ mesa redonda: lo llama sola `K.mesa_redonda`), `K.puestos_barra(...)` (un puesto
 `K.cocina_vista(...)`, y `K.azar(x, y, k)` para variar sin azar real. Otras capas de la web pueden agregar
 conjuntos sin tocar edificios: `mundo.capas.objetos.agrega([{ id, var, pos: Vector3, rumbo }])`.
 
+## Muebles vestidos y cuartos
+
+- Los muebles de `kit.py` aceptan `vestir`: `None` = sin nada encima, `""` = su conjunto con variante automática,
+  `"A"`…`"D"` = esa variante. `K.cama_king(vestir=, buros=)`, `K.tocador_doble`, `K.regadera`, `K.wc`, `K.tina`,
+  `K.escritorio`, `K.minibar`, `K.closet`, `K.tv`, `K.mesa_centro`, `K.mesa_lateral`, `K.daybed`, `K.puerta`.
+- Un edificio con muchos cuartos declara un ancla `cuarto` por cuarto (centro, `an` = medio ancho, `y0`, `y1`, `alto`).
+  Con eso `capa_objetos.js` dibuja, desde adentro, sólo lo de ese cuarto; desde fuera, sólo lo del mismo piso.
+- Los 800 cuartos del hotel no llevan muebles horneados: el ala declara anclas `modulo` (`modelo="habitacion"` o
+  `"habitacion_b"`) y `capa_edificios.js` dibuja esos módulos sólo en los cuartos cercanos. Si cambias
+  `_habitacion`, regenera los cuatro: `fabrica.py habitacion habitacion_b ala suite`.
+- La web guarda las anclas una vez por modelo: 20 alas iguales cuestan lo que una.
+
 ## Cómo probar
 
 1. **Catálogo** (rápido, sin mundo): `http://localhost:8765/catalogo/` · un objeto en grande:
@@ -168,5 +183,7 @@ conjuntos sin tocar edificios: `mundo.capas.objetos.agrega([{ id, var, pos: Vect
 
 ## Qué hay hoy
 
-Familia **mesa** (restaurante, bar y cocina): 225 tipos de objeto y 28 conjuntos (101 variantes). El resto del
-catálogo (meta: 600) son las familias `habitacion`, `exterior`, `lobby` y `servicio`.
+Familia **mesa** (restaurante, bar y cocina): 225 tipos de objeto y 28 conjuntos (101 variantes).
+Familias **habitacion** (154 tipos, 23 conjuntos) y **bano** (46 tipos, 10 conjuntos): cuartos de hotel y suite, y también
+las villas donde usan los muebles vestidos del kit. El resto del
+catálogo (meta: 600) son las demás familias.

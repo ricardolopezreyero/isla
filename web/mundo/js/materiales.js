@@ -20,7 +20,7 @@ function tex(archivo, m, color = true) {
 
 /** Textura pintada en un lienzo (para lo que no hay foto: duela, mosaico, paja, mármol, cuadros, pantallas…).
  *  `lado` = tamaño (o [ancho, alto]); `m` = metros que cubre una repetición (1 para las piezas con UV propias 0..1). */
-function pinta(lado, m, f, color = true) {
+function pinta(lado, m, f, color = true, derecha = false) {
   const cv = document.createElement('canvas');
   const [w, h] = Array.isArray(lado) ? lado : [lado, lado];
   cv.width = w; cv.height = h;
@@ -28,6 +28,7 @@ function pinta(lado, m, f, color = true) {
   semilla = 7 + w * 31 + (f.name || '').length * 977;
   f(g, w, h);
   const t = new THREE.CanvasTexture(cv);
+  if (derecha) t.flipY = false;                                    // piezas con UV propias (cuadros, tele, plantas): el GLB cuenta la V de arriba abajo
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.setScalar(1 / m);
   t.anisotropy = aniso;
@@ -327,6 +328,77 @@ function arrecife(g, w, h) {
   });
 }
 
+/** Detalle pintado para interiores: lambrín de listones, azulejo, foco empotrado y sombra de contacto. */
+function lambrin(g, L) {                                           // listones verticales con ranura oscura (se tiñe con el color)
+  const n = 8, w = L / n;
+  for (let i = 0; i < n; i++) {
+    const v = 190 + azar() * 40;
+    g.fillStyle = gris(v); g.fillRect(i * w, 0, w, L);
+    for (let k = 0; k < 16; k++) { g.fillStyle = gris(azar() < 0.6 ? 90 : 255, 0.05); g.fillRect(i * w + azar() * w, 0, 1 + azar(), L); }
+    g.fillStyle = gris(255, 0.22); g.fillRect(i * w + 3, 0, 1.5, L);
+    g.fillStyle = gris(18, 0.9); g.fillRect(i * w, 0, 3, L); g.fillStyle = gris(20, 0.35); g.fillRect((i + 1) * w - 2, 0, 2, L);
+  }
+}
+function azulejo(g, L) {                                           // piezas de 30 × 10 cm a soga, esmalte que varía y junta clara
+  g.fillStyle = gris(196); g.fillRect(0, 0, L, L);
+  const n = 6, h = L / n, w = L / 2;
+  for (let j = 0; j < n; j++) for (let i = -1; i < 2; i++) {
+    const v = 226 + azar() * 26, x = i * w + (j % 2) * w / 2;
+    g.fillStyle = rgb(v, v, v * 0.985); g.fillRect(x + 1.5, j * h + 1.5, w - 3, h - 3);
+    g.fillStyle = gris(255, 0.35); g.fillRect(x + 1.5, j * h + 1.5, w - 3, 2);
+    g.fillStyle = gris(90, 0.12); g.fillRect(x + 1.5, (j + 1) * h - 4, w - 3, 2.5);
+    if (i === 1 && j % 2) { g.fillStyle = rgb(v, v, v * 0.985); }
+  }
+}
+function laja(g, L) {                                              // piedra laja en hiladas de 4 a 9 cm, sin junta: cada pieza con su tono y su canto en sombra
+  g.fillStyle = gris(60); g.fillRect(0, 0, L, L);
+  const alturas = [22, 34, 18, 28, 40, 24, 30, 20, 36, 26, 32, 22, 38, 24, 30, 28, 34, 26], suma = alturas.reduce((a, b) => a + b, 0);
+  let y = 0;
+  for (const a0 of alturas) {
+    const h = a0 * L / suma; let x = -azar() * L * 0.2; const x0 = x;
+    while (x < x0 + L) {
+      let w = L * (0.10 + azar() * 0.20); if (x + w > x0 + L - L * 0.07) w = x0 + L - x;
+      const v = 176 + azar() * 70, c = azar() * 14 - 5;
+      for (const d of [0, L]) {
+        g.fillStyle = rgb(v + c, v, v - c * 1.4); g.fillRect(x + d, y, w - 1.4, h - 1.6);
+        g.fillStyle = gris(255, 0.20); g.fillRect(x + d, y, w - 1.4, 1.6); g.fillStyle = gris(20, 0.26); g.fillRect(x + d, y + h - 5, w - 1.4, 3.6);
+      }
+      x += w;
+    }
+    y += h;
+  }
+  grano(g, L, 9000, 0.09); vetas(g, L, 22, 110, 0.10, 1.4, 5);
+}
+function zellige(g, L) {                                           // azulejo de barro esmaltado a mano, 10 × 10 cm: cada pieza refleja distinto
+  g.fillStyle = gris(172); g.fillRect(0, 0, L, L);
+  const n = 8, w = L / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const v = 178 + azar() * 74, x = i * w + 1, y = j * w + 1, q = g.createLinearGradient(x, y, x + w * (azar() - 0.3), y + w);
+    q.addColorStop(0, gris(Math.min(255, v + 20))); q.addColorStop(1, gris(v - 14)); g.fillStyle = q; g.fillRect(x, y, w - 2 - azar(), w - 2 - azar());
+  }
+}
+function brasa(g, L) {                                             // carbón encendido: grietas naranjas entre trozos negros
+  g.fillStyle = 'rgb(255,120,30)'; g.fillRect(0, 0, L, L);
+  for (let k = 0; k < 90; k++) { const x = azar() * L, y = azar() * L, r = L * (0.03 + azar() * 0.05), v = 14 + azar() * 40; for (const dx of [0, -L, L]) for (const dy of [0, -L, L]) { g.fillStyle = rgb(v + azar() * 60, v * 0.7, v * 0.6, 0.86); g.beginPath(); g.ellipse(x + dx, y + dy, r, r * 0.7, azar() * 3, 0, 6.3); g.fill(); } }
+}
+function foco(g, L) {                                              // foco empotrado: aro blanco, embudo y lámpara al centro
+  g.clearRect(0, 0, L, L);
+  for (const [r, c] of [[0.5, 'rgb(236,232,224)'], [0.42, 'rgb(150,142,130)'], [0.38, 'rgb(206,190,164)'], [0.26, 'rgb(255,240,210)']]) { g.fillStyle = c; g.beginPath(); g.arc(L / 2, L / 2, L * r * 0.98, 0, 6.3); g.fill(); }
+}
+function focoLuz(g, L) {
+  g.fillStyle = '#000'; g.fillRect(0, 0, L, L);
+  const q = g.createRadialGradient(L / 2, L / 2, 0, L / 2, L / 2, L * 0.38); q.addColorStop(0, 'rgb(255,255,255)'); q.addColorStop(0.62, 'rgb(255,236,200)'); q.addColorStop(0.72, 'rgb(120,80,40)'); q.addColorStop(1, 'rgb(30,18,8)');
+  g.fillStyle = q; g.beginPath(); g.arc(L / 2, L / 2, L * 0.38, 0, 6.3); g.fill();
+}
+function sombra(g, L) {                                            // mancha suave de contacto (rectángulo difuminado)
+  const im = g.createImageData(L, L), b = 0.30, s = x => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
+  for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) {
+    const x = Math.min(i + 0.5, L - i - 0.5) / L, y = Math.min(j + 0.5, L - j - 0.5) / L;
+    im.data[(j * L + i) * 4 + 3] = 255 * s(x / b) * s(y / b);
+  }
+  g.putImageData(im, 0, 0);
+}
+
 const T = {};      // texturas compartidas (se crean una sola vez, bajo demanda)
 const t = (k, f) => (T[k] ??= f());
 
@@ -345,8 +417,8 @@ const trama = () => t('tejido', () => pinta(256, 0.22, tejido));
 const tela = (c, extra = {}) => S({ color: c, roughness: 0.95, side: THREE.DoubleSide, map: trama(), bumpMap: trama(), bumpScale: 0.6, ...extra });
 const madera = (c, m = 1.6, r = 0.6, extra = {}) => S({ color: c, map: t('madera' + m, () => tex('madera.jpg', m)), normalMap: t('madera_n' + m, () => tex('madera_n.jpg', m, false)), roughness: r, ...extra });
 const hoja = (nombre, base, flor) => { const tx = t('fol_' + nombre, () => pinta(256, 0.9, follaje(base, flor))); return S({ color: col(1, 1, 1), map: tx, bumpMap: tx, bumpScale: 1.5, roughness: 0.8 }); };
-const calada = (nombre, f, lado, extra = {}) => S({ map: t(nombre, () => pinta(lado, 1, f)), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, ...extra });
-const arte = (nombre, f) => { const tx = t(nombre, () => pinta([256, 320], 1, f)); return luz(nombre, col(1, 1, 1), col(1, 0.82, 0.62), 0.03, 0.32, { map: tx, emissiveMap: tx, roughness: 0.75 }, 'int'); };
+const calada = (nombre, f, lado, extra = {}) => S({ map: t(nombre, () => pinta(lado, 1, f, true, true)), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, ...extra });
+const arte = (nombre, f) => { const tx = t(nombre, () => pinta([256, 320], 1, f, true, true)); return luz(nombre, col(1, 1, 1), col(1, 0.82, 0.62), 0.03, 0.32, { map: tx, emissiveMap: tx, roughness: 0.75 }, 'int'); };
 const piedra = (c, m, extra = {}) => S({ color: c, map: t('piedra' + m, () => tex('piedra.jpg', m)), normalMap: t('piedra_n' + m, () => tex('piedra_n.jpg', m, false)), roughness: 0.88, ...extra });
 
 const RECETAS = {
@@ -403,6 +475,27 @@ const RECETAS = {
   tela_coral: () => tela(col(0.86, 0.36, 0.26)),
   lino: () => tela(col(0.84, 0.80, 0.72)),
   sabana: () => tela(col(0.97, 0.96, 0.94), { roughness: 0.8 }),
+  // Interiores de cuarto: lambrín, azulejo de regadera, velo, foco empotrado y sombra de contacto
+  lambrin: () => S({ color: col(0.50, 0.36, 0.25), map: t('lambrin', () => pinta(256, 0.48, lambrin)), bumpMap: t('lambrin', () => pinta(256, 0.48, lambrin)), bumpScale: 2.2, roughness: 0.55 }),
+  azulejo: () => S({ color: col(0.80, 0.86, 0.83), map: t('azulejo', () => pinta(256, 0.6, azulejo)), bumpMap: t('azulejo', () => pinta(256, 0.6, azulejo)), bumpScale: 0.8, roughness: 0.16, envMapIntensity: 0.9 }),
+  // Villas y Villa Horizonte: laja, zellige, piedra verde, laca de piano, terciopelo y brasas
+  laja: () => S({ color: col(0.92, 0.82, 0.68), map: t('laja', () => pinta(512, 1.15, laja)), bumpMap: t('laja', () => pinta(512, 1.15, laja)), bumpScale: 2.6, roughness: 0.9 }),
+  laja_volcan: () => S({ color: col(0.30, 0.29, 0.29), map: t('laja', () => pinta(512, 1.15, laja)), bumpMap: t('laja', () => pinta(512, 1.15, laja)), bumpScale: 2.6, roughness: 0.78 }),
+  zellige: () => S({ color: col(0.34, 0.66, 0.62), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.14, envMapIntensity: 1.0 }),
+  zellige_crudo: () => S({ color: col(0.95, 0.80, 0.70), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.16, envMapIntensity: 0.9 }),
+  zellige_olivo: () => S({ color: col(0.42, 0.46, 0.30), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.18, envMapIntensity: 0.9 }),
+  marmol_verde: () => S({ color: col(0.16, 0.34, 0.27), map: t('marmol', () => pinta(512, 3.2, marmol)), roughness: 0.12, envMapIntensity: 1.2 }),
+  pano_verde: () => tela(col(0.10, 0.27, 0.20)),
+  terciopelo: () => tela(col(0.15, 0.28, 0.36), { roughness: 0.8 }),
+  tela_olivo: () => tela(col(0.36, 0.38, 0.24)),
+  laca_negra: () => S({ color: col(0.012, 0.012, 0.014), roughness: 0.06, metalness: 0.1, envMapIntensity: 1.6 }),
+  cuero_miel: () => S({ color: col(0.50, 0.27, 0.12), roughness: 0.46, side: THREE.DoubleSide }),
+  cuero_negro: () => S({ color: col(0.05, 0.045, 0.045), roughness: 0.42, side: THREE.DoubleSide }),
+  luz_cava: () => luz('luz_cava', col(0.42, 0.27, 0.16), col(1.0, 0.50, 0.20), 0.10, 0.42, { roughness: 0.7 }, 'int', 0.34),
+  luz_brasa: () => { const tx = t('brasa', () => pinta(128, 0.4, brasa)); const m = luz('luz_brasa', col(0.25, 0.10, 0.05), col(1.0, 0.42, 0.12), 1.0, 2.6, { map: tx, emissiveMap: tx }); m.userData.parpadea = true; return m; },
+  velo: () => S({ color: col(0.98, 0.97, 0.94), roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.42, depthWrite: false, map: trama() }),
+  foco: () => luz('foco', col(1, 1, 1), col(1.0, 0.80, 0.52), 0.35, 4.2, { map: t('foco', () => pinta(64, 1, foco, true, true)), emissiveMap: t('foco_luz', () => pinta(64, 1, focoLuz, true, true)), alphaTest: 0.5 }, 'int', 4.6),
+  sombra_suave: () => new THREE.MeshBasicMaterial({ color: 0x120a05, map: t('sombra', () => pinta(64, 1, sombra)), transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   capitone: () => S({ color: col(0.74, 0.66, 0.55), roughness: 0.95, map: t('capitone', () => pinta(256, 0.5, capitone)), bumpMap: t('capitone', () => pinta(256, 0.5, capitone)), bumpScale: 3 }),
   cortina: () => luz('cortina', col(0.88, 0.84, 0.76), CALIDO, 0.0, 0.30, { roughness: 0.95, side: THREE.DoubleSide, map: trama() }, 'int', 0.45),
   gasa: () => S({ color: col(0.97, 0.96, 0.93), roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false, map: trama() }),
@@ -421,12 +514,12 @@ const RECETAS = {
   arte_mar: () => arte('arte_mar', arteMar),
   arte_palma: () => arte('arte_palma', artePalma),
   arte_sol: () => arte('arte_sol', arteSol),
-  nicho: () => { const tx = t('nicho', () => pinta([128, 256], 1, nicho)); return luz('nicho', col(1, 1, 1), col(1, 0.8, 0.6), 0.1, 0.8, { map: tx, emissiveMap: tx, roughness: 0.9 }, 'int'); },
+  nicho: () => { const tx = t('nicho', () => pinta([128, 256], 1, nicho, true, true)); return luz('nicho', col(1, 1, 1), col(1, 0.8, 0.6), 0.1, 0.8, { map: tx, emissiveMap: tx, roughness: 0.9 }, 'int'); },
   botellas: () => calada('botellas', botellas, [512, 128], { roughness: 0.25 }),
-  apagador: () => luz('apagador', col(1, 1, 1), col(1, 0.7, 0.3), 0.0, 3.0, { map: t('apagador', () => pinta(64, 1, apagador)), emissiveMap: t('apagador_luz', () => pinta(64, 1, apagadorLuz)), roughness: 0.4 }, 'int'),
+  apagador: () => luz('apagador', col(1, 1, 1), col(1, 0.7, 0.3), 0.0, 3.0, { map: t('apagador', () => pinta(64, 1, apagador, true, true)), emissiveMap: t('apagador_luz', () => pinta(64, 1, apagadorLuz, true, true)), roughness: 0.4 }, 'int'),
   // La tele con el océano puesto: un arrecife que pasa despacio y alumbra el cuarto
   pantalla_mar: () => {
-    const tx = t('arrecife', () => pinta([512, 288], 1, arrecife));
+    const tx = t('arrecife', () => pinta([1024, 576], 1, arrecife, true, true));
     const m = S({ color: col(0.02, 0.03, 0.04), emissive: col(1, 1, 1), emissiveMap: tx, emissiveIntensity: 1.0, roughness: 0.18, metalness: 0.0 });
     m.userData.luz = { dia: 0.85, noche: 1.35, cuando: 'int' };
     m.userData.anima = (tt) => { tx.offset.x = tt * 0.012; };

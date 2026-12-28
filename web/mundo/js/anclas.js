@@ -9,12 +9,34 @@ import { matrizDe } from './modelos.js';
 const VARIANTES_VILLA = ['villa', 'villa_b', 'villa_c'];
 let indice = null;
 
+/** modelos/indice.json (una sola descarga para todas las capas). */
+export const indiceModelos = () => (indice ??= fetch('./modelos/indice.json').then(r => r.json()).catch(() => ({})));
+/** Nombre del modelo que le toca a una pieza del plano. */
+export const modeloDe = p => p.tipo === 'villa' ? VARIANTES_VILLA[p.variante || 0] : p.tipo;
+
+/** Punto del mundo (Vector3) → marco local de la pieza { x derecha, y frente, z alto }. */
+export function aLocal(p, v, sal = {}) {
+  const a = p.mira * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), de = v.x - p.e, dn = -v.z - p.n;
+  sal.x = de * c - dn * s; sal.y = de * s + dn * c; sal.z = v.y - p.h;
+  return sal;
+}
+
+/** Índice del ancla `cuarto` que contiene el punto local (o −1). Un cuarto es una caja: ±an, de y0 a y1 (la terraza
+ *  incluida) y de su piso a su plafón. Sirve para no dibujar lo que está del otro lado de un muro. */
+export function cuartoEn(cuartos, l, margen = 0) {
+  if (cuartos) for (let i = 0; i < cuartos.length; i++) {
+    const q = cuartos[i], a = (q.rz || 0) * Math.PI / 180, dx = l.x - q.x, dy = l.y - q.y;
+    const x = dx * Math.cos(a) + dy * Math.sin(a), y = -dx * Math.sin(a) + dy * Math.cos(a), z = l.z - q.z;
+    if (Math.abs(x) < q.an + margen && y > q.y0 - margen && y < q.y1 + margen && z > -0.3 && z < q.alto + 0.15) return i;
+  }
+  return -1;
+}
+
 /** Todas las anclas de una clase ('espejo' | 'apagador' | 'asiento' | 'luz'), ya en coordenadas de mundo. */
 export async function anclasMundo(clase) {
-  indice ??= fetch('./modelos/indice.json').then(r => r.json()).catch(() => ({}));
-  const idx = await indice, sal = [], m = new THREE.Matrix4();
+  const idx = await indiceModelos(), sal = [], m = new THREE.Matrix4();
   D.piezas.forEach((p, k) => {
-    const modelo = p.tipo === 'villa' ? VARIANTES_VILLA[p.variante || 0] : p.tipo;
+    const modelo = modeloDe(p);
     const lista = idx[modelo]?.anclas?.[clase];
     if (!lista?.length) return;
     matrizDe(p.e, p.n, p.h, p.mira, 1, m);
