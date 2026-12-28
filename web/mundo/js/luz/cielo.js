@@ -6,6 +6,7 @@ import { Sky } from 'three/addons/objects/Sky.js';
 import { Firmamento } from './firmamento.js';
 
 const AMANECE = 6.0, ANOCHECE = 20.5;
+const PASO = 8, _x = new THREE.Vector3(), _yy = new THREE.Vector3(), _z = new THREE.Vector3();
 const c = (r, g, b) => new THREE.Color(r, g, b);
 const mezcla = (a, b, t, o = new THREE.Color()) => o.copy(a).lerp(b, THREE.MathUtils.clamp(t, 0, 1));
 const ALBEDO_SUELO = new THREE.Color(0.40, 0.34, 0.23);        // mezcla de arena, cantera y pasto
@@ -138,12 +139,21 @@ export class Ambiente {
     for (const f of this.alCambiar) f(this);
   }
 
+  /** El mapa de sombras sigue al visitante a saltos de PASO metros medidos en el propio mapa y en un número entero de puntos:
+   *  así la orilla de las sombras no tiembla al caminar y lo fijo sólo se redibuja en cada salto (luz/sombras.js). */
+  _centraSombra(p) {
+    const tex = (2 * this.radioSombra) / this.sol.shadow.mapSize.x, paso = Math.round(PASO / tex) * tex, z = _z.copy(this.dirSol).normalize();
+    const x = _x.set(0, 1, 0).cross(z).normalize(), y = _yy.crossVectors(z, x), a = v => Math.round(v / paso) * paso;
+    const px = p.x * x.x + p.y * x.y + p.z * x.z, py = p.x * y.x + p.y * y.y + p.z * y.z, pz = p.x * z.x + p.y * z.y + p.z * z.z;
+    if (this._c && this._c.dir.equals(this.dirSol) && Math.abs(px - this._c.x) < paso * 0.75 && Math.abs(py - this._c.y) < paso * 0.75 && Math.abs(pz - this._c.z) < paso) return;   // con holgura: parado en la raya no va y viene
+    this._c = { x: a(px), y: a(py), z: a(pz), dir: this.dirSol.clone() };
+    this.sol.target.position.set(0, 0, 0).addScaledVector(x, this._c.x).addScaledVector(y, this._c.y).addScaledVector(z, this._c.z);
+    this.sol.position.copy(this.sol.target.position).addScaledVector(this.dirSol, 420);
+  }
+
   /** Mueve la luz del sol (y su mapa de sombras) con el jugador; rehace el reflejo ambiente si cambió la hora. */
   actualiza(camPos, t) {
-    const R = this.radioSombra, tex = (2 * R) / this.sol.shadow.mapSize.x;
-    const cx = Math.round(camPos.x / tex) * tex, cz = Math.round(camPos.z / tex) * tex;
-    this.sol.target.position.set(cx, camPos.y - 2, cz);
-    this.sol.position.copy(this.sol.target.position).addScaledVector(this.dirSol, 420);
+    this._centraSombra(camPos);
     this.cielo.position.copy(camPos);
     this.firmamento.actualiza(camPos, t);
     const u = this.cielo.material.uniforms;

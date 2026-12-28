@@ -7,6 +7,7 @@
 // demás. La escena completa (niebla, reflejo del cielo) está en `mundo.raiz`.
 import * as THREE from 'three';
 import { esDeLaBiblioteca } from '../materiales/materiales.js';
+import { Lotes } from './lotes.js';
 
 const TEXTURAS = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'metalnessMap'];
 
@@ -20,13 +21,14 @@ export class Montador {
     const listas = [mundo.interacciones, mundo.amb.alCambiar, mundo.jugador.suelos], antes = listas.map(l => new Set(l)), oyentes = [], real = window.addEventListener;
     mundo.colisiones.de = nombre;
     window.addEventListener = function (tipo, f, o) { oyentes.push([tipo, f, o]); return real.call(this === undefined ? window : this, tipo, f, o); };
-    const viva = { nombre, grupo, oyentes, capa: null, ms: 0, fallas: 0 }, t0 = performance.now();
+    const viva = { nombre, grupo, sombra: ficha.sombra, oyentes, capa: null, ms: 0, fallas: 0 }, t0 = performance.now();
     try {
       const mod = await (version ? import(new URL('../' + ficha.ruta, import.meta.url).href + version) : ficha.carga());
       viva.capa = mundo.capas[nombre] = await mod.monta(suyo);
+      Lotes.tiene(grupo)?.construye();
     } catch (err) { console.error(`[capa ${nombre}]`, err); } finally { window.addEventListener = real; mundo.colisiones.de = null; }
     viva.ms = performance.now() - t0; viva.puso = listas.map((l, i) => l.filter(x => !antes[i].has(x)));
-    this.vivas.set(nombre, viva); return viva;
+    this.vivas.set(nombre, viva); mundo.sombras?.marca(); return viva;
   }
 
   /** Quita una capa por completo: objetos, memoria de la gráfica, choques, botones y teclas que haya puesto. */
@@ -36,7 +38,7 @@ export class Montador {
     [mundo.interacciones, mundo.amb.alCambiar, mundo.jugador.suelos].forEach((l, i) => { for (const x of v.puso[i]) { const k = l.indexOf(x); if (k >= 0) l.splice(k, 1); } });
     for (const [tipo, f, o] of v.oyentes) window.removeEventListener(tipo, f, o);
     v.grupo.removeFromParent(); suelta(v.grupo);
-    mundo.colisiones.quita(nombre); delete mundo.capas[nombre]; this.vivas.delete(nombre);
+    mundo.colisiones.quita(nombre); mundo.sombras?.marca(); delete mundo.capas[nombre]; this.vivas.delete(nombre);
   }
 
   /** Vuelve a leer el archivo de la capa y la monta de nuevo, sin recargar la página (sólo desarrollo). */

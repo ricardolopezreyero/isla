@@ -14,6 +14,7 @@ import { CAPAS } from './capas.js';
 import { montaUI } from './interfaz/ui.js';
 import { LUGARES } from './nucleo/lugares.js';
 import { Revelado } from './luz/revelado.js';
+import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
 
 const q = new URLSearchParams(location.search), calidad = eligeCalidad(q);
@@ -73,6 +74,7 @@ async function inicia() {
   const mundo = { THREE, raiz, escena: raiz, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [], revelado: null };
   mundo.techos = techos(calidad.nombre);                    // otra capa puede sumar los suyos: mundo.techos.agrega(volumen, e, n, h, mira)
   const montador = mundo.montador = new Montador(mundo, CAPAS);
+  mundo.cuadro = 0; mundo.sombras = new Sombras(mundo);     // el mapa de sombras se redibuja por partes, sólo lo que cambió
   colisiones.recuerda = q.has('panel');
   window.mundo = mundo;
 
@@ -93,7 +95,7 @@ async function inicia() {
 
   /** Un cuadro del mundo. Las pruebas lo llaman a mano (mundo.paso) para que cada captura salga idéntica. */
   const paso = mundo.paso = dt => {
-    renderer.info.reset();
+    renderer.info.reset(); mundo.cuadro++;
     mundo.reloj.dt = dt; const t = mundo.reloj.t += dt;
     jugador.actualiza(dt);
     amb.actualiza(camara.position, t);

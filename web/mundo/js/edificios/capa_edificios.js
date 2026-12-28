@@ -5,6 +5,7 @@
 import { D } from '../nucleo/datos.js';
 import * as THREE from 'three';
 import { cargaModelo, siembra, matrizDe } from '../nucleo/modelos.js';
+import { Lotes } from '../nucleo/lotes.js';
 import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { preparaMateriales, actualizaMateriales } from '../materiales/materiales.js';
 
@@ -35,22 +36,16 @@ async function siembraCuartos(mundo) {
     for (const a of lista) grupos.set(a.modelo, (grupos.get(a.modelo) || 0) + 1);
   }
   if (!alas.length) return null;
-  const mallas = new Map(), raiz = new THREE.Group();
-  raiz.name = 'cuartos';
-  for (const [modelo, n] of grupos) {
+  // Un cuarto = una copia de su modelo en cada material que usa: se reservan lugares en los lotes de la arquitectura
+  const porMat = new Map(), CUPO = 200;
+  for (const modelo of grupos.keys()) {
     const partes = await cargaModelo(modelo);
-    mallas.set(modelo, [...partes.base, ...partes.det, ...partes.fino].map(({ geo, mat }) => {
-      const im = new THREE.InstancedMesh(geo, mat, Math.min(n, 200));
-      Object.assign(im, { name: modelo, count: 0, visible: false, receiveShadow: true, castShadow: false, frustumCulled: false });
-      raiz.add(im);
-      return im;
-    }));
+    for (const { geo, mat } of [...partes.base, ...partes.det, ...partes.fino]) { if (!porMat.has(mat)) porMat.set(mat, []); porMat.get(mat).push({ modelo, geo }); }
   }
-  mundo.escena.add(raiz);
+  const lugares = [...porMat].map(([mat, l]) => ({ r: Lotes.de(mundo).ranuras(mat, l.map(x => x.geo), Math.min(CUPO * l.length, 400)), de: l.map(x => x.modelo) }));
   let firma = '';
   const l = {};
   return {
-    grupo: raiz,
     actualiza(cam) {
       const ve = [];
       let f = '';
@@ -67,10 +62,10 @@ async function siembraCuartos(mundo) {
       if (f === firma) return;
       firma = f;
       ve.sort((a, b) => a[0] - b[0]);
-      for (const [modelo, ims] of mallas) for (const im of ims) {
+      for (const { r, de } of lugares) {
         let n = 0;
-        for (const [, a] of ve) if (a.modelo === modelo && n < im.instanceMatrix.count) im.setMatrixAt(n++, a.m);
-        im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true;
+        de.forEach((modelo, i) => { for (const [, a] of ve) if (a.modelo === modelo && n < 400) r.pon(n++, i, a.m); });
+        r.hasta(n);
       }
     },
   };

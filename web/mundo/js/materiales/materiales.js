@@ -279,11 +279,17 @@ function fuego() {
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     uniforms: { uT: { value: 0 }, uF: { value: 1 } },
-    vertexShader: `varying vec2 vU; varying vec3 vP, vN; varying float vS;
+    vertexShader: `#include <common>
+      #include <batching_pars_vertex>
+      varying vec2 vU; varying vec3 vP, vN; varying float vS;
       void main() {
+        #include <batching_vertex>
         vU = uv; vec4 p = vec4( position, 1.0 ); vec3 n = normal;
         #ifdef USE_INSTANCING
           p = instanceMatrix * p; n = mat3( instanceMatrix ) * n;
+        #endif
+        #ifdef USE_BATCHING
+          p = batchingMatrix * p; n = mat3( batchingMatrix ) * n;
         #endif
         vec4 w = modelMatrix * p; vS = floor( w.x * 0.7 ) * 3.17 + floor( w.z * 0.7 ) * 5.31;
         vec4 mv = viewMatrix * w; vP = - mv.xyz; vN = normalMatrix * n; gl_Position = projectionMatrix * mv;
@@ -484,6 +490,9 @@ function lana(m) {
       #ifdef USE_INSTANCING
         pL = instanceMatrix * pL;
       #endif
+      #ifdef USE_BATCHING
+        pL = batchingMatrix * pL;
+      #endif
         vLana = ( modelMatrix * pL ).xz; }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
       varying vec2 vLana;
@@ -522,6 +531,9 @@ function colgada(m, mece, pasa, capa) {
       { float cae = max( 0.0, uv.y - 1.0 ); vec3 pB = position;
       #ifdef USE_INSTANCING
         pB = ( instanceMatrix * vec4( position, 1.0 ) ).xyz;
+      #endif
+      #ifdef USE_BATCHING
+        pB = ( batchingMatrix * vec4( position, 1.0 ) ).xyz;
       #endif
         float fB = pB.x * 0.9 + pB.z * 1.1, racha = 0.45 + 0.55 * sin( uBrisa * 0.31 + fB * 0.13 );
         float vB = 0.62 * sin( uBrisa * 0.95 + fB ) + 0.28 * sin( uBrisa * 1.9 + fB * 2.3 - cae * 1.4 ) + 0.10 * sin( uBrisa * 3.7 + fB * 5.0 - cae * 3.0 );
