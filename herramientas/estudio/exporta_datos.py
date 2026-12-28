@@ -34,6 +34,7 @@ def main():
     mk = T.mascaras()
     rgb = np.stack([mk["arena"], mk["roca"], mk["jardin"]], axis=-1)
     Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)[::-1]).save(SAL / "mascaras.png", optimize=True)
+    Image.fromarray((np.clip(mk["selva"], 0, 1) * 255).astype(np.uint8)[::-1]).save(SAL / "selva.png", optimize=True)
     for c in C:
         c["pts"] = [[round(e, 2), round(n, 2)] for e, n in c["pts"]]
     meta = dict(media=geo.MEDIA, paso=geo.PASO, k=T.k, hmin=HMIN, hrango=HRANGO, volcan=list(geo.VOLCAN),

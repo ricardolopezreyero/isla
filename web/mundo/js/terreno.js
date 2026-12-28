@@ -64,7 +64,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         su = mix(su, texture2D(tPasto, gUv / 6.0).rgb * vec3(0.45, 0.7, 0.35), 0.5);
         // Roca clara en la costa, volcánica oscura arriba
         vec3 ro = dosEscalas(tRoca, gUv, 9.0, 47.0) * vec3(0.95, 0.88, 0.80);
-        vec3 vo = dosEscalas(tVolc, gUv, 7.0, 41.0) * vec3(0.62, 0.54, 0.50);
+        vec3 vo = dosEscalas(tVolc, gUv, 7.0, 41.0) * vec3(0.36, 0.31, 0.30);
         ro = mix(ro, vo, smoothstep(120.0, 300.0, alt));
         ro = mix(ro, ro * 0.6, g1 * 0.5);
         vec3 col = mix(su, ce, gMk.b);

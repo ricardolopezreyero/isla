@@ -6,4 +6,5 @@ export const CAPAS = [
   { nombre: 'mar', texto: 'Llenando el mar…', carga: () => import('./capa_mar.js') },
   { nombre: 'edificios', texto: 'Construyendo villas, hotel y restaurante…', carga: () => import('./capa_edificios.js') },
   { nombre: 'caminos', texto: 'Tendiendo calles y encendiendo faroles…', carga: () => import('./capa_caminos.js') },
+  { nombre: 'vegetacion', texto: 'Sembrando palmeras, selva y jardines…', carga: () => import('./capa_vegetacion.js') },
 ];

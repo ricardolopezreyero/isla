@@ -236,8 +236,9 @@ class Terreno:
         roca = np.maximum(roca, wa * suave(45, 10, self.D) * tierra)
         pen = np.maximum(suave(0, 30, self.X["dh"]) * suave(40, 12, self.X["dh"]), suave(0, 20, self.X["dr"]) * suave(26, 8, self.X["dr"]))
         roca = np.maximum(roca, pen * suave(1.5, 4.0, self.H))
+        roca = roca * (1 - 0.9 * np.maximum(self.claro, self.jardin))      # los taludes de las plataformas son jardín, no roca
         roca = roca * tierra * (1 - arena)
-        jardin = self.jardin * tierra * (1 - arena) * (1 - roca)
+        jardin = np.maximum(self.jardin, self.claro * 0.8) * tierra * (1 - arena) * (1 - roca)
         selva = tierra * (1 - arena) * (1 - suave(0.7, 1.1, pend)) * suave(235, 310, rho) * (1 - self.claro)
         selva = selva * suave(60, 110, self.D + 60 * wa)
         return {"arena": arena, "roca": roca, "jardin": jardin, "selva": selva, "pend": pend}
