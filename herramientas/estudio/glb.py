@@ -80,6 +80,14 @@ def lee(j, B, i, normaliza=True):
     return d / np.iinfo(t).max if normaliza and a.get("normalized") else d
 
 
+def gestos(j, B, i):
+    """Un accessor «sparse» (la cara al sonreír o parpadear): (qué vértices, cuánto se mueve cada uno)."""
+    a = j["accessors"][i]; q = a["sparse"]; r = []
+    for x, t, n in ((q["indices"], q["indices"]["componentType"], 1), (q["values"], a["componentType"], N[a["type"]])):
+        o = j["bufferViews"][x["bufferView"]].get("byteOffset", 0) + x.get("byteOffset", 0); r.append(np.frombuffer(B, TIPO[t], q["count"] * n, o).reshape(-1, n))
+    return r
+
+
 def _bloque(d, paso=None):
     """Un arreglo [n, comp] → (bytes, ficha de la extensión)."""
     n = len(d)
@@ -98,13 +106,14 @@ def comprime(ruta):
     """Comprime el archivo en su lugar. Si ya lo estaba no hace nada. Devuelve (antes, después) en bytes."""
     ruta = Path(ruta); crudo = ruta.read_bytes(); j, B = _crudo(crudo)
     if EXT in j.get("extensionsUsed", []) or not j.get("meshes"): return len(crudo), len(crudo)
+    j0 = json.loads(json.dumps(j))
     pos = PASO_POS["edificio" if ruta.parent == MOD else "chico"]
     vistas, trozos, hechos = [], [], {}
     def vista(t, e=None, largo=0, **mas):
         vistas.append({"buffer": 0, **({"byteLength": largo, "extensions": {EXT: e}} if e else {}), **mas}); trozos.append(t); return len(vistas) - 1
     def pon(i, d, clave, objetivo=None):
         a = j["accessors"][i]; t, e, largo = _bloque(d, pos if clave == "POSITION" else PASO.get(clave, -12)); s = e["byteStride"]
-        a["bufferView"] = vista(t, e, largo, **({"byteStride": s, "target": 34962} if objetivo else {})); a.pop("byteOffset", None); hechos[i] = 1
+        a["bufferView"] = vista(t, e, largo, **({"byteStride": s, "target": 34962} if objetivo else {})); a.pop("byteOffset", None); hechos[i] = 2.0 ** (pos if clave == "POSITION" else PASO.get(clave, -12))
         if "min" in a and d.dtype.kind == "f": r = (np.round(d / 2.0 ** pos) * 2.0 ** pos).astype(np.float32); a["min"], a["max"] = r.min(0).tolist(), r.max(0).tolist()
     usos = {}
     for m in j["meshes"]:
@@ -135,13 +144,30 @@ def comprime(ruta):
         if i in A and i not in hechos: a["bufferView"] = vista(np.ascontiguousarray(A[i]).tobytes()); vistas[-1]["byteLength"] = A[i].nbytes; a.pop("byteOffset", None)
     for im in j.get("images", []):
         if "bufferView" in im: v = j["bufferViews"][im["bufferView"]]; o = v.get("byteOffset", 0); im["bufferView"] = vista(B[o:o + v["byteLength"]])
+    caras = {i: gestos(j, B, i) for i, a in enumerate(j["accessors"]) if "sparse" in a}
+    for i, (cuales, cuanto) in caras.items():
+        x = j["accessors"][i]["sparse"]; t, f, largo = _bloque(cuanto, pos - 2)
+        x["indices"] = {"bufferView": vista(cuales.tobytes()), "componentType": x["indices"]["componentType"]}; vistas[-1]["byteLength"] = cuales.nbytes
+        x["values"] = {"bufferView": vista(t, f, largo)}
     # el buffer 1 no existe de verdad: es lo que ocuparía sin comprimir (lo pide la norma)
     fin = 0
     for v in vistas:
         if "extensions" in v: v["buffer"], v["byteOffset"] = 1, fin; fin += -(-v["byteLength"] // 4) * 4
     j["bufferViews"] = vistas; j["buffers"] = [{}, {"byteLength": fin, "extensions": {EXT: {"fallback": True}}}]
     for k in ("extensionsUsed", "extensionsRequired"): j[k] = sorted({*j.get(k, []), EXT})
-    sal = _junta(j, trozos); ruta.write_bytes(sal); return len(crudo), len(sal)
+    sal = _junta(j, trozos); ruta.write_bytes(sal)
+    # comprobación: se vuelve a abrir y todo debe estar en su lugar (si algo se perdió, se deja el original)
+    try:
+        j2, B2 = abre(ruta)
+        for i in A:
+            d, o = lee(j2, B2, i, False), A[i]; assert len(d) == len(o), i
+            if d.shape[1] == 1 and d.dtype.kind == "u" and len(d) % 3 == 0 and i in usos: d, o = (np.sort(x.reshape(-1, 3).astype(int), 1) for x in (d, o))   # el códec puede girar los triángulos
+            assert np.abs(d.astype(float) - o).max(initial=0) <= hechos.get(i, 0) * 1.01, (i, j["accessors"][i]["type"])
+        for i, (cuales, cuanto) in caras.items(): c, d = gestos(j2, B2, i); assert (c == cuales).all() and np.abs(d - cuanto).max(initial=0) < 1e-3, i
+        for a, b in zip(j0["images"] if "images" in j0 else [], j2.get("images", [])):
+            if "bufferView" in a: u, v = j0["bufferViews"][a["bufferView"]], j2["bufferViews"][b["bufferView"]]; o, o2 = u.get("byteOffset", 0), v["byteOffset"]; assert B[o:o + u["byteLength"]] == B2[o2:o2 + v["byteLength"]]
+    except Exception: ruta.write_bytes(crudo); raise
+    return len(crudo), len(sal)
 
 
 def todos(rutas=None):
