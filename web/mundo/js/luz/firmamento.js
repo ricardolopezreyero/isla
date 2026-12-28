@@ -4,6 +4,10 @@
 //   · el resplandor de la Vía Láctea; · la luna; · y las nubes reales (VIIRS, 29-may-2026) de su pedazo de cielo.
 // El cielo gira con la hora: a las 22:00 el centro de la Vía Láctea queda al sur, sobre el mar de la playa.
 import * as THREE from 'three';
+import { imagenDe } from '../nucleo/red.js';
+
+/** Textura que se entrega ya y se llena cuando llega su imagen. */
+const laminaDe = url => { const t = new THREE.Texture(); imagenDe(url).then(i => { t.image = i; t.needsUpdate = true; }).catch(err => console.error('[firmamento]', url, err)); return t; };
 
 const RADIO = 50000;             // a qué distancia se pinta la bóveda (dentro del plano lejano de la cámara)
 const ALTO_NUBES = 1500;         // altura de la capa de nubes (m)
@@ -87,7 +91,7 @@ export class Firmamento {
   }
 
   _viaLactea() {
-    const tex = new THREE.TextureLoader().load('./tex/via_lactea.jpg');
+    const tex = laminaDe('./tex/via_lactea.jpg');
     tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
     tex.wrapS = THREE.RepeatWrapping;
     const m = new THREE.ShaderMaterial({
@@ -168,7 +172,7 @@ export class Firmamento {
   }
 
   _nubes(escena) {
-    const tex = new THREE.TextureLoader().load('./datos/nubes_isla.jpg');
+    const tex = laminaDe('./datos/nubes_isla.jpg');
     tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
     this.uNubes = {
       tMapa: { value: tex }, uT: this.uT, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color(1, 1, 1) },

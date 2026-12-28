@@ -8,6 +8,7 @@ corre() { echo; echo "── $1"; shift; "$@" || { echo "✗ FALLÓ"; mal=$((mal
 corre "El plano no tiene choques" python3 herramientas/mundo.py revisa
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
+corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
 corre "Computadora" node herramientas/pruebas/mide.cjs alta
 corre "Celular (emulado)" node herramientas/pruebas/mide.cjs baja movil
 echo; [ $mal -eq 0 ] && echo "TODO BIEN" || echo "FALLARON $mal"

@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { sorteo } from '../nucleo/sorteo.js';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { D, altura, pol } from '../nucleo/datos.js';
+import { pixeles } from '../nucleo/red.js';
 import { material } from '../materiales/materiales.js';
 
 function azarDe(semilla) {
@@ -48,16 +49,6 @@ function forma(semilla, detalle, { cortes = 6, tapas = 0, hondo = [0.5, 0.85], r
   return { p: g.getAttribute('position').array, n: g.getAttribute('normal').array, nv: g.getAttribute('position').count };
 }
 
-async function pixeles(url) {
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  const cv = document.createElement('canvas');
-  cv.width = img.width; cv.height = img.height;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0);
-  return { w: img.width, h: img.height, d: g.getImageData(0, 0, img.width, img.height).data };
-}
 
 export async function monta(mundo) {
   const [mk, sv] = await Promise.all([pixeles('./datos/mascaras.png'), pixeles('./datos/selva.png')]);

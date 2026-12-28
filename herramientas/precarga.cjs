@@ -7,12 +7,13 @@ const _RLR = 'Ricardo López Reyero', WEB = path.resolve(__dirname, '../web');
 (async () => {
   const sal = {};
   for (const calidad of ['alta', 'baja']) {
-    const vistos = new Set(); let listo = false;
-    const { cierra, pagina } = await abre({ consulta: `captura=1&calidad=${calidad}`, ancho: 480, alto: 270, pronto: true, antes: p => p.on('response', r => { const u = new URL(r.url()); if (!listo && r.status() === 200 && u.protocol === 'http:' && !u.pathname.endsWith('/') && !/favicon|precarga\.json/.test(u.pathname)) vistos.add(u.pathname); }) });
-    await pagina.waitForTimeout(3000); listo = true; await cierra();             // incluye a los primeros vecinos y a quien recibe
-    const peso = u => fs.statSync(path.join(WEB, decodeURIComponent(u))).size, texto = u => /\.(js|css|json)$/.test(u);   // primero el código (chico y bloquea a lo demás), luego lo pesado
-    const archivos = [...vistos].map(u => [u, peso(u)]).sort((a, b) => texto(b[0]) - texto(a[0]) || b[1] - a[1]), total = archivos.reduce((s, [, n]) => s + n, 0);
-    sal[calidad] = { total, archivos }; console.log(calidad, archivos.length, 'archivos', (total / 1e6).toFixed(1), 'MB');
+    const vistos = new Set(); let fin = false;
+    const { cierra, pagina } = await abre({ consulta: `captura=1&sinadelanto=1&calidad=${calidad}`, ancho: 480, alto: 270, pronto: true, antes: p => p.on('response', r => { const u = new URL(r.url()); if (!fin && r.status() === 200 && u.protocol === 'http:' && !u.pathname.endsWith('/') && !/favicon|precarga\.json/.test(u.pathname)) vistos.add(u.pathname); }) });
+    const entrada = vistos.size;                                                 // lo pedido hasta abrir el telón; lo demás es la segunda tanda
+    await pagina.waitForFunction('window.__completo', null, { timeout: 120000 }); await pagina.waitForTimeout(3000); fin = true; await cierra();   // incluye a los primeros vecinos y a quien recibe
+    const peso = u => fs.statSync(path.join(WEB, decodeURIComponent(u))).size, texto = u => /\.(js|css|json)$/.test(u);   // en cada tanda, primero el código (chico y bloquea a lo demás), luego en el orden en que se usa
+    const orden = l => [...l.filter(texto), ...l.filter(u => !texto(u))], todos = [...vistos], archivos = [...orden(todos.slice(0, entrada)), ...orden(todos.slice(entrada))].map(u => [u, peso(u)]), total = archivos.reduce((s, [, n]) => s + n, 0);
+    sal[calidad] = { total, entrada, archivos }; console.log(calidad, archivos.length, 'archivos', (total / 1e6).toFixed(1), 'MB ·', entrada, 'para entrar');
   }
   fs.writeFileSync(path.join(WEB, 'mundo/datos/precarga.json'), JSON.stringify(sal) + '\n');
 })().catch(e => { console.error(String(e).slice(0, 500)); process.exit(1); });

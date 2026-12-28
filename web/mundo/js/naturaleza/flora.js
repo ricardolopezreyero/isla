@@ -8,6 +8,7 @@
 // Para cambiar una planta: su función (palma, arbol, platanera, mata…) más abajo. Para cambiar una hoja o agregar otra:
 // la receta en flora.py. Para cambiar DÓNDE crece: capa_vegetacion.js. Créditos: tex/flora/CREDITOS.md.
 import * as THREE from 'three';
+import { imagenDe } from '../nucleo/red.js';
 
 // ── Azar determinista ───────────────────────────────────────────────────────────────────────
 export function azarDe(semilla) {
@@ -31,10 +32,9 @@ export const cargaFlora = calidad => (enCamino ??= descarga(calidad));          
 export const AZULEJOS = TILES;
 async function descarga(calidad) {
   const baja = calidad?.nombre === 'baja', suf = baja ? '_baja' : '', url = n => new URL(`../../tex/flora/${n}`, import.meta.url).href;
-  const cargador = new THREE.TextureLoader();
-  const hoja = (n, espacio) => cargador.loadAsync(url(n)).then(t => { t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = espacio; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = baja ? 2 : 6; return t; });
+  const hoja = (n, espacio) => imagenDe(url(n)).then(i => { const t = new THREE.Texture(i); t.needsUpdate = true; t.flipY = false; t.premultiplyAlpha = false; t.colorSpace = espacio; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = baja ? 2 : 6; return t; });
   const tira = async (n, espacio) => {                       // tira horizontal de cortezas cuadradas → textura por capas
-    const img = new Image(); img.src = url(n); await img.decode();
+    const img = await imagenDe(url(n));
     const L = img.height, K = Math.round(img.width / L), cv = document.createElement('canvas'), datos = new Uint8Array(L * L * 4 * K); cv.width = cv.height = L;
     const g = cv.getContext('2d', { willReadFrequently: true });
     for (let k = 0; k < K; k++) { g.drawImage(img, -k * L, 0); datos.set(g.getImageData(0, 0, L, L).data, k * L * L * 4); }

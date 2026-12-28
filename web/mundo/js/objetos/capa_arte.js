@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
+import { imagenDe } from '../nucleo/red.js';
 import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { matrizDe } from '../nucleo/modelos.js';
 import { material, deriva } from '../materiales/materiales.js';
@@ -219,7 +220,7 @@ export async function monta(mundo) {
 
   // ── Cuadros ──
   const nL = Math.min(obras.length || 1, tope), CH = col?.chico || 128, lejos = capas(CH, nL), cerca = capas(nivel.lado, nivel.cerca), pintor = lienzo(nivel.lado);
-  if (obras.length) new THREE.ImageLoader().loadAsync(RUTA + 'lejos.webp').then(im => {
+  if (obras.length) imagenDe(RUTA + 'lejos.webp').then(im => {
     const g = lienzo(im.width, im.height); g.drawImage(im, 0, 0); const px = g.getImageData(0, 0, im.width, im.height).data, F = col.fila;
     for (let k = 0; k < nL; k++) for (let y = 0; y < CH; y++) { const o = ((Math.floor(k / F) * CH + y) * im.width + (k % F) * CH) * 4; lejos.image.data.set(px.subarray(o, o + CH * 4), (k * CH + y) * CH * 4); }
     lejos.needsUpdate = true;
@@ -266,7 +267,7 @@ export async function monta(mundo) {
   async function baja(w, lu) {
     enCurso.add(w.k); lu.k = w.k; lu.listo = false;
     try {
-      const im = await new THREE.ImageLoader().loadAsync(`${RUTA}${w.id}.webp`), l = nivel.lado;
+      const im = await imagenDe(`${RUTA}${w.id}.webp`), l = nivel.lado;
       if (lu.k !== w.k) return;
       pintor.clearRect(0, 0, l, l); pintor.drawImage(im, 0, 0, l, l); cerca.image.data.set(pintor.getImageData(0, 0, l, l).data, lugares.indexOf(lu) * l * l * 4);
       cerca.addLayerUpdate(lugares.indexOf(lu)); cerca.needsUpdate = true; lu.listo = true; sucio = true;

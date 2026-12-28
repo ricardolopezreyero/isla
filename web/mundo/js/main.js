@@ -3,6 +3,7 @@
 // contrato en nucleo/capa.js), los pesos por calidad están en nucleo/ajustes.js y dónde va cada edificio en data/mundo.json.
 //   ?hora=18.5  ?lugar=playa  ?pos=e,n,rumbo  ?cam=e,n,h,rumbo,inclinación  ?calidad=alta|media|baja  ?ui=0
 //   ?solo=terreno,mar   ?sin=vegetacion,gente   ?panel=1 (ajustes en vivo, para trabajar)
+import { adelantaResto, sueltaAdelanto } from './nucleo/red.js';
 import * as THREE from 'three';
 import { cargaDatos, D, altura } from './nucleo/datos.js';
 import { eligeCalidad } from './nucleo/ajustes.js';
@@ -139,15 +140,16 @@ async function inicia() {
   // Antes de abrir el telón: compilar todo lo que ya está puesto (en paralelo, en la tarjeta) y dar una vuelta completa a escondidas,
   // para que la gráfica reciba ahora los modelos y texturas de alrededor y no cuando el visitante voltee a verlos.
   avance('Encendiendo el atardecer…', 0.9);
-  paso(0); await Promise.all([estrena(raiz), texturasListas(8)]);
+  window.__puesto = true;                                   // ya no falta nada por bajar para entrar: el vigilante de index.html descansa
+  paso(0); await Promise.all([Promise.race([estrena(raiz), new Promise(r => setTimeout(r, 30000))]), texturasListas(8)]);
   const rumbo = jugador.rumbo;
   for (let k = 1; k <= 8; k++) { jugador.rumbo = rumbo + k * Math.PI / 4; paso(0); avance('Encendiendo el atardecer…', 0.9 + k / 80); await new Promise(r => setTimeout(r, 0)); }
   jugador.rumbo = rumbo; paso(0);
   abreTelon(); mundo.corre(true);
-  avance('Listo', 1); document.body.classList.add('listo'); window.__listo = true;
+  avance('Listo', 1); document.body.classList.add('listo'); window.__listo = true; adelantaResto();
 
   // Segunda tanda, ya caminando: cada capa se arma escondida, compila y aparece
-  await montaCapas(montador, true); colisiones.construye(); window.__completo = true;
+  await montaCapas(montador, true); colisiones.construye(); window.__completo = true; sueltaAdelanto();
   if (q.has('panel')) import('./desarrollo/panel.js').then(m => m.montaPanel(mundo)).catch(err => console.error('[panel]', err));
 }
 

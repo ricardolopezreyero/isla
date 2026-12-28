@@ -14,6 +14,7 @@ import { DESPEJES as DESPEJES_CASAS } from '../edificios/capa_casas.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { D, altura } from '../nucleo/datos.js';
+import { pixeles } from '../nucleo/red.js';
 import { tabla } from '../nucleo/carga.js';
 import { especies, cargaFlora, uViento } from './flora.js';
 import { sorteo } from '../nucleo/sorteo.js';
@@ -22,16 +23,6 @@ import { material } from '../materiales/materiales.js';
 const BLOQUE = 200, CELDA = 32;
 const lerp = (a, b, t) => a + (b - a) * t;
 
-async function pixeles(url) {
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  const cv = document.createElement('canvas');
-  cv.width = img.width; cv.height = img.height;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0);
-  return { w: img.width, h: img.height, d: g.getImageData(0, 0, img.width, img.height).data };
-}
 
 // Azar por celda (para el tapiz y la composición): mismo resultado cada vez
 function h2(i, j, s = 0) { let x = Math.imul(i, 374761393) ^ Math.imul(j, 668265263) ^ Math.imul(s + 1, 1274126177); x = Math.imul(x ^ (x >>> 13), 1274126177); x ^= x >>> 16; return (x >>> 0) / 4294967296; }

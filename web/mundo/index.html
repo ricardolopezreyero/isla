@@ -25,6 +25,19 @@
   <p id="estado">Preparando la isla…</p>
 </div>
 <div id="ui"></div>
+<script type="module">import { adelanta } from "./js/nucleo/red.js"; adelanta();</script>
 <script type="module" src="./js/main.js"></script>
+<script>
+/* RLR · vigilante: si antes de entrar pasan 30 s sin que llegue ni un pedazo de nada, se vuelve a cargar (dos veces a lo más; lo ya bajado se aprovecha) */
+(() => { let quieto = 0, antes = ""; performance.setResourceTimingBufferSize(3000);
+  const t = setInterval(() => {
+    if (window.__puesto || window.__error) { clearInterval(t); try { sessionStorage.removeItem("isla-vueltas"); } catch (e) {} return; }
+    const va = performance.getEntriesByType("resource").length + "·" + (window.__latido || 0) + "·" + document.getElementById("estado").textContent;
+    if (va !== antes) { antes = va; quieto = 0; return; }
+    if (++quieto < 15) return;                                       /* se cuentan vueltas y no segundos: una pausa del equipo no engaña */
+    clearInterval(t); let n = 2; try { n = +sessionStorage.getItem("isla-vueltas") || 0; sessionStorage.setItem("isla-vueltas", n + 1); } catch (e) {}
+    if (n < 2) location.reload(); else document.getElementById("estado").innerHTML = 'El internet se detuvo. <a href="">Intentar de nuevo</a>';
+  }, 2000); })();
+</script>
 </body>
 </html>

@@ -11,6 +11,7 @@
 // `fuentes` en lo que devuelve su `monta`. Arranca con el primer gesto del visitante (regla de los navegadores).
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
+import { pixeles } from '../nucleo/red.js';
 
 import { TAU, SR, lerp, lim, suave, azarDe, blanco, rosa, marron, TEX, lista, pide, textura } from './taller.js';
 
@@ -181,12 +182,6 @@ function mide(x, bucle = false) {
   return res;
 }
 
-async function pixeles(url) {
-  const img = new Image(); img.src = url; await img.decode();
-  const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
-  const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
-  return { w: img.width, h: img.height, d: g.getImageData(0, 0, img.width, img.height).data };
-}
 
 // Qué textura usa cada tipo de fuente. ref: distancia de referencia (m); tope: cuántas a la vez; sub: sólo bajo el agua
 const TIPOS = {

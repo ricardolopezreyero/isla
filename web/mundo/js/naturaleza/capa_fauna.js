@@ -7,6 +7,7 @@
 // `emisores()` entrega a la capa de sonido dónde está cada animal que canta, para que el canto salga de ahí.
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
+import { pixeles } from '../nucleo/red.js';
 import { tabla } from '../nucleo/carga.js';
 
 const TAU = Math.PI * 2;
@@ -20,16 +21,6 @@ function azarDe(semilla) {
 /** Azar fijo por número (0…1): el mismo sitio siempre tiene el mismo animal. */
 const dado = (a, b = 0) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 
-async function pixeles(url) {
-  const img = new Image();
-  img.src = url;
-  await img.decode();
-  const cv = document.createElement('canvas');
-  cv.width = img.width; cv.height = img.height;
-  const g = cv.getContext('2d', { willReadFrequently: true });
-  g.drawImage(img, 0, 0);
-  return { w: img.width, h: img.height, d: g.getImageData(0, 0, img.width, img.height).data };
-}
 
 /** Rejilla espacial para preguntar «qué hay cerca» sin recorrer toda la isla. */
 class Rejilla {
