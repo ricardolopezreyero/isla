@@ -27,8 +27,11 @@ const VISTAS = {                                                     // e, n, al
       else { j.libre = false; j.pos.set(...a.p); j.rumbo = a.r; j.incl = a.i; mundo.camara.fov = a.f; }
       mundo.camara.updateProjectionMatrix();
     }, [v, inicio]);
-    // primero que baje lo de este lugar (hasta 12 s), con el tiempo detenido
-    for (let i = 0, quieto = 0; i < 80 && quieto < 4; i++) { await pagina.evaluate(async () => { mundo.paso(0.001); await new Promise(r => setTimeout(r, 120)); }); quieto = vuelo > 0 ? 0 : quieto + 1; }
+    // primero que baje lo de este lugar: 4 rondas de 6 cuadros (lo piden) y, con el tiempo detenido, la espera a que llegue (hasta 5 s cada una)
+    for (let k = 0; k < 4; k++) {
+      await pagina.evaluate(async () => { for (let i = 0; i < 6; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, 30)); } });
+      for (let i = 0, quieto = 0; i < 40 && quieto < 2; i++) { await pagina.evaluate(async () => { mundo.paso(0.001); await new Promise(r => setTimeout(r, 100)); }); quieto = vuelo > 0 ? 0 : quieto + 1; }
+    }
     // cuadros contados y con el mismo paso de tiempo: la captura sale igual cada vez, sin importar lo rápido del equipo
     const png = await pagina.evaluate(async cuantos => {
       for (let i = 0; i < cuantos; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, i < cuantos - 3 ? 60 : 0)); }
