@@ -196,7 +196,7 @@ def main():
     # 4 · Revisión de materiales y resumen
     for m in sorted(mats_usados):
         if not m.startswith("impreso_") and not re.search(rf"^\s*{re.escape(m)}:", recetas, re.M):
-            avisos.append(f"material «{m}»: falta su receta en web/mundo/js/materiales.js")
+            avisos.append(f"material «{m}»: falta su receta en web/mundo/js/materiales/materiales.js")
     sin_uso = [i for i, f in fichas.items() if not f["conjuntos"]]
     if sin_uso:
         print(f"· {len(sin_uso)} objetos todavía no están en ningún conjunto: {' '.join(sin_uso[:40])}{' …' if len(sin_uso) > 40 else ''}")

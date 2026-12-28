@@ -22,7 +22,7 @@ SAL = RAIZ / "web" / "mundo" / "modelos" / "objetos"
 MM, CM = 0.001, 0.01
 PI = math.pi
 
-# ── Materiales disponibles (su aspecto vive en web/mundo/js/materiales.js, bloque «Objetos») ───────────────
+# ── Materiales disponibles (su aspecto vive en web/mundo/js/materiales/materiales.js, bloque «Objetos») ───────────────
 # vc = el material toma el color de los vértices: un solo material sirve para cosas de muchos colores
 # (así la escena no multiplica llamadas de dibujo). Sin vc, el parámetro `color` se ignora.
 MATERIALES = {

@@ -166,8 +166,8 @@ Estado: **H** hecho y visto en captura · **P** parcial, o hecho sin verificarlo
 
 ## 3. Cómo funciona
 
-- `web/mundo/js/capa_agua.js`: una clase por mueble. Las anclas `regadera`, `lavabo` y `tina` traen las medidas desde `kit.py`, así que el agua cae donde está el plato y se va por donde está la coladera, también en los cuartos en espejo. Para guiones y pruebas: `mundo.capas.agua.llave('regadera', true)`.
-- `web/mundo/js/capa_brisa.js`: siembra el modelo `ventilador` en las anclas `ventilador`.
+- `web/mundo/js/edificios/capa_agua.js`: una clase por mueble. Las anclas `regadera`, `lavabo` y `tina` traen las medidas desde `kit.py`, así que el agua cae donde está el plato y se va por donde está la coladera, también en los cuartos en espejo. Para guiones y pruebas: `mundo.capas.agua.llave('regadera', true)`.
+- `web/mundo/js/edificios/capa_brisa.js`: siembra el modelo `ventilador` en las anclas `ventilador`.
 - `techos.js`: `ponRebote` (lo llama `capa_luces.js`) rellena sombras; el campo `gira` permite declarar volúmenes girados.
 - Sin revelado (calidad baja), las mezclas se compensan con `#ifdef TONE_MAPPING`, que sólo existe al dibujar directo a la pantalla.
 

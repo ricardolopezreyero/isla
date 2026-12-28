@@ -218,6 +218,12 @@ def jardin(plano):
     return sal
 
 
+def solo_jardin():
+    """Después de mover algo en el plano: recoloca las esculturas de caminos y jardines (los cuadros van dentro de cada edificio)."""
+    ruta = WEB / "datos/arte.json"; d = json.loads(ruta.read_text()); d["jardin"] = jardin(json.loads((WEB / "datos/plano.json").read_text())); print("esculturas de jardín:", len(d["jardin"]))
+    ruta.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace('],"', '],\n"') + "\n")
+
+
 if __name__ == "__main__":
     idx = json.loads((MOD / "indice.json").read_text()); objs = json.loads((MOD / "objetos/indice.json").read_text())["conjuntos"]; ruta = WEB / "datos/arte.json"; d = json.loads(ruta.read_text()) if ruta.exists() else {}; d = {"cuadros": d.get("cuadros", {}), "pedestales": d.get("pedestales", {})}; plano = json.loads((WEB / "datos/plano.json").read_text())
     pide = [a for a in sys.argv[1:] if not a.startswith("-")] or [e for e in EDIF if e in idx]; cuantas = {}

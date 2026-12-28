@@ -77,7 +77,7 @@ Regla de oro: **cada cosa vive en un solo archivo**. Si una capa falla, las dem�
 | Quiero cambiar… | Toco sólo… | Y corro… |
 |---|---|---|
 | El diseño de la villa (o cualquier edificio) | `arquitectura.py` → `def villa()` | `python herramientas/estudio/fabrica.py villa` |
-| Un material (mármol, madera, agua de alberca) | `web/mundo/js/materiales.js` | nada: recargar la página |
+| Un material (mármol, madera, agua de alberca) | `web/mundo/js/materiales/materiales.js` | nada: recargar la página |
 | Dónde va un edificio o una calle | `plano.py` | `python herramientas/estudio/exporta_datos.py` |
 | La forma de la isla o una playa | `geo.py` | `exporta_datos.py` |
 | Cuánta gente hay, por dónde camina | `capa_gente.js` (y `calidad.gente` en `main.js`) | nada |

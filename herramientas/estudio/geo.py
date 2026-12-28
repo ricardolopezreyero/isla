@@ -173,6 +173,19 @@ def altura_base(e, n):
     return h, d, {"wa": wa, "rho": rho, "dh": dh, "dr": dr, "th": th, "r": r}
 
 
+def _base(E, N):
+    """altura_base de toda la retícula, guardada en herramientas/.cache mientras no cambie este archivo (7 s → 0.3 s)."""
+    import hashlib
+    from pathlib import Path
+    r = Path(__file__).resolve().parents[1] / ".cache"; f = r / f"terreno_{hashlib.sha1(Path(__file__).read_bytes()).hexdigest()[:12]}.npz"
+    if f.exists():
+        z = np.load(f); return z["H"], z["D"], {k[2:]: z[k] for k in z.files if k.startswith("X_")}
+    H, D, X = altura_base(E, N); r.mkdir(exist_ok=True)
+    for viejo in r.glob("terreno_*.npz"):
+        viejo.unlink()
+    np.savez(f, H=H, D=D, **{"X_" + k: v for k, v in X.items()}); return H, D, X
+
+
 class Terreno:
     """Retícula de alturas con plataformas para edificios y consulta rápida."""
 
@@ -181,7 +194,7 @@ class Terreno:
         self.k = k
         ax = np.linspace(-MEDIA, MEDIA, k)
         self.E, self.N = np.meshgrid(ax, ax)           # [fila = n, columna = e]
-        self.H, self.D, self.X = altura_base(self.E, self.N)
+        self.H, self.D, self.X = _base(self.E, self.N)
         self.jardin = np.zeros_like(self.H)
         self.claro = np.zeros_like(self.H)
         for p in plataformas:

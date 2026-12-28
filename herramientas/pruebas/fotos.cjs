@@ -1,0 +1,34 @@
+// RLR · Isla La Encantada — Ricardo López Reyero
+// Capturas de los mismos puntos de vista de siempre, para comparar antes y después de un cambio.
+//   node herramientas/pruebas/fotos.cjs <carpeta> [calidad] [vista,vista…|todas]      vistas propias: "nombre=e,n,h,rumbo,incl,fov"
+//   HORA=12 cambia la hora · GENTE=0 las toma sin gente (más rápido) · ANCHO=1280 ALTO=800
+const fs = require('fs'), path = require('path'), { abre } = require('./navegador.cjs');
+const _RLR = 'Ricardo López Reyero';
+const VISTAS = {                                                     // e, n, altura, rumbo, inclinación, apertura
+  alberca: null,                                                     // la llegada, tal como la ve quien entra
+  selva: [1226, -571, 1.7, 20, -3, 62], aerea: [0, -2100, 420, 0, -14, 55],
+  lobby: [0, -968, null, 180, -2, 62], lobby_dentro: [0, -1012, null, 180, -4, 70], playa: [18, -1312, null, 340, -2, 62],
+  villa: [-1410, 40, 60, 235, -18, 60], calle: [60, -985, null, 262, -4, 65],
+};
+(async () => {
+  const [, , dir = 'fotos', calidad = 'alta', cuales = 'alberca,selva,aerea'] = process.argv; fs.mkdirSync(dir, { recursive: true });
+  const lista = cuales === 'todas' ? Object.entries(VISTAS) : cuales.split(/,(?=[a-z_]+(?:=|,|$))/).map(s => s.includes('=') ? [s.split('=')[0], s.split('=')[1].split(',').map(v => v === '' ? null : +v)] : [s, VISTAS[s]]);
+  const { pagina, cierra, errores, carga } = await abre({ consulta: `calidad=${calidad}&captura=1&gente=7${process.env.HORA ? '&hora=' + process.env.HORA : ''}${process.env.GENTE === '0' ? '&sin=gente,fauna,yo,charla,sonido' : ''}${process.env.EXTRA || ''}`, ancho: +process.env.ANCHO || 1280, alto: +process.env.ALTO || 800 });
+  const inicio = await pagina.evaluate(() => ({ p: mundo.jugador.pos.toArray(), r: mundo.jugador.rumbo, i: mundo.jugador.incl, f: mundo.camara.fov }));
+  await pagina.evaluate(() => { mundo.corre(false); mundo.renderer.setPixelRatio(devicePixelRatio); });
+  for (const [n, v] of lista) {
+    await pagina.evaluate(([v, a]) => {
+      const j = mundo.jugador, rad = Math.PI / 180;
+      if (v) { j.libre = true; j.pos.set(v[0], v[2] ?? mundo.altura(v[0], v[1]) + 1.7, -v[1]); j.rumbo = v[3] * rad; j.incl = v[4] * rad; mundo.camara.fov = v[5] || 62; }
+      else { j.libre = false; j.pos.set(...a.p); j.rumbo = a.r; j.incl = a.i; mundo.camara.fov = a.f; }
+      mundo.camara.updateProjectionMatrix();
+    }, [v, inicio]);
+    // cuadros contados y con el mismo paso de tiempo: la captura sale igual cada vez, sin importar lo rápido del equipo
+    const png = await pagina.evaluate(async cuantos => {
+      for (let i = 0; i < cuantos; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, i < cuantos - 3 ? 60 : 0)); }
+      return mundo.renderer.domElement.toDataURL('image/png');
+    }, +process.env.CUADROS || 10);
+    fs.writeFileSync(path.join(dir, n + '.png'), Buffer.from(png.split(',')[1], 'base64'));
+  }
+  await cierra(); console.log('listas en', dir, `· carga ${carga.toFixed(1)} s ·`, errores.length ? errores.slice(0, 5) : 'sin errores');
+})().catch(e => { console.error(String(e).slice(0, 400)); process.exit(1); });

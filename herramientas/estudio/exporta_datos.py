@@ -26,9 +26,9 @@ def mundo():
     return T, P, C
 
 
-def main():
+def main(hecho=None):
     SAL.mkdir(parents=True, exist_ok=True)
-    T, P, C = mundo()
+    T, P, C = hecho or mundo()
     h16 = np.clip(np.round((T.H - HMIN) / HRANGO * 65535.0), 0, 65535).astype("<u2")
     (SAL / "alturas.bin").write_bytes(h16.tobytes())
     mk = T.mascaras()

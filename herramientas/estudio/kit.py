@@ -867,7 +867,7 @@ def azar(x, y, k=0):
 
 
 def conjunto(P, id_, x, y, z, rz=0.0, var=None, **datos):
-    """Ancla de «conjunto»: ahí la capa de objetos (web/mundo/js/capa_objetos.js) coloca el arreglo de objetos chicos
+    """Ancla de «conjunto»: ahí la capa de objetos (web/mundo/js/objetos/capa_objetos.js) coloca el arreglo de objetos chicos
     `id_` hecho por herramientas/objetos (mesa puesta, tramo de barra, toallas…). rz en radianes, como todo el kit;
     `var` fija la variante (A, B, C…): si se omite, la web elige una por posición."""
     P.ancla("conjunto", x, y, z, rz=rz, id=id_, var=var, **datos)

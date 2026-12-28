@@ -27,7 +27,7 @@ En el mundo andan a la vez unas **190 personas** (140 o 70 en calidad media o ba
 
 > Hoy los avatares se arman con los cuerpos base + ropa y talla distintas. Cuando el Generador de Avatares V2 esté aprobado, cada quien tendrá además su propio rostro: basta cambiar `avatar` en el censo.
 
-## 2. El algoritmo de naturalidad (`web/mundo/js/naturalidad.js`)
+## 2. El algoritmo de naturalidad (`web/mundo/js/gente/naturalidad.js`)
 
 Es lógica pura, compartida por el navegador y el Worker. En cada turno: `lee()` entiende lo que dijo el visitante → `decide()` elige el **acto** (saludar, platicar, aceptar, invitar, la cuenta…) y actualiza la memoria de la plática → se redacta la respuesta.
 
@@ -82,10 +82,10 @@ npx wrangler secret put ANTHROPIC_API_KEY          # pega la llave de la Consola
 | Quiero… | Toco… |
 |---|---|
 | Otros nombres, oficios, historias o proporciones | `herramientas/estudio/personas.py` y volver a generar |
-| Cómo deciden o qué dicen sin modelo | `web/mundo/js/naturalidad.js` (`decide`, `local`) |
+| Cómo deciden o qué dicen sin modelo | `web/mundo/js/gente/naturalidad.js` (`decide`, `local`) |
 | El guion que recibe el modelo | `GUION_COMUN`, `guion()`, `apunte()` en el mismo archivo |
-| El chat, el micrófono, la tarjeta de la cuenta | `web/mundo/js/capa_charla.js` y el bloque «Charla» de `web/mundo/mundo.css` |
-| Quién sale al mundo y con qué cuerpo | `reparte()` en `web/mundo/js/capa_gente.js` |
+| El chat, el micrófono, la tarjeta de la cuenta | `web/mundo/js/gente/capa_charla.js` y el bloque «Charla» de `web/mundo/mundo.css` |
+| Quién sale al mundo y con qué cuerpo | `reparte()` en `web/mundo/js/gente/capa_gente.js` |
 | Modelo o topes | `wrangler.jsonc` |
 
 Probar sin teclado, desde la consola: `mundo.capas.charla.abre(448)`, `.di('hola')`, `.vamos()`, `.cierra()`. `?cerebro=local` fuerza el motor local; `?gente=<número>` fija quiénes salen.
@@ -97,7 +97,7 @@ Todo lo que hace que una persona se vea como se ve sale de dos archivos, y de ni
 | Dónde | Qué decide |
 |---|---|
 | `herramientas/estudio/gente.py` | Lo que queda **horneado** en cada `web/mundo/modelos/gente/pXX.glb`: malla, texturas, uniforme, anteojos, `gente.json` y `CREDITOS.md` |
-| `web/mundo/js/molde_gente.js` | Lo que se calcula **al dibujar**: piel, ojos, pelo, tela, bordado, placa con nombre, cristales (`preparaModelo` una vez por GLB, `vistePersona` por persona, `moldea` para un cuerpo suelto) |
+| `web/mundo/js/gente/molde_gente.js` | Lo que se calcula **al dibujar**: piel, ojos, pelo, tela, bordado, placa con nombre, cristales (`preparaModelo` una vez por GLB, `vistePersona` por persona, `moldea` para un cuerpo suelto) |
 
 Cambiar el molde cambia a todos a la vez. Para regenerar: `python herramientas/estudio/gente.py` (todo) o `--solo p03,p02` (unos cuantos); `GENTE_SALIDA=/otra/carpeta` construye fuera del sitio para comparar antes de instalar. La vuelta completa tarda unos 25 minutos en un núcleo; después hay que rehacer los retratos con `node herramientas/estudio/minis.cjs`.
 

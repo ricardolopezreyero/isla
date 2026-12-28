@@ -1,0 +1,29 @@
+// RLR · Isla La Encantada — Ricardo López Reyero
+// Lo común de todas las pruebas: sirve web/ en un puerto libre, abre el mundo y espera a que esté listo.
+//   ISLA_URL=https://… para probar otro sitio en vez de los archivos locales · ISLA_GPU=1 usa la gráfica del equipo
+const http = require('http'), fs = require('fs'), path = require('path');
+const _RLR = 'Ricardo López Reyero', WEB = path.resolve(__dirname, '../../web');
+const TIPOS = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', wasm: 'application/wasm', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', glb: 'model/gltf-binary', ktx2: 'image/ktx2' };
+function sirve() {
+  return new Promise(listo => {
+    const s = http.createServer((q, r) => {
+      let f = path.join(WEB, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(WEB)) { r.writeHead(403); return r.end(); }
+      if (f.endsWith('/')) f += 'index.html';
+      fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store' }); r.end(e ? '' : d); });
+    }).listen(0, '127.0.0.1', () => listo(s));
+  });
+}
+async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes } = {}) {
+  let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
+  const srv = process.env.ISLA_URL ? null : await sirve(), base = process.env.ISLA_URL || `http://127.0.0.1:${srv.address().port}`;
+  const nav = await pw.chromium.launch(process.env.ISLA_GPU ? { channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info'] } : { args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: escala, isMobile: movil, hasTouch: movil }), pagina = await ctx.newPage(), errores = [];
+  pagina.on('pageerror', e => errores.push(String(e).slice(0, 300)));
+  pagina.on('console', m => { if (m.type() === 'error' && !/favicon|api\//.test(m.text() + m.location().url)) errores.push(m.text().slice(0, 300)); });
+  if (antes) await antes(pagina, ctx);
+  const t0 = Date.now();
+  await pagina.goto(`${base}/mundo/?ui=0&${consulta}`);
+  await pagina.waitForFunction('window.__listo || window.__error', null, { timeout: tope });
+  return { nav, ctx, pagina, errores, carga: (Date.now() - t0) / 1000, cierra: async () => { await nav.close(); srv?.close(); } };
+}
+module.exports = { abre, _RLR };

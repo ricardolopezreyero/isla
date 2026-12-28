@@ -66,7 +66,7 @@ tipografías **Caladea** (SIL OFL 1.1) e **Inter** (SIL OFL 1.1); no se redistri
 | `caminar` (hombres) | `all_animations_max_motextr_xy/m_walk_neutral.max.fbx` | MIT |
 | `quieto` (hombres) | `all_animations_max_motextr_static/m_idle_breathe_02.max.fbx` | MIT |
 
-La idea del parpadeo, los saltos de ojos y el contacto visual de `web/mundo/js/molde_gente.js` sigue a **Avatar
+La idea del parpadeo, los saltos de ojos y el contacto visual de `web/mundo/js/gente/molde_gente.js` sigue a **Avatar
 Studio** (Copyright (c) 2026 Rohit Biradar, licencia MIT); el código está escrito aquí, no copiado.
 
 No se usa ningún otro recurso de terceros (ni Mixamo, ni MakeHuman, ni Ready Player Me).

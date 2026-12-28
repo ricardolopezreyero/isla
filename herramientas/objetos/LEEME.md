@@ -9,7 +9,7 @@ de aquí. Nada se descarga: todo es código (numpy + pillow). La idea en tres pa
 2. **Conjunto** = un arreglo de objetos en un marco local (`conjuntos/<familia>.py`): «puesto de cena», «tramo de
    repisa», «toallero con toallas». Se exporta como UN GLB chico con una malla por material.
 3. **Ancla** = dónde va cada conjunto. La declara el edificio (`herramientas/estudio/arquitectura.py` o `kit.py`)
-   y sale en `web/mundo/modelos/indice.json`. La capa `web/mundo/js/capa_objetos.js` dibuja sólo lo cercano.
+   y sale en `web/mundo/modelos/indice.json`. La capa `web/mundo/js/objetos/capa_objetos.js` dibuja sólo lo cercano.
 
 ```
 herramientas/objetos/
@@ -105,7 +105,7 @@ Colores: nombre de `lib.PALETA` (`"hueso"`, `"turquesa"`, `"vino_tinto"`…), `"
 
 ## Materiales disponibles
 
-Sólo se pasa el **nombre**; la receta vive en `web/mundo/js/materiales.js` (bloque «Objetos chicos»). Los marcados
+Sólo se pasa el **nombre**; la receta vive en `web/mundo/js/materiales/materiales.js` (bloque «Objetos chicos»). Los marcados
 `color` se tiñen con `color_` (colores por vértice: un solo material sirve para todos los tonos).
 
 | Material | color | Uso |

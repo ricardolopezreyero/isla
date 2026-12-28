@@ -61,7 +61,7 @@ article a:hover { background: #e8cc95; }
 <main id="lista"></main>
 <script type="module">
 // RLR · Isla La Encantada — Ricardo López Reyero
-import { historiaDe } from '../mundo/js/naturalidad.js';
+import { historiaDe } from '../mundo/js/gente/naturalidad.js';
 const $ = id => document.getElementById(id), norma = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const { personas } = await fetch('../mundo/datos/personas.json').then(r => r.json());
 for (const p of personas) {

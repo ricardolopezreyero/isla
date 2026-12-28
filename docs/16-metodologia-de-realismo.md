@@ -30,8 +30,8 @@ Cómo se lleva la isla a «el pasto es real», qué herramientas ajenas se revis
 | Herbario | Hornea ramas, frondas, hojas y flores escaneadas en un atlas con transparencia, relieve y luz que atraviesa | `herramientas/materiales/flora.py` |
 | Fábrica de edificios | Un `def` por edificio; regenera sólo el que se pide | `herramientas/estudio/fabrica.py` |
 | Fábrica de objetos | 664 tipos y sus arreglos ([guía](../herramientas/objetos/LEEME.md)) | `herramientas/objetos/` |
-| Revelado | Oclusión, halo, exposición automática, curva de película y grano | `web/mundo/js/revelado.js` |
-| Techos | Luz interior creíble sin calcular rebotes | `web/mundo/js/techos.js` |
+| Revelado | Oclusión, halo, exposición automática, curva de película y grano | `web/mundo/js/luz/revelado.js` |
+| Techos | Luz interior creíble sin calcular rebotes | `web/mundo/js/luz/techos.js` |
 | Bitácora | Guarda cada captura del avance | `herramientas/bitacora.py` |
 
 ## 4. Las seis casas del árbol

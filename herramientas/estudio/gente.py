@@ -60,7 +60,7 @@
 #   · Al final (acaba): sombra propia horneada por vértice, normales y dirección de mechón del pelo, y fuera las
 #     caras que nunca se ven (quita_ocultas).
 #
-# EL MOLDE (lo que da el realismo; lo demás lo hace al vuelo web/mundo/js/molde_gente.js):
+# EL MOLDE (lo que da el realismo; lo demás lo hace al vuelo web/mundo/js/gente/molde_gente.js):
 #   · Relieve y brillo de Rocketbox: de sus mapas «_normal» y «_specular» salen el normalTexture
 #     y la rugosidad (canal G de «*_mr») de piel, cara y ropa: arrugas, poros gruesos, pliegues.
 #   · Máscara de pelo pintado (canal R de «cabeza_mr»): cabello, cejas, barba y bigote de la
@@ -4220,7 +4220,7 @@ def escribe_json(fichas, huesos):
         velocidad=VELOCIDAD, fps=FPS, clips=["caminar", "quieto"],
         frente="+Z (glTF)", unidades="metros", huesos=huesos,
         tintables=tint, alfa=["pelo"],
-        paleta=PALETA, marca=MARCA, molde="web/mundo/js/molde_gente.js",
+        paleta=PALETA, marca=MARCA, molde="web/mundo/js/gente/molde_gente.js",
         materiales_del_molde={
             "cuerpo": "piel y calzado (color, normales, rugosidad en G; atributo _ZONA)",
             "cabeza": "cara (color, normales, G = rugosidad, R = máscara de pelo pintado; atributo _ZONA)",
@@ -4302,7 +4302,7 @@ def escribe_creditos(fichas, commit):
         for nombre, r in d.items():
             L.append("| `%s` (%s) | `%s` | MIT |" % (nombre, "mujeres" if sexo == "f" else "hombres", r.replace(ANIM, "")))
     L += ["",
-          "La idea del parpadeo, los saltos de ojos y el contacto visual de `web/mundo/js/molde_gente.js` sigue a **Avatar",
+          "La idea del parpadeo, los saltos de ojos y el contacto visual de `web/mundo/js/gente/molde_gente.js` sigue a **Avatar",
           "Studio** (Copyright (c) 2026 Rohit Biradar, licencia MIT); el código está escrito aquí, no copiado.",
           "",
           "No se usa ningún otro recurso de terceros (ni Mixamo, ni MakeHuman, ni Ready Player Me).",

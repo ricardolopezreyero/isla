@@ -20,7 +20,7 @@ const relleno = new THREE.DirectionalLight(0xffffff, 0.5); relleno.position.set(
 const cam = new THREE.PerspectiveCamera(24, 336 / 504, 0.1, 30);
 const cargador = new GLTFLoader();
 let molde = null;
-try { molde = await import('/web/mundo/js/molde_gente.js'); } catch { /* aún sin molde: materiales tal cual */ }
+try { molde = await import('/web/mundo/js/gente/molde_gente.js'); } catch { /* aún sin molde: materiales tal cual */ }
 let actual = null;
 /** Retrata un cuerpo: de la coronilla a medio muslo, tres cuartos, en su pose de reposo. Devuelve un data URL webp. */
 window.retrata = async (archivo, info) => {

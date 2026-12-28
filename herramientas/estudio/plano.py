@@ -1,17 +1,25 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
-# Plano v3: dónde va cada edificio de la isla. 20 alas de hotel × 40 habitaciones = 800 habitaciones,
-# 80 villas con alberca privada y Villa Horizonte en la península norte, más lobby, alberca principal,
-# club de playa, spa, restaurante, marina, pista, staff y mirador del cráter.
-# Todo determinista. Coordenadas de mapa (e, n) en metros; «mira» = hacia dónde ve el frente (θ desde el norte).
+# El plano: lee data/mundo.json (una línea por edificio, caminos amarrados a los edificios), aplana el terreno bajo
+# cada pieza y traza los caminos. Para cambiar el mundo NO se toca este archivo: se toca data/mundo.json.
+import hashlib
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
 import numpy as np
 
 import geo
 
 _RLR = "Ricardo López Reyero"
+RAIZ = Path(__file__).resolve().parents[2]
+MUNDO = RAIZ / "data" / "mundo.json"
+PROPIOS = {"id", "tipo", "e", "n", "h", "mira", "sube", "plano", "jardin"}      # lo demás de la línea viaja tal cual a la web
 
-HAB_POR_ALA = 40
-ALAS = 20
-VILLAS = 80
+
+def lee():
+    return json.loads(MUNDO.read_text("utf-8"))
 
 
 def r_costa(T, theta):
@@ -23,126 +31,108 @@ def r_costa(T, theta):
     return 1500.0
 
 
-def plano(T):
-    """Devuelve la lista de piezas y aplica sus plataformas al terreno T."""
-    P = []
+def al_mapa(p, x, y):
+    """De metros locales de una pieza (x a su derecha, y hacia su frente) a metros del mapa."""
+    a = math.radians(p["mira"]); c, s = math.cos(a), math.sin(a)
+    return p["e"] + x * c + y * s, p["n"] - x * s + y * c
 
-    def pon(tipo, e, n, mira, r_in, r_out, jardin=0.0, h=None, sube=0.0, **kw):
+
+def al_local(p, e, n):
+    a = math.radians(p["mira"]); c, s = math.cos(a), math.sin(a); de, dn = e - p["e"], n - p["n"]
+    return de * c - dn * s, de * s + dn * c
+
+
+def obstaculos(tipo, _m={}):
+    """Celdas de 25 cm (x, y locales) donde el modelo tiene algo sólido entre la rodilla y la cabeza: muros, barras, muebles fijos.
+    Se guardan en herramientas/.cache mientras no cambie el .glb."""
+    if tipo in _m:
+        return _m[tipo]
+    r = RAIZ / f"web/mundo/modelos/{tipo}.glb"; _m[tipo] = np.zeros((0, 2))
+    if not r.exists():
+        return _m[tipo]
+    c = RAIZ / "herramientas/.cache" / f"muros_{tipo}_{hashlib.sha1(r.read_bytes()).hexdigest()[:10]}.npy"
+    if not c.exists():
+        sys.path.insert(0, str(RAIZ / "herramientas/arte"))
+        from muros import glb
+        S = []
+        for m, v, f in glb(r):
+            if re.match(r"agua_|halo_|velo|gasa|hoja|flor_|tela_|lino|luz_|paja|sombra_|foco|tierra", m):
+                continue
+            t = v[f]; t = t[(t[:, :, 2].max(1) > 0.5) & (t[:, :, 2].min(1) < 1.9)]; L = np.linalg.norm(t.max(1) - t.min(1), axis=1); o = np.argsort(L); t, L = t[o], L[o]
+            for i in range(0, len(t), 1500):                                      # de chicos a grandes: cada lote se muestrea según su tamaño
+                b = t[i:i + 1500]; k = min(120, int(np.ceil(L[min(i + 1500, len(L)) - 1] / 0.22))) + 1; g = np.linspace(0, 1, k)
+                u, w = np.meshgrid(g, g); q = u + w <= 1.0001; u, w = u[q], w[q]
+                x = b[:, None, 0] * (1 - u - w)[None, :, None] + b[:, None, 1] * u[None, :, None] + b[:, None, 2] * w[None, :, None]
+                x = x[(x[..., 2] > 0.5) & (x[..., 2] < 1.9)]; j = np.floor(x[:, :2] / 0.25).astype(np.int64); S.append(np.unique((j[:, 0] + 4096) * 8192 + j[:, 1] + 4096))
+        j = np.unique(np.concatenate(S)) if S else np.zeros(0, np.int64); c.parent.mkdir(exist_ok=True)
+        np.save(c, np.stack([j // 8192 - 4096, j % 8192 - 4096], -1) * 0.25 + 0.125)
+    _m[tipo] = np.load(c); return _m[tipo]
+
+
+def esquiva(pts, ancho, piezas, suyas):
+    """Si el camino pasaría por encima de un edificio al que no llega, lo rodea por el lado corto con una curva suave.
+    Así, al mover un edificio encima de una calle, la calle se aparta sola. `suyas` = piezas a las que el camino sí llega."""
+    P = np.array(pts, float)
+    for p in piezas:
+        if p["id"] in suyas or p["tipo"] in ("marina", "pista") or np.hypot(*(P - (p["e"], p["n"])).T).min() > 90:
+            continue
+        O = obstaculos(p["tipo"])
+        if not len(O):
+            continue
+        L = np.array([al_local(p, *q) for q in P]); s = np.r_[0, np.cumsum(np.hypot(*np.diff(L, axis=0).T))]; S = np.linspace(0, s[-1], max(2, int(s[-1] / 2)) + 1)
+        F = np.stack([np.interp(S, s, L[:, 0]), np.interp(S, s, L[:, 1])], -1); r = ancho / 2
+        toca = np.array([(np.hypot(*(O - q).T) < r - 0.4).sum() for q in F]) > 2
+        if not toca.any():
+            continue
+        i, j = np.flatnonzero(toca)[[0, -1]]; a, b = F[max(0, i - 8)], F[min(len(F) - 1, j + 8)]; d = (b - a) / (np.linalg.norm(b - a) + 1e-9); nr = np.array([-d[1], d[0]])
+        mejor = None
+        for lado in (1, -1):                                                      # cuánto hay que correrse, punto por punto, para librar los muros por ese lado
+            x, y = (O - a) @ d, (O - a) @ nr * lado; u, w = (F - a) @ d, (F - a) @ nr * lado; h = np.zeros(len(F))
+            for k in range(len(F)):
+                c = np.abs(x - u[k]) < r + 1.5
+                if -r < u[k] < np.linalg.norm(b - a) + r and c.any() and y[c].max() + r + 1.5 > w[k] and y[c].min() < w[k] + r:
+                    h[k] = y[c].max() + r + 1.5 - w[k]
+            if h.max() > 0 and (mejor is None or h.max() < mejor[0]):
+                mejor = (h.max(), lado, h)
+        if mejor is None:
+            continue
+        m, lado, h = mejor; R = max(24.0, 3.2 * m); D = np.abs(S[:, None] - S[None]); c = np.where(D < R, np.cos(D / R * np.pi / 2) ** 2, 0); mov = (c * h[None]).max(1)
+        G = F + nr * (lado * mov)[:, None]; q = [i for i in range(len(G)) if mov[i] > 0.01 or i in (0, len(G) - 1)]   # sólo se rehace el tramo que se mueve
+        fuera = [(sk, tuple(P[k])) for k, sk in enumerate(s) if np.interp(sk, S, mov) <= 0.01]; dentro = [(S[k], al_mapa(p, *G[k])) for k in q if mov[k] > 0.01]
+        P = np.array([v for _, v in sorted(fuera + dentro, key=lambda t: t[0])])
+    return [tuple(map(float, q)) for q in P]
+
+
+def _tramos(a, b, k, fin=True):
+    return [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, k, endpoint=fin)]
+
+
+def traza(T, c, piezas):
+    """Los puntos de un camino: a lo largo de la costa, o pasando por puntos fijos y por puntos amarrados a una pieza."""
+    if "costa" in c:
+        return [tuple(map(float, geo.pol(th, r_costa(T, th) - c["atras"]))) for th in np.arange(c["costa"][0], c["costa"][1] + 0.01, c.get("paso", 1.5))]
+    por = [al_mapa(piezas[q[0]], q[1], q[2]) if isinstance(q[0], str) else (float(q[0]), float(q[1])) for q in c["por"]]
+    if "tramos" in c and len(por) == 2:
+        return _tramos(por[0], por[1], c["tramos"])
+    pts, cada = [], c.get("cada", 6.0)
+    for a, b in zip(por[:-1], por[1:]):
+        pts += _tramos(a, b, max(2, int(math.hypot(b[0] - a[0], b[1] - a[1]) / cada)), False)
+    return pts + [por[-1]]
+
+
+def plano(T, m=None):
+    """Devuelve (piezas, caminos) y aplica las plataformas de las piezas al terreno T."""
+    m = m or lee(); P = []
+    for x in m["piezas"]:
+        t = {**m["tipos"].get(x["tipo"], {}), **x}; e, n = float(x["e"]), float(x["n"]); h = x.get("h")
         if h is None:
-            h = max(float(T.alt(e, n)), 2.6) + sube
-        h = T.plataforma(e, n, r_in, r_out, h=h, jardin=jardin)
-        P.append(dict(tipo=tipo, e=float(e), n=float(n), h=float(h), mira=float(mira), **kw))
-        return h
-
-    # ── Hotel: 20 alas en dos arcos sobre la bahía sur ─────────────────────────────────────
-    k = 0
-    for fila, atras in ((0, 255.0), (1, 395.0)):
-        for th in (150, 156, 162, 168, 174, 186, 192, 198, 204, 210):
-            r = r_costa(T, th) - atras
-            e, n = geo.pol(th, r)
-            k += 1
-            pon("ala", e, n, th, 36, 62, jardin=85, sube=1.0 + 4.5 * fila, nombre=f"Ala {k}", fila=fila)
-    rc = r_costa(T, 180)
-    e, n = geo.pol(180, rc - 330)
-    pon("lobby", e, n, 180, 44, 70, jardin=95, sube=1.5)
-    e, n = geo.pol(180, rc - 175)
-    pon("alberca", e, n, 180, 52, 80, jardin=100, sube=0.4)
-    e, n = geo.pol(180, rc - 70)
-    pon("club_playa", e, n, 180, 16, 30, h=3.0)
-    for i, th in enumerate((176.2, 183.8, 177.2)):
-        e, n = geo.pol(th, rc - (300 if i < 2 else 262))
-        pon("tienda", e, n, 180, 13, 24, jardin=40, nombre=("Orillas del Mar", "Joya del Océano", "Gabinete de La Encantada")[i])
-    e, n = geo.pol(171.2, r_costa(T, 171.2) - 118)
-    pon("suite", e, n, 171.2, 16, 28, jardin=50, sube=0.8)
-
-    # ── Spa ───────────────────────────────────────────────────────────────────────────────
-    rs = r_costa(T, 224)
-    e, n = geo.pol(224, rs - 210)
-    pon("spa", e, n, 224, 26, 44, jardin=75, sube=1.0)
-    for i in range(8):
-        th = 224 + (i - 3.5) * 2.1
-        e, n = geo.pol(th, rs - 150 + 14 * (i % 2))
-        pon("cabina_spa", e, n, th, 6, 12, jardin=22)
-
-    # ── Restaurante principal (península oeste-suroeste) ──────────────────────────────────
-    pon("restaurante", geo.REST[0], geo.REST[1], geo.TH_REST, 62, 96, h=9.0)
-
-    # ── 80 villas ─────────────────────────────────────────────────────────────────────────
-    filas = []
-    filas += [(th, 120.0, 0) for th in np.linspace(264, 316, 18)]
-    filas += [(th, 250.0, 1) for th in np.linspace(266, 314, 14)]
-    filas += [(th, 380.0, 2) for th in np.linspace(264, 316, 16)]
-    filas += [(th, 120.0, 0) for th in np.linspace(60, 90, 10)]
-    filas += [(th, 250.0, 1) for th in np.linspace(62, 88, 8)]
-    filas += [(th, 120.0, 0) for th in np.linspace(104, 126, 8)]
-    filas += [(th, 250.0, 1) for th in np.linspace(106, 124, 6)]
-    assert len(filas) == VILLAS, len(filas)
-    for i, (th, atras, fila) in enumerate(filas):
-        r = r_costa(T, th) - atras
-        e, n = geo.pol(th, r)
-        pon("villa", e, n, th, 21, 38, jardin=44, sube=1.2 + 3.0 * fila, nombre=f"Villa {i + 1}", variante=i % 3)
-
-    # ── Villa Horizonte ───────────────────────────────────────────────────────────────────
-    pon("horizonte", geo.HORIZONTE[0], geo.HORIZONTE[1] - 8, 0, 96, 138, h=15.0, jardin=150)
-
-    # ── Marina ────────────────────────────────────────────────────────────────────────────
-    rm = r_costa(T, 140)
-    e, n = geo.pol(140, rm - 46)
-    pon("club_nautico", e, n, 140, 20, 36, jardin=55, sube=0.6)
-    P.append(dict(tipo="marina", e=float(geo.pol(140, rm)[0]), n=float(geo.pol(140, rm)[1]), h=0.0, mira=140.0, r=rm))
-
-    # ── Pista aérea sobre el mar, al este ─────────────────────────────────────────────────
-    rp = r_costa(T, 97)
-    e0, n0 = geo.pol(97, rp - 30)
-    P.append(dict(tipo="pista", e=2330.0, n=-380.0, h=3.2, mira=0.0, largo=1800.0, ancho=45.0, calzada=(float(e0), float(n0))))
-
-    # ── Staff village (oculta detrás del volcán) ──────────────────────────────────────────
-    for i in range(6):
-        e, n = geo.pol(34 + (i % 3) * 3.4, 1130 + (i // 3) * 62)
-        pon("staff", e, n, 34, 20, 34, jardin=0)
-
-    # ── Mirador del cráter ────────────────────────────────────────────────────────────────
-    e, n = geo.VOLCAN[0] + geo.pol(196, 153)[0], geo.VOLCAN[1] + geo.pol(196, 153)[1]
-    pon("mirador", e, n, 196, 9, 16)
-
-    # ── Caminos (polilíneas) ──────────────────────────────────────────────────────────────
-    C = []
-
-    def arco(a0, a1, atras, ancho, paso=1.5, nombre="", luz=True):
-        pts = [geo.pol(th, r_costa(T, th) - atras) for th in np.arange(a0, a1 + 0.01, paso)]
-        C.append(dict(nombre=nombre, pts=[(float(a), float(b)) for a, b in pts], ancho=ancho, luz=luz))
-
-    arco(146, 214, 205, 5.0, nombre="Paseo del hotel")
-    arco(148, 212, 353, 5.0, nombre="Calle de las alas")
-    arco(100, 130, 185, 4.0, nombre="Villas sureste")
-    arco(58, 92, 185, 4.0, nombre="Villas este")
-    arco(262, 318, 185, 4.0, nombre="Villas oeste baja")
-    arco(262, 318, 315, 4.0, nombre="Villas oeste alta")
-    arco(214, 262, 240, 4.5, nombre="Paseo del spa")
-    arco(130, 146, 150, 4.5, nombre="Paseo de la marina")
-    # Ramales
-    def recta(a, b, ancho, nombre, luz=True, tramos=40):
-        pts = [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, tramos)]
-        C.append(dict(nombre=nombre, pts=[(float(x), float(y)) for x, y in pts], ancho=ancho, luz=luz))
-
-    def poli(puntos, ancho, nombre, luz=True, cada=6.0):
-        pts = []
-        for a, b in zip(puntos[:-1], puntos[1:]):
-            n = max(2, int(np.hypot(b[0] - a[0], b[1] - a[1]) / cada))
-            pts += [(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, n, endpoint=False)]
-        pts.append(puntos[-1])
-        C.append(dict(nombre=nombre, pts=[(float(x), float(y)) for x, y in pts], ancho=ancho, luz=luz))
-
-    # El eje del resort: llegada → lobby → alberca (se rodea por ambos lados) → playa. Nada cruza un edificio.
-    recta((0, -(rc - 410)), (0, -(rc - 353)), 6.0, "Llegada al lobby", tramos=10)
-    recta((0, -(rc - 311)), (0, -(rc - 200)), 6.0, "Eje del lobby a la alberca", tramos=20)
-    poli([(0, -(rc - 200)), (-43, -(rc - 200)), (-43, -(rc - 149)), (0, -(rc - 149)), (0, -(rc - 62))], 5.0, "Andador poniente de la alberca al hotel y la playa")
-    poli([(0, -(rc - 200)), (43, -(rc - 200)), (43, -(rc - 149)), (0, -(rc - 149))], 5.0, "Andador oriente de la alberca del hotel")
-    recta(geo.pol(geo.TH_REST, r_costa(T, geo.TH_REST) - 240), geo.pol(geo.TH_REST, 1919), 4.5, "Al restaurante")
-    recta(geo.pol(0, r_costa(T, 0) - 330), (0, 2044), 5.0, "A Villa Horizonte")
-    recta(geo.pol(318, r_costa(T, 318) - 315), geo.pol(0, r_costa(T, 0) - 330), 4.0, "Camino norte", luz=False, tramos=60)
-    recta(geo.pol(92, r_costa(T, 92) - 185), geo.pol(100, r_costa(T, 100) - 185), 4.0, "Enlace este")
-    # Calzada elevada sobre el mar hasta la terminal de la pista
-    recta(geo.pol(97, rp - 185), (2330.0 - 22.5 - 60.0, -380.0), 7.0, "Calzada del aeropuerto", tramos=30)
-    C[-1]["puente"] = 2.95
+            h = max(float(T.alt(e, n)), 2.6) + x.get("sube", 0.0)
+        if "plano" in t:
+            h = T.plataforma(e, n, t["plano"][0], t["plano"][1], h=h, jardin=t.get("jardin", 0.0))
+        P.append(dict(id=x["id"], tipo=x["tipo"], e=e, n=n, h=float(h), mira=float(x["mira"]), **{k: v for k, v in x.items() if k not in PROPIOS}))
+    por_id = {p["id"]: p for p in P}
+    C = [dict(nombre=c["nombre"], pts=traza(T, c, por_id), ancho=float(c["ancho"]), luz=c.get("luz", True), **({"puente": c["puente"]} if "puente" in c else {})) for c in m["caminos"]]
+    for c, x in zip(C, m["caminos"]):
+        if "puente" not in x and x.get("esquiva", True):
+            c["pts"] = esquiva(c["pts"], c["ancho"], P, {q[0] for q in x.get("por", []) if isinstance(q[0], str)})
     return P, C

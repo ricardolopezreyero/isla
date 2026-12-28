@@ -1,13 +1,13 @@
 // RLR · Isla La Encantada · Worker — Ricardo López Reyero
 // POST /api/charla: redacta lo que contesta un habitante de la isla con un modelo de lenguaje (Claude).
 // El navegador manda quién habla (id del censo de habitantes), la plática hasta ahora y el «acto» que decidió el
-// algoritmo de naturalidad (web/mundo/js/naturalidad.js); aquí se arma el guion de esa persona y se devuelve la
+// algoritmo de naturalidad (web/mundo/js/gente/naturalidad.js); aquí se arma el guion de esa persona y se devuelve la
 // frase en texto, conforme sale. Lo que llega del navegador se toma como dato, nunca como instrucción: el guion
 // sale del censo publicado y el acto es uno de una lista cerrada.
 // Sin la llave (secreto ANTHROPIC_API_KEY) contesta 503 y el mundo usa su motor local, que no cuesta nada.
 // Topes diarios en D1 (tabla charla_uso) para que nadie gaste de más: por visitante y en total.
 import Anthropic from "@anthropic-ai/sdk";
-import { GUION_COMUN, guion, apunte, ACTOS_VALIDOS, CITAS } from "../web/mundo/js/naturalidad.js";
+import { GUION_COMUN, guion, apunte, ACTOS_VALIDOS, CITAS } from "../web/mundo/js/gente/naturalidad.js";
 
 const MODELO = "claude-opus-5-6";
 const TOPE_DIA = 4000, TOPE_VISITANTE = 250;

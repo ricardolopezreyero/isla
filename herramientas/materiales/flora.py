@@ -1,5 +1,5 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
-"""Hornea la flora escaneada (CC0, Poly Haven) en los atlas que usa web/mundo/js/flora.js.
+"""Hornea la flora escaneada (CC0, Poly Haven) en los atlas que usa web/mundo/js/naturaleza/flora.js.
 
   <python con bpy> flora.py            todo: baja, recorta hojas, hornea tarjetas, arma atlas y cortezas
   <python con bpy> flora.py hojas|tarjetas[:nombre,nombre]|atlas|cortezas|creditos      un solo paso

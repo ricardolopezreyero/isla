@@ -2,7 +2,7 @@
 <!-- RLR · Isla La Encantada — Ricardo López Reyero
      Catálogo de objetos: todo lo chico que hace creíble a la isla (cubiertos, vajilla, copas, botellas, toallas…).
      Los datos salen de /mundo/datos/catalogo.json y las miniaturas se dibujan aquí mismo con los modelos de
-     /mundo/modelos/objetos/muestrario.<familia>.glb y los materiales reales del mundo (mundo/js/materiales.js).
+     /mundo/modelos/objetos/muestrario.<familia>.glb y los materiales reales del mundo (mundo/js/materiales/materiales.js).
      Todo lo genera herramientas/objetos/fabrica_objetos.py.
      Para revisar una pieza en grande: ?ver=<id>  ·  un conjunto: ?conjunto=<id>.<variante>  ·  &az=30&el=25&noche=1 -->
 <html lang="es">
@@ -84,7 +84,7 @@ article small b { font-weight: 400; color: var(--oro); }
 // RLR · Isla La Encantada — Ricardo López Reyero
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { material, actualizaMateriales } from '../mundo/js/materiales.js';
+import { material, actualizaMateriales } from '../mundo/js/materiales/materiales.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const norma = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

@@ -4,7 +4,7 @@
 <body style="margin:0;background:#cfc8bd"><script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { materiaDe } from '/web/mundo/js/capa_arte.js';
+import { materiaDe } from '/web/mundo/js/objetos/capa_arte.js';
 const q = new URLSearchParams(location.search), de = +(q.get('de') || 0), n = +(q.get('n') || 28), noche = +(q.get('noche') || 0), C = +(q.get('col') || 7), L = +(q.get('lado') || 270);
 const lista = (await (await fetch('/web/mundo/modelos/arte/indice.json')).json()).slice(de, de + n), F = Math.ceil(lista.length / C), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 r.setSize(C * L, F * L); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement); r.setScissorTest(true);
