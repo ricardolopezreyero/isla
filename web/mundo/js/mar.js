@@ -65,8 +65,9 @@ export class Mar {
           vec2 nn = (n1.xy * 0.55 * lejos + n2.xy * 0.5 * mix(lejos, 1.0, 0.25) * lejos2 + n3.xy * 0.45 * lejos2 + (vec2(fbm(p * 0.004 + uT * 0.01), fbm(p * 0.004 + 9.0)) - 0.5) * 0.35) * calma;
           vec3 N = normalize(vec3(nn.x * 0.42, 1.0, nn.y * 0.42));
 
-          float F = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
-          vec3 R = reflect(-V, N); R.y = abs(R.y);
+          // Fresnel de mar rizado: a ras de agua el oleaje nunca refleja todo el cielo, así la laguna conserva su turquesa
+          float F = 0.02 + 0.60 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
+          vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.10; R = normalize(R);
           vec3 refl = cielo(R);
           float sol = pow(max(dot(R, uSol), 0.0), 520.0) * 26.0 + pow(max(dot(R, uSol), 0.0), 60.0) * 0.35;
           refl += uColSol * sol * (1.0 - uNoche);
@@ -77,7 +78,7 @@ export class Mar {
           cuerpo = mix(cuerpo, hondo, smoothstep(5.0, 24.0, prof));
           float difusa = 0.55 + 0.45 * max(dot(N, uSol), 0.0);
           cuerpo *= uLuz * difusa;
-          float opaco = 1.0 - exp(-prof * 0.75);
+          float opaco = 1.0 - exp(-prof * 1.9);
 
           // Espuma: lavado que entra y sale + líneas de rompiente que avanzan a la orilla
           float ne = fbm(p * 0.9 + vec2(uT * 0.05, 0.0));

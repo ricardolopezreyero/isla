@@ -146,7 +146,7 @@ const RECETAS = {
   paja_borde: () => S({ color: col(0.55, 0.44, 0.28), map: t('paja', () => pinta(512, 2.5, paja)), roughness: 1, side: THREE.DoubleSide }),
   paja_bajo: () => S({ color: col(0.42, 0.32, 0.2), roughness: 1 }),
   // Cristal y metal
-  vidrio: () => S({ color: col(0.55, 0.72, 0.76), metalness: 1, roughness: 0.04, transparent: true, opacity: 0.30, depthWrite: false, envMapIntensity: 2.2, side: THREE.DoubleSide }),
+  vidrio: () => { const m = S({ color: col(0.30, 0.42, 0.46), metalness: 1, roughness: 0.04, transparent: true, opacity: 0.55, depthWrite: false, envMapIntensity: 1.5, side: THREE.DoubleSide }); cristales.push(m); return m; },
   vidrio_baranda: () => S({ color: col(0.70, 0.86, 0.88), metalness: 1, roughness: 0.04, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 2.0, side: THREE.DoubleSide }),
   vidrio_oscuro: () => S({ color: col(0.03, 0.05, 0.07), metalness: 0.9, roughness: 0.06, envMapIntensity: 2.2 }),
   espejo: () => S({ color: col(0.9, 0.92, 0.93), metalness: 1, roughness: 0.02, envMapIntensity: 2 }),
@@ -202,8 +202,11 @@ export function material(nombre) {
 export function preparaMateriales(renderer) { aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy()); }
 
 /** Cada cuadro: enciende las luces según la hora, mueve el agua de las albercas y hace bailar el fuego. */
+const cristales = [];
+
 export function actualizaMateriales(amb, t) {
   const k = amb.luces;
+  for (const m of cristales) m.opacity = 0.55 - 0.27 * k;          // de día el cristal refleja; de noche deja ver el interior encendido
   for (const m of vivos) {
     const l = m.userData.luz;
     let e = l.dia + (l.noche - l.dia) * k;

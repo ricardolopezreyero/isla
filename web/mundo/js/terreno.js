@@ -51,7 +51,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         float g1 = fbm(gUv * 0.004), g2 = fbm(gUv * 0.035);
         // Arena blanca de coral; mojada junto al agua; arrecife y pasto marino en el fondo
         vec3 ar = dosEscalas(tArena, gUv, 3.1, 19.0);
-        ar = mix(vec3(dot(ar, vec3(0.3333))) * vec3(1.12, 0.98, 0.76), vec3(0.80, 0.69, 0.50), 0.4);
+        ar = (0.55 + 0.9 * dot(ar, vec3(0.3333))) * vec3(0.66, 0.535, 0.37);      // arena dorada clara (albedo real ≈ 0.5: no se quema al sol)
         ar = mix(ar, ar * vec3(0.90, 0.84, 0.74), g1 * 0.5);
         float moj = 1.0 - smoothstep(0.08, 0.7, alt);
         ar = mix(ar, ar * vec3(0.62, 0.56, 0.48), moj * 0.8);

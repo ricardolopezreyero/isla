@@ -98,7 +98,7 @@ export class Ambiente {
     // Color e intensidad del sol según su altura
     const bajo = suave(0, 26, elev);
     mezcla(c(1.0, 0.42, 0.16), c(1.0, 0.95, 0.88), bajo, this.colSol);
-    const fuerzaSol = 2.9 * suave(-1.5, 10, elev);
+    const fuerzaSol = 3.5 * suave(-1.5, 10, elev);
     // Luna: sale cuando el sol se va
     const dLuna = dir(46, 205, new THREE.Vector3());
     if (noche > 0.6) {
@@ -120,11 +120,11 @@ export class Ambiente {
     if (noche > 0.5) this.luzAgua.set(0.03, 0.045, 0.08);
     this.hemi.color.copy(this.cenit).lerp(this.horizonte, 0.45);
     this.hemi.groundColor.copy(this.horizonte).multiplyScalar(0.35).add(c(0.05, 0.045, 0.035));
-    this.hemi.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.75, 0.5, bajo), 0.9, noche) * (noche > 0.5 ? 5.0 : 1.0);
+    this.hemi.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.75, 0.36, bajo), 0.9, noche) * (noche > 0.5 ? 5.0 : 1.0);
     this.escena.fog.color.copy(this.horizonte).lerp(this.cenit, 0.25);
-    this.escena.fog.density = THREE.MathUtils.lerp(0.00011, 0.00016, suave(20, 0, elev));
+    this.escena.fog.density = THREE.MathUtils.lerp(0.00007, 0.00015, suave(20, 0, elev));
     this.matEstrellas.uniforms.uA.value = suave(0.35, 1.0, noche);
-    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.74, 0.52, bajo), 1.15, noche);
+    this.renderer.toneMappingExposure = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.74, 0.50, bajo), 1.15, noche);
     this._sucio = true;
     for (const f of this.alCambiar) f(this);
   }
@@ -151,7 +151,7 @@ export class Ambiente {
       if (this._env) this._env.dispose();
       this._env = rt;
       this.escena.environment = rt.texture;
-      this.escena.environmentIntensity = THREE.MathUtils.lerp(0.42, 0.6, this.noche);
+      this.escena.environmentIntensity = THREE.MathUtils.lerp(0.34, 0.6, this.noche);
     }
   }
 }
