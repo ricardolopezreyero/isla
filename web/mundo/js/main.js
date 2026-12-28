@@ -107,7 +107,7 @@ async function inicia() {
     ui.actualiza(dt);
     if (revelado) revelado.dibuja(raiz, camara, amb, t, dt);
     else {                                                  // sin revelado (calidad baja): el ojo se abre bajo techo a partir de cuánto cielo llega
-      const meta = 1 + (Math.min(2.7, 1 / Math.sqrt(mundo.techos.claridad(camara.position) ** 1.6)) - 1) * (1 - 0.75 * (amb.noche ?? 0)), base = renderer.toneMappingExposure;
+      const meta = 1 + (Math.min(1.7, 1 / Math.sqrt(mundo.techos.claridad(camara.position) ** 1.2)) - 1) * (1 - 0.75 * (amb.noche ?? 0)), base = renderer.toneMappingExposure;
       ojo += (meta - ojo) * (1 - Math.exp(-dt * 2.2)); renderer.toneMappingExposure = base * ojo * EXPOSICION_BAJA;
       renderer.render(raiz, camara); renderer.toneMappingExposure = base;
     }
