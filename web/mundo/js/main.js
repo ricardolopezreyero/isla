@@ -10,6 +10,7 @@ import { Colisiones } from './colisiones.js';
 import { CAPAS } from './capas.js';
 import { montaUI } from './ui.js';
 import { LUGARES } from './lugares.js';
+import { instala as instalaTechos, techos } from './techos.js';
 
 const q = new URLSearchParams(location.search);
 const movil = matchMedia('(pointer: coarse)').matches;
@@ -27,6 +28,7 @@ const avance = (txt, f) => { if (estado) estado.textContent = txt; if (barra) ba
 async function inicia() {
   avance('Leyendo el plano de la isla…', 0.05);
   await cargaDatos();
+  if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const lienzo = document.getElementById('lienzo');
   const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true, preserveDrawingBuffer: q.has('captura') });
@@ -44,6 +46,7 @@ async function inicia() {
   const jugador = new Jugador(camara, lienzo, colisiones);
   // interacciones: cosas que se accionan con E / toque cuando el caminante está cerca ({ pos:Vector3, radio, texto, accion() })
   const mundo = { THREE, escena, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [] };
+  mundo.techos = techos(calidad.nombre);                    // otra capa puede sumar los suyos: mundo.techos.agrega(volumen, e, n, h, mira)
   window.mundo = mundo;
 
   // Capas del mundo, una por una y aisladas: si una falla, el resto sigue
@@ -96,6 +99,7 @@ async function inicia() {
     mundo.reloj.dt = dt; mundo.reloj.t += dt;
     jugador.actualiza(dt);
     amb.actualiza(camara.position, mundo.reloj.t);
+    mundo.techos.actualiza(dt, camara.position);
     for (const c of capas) c.actualiza(dt, mundo.reloj.t);
     ui.actualiza(dt);
     renderer.render(escena, camara);

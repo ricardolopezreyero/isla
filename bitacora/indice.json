@@ -1628,5 +1628,55 @@
   "huella": "b9590c00d471",
   "ancho": 1280,
   "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0456_hoja0.jpg",
+  "fecha": "2026-12-28 04:56",
+  "frente": "arquitectura",
+  "pie": "Evaluación, antes: habitación, baño, terraza y suite; bien resueltas pero vacías",
+  "origen": "hoja0.png",
+  "huella": "133d9b035c86",
+  "ancho": 1920,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0456_hoja6.jpg",
+  "fecha": "2026-12-28 04:56",
+  "frente": "arquitectura",
+  "pie": "Evaluación, antes: villa por dentro y por fuera, con nueve metros sin amueblar",
+  "origen": "hoja6.png",
+  "huella": "c3c9a53f7b74",
+  "ancho": 1920,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0500_s.jpg",
+  "fecha": "2026-12-28 05:00",
+  "frente": "arquitectura",
+  "pie": "Suite de día, antes: el cielo alumbraba parejo aunque hubiera techo",
+  "origen": "s.png",
+  "huella": "aed8f7f6e22b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0502_v.jpg",
+  "fecha": "2026-12-28 05:02",
+  "frente": "arquitectura",
+  "pie": "Villa al atardecer con la luz nueva bajo techo",
+  "origen": "v.png",
+  "huella": "745bb7f67de2",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0506_luz.jpg",
+  "fecha": "2026-12-28 05:06",
+  "frente": "arquitectura",
+  "pie": "Luz bajo techo, después: entra por el ventanal, se apaga hacia el fondo y marca las esquinas",
+  "origen": "luz.png",
+  "huella": "dcd3516b27f6",
+  "ancho": 1600,
+  "alto": 900
  }
 ]

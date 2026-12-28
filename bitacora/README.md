@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **163 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **168 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -533,6 +533,26 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **03:43 UTC** — Habitación del hotel de noche: cama con cabecera iluminada, tele con el océano, luz cálida suave
 
 ![Habitación del hotel de noche: cama con cabecera iluminada, tele con el océano, luz cálida suave](img/2026-12-28_0343_hab-22.jpg)
+
+**04:56 UTC** — Evaluación, antes: habitación, baño, terraza y suite; bien resueltas pero vacías
+
+![Evaluación, antes: habitación, baño, terraza y suite; bien resueltas pero vacías](img/2026-12-28_0456_hoja0.jpg)
+
+**04:56 UTC** — Evaluación, antes: villa por dentro y por fuera, con nueve metros sin amueblar
+
+![Evaluación, antes: villa por dentro y por fuera, con nueve metros sin amueblar](img/2026-12-28_0456_hoja6.jpg)
+
+**05:00 UTC** — Suite de día, antes: el cielo alumbraba parejo aunque hubiera techo
+
+![Suite de día, antes: el cielo alumbraba parejo aunque hubiera techo](img/2026-12-28_0500_s.jpg)
+
+**05:02 UTC** — Villa al atardecer con la luz nueva bajo techo
+
+![Villa al atardecer con la luz nueva bajo techo](img/2026-12-28_0502_v.jpg)
+
+**05:06 UTC** — Luz bajo techo, después: entra por el ventanal, se apaga hacia el fondo y marca las esquinas
+
+![Luz bajo techo, después: entra por el ventanal, se apaga hacia el fondo y marca las esquinas](img/2026-12-28_0506_luz.jpg)
 
 ### Conversación con los habitantes
 

@@ -1,0 +1,123 @@
+// RLR · Isla La Encantada — Ricardo López Reyero
+// Techos: la luz del cielo no atraviesa losas. Cada edificio declara aquí sus volúmenes techados (marco del modelo:
+// x derecha, y frente, z arriba) y por dónde les entra luz. El sombreador de TODOS los materiales estándar:
+//   · apaga el cielo hacia el fondo del cuarto (entra por el ventanal y se va perdiendo) y lo entibia, como luz rebotada;
+//   · oscurece suavemente esquinas, zoclos y juntas con el plafón (oclusión de contacto), sin texturas ni geometría.
+// Sólo viajan a la tarjeta los volúmenes más cercanos. `instala()` va ANTES de crear cualquier material.
+import * as THREE from 'three';
+import { D } from './datos.js';
+
+const TOPE = 8;                                              // volúmenes simultáneos en el sombreador
+const datos = new Float32Array(TOPE * 16), cuenta = new Float32Array(1);     // compartidos por referencia con todos los materiales
+
+// [x0, x1, y0, y1, z0, z1, luz por: +x, −x, frente, atrás]  · `ao`: 1 cuarto cerrado, 0 sólo luz · `luz: false` sólo esquinas
+const V = (x0, x1, y0, y1, z0, z1, px = 0, nx = 0, fr = 0, at = 0, ao = 1, luz = true) => ({ x0, x1, y0, y1, z0, z1, px, nx, fr, at, ao, luz });
+const villa = [V(-9.5, 9.5, -7.7, 0.5, 0.45, 3.55, 0, 0, 0.9, 0.15), V(-5.8, 1.95, -7.7, -1.5, 3.89, 6.95, 0, 0, 1), V(-9.5, -5.8, -7.7, -1.5, 3.89, 6.95, 0, 0, 0.6)];
+const espejoX = l => l.map(v => ({ ...v, x0: -v.x1, x1: -v.x0, px: v.nx, nx: v.px }));
+const ala = [];
+for (let p = 0; p < 4; p++) {
+  const z = 0.5 + p * 3.3;
+  ala.push(V(-25, 25, -6.8, 3, z, z + 3, 0, 0, 1, 0, 0));
+  for (let i = 0; i < 10; i++) ala.push(V(-24.89 + i * 5, -20.11 + i * 5, -6.8, 3, z, z + 3, 0, 0, 0, 0, 1, false));
+}
+const VOLUMENES = {
+  villa, villa_b: espejoX(villa), villa_c: villa, ala,
+  suite: [V(-6.25, 1.46, -5, 3, 0.45, 3.5, 0, 0, 1, 0.1), V(1.46, 6.25, -1.26, 3, 0.45, 3.5, 0, 0, 1), V(1.46, 6.25, -5, -1.26, 0.45, 3.5, 0, 0.35)],
+  tienda: [V(-6, 6, -4, 3, 0.3, 3.6, 0, 0, 1)],
+  restaurante: [V(-24, 24, -20, -2, 2.4, 8.4, 0.5, 0.5, 1, 0)],
+  lobby: [V(-19, 19, -14, 14, 0.6, 9.5, 1, 1, 1, 1, 0)],
+  cabina_spa: [V(-3.2, 3.2, -2.7, 2.7, 0.4, 4, 1, 1, 1, 0.5, 0)],
+  club_nautico: [V(-12, 12, -7.8, 2, 0.35, 8.2, 0, 0, 1, 0.1)],
+  horizonte: [V(-16, 16, -22, -2, 0.6, 8.2, 0.9, 0.9, 1, 0.25), V(-11, 11, -19.7, -6, 8.7, 12.4, 0, 0, 1)],
+};
+
+export function instala() {
+  if (THREE.ShaderChunk.envmap_physical_pars_fragment.includes('uTechos')) return;
+  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta } };
+  for (const k of ['physical', 'standard']) if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, u);
+  THREE.ShaderChunk.envmap_physical_pars_fragment += `
+#ifdef STANDARD
+  uniform vec4 uTechos[ ${TOPE * 4} ];
+  uniform float uTechosN[ 1 ];
+  float techoLuz = 1.0, techoAO = 1.0;
+  void bajoTecho( vec3 pVista, vec3 nVista ) {
+    if ( uTechosN[ 0 ] < 0.5 ) return;
+    mat3 aMundo = transpose( mat3( viewMatrix ) );
+    vec3 P = aMundo * pVista + cameraPosition, N = aMundo * nVista;
+    for ( int i = 0; i < ${TOPE}; i ++ ) {
+      if ( float( i ) >= uTechosN[ 0 ] ) break;
+      vec4 A = uTechos[ i * 4 ], B = uTechos[ i * 4 + 1 ], C = uTechos[ i * 4 + 2 ], M = uTechos[ i * 4 + 3 ];
+      vec3 d = P - A.xyz;
+      vec3 l = vec3( d.x * B.w + d.z * A.w, d.y, d.x * A.w - d.z * B.w );             // x derecha · y arriba · z al frente
+      vec3 a = B.xyz - l, b = B.xyz + l;                                             // distancia a las caras + y −
+      float dentro = min( min( min( a.x, a.y ), min( a.z, b.x ) ), min( b.y, b.z ) );
+      if ( dentro < -0.03 ) continue;
+      vec3 n = vec3( N.x * B.w + N.z * A.w, N.y, N.x * A.w - N.z * B.w );
+      if ( M.x > 0.5 ) {
+        float alcance = 1.25 * B.y + 0.8;
+        vec4 e = C * exp( - max( vec4( a.x, b.x, a.z, b.z ), 0.0 ) / alcance );
+        e *= 0.62 + 0.48 * vec4( n.x, - n.x, n.z, - n.z );                            // lo que mira al ventanal recibe más
+        techoLuz = min( techoLuz, ( 0.13 + 0.87 * min( 1.0, e.x + e.y + e.z + e.w ) ) * ( 0.94 + 0.10 * n.y ) );
+      }
+      if ( M.y > 0.5 ) {
+        vec3 oa = exp( - max( a, 0.0 ) / 0.42 ) * ( 1.0 - smoothstep( 0.2, 0.9, - n ) );
+        vec3 ob = exp( - max( b, 0.0 ) / 0.42 ) * ( 1.0 - smoothstep( 0.2, 0.9, n ) );
+        oa.z *= 1.0 - 0.8 * step( 0.5, C.z );
+        vec3 q = ( 1.0 - 0.36 * oa ) * ( 1.0 - 0.36 * ob );
+        techoAO = min( techoAO, q.x * q.y * q.z );
+      }
+    }
+  }
+#endif
+`;
+  const m = THREE.ShaderChunk.lights_fragment_maps;
+  THREE.ShaderChunk.lights_fragment_maps = `
+#ifdef STANDARD
+  bajoTecho( - vViewPosition, geometryNormal );
+  vec3 _dif0 = irradiance;
+#endif
+${m}
+#ifdef STANDARD
+  #if defined( RE_IndirectDiffuse )
+    irradiance *= techoLuz * techoAO * mix( vec3( 1.42, 1.0, 0.70 ), vec3( 1.06, 1.0, 0.94 ), smoothstep( 0.12, 0.8, techoLuz ) );
+  #endif
+  #if defined( RE_IndirectSpecular )
+    radiance *= mix( 0.10, 1.0, techoLuz * techoLuz ) * techoAO * mix( vec3( 1.5, 1.0, 0.62 ), vec3( 1.0 ), smoothstep( 0.2, 1.0, techoLuz ) );   // el piso refleja el plafón, no el cielo
+  #endif
+  totalEmissiveRadiance *= mix( techoAO, 1.0, smoothstep( 0.45, 0.9, max( totalEmissiveRadiance.r, totalEmissiveRadiance.g ) ) );
+#endif
+`.replace('  vec3 _dif0 = irradiance;\n', '');
+}
+
+/** Lista de volúmenes en el mundo y refresco de los cercanos a la cámara. */
+export function techos(calidad = 'alta') {
+  const tope = { alta: TOPE, media: 6, baja: 3 }[calidad] ?? 6, lista = [], VAR = ['villa', 'villa_b', 'villa_c'];
+  const agrega = (v, e, n, h, mira) => {
+    const s = Math.sin(mira * Math.PI / 180), c = Math.cos(mira * Math.PI / 180), x = (v.x0 + v.x1) / 2, y = (v.y0 + v.y1) / 2;
+    lista.push({ x: e + x * c + y * s, y: h + (v.z0 + v.z1) / 2, z: -(n - x * s + y * c), hx: (v.x1 - v.x0) / 2, hy: (v.z1 - v.z0) / 2, hz: (v.y1 - v.y0) / 2, s, c, v });
+  };
+  for (const p of D.piezas) for (const v of VOLUMENES[p.tipo === 'villa' ? VAR[p.variante || 0] : p.tipo] || []) agrega(v, p.e, p.n, p.h, p.mira);
+  let espera = 0;
+  return {
+    lista, agrega,
+    actualiza(dt, cam) {
+      if ((espera -= dt) > 0) return;
+      espera = 0.25;
+      const cerca = [];
+      for (const t of lista) {
+        const dx = cam.x - t.x, dy = cam.y - t.y, dz = cam.z - t.z, r = t.hx + t.hz + (t.v.luz ? 140 : 9);
+        if (dx * dx + dz * dz > r * r) continue;
+        const lx = Math.max(Math.abs(dx * t.c + dz * t.s) - t.hx, 0), ly = Math.max(Math.abs(dy) - t.hy, 0), lz = Math.max(Math.abs(dx * t.s - dz * t.c) - t.hz, 0);
+        const d = Math.hypot(lx, ly * 1.5, lz) + (t.v.luz ? 0 : 0.5);
+        if (d < (t.v.luz ? 120 : 6)) cerca.push([d, t]);
+      }
+      cerca.sort((a, b) => a[0] - b[0]);
+      const n = Math.min(tope, cerca.length);
+      for (let i = 0; i < n; i++) {
+        const t = cerca[i][1], v = t.v;
+        datos.set([t.x, t.y, t.z, t.s, t.hx, t.hy, t.hz, t.c, v.px, v.nx, v.fr, v.at, v.luz ? 1 : 0, v.ao, 0, 0], i * 16);
+      }
+      cuenta[0] = n;
+    },
+  };
+}
