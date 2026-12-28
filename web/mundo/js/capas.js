@@ -13,6 +13,7 @@ export const CAPAS = [
   { nombre: 'arrecife', texto: 'Poblando el arrecife…', carga: () => import('./capa_arrecife.js') },
   { nombre: 'espejos', texto: 'Puliendo los espejos…', carga: () => import('./capa_espejos.js') },
   { nombre: 'vegetacion', texto: 'Sembrando palmeras, selva y jardines…', carga: () => import('./capa_vegetacion.js') },
+  { nombre: 'pasto', texto: 'Sembrando el pasto, hoja por hoja…', carga: () => import('./capa_pasto.js') },
   { nombre: 'casas', texto: 'Subiendo las casas del árbol…', carga: () => import('./capa_casas.js') },
   { nombre: 'objetos', texto: 'Poniendo las mesas y tendiendo las toallas…', carga: () => import('./capa_objetos.js') },
   { nombre: 'gente', texto: 'Invitando a los huéspedes…', carga: () => import('./capa_gente.js') },

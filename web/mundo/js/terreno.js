@@ -47,6 +47,7 @@ function material() {
     tArena: { value: tex('./tex/arena.jpg') }, tPasto: { value: tex('./tex/pasto.jpg') },
     tRoca: { value: tex('./tex/roca.jpg') }, tVolc: { value: tex('./tex/roca_volcanica.jpg') },
     nArena: { value: tex('./tex/arena_n.jpg', false) }, nPasto: { value: tex('./tex/pasto_n.jpg', false) }, nRoca: { value: tex('./tex/roca_n.jpg', false) },
+    uPasto: { value: new THREE.Vector4(0, 0, 0, 0) },      // zona con pasto hoja por hoja (e, n, radio): ahí el suelo es tierra y penumbra
     uLado: { value: 2 * D.meta.media + D.meta.paso },
     // Huecos del terreno (bocas y tragaluces de las cuevas): un atlas de hasta 3 mosaicos lado a lado con la
     // distancia al hueco (0.5 = borde, < 0.5 = hueco) y la caja (x0, z0, 1/ancho, 1/fondo) que cubre cada uno.
@@ -66,7 +67,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
       .replace('#include <common>', `#include <common>
         varying vec3 vPosM;
         uniform sampler2D uMask, tArena, tPasto, tRoca, tVolc, nArena, nPasto, nRoca;
-        uniform float uLado;
+        uniform float uLado; uniform vec4 uPasto;
         float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
@@ -102,6 +103,14 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         ro = mix(ro, vo, smoothstep(120.0, 300.0, alt));
         ro = mix(ro, ro * 0.6, g1 * 0.5);
         vec3 col = mix(su, ce, gMk.b);
+        // Bajo el pasto vivo: tierra húmeda y hojarasca en sombra; a lo lejos vuelve el color de las hojas
+        float bajoPasto = uPasto.z > 0.0 ? 1.0 - smoothstep(uPasto.z * 0.45, uPasto.z * 0.95, distance(gUv, uPasto.xy)) : 0.0;
+        if (bajoPasto > 0.0) {
+          vec3 tierra = texture2D(tRoca, gUv / 0.9).rgb * vec3(0.20, 0.155, 0.10) + texture2D(tPasto, gUv / 0.7).rgb * vec3(0.10, 0.12, 0.05);
+          float prado = smoothstep(0.25, 0.5, gMk.b);
+          vec3 tapete = texture2D(tPasto, gUv / 0.55).rgb * vec3(0.40, 0.86, 0.24);                 // césped tupido: verde hondo entre las hojas
+          col = mix(col, mix(mix(col * 0.45, tierra, 0.6), tapete, 0.18 + 0.72 * prado), bajoPasto * smoothstep(1.1, 1.5, alt));
+        }
         col = mix(col, ro, gMk.g);
         col = mix(col, ar, gMk.r);
         col *= 1.0 - 0.5 * gHueco * gHueco;

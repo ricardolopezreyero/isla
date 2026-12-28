@@ -1678,5 +1678,45 @@
   "huella": "dcd3516b27f6",
   "ancho": 1600,
   "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_0518_a-g1.jpg",
+  "fecha": "2026-12-28 05:18",
+  "frente": "vegetacion",
+  "pie": "Pasto hoja por hoja, primera prueba: las hojas ya son geometría, pero ralas y amarillas.",
+  "origen": "a_g1.png",
+  "huella": "54348661145a",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0522_d-c1.jpg",
+  "fecha": "2026-12-28 05:22",
+  "frente": "vegetacion",
+  "pie": "Césped de resort hoja por hoja frente a una villa: tres anillos de detalle, viento en olas y suelo vivo debajo.",
+  "origen": "d_c1.png",
+  "huella": "a04dd3dadf44",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0523_d-c2.jpg",
+  "fecha": "2026-12-28 05:23",
+  "frente": "vegetacion",
+  "pie": "El mismo césped a ras de suelo.",
+  "origen": "d_c2.png",
+  "huella": "d6603dd2958e",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0523_d-g1.jpg",
+  "fecha": "2026-12-28 05:23",
+  "frente": "vegetacion",
+  "pie": "Pasto silvestre entre los árboles, con espigas y hojas secas.",
+  "origen": "d_g1.png",
+  "huella": "846fd02fd39b",
+  "ancho": 1280,
+  "alto": 720
  }
 ]

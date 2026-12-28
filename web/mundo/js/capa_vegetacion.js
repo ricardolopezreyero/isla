@@ -679,7 +679,7 @@ export async function monta(mundo) {
     im.setColorAt(0, c3.setRGB(1, 1, 1));
     grupo.add(im); tapiz[nombre] = { im, n: 0, cap };
   }
-  const centroT = new THREE.Vector3(1e9, 0, 1e9);
+  const centroT = new THREE.Vector3(1e9, 0, 1e9), hojas = cal.nombre !== 'baja' && !mundo.q.has('sinpasto');
   function tiende(cam) {
     centroT.copy(cam);
     for (const t of Object.values(tapiz)) t.n = 0;
@@ -694,6 +694,7 @@ export async function monta(mundo) {
         if (arena(e, n) > 0.2 || roca(e, n) > 0.45) continue;
         const k = h2(i, j, 3), ja = jardin(e, n);
         if (enHuellas(cercanas, e, n, 0.4) || distCalle(e, n) < 0.25 || despejado(e, n) === 2) continue;
+        if (hojas) continue;                             // el pasto lo siembra capa_pasto, hoja por hoja
         if (ja > 0.4) ponT(tapiz.cesped, e, n, h, 0.75 + k * 0.7, k * 6.283, h2(i, j, 4));
         else { const se = selva(e, n); if (k > 0.25 + se * 0.5) ponT(tapiz.silvestre, e, n, h, 0.6 + h2(i, j, 4) * 0.9, k * 40, h2(i, j, 5) * (1 - se * 0.5)); else if (ja > 0.15) ponT(tapiz.cesped, e, n, h, 0.9 + k, k * 40, 0.5); }
       }
@@ -757,6 +758,8 @@ export async function monta(mundo) {
   let espera = 0, esperaB = 0;
   const _sv = new THREE.Vector3();
   return {
+    // Dónde crece qué: lo usa capa_pasto para sembrar hoja por hoja
+    suelo: { arena, roca, jardin, selva, distCalle, despejado, enHuellas, huellasCerca: (e, n, r) => huellas.filter(h => (h.e - e) ** 2 + (h.n - n) ** 2 < (h.r + r + 4) ** 2) },
     total: NP, cuenta, asientos, rincones, huertos,
     puntos: { flores, frutales, claros },
     get cerca() { return nCerca; },

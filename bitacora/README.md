@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **168 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **172 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -411,6 +411,22 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **03:06 UTC** — Vegetación y rincones, en obra (w5)
 
 ![Vegetación y rincones, en obra (w5)](img/2026-12-28_0306_w5.jpg)
+
+**05:18 UTC** — Pasto hoja por hoja, primera prueba: las hojas ya son geometría, pero ralas y amarillas.
+
+![Pasto hoja por hoja, primera prueba: las hojas ya son geometría, pero ralas y amarillas.](img/2026-12-28_0518_a-g1.jpg)
+
+**05:22 UTC** — Césped de resort hoja por hoja frente a una villa: tres anillos de detalle, viento en olas y suelo vivo debajo.
+
+![Césped de resort hoja por hoja frente a una villa: tres anillos de detalle, viento en olas y suelo vivo debajo.](img/2026-12-28_0522_d-c1.jpg)
+
+**05:23 UTC** — El mismo césped a ras de suelo.
+
+![El mismo césped a ras de suelo.](img/2026-12-28_0523_d-c2.jpg)
+
+**05:23 UTC** — Pasto silvestre entre los árboles, con espigas y hojas secas.
+
+![Pasto silvestre entre los árboles, con espigas y hojas secas.](img/2026-12-28_0523_d-g1.jpg)
 
 ### Arquitectura e interiores
 
