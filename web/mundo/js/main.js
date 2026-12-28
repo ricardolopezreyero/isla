@@ -1,0 +1,101 @@
+// RLR · Isla La Encantada — Ricardo López Reyero
+// Arranque del mundo caminable. Cada parte del mundo es una «capa» (un archivo en js/capas.js):
+// si se cambia una, las demás no se tocan. Parámetros útiles en la dirección:
+//   ?hora=18.5  ?lugar=playa  ?pos=e,n,rumbo  ?cam=e,n,h,rumbo,inclinación  ?calidad=alta|media|baja  ?ui=0
+import * as THREE from 'three';
+import { cargaDatos, D, altura } from './datos.js';
+import { Ambiente } from './cielo.js';
+import { Jugador } from './jugador.js';
+import { Colisiones } from './colisiones.js';
+import { CAPAS } from './capas.js';
+import { montaUI } from './ui.js';
+import { LUGARES } from './lugares.js';
+
+const q = new URLSearchParams(location.search);
+const movil = matchMedia('(pointer: coarse)').matches;
+const CALIDADES = {
+  alta: { nombre: 'alta', sombras: 4096, radioSombra: 130, dpr: 2, veg: 1.0, gente: 100 },
+  media: { nombre: 'media', sombras: 2048, radioSombra: 110, dpr: 1.5, veg: 0.75, gente: 100 },
+  baja: { nombre: 'baja', sombras: 1024, radioSombra: 80, dpr: 1, veg: 0.5, gente: 60 },
+};
+const calidad = CALIDADES[q.get('calidad') || localStorage.getItem('isla-calidad') || (movil ? 'baja' : 'alta')] || CALIDADES.alta;
+
+const estado = document.getElementById('estado');
+const barra = document.getElementById('barra');
+const avance = (txt, f) => { if (estado) estado.textContent = txt; if (barra) barra.style.width = Math.round(f * 100) + '%'; };
+
+async function inicia() {
+  avance('Leyendo el plano de la isla…', 0.05);
+  await cargaDatos();
+
+  const lienzo = document.getElementById('lienzo');
+  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('captura') });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, calidad.dpr));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = calidad.sombras > 0;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+  const escena = new THREE.Scene();
+  const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 60000);
+  const amb = new Ambiente(escena, renderer, calidad);
+  const colisiones = new Colisiones();
+  const jugador = new Jugador(camara, lienzo, colisiones);
+  const mundo = { THREE, escena, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 } };
+  window.mundo = mundo;
+
+  // Capas del mundo, una por una y aisladas: si una falla, el resto sigue
+  for (let i = 0; i < CAPAS.length; i++) {
+    const { nombre, texto, carga } = CAPAS[i];
+    avance(texto, 0.1 + 0.85 * i / CAPAS.length);
+    try {
+      const mod = await carga();
+      mundo.capas[nombre] = await mod.monta(mundo);
+    } catch (err) {
+      console.error(`[capa ${nombre}]`, err);
+    }
+    await new Promise(r => setTimeout(r, 0));
+  }
+  colisiones.construye();
+
+  // Dónde aparece el caminante
+  if (q.has('hora')) amb.fijaHora(parseFloat(q.get('hora')));
+  const lugar = LUGARES.find(l => l.id === q.get('lugar')) || LUGARES[0];
+  const pos = q.get('pos')?.split(',').map(Number);
+  if (pos) jugador.coloca(pos[0], pos[1], pos[2] || 0);
+  else { const p = lugar.punto(); jugador.coloca(p.e, p.n, p.rumbo); }
+  const cam = q.get('cam')?.split(',').map(Number);
+  if (cam) {
+    jugador.libre = true;
+    jugador.pos.set(cam[0], cam[2], -cam[1]);
+    jugador.rumbo = THREE.MathUtils.degToRad(cam[3] || 0);
+    jugador.incl = THREE.MathUtils.degToRad(cam[4] || 0);
+    if (cam[5]) { camara.fov = cam[5]; camara.updateProjectionMatrix(); }
+    jugador._camara(true);
+  }
+
+  const ui = montaUI(mundo);
+  addEventListener('resize', () => {
+    camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  const reloj = new THREE.Clock();
+  let cuadros = 0;
+  const capas = Object.values(mundo.capas).filter(c => c && c.actualiza);
+  function cuadro() {
+    const dt = Math.min(reloj.getDelta(), 0.1);
+    mundo.reloj.dt = dt; mundo.reloj.t += dt;
+    jugador.actualiza(dt);
+    amb.actualiza(camara.position, mundo.reloj.t);
+    for (const c of capas) c.actualiza(dt, mundo.reloj.t);
+    ui.actualiza(dt);
+    renderer.render(escena, camara);
+    if (++cuadros === 3) { document.body.classList.add('listo'); window.__listo = true; }
+  }
+  renderer.setAnimationLoop(cuadro);
+  avance('Listo', 1);
+}
+
+inicia().catch(err => { console.error(err); avance('No se pudo cargar el mundo: ' + err.message, 1); window.__error = String(err); });

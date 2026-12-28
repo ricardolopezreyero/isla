@@ -1,0 +1,13 @@
+/* RLR · Isla La Encantada — Ricardo López Reyero */
+:root { --oro: #d9b77a; --tinta: #0d1517; --papel: #f6f1e7; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1517; color: var(--papel); font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+#lienzo { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#carga { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; background: radial-gradient(ellipse at 50% 60%, #17333a, #0b1214 70%); transition: opacity .9s ease, visibility .9s; z-index: 10; }
+body.listo #carga { opacity: 0; visibility: hidden; }
+.marca { text-align: center; line-height: 1; }
+.marca b { display: block; font: 300 64px/1 "Didot", "Bodoni MT", "Playfair Display", Georgia, serif; letter-spacing: .32em; margin-right: -.32em; }
+.marca span { display: block; margin-top: 12px; font-size: 13px; letter-spacing: .5em; text-transform: uppercase; color: var(--oro); margin-right: -.5em; }
+.riel { width: min(320px, 70vw); height: 2px; background: #ffffff22; overflow: hidden; }
+.riel i { display: block; height: 100%; width: 0; background: var(--oro); transition: width .4s ease; }
+#estado { margin: 0; font-size: 13px; letter-spacing: .08em; color: #ffffffaa; }

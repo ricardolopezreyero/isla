@@ -1,0 +1,52 @@
+# RLR · Isla La Encantada — Ricardo López Reyero
+# Exporta los datos del mundo para la web (web/mundo/datos/): alturas del terreno, máscaras de suelo y el plano.
+# No necesita Blender: sólo numpy y pillow.
+# Uso: python herramientas/estudio/exporta_datos.py
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import geo
+from plano import plano
+
+_RLR = "Ricardo López Reyero"
+RAIZ = Path(__file__).resolve().parents[2]
+SAL = RAIZ / "web" / "mundo" / "datos"
+HMIN, HRANGO = -50.0, 550.0
+
+
+def mundo():
+    """Terreno con plataformas + plano. Lo usan todos los exportadores para caer en el mismo suelo."""
+    T = geo.Terreno()
+    P, C = plano(T)
+    return T, P, C
+
+
+def main():
+    SAL.mkdir(parents=True, exist_ok=True)
+    T, P, C = mundo()
+    h16 = np.clip(np.round((T.H - HMIN) / HRANGO * 65535.0), 0, 65535).astype("<u2")
+    (SAL / "alturas.bin").write_bytes(h16.tobytes())
+    mk = T.mascaras()
+    rgb = np.stack([mk["arena"], mk["roca"], mk["jardin"]], axis=-1)
+    Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)[::-1]).save(SAL / "mascaras.png", optimize=True)
+    for c in C:
+        c["pts"] = [[round(e, 2), round(n, 2)] for e, n in c["pts"]]
+    meta = dict(media=geo.MEDIA, paso=geo.PASO, k=T.k, hmin=HMIN, hrango=HRANGO, volcan=list(geo.VOLCAN),
+                horizonte=list(geo.HORIZONTE), restaurante=[float(geo.REST[0]), float(geo.REST[1])])
+    for p in P:
+        for k, v in list(p.items()):
+            if isinstance(v, float):
+                p[k] = round(v, 3)
+    (SAL / "plano.json").write_text(json.dumps(dict(meta=meta, piezas=P, caminos=C), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    from collections import Counter
+    print("piezas:", dict(Counter(p["tipo"] for p in P)), "| caminos:", len(C))
+    print("alturas:", float(T.H.min()), float(T.H.max()))
+
+
+if __name__ == "__main__":
+    main()
