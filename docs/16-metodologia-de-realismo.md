@@ -31,7 +31,8 @@ Cómo se lleva la isla a «el pasto es real», qué herramientas ajenas se revis
 | Fábrica de edificios | Un `def` por edificio; regenera sólo el que se pide | `herramientas/estudio/fabrica.py` |
 | Fábrica de objetos | 664 tipos y sus arreglos ([guía](../herramientas/objetos/LEEME.md)) | `herramientas/objetos/` |
 | Revelado | Oclusión, halo, exposición automática, curva de película y grano | `web/mundo/js/luz/revelado.js` |
-| Techos | Luz interior creíble sin calcular rebotes | `web/mundo/js/luz/techos.js` |
+| Horno de luz | Calcula una vez, con todos sus rebotes, la luz de cada interior | `herramientas/estudio/luz.py` |
+| Techos | Dónde hay sombra de techo y reflejo del cielo | `web/mundo/js/luz/techos.js` |
 | Bitácora | Guarda cada captura del avance | `herramientas/bitacora.py` |
 
 ## 4. Las seis casas del árbol
@@ -49,7 +50,7 @@ Cada una es para seis personas y tiene la vista libre desde arriba. Se llega con
 
 ## 5. Lo que todavía no es real
 
-- No hay rebote de luz calculado: los interiores usan una aproximación.
+- El rebote de luz sólo se calcula en interiores (`herramientas/estudio/luz.py`); afuera es una aproximación.
 - La selva vista desde el aire deja ver huecos entre copas.
 - La gente viene de una base profesional de calidad media: bien a dos metros, lejos de una foto a cincuenta centímetros.
-- La fluidez se ha probado sin tarjeta gráfica; falta medirla en computadoras y celulares de verdad.
+- La fluidez está medida en una computadora con tarjeta gráfica; en celular sólo se ha emulado.

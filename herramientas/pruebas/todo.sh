@@ -1,0 +1,14 @@
+#!/bin/sh
+# RLR · Isla La Encantada — Ricardo López Reyero
+# Todas las comprobaciones de una vez, una tras otra. Termina en error si alguna falla.
+#   ISLA_GPU=1 sh herramientas/pruebas/todo.sh
+cd "$(dirname "$0")/../.." || exit 1
+mal=0
+corre() { echo; echo "── $1"; shift; "$@" || { echo "✗ FALLÓ"; mal=$((mal + 1)); }; }
+corre "El plano no tiene choques" python3 herramientas/mundo.py revisa
+corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
+corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
+corre "Computadora" node herramientas/pruebas/mide.cjs alta
+corre "Celular (emulado)" node herramientas/pruebas/mide.cjs baja movil
+echo; [ $mal -eq 0 ] && echo "TODO BIEN" || echo "FALLARON $mal"
+exit $mal

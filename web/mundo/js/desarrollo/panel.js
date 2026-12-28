@@ -3,6 +3,7 @@
 // se ve bien; «Copiar ajustes» deja en el portapapeles lo que cambió, para pasarlo al archivo que le toca (lo dice cada grupo).
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { material } from '../materiales/materiales.js';
+import { HORNO } from '../luz/horneada.js';
 
 export function montaPanel(mundo) {
   const { amb, renderer, montador, jugador, raiz } = mundo, gui = new GUI({ title: 'Isla · ajustes', width: 300 }), cambios = {};
@@ -30,6 +31,10 @@ export function montaPanel(mundo) {
     Object.assign(amb.revelado, { exposicion: amb.revelado.exposicion * mult.exposicion, halo: amb.revelado.halo * mult.halo, sat: amb.revelado.sat * mult.saturacion, punch: amb.revelado.punch * mult.contraste });
   };
   for (const k of Object.keys(mult)) luz.add(mult, k, 0, 3, 0.01).name('× ' + k).onChange(v => { anota('js/luz/cielo.js (multiplica)', k, v); amb.fijaHora(estado.hora); aplica(); if (k === 'reflejos') setTimeout(() => { raiz.environmentIntensity *= v; }, 80); });
+
+  const adentro = { penumbra: HORNO.ajuste[0], lamparas: HORNO.ajuste[1] };    // interiores con luz horneada
+  luz.add(adentro, 'penumbra', 0.3, 1.5, 0.01).name('interiores: penumbra').onChange(v => { HORNO.ajuste[0] = v; anota('js/luz/horneada.js (HORNO.ajuste)', 'penumbra', v); });
+  luz.add(adentro, 'lamparas', 0, 30, 0.1).name('interiores: lámparas').onChange(v => { HORNO.ajuste[1] = v; anota('js/luz/horneada.js (HORNO.ajuste)', 'lámparas', v); });
 
   // ── Capas ──
   const caja = gui.addFolder('Capas → js/capas.js').close();

@@ -51,7 +51,7 @@ Antes de contratar: revisar calificaciones, portafolio y reseñas. Se pueden cam
 
 - La **biblia** (`docs/biblia/`) no se edita: si algo cambia, se escribe un documento nuevo con versión.
 - Los **datos** (`data/*.json`) son lo que el juego lee: menú del restaurante, flora a sembrar, fauna, tiendas.
-- El proyecto de Unreal vive en `unreal/IslaEncantada/` con **Git LFS** ([04-unreal.md](04-unreal.md)).
+- El proyecto de Unreal quedó archivado en `archivo/unreal/`; hoy el mundo es web ([guía](18-guia-del-proyecto.md)).
 - Cada entrega de fase deja capturas en `referencias/avances/AAAA-MM-DD/`.
 
 <!-- RLR · Ricardo López Reyero · rev 181218 -->

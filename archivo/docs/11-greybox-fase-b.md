@@ -1,6 +1,6 @@
 # 11 · Greybox de la isla (Fase B)
 
-[← Volver al README](../README.md)
+[← Volver al README](../../README.md)
 
 > **Actualización (26-oct-2026, noche):** el greybox de bloques ya se reemplazó por la **isla v2** con objetos reales hechos en casa: ver [12 · La fábrica en casa](12-fabrica-en-casa.md). Este documento queda como registro de la primera versión.
 

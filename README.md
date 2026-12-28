@@ -4,9 +4,9 @@
 
 Un mundo 3D persistente, calidad AAA, ambientado en una isla volcánica privada convertida en el mega-resort de lujo más cuidado que exista. La meta es que cualquiera que entre diga: *«esto es mucho mejor que cualquier resort real; pensaron en absolutamente todo»*.
 
-> **Estado (28-dic-2026):** primera versión **caminable en el navegador**, hecha 100 % con código (sin Unreal): la isla completa con hotel de 800 habitaciones, 80 villas, Villa Horizonte, 100 personas en las calles, mapa, hora del día y carta del restaurante. Cómo está hecha y cómo cambiar una sola parte: [docs/13-mundo-web.md](docs/13-mundo-web.md). Los **1,000 habitantes** con los que se puede platicar (por escrito o de voz) y el algoritmo de naturalidad: [docs/14-habitantes-y-charla.md](docs/14-habitantes-y-charla.md).
+> **Estado (28-dic-2026):** **caminable en el navegador**, hecha 100 % con código (sin Unreal): hotel de 800 habitaciones, 80 villas, Villa Horizonte, casas del árbol, arte, 1,450 habitantes con los que se puede platicar ([14](docs/14-habitantes-y-charla.md)), mapa, hora del día y carta del restaurante. Qué hay dentro: [docs/13](docs/13-mundo-web.md). **Cómo se hace cualquier cambio: [guía del proyecto](docs/18-guia-del-proyecto.md).**
 >
-> **Estado anterior (26-oct-2026):** base lista, página «en construcción» publicada, proyecciones privadas con login y bitácora funcionando, plan de personajes y revisión de números hechos. Siguiente: **Fase A · Plan rápido** y montar Unreal Engine 5 (ver [roadmap](docs/01-roadmap.md)).
+> **Estado anterior (26-oct-2026):** base lista, página «en construcción» publicada, proyecciones privadas con login y bitácora funcionando, plan de personajes y revisión de números hechos. (Ver [roadmap](docs/01-roadmap.md)).
 
 ![Isla La Encantada al atardecer](referencias/renders/06-panoramica-isla.png)
 
@@ -26,7 +26,7 @@ Un mundo 3D persistente, calidad AAA, ambientado en una isla volcánica privada 
 | Islas | Una por **región horaria e idioma**; La Encantada es la primera. Se abre la siguiente cuando la última se llena ([07](docs/07-islas-y-capacidad.md)) |
 | Personajes | Gente bonita: cada sesión llega una mujer nueva y un hombre nuevo, al azar y ajustables, sin desnudos ([06](docs/06-personajes.md)) |
 | Ciclo de luz | El sol sigue la hora real de la región: atardecer de 20:00 a 21:30 y noche de 22:00 a 6:00 |
-| Motor | **Unreal Engine 5** + asset packs + 2 freelancers (environment artist y technical artist) |
+| Motor | **three.js en el navegador**, 100 % código de este repo ([13](docs/13-mundo-web.md)) |
 
 ## Cómo está organizado este repo
 
@@ -38,29 +38,29 @@ isla/
 │   ├── 01-roadmap.md            fases A–D del MVP 0.1 con checklist y entregables
 │   ├── 02-equipo.md             roles, freelancers sugeridos y mensaje para contactarlos
 │   ├── 03-modelo-financiero.md  el Excel v3 explicado + lectura crítica
-│   ├── 04-unreal.md             cómo montar UE5, estructura, nombres, Git LFS
 │   ├── 05-web-y-dominio.md      isla.capitaltorreon.com: Worker, login, base D1, despliegue
 │   ├── 06-personajes.md         avatares: gente bonita, al azar, ajustables, sin desnudos
 │   ├── 07-islas-y-capacidad.md  4 por habitación, 12 por villa, islas por región, «siempre llena»
 │   ├── 08-bitacora.md           el diario de cada huésped: qué se registra y cómo
 │   ├── 09-revision-del-razonamiento.md  las fallas encontradas y los números v4
 │   ├── 10-villa-horizonte.md    la villa más especial: el anfitrión paga e invita a 59 amigos
-│   ├── 11-greybox-fase-b.md     la isla en bloques a escala real dentro de Unreal (L_Isla)
-│   ├── 12-fabrica-en-casa.md    todos los objetos hechos aquí con código: Blender → Unreal, costo $0
-│   ├── 13-mundo-web.md          el mundo caminable en el navegador: por qué, cómo está armado y cómo iterar una parte
+│   ├── 13-mundo-web.md          el mundo caminable en el navegador: por qué y qué hay dentro
+│   ├── 14 a 17                  habitantes y charla · evaluación de cuartos y villas · realismo
+│   ├── 18-guia-del-proyecto.md  **CÓMO SE HACE CADA CAMBIO:** qué tocar, qué correr, cómo probar y publicar
 │   └── biblia/                  los documentos maestros transcritos tal cual
 ├── catalogo/                ← los catálogos legibles (generados desde data/)
-├── data/                    ← los mismos catálogos en JSON: la fuente que leerán juego y web
+├── data/                    ← los mismos catálogos en JSON y **mundo.json: qué hay en la isla y dónde**
 ├── referencias/renders/     ← concept art original (PNG)
 ├── fuentes/                 ← los originales: pdf/, texto/ (extraído) y modelo/ (Excel)
-├── herramientas/            ← scripts: catálogos, modelos, plano de la isla, puente con Unreal
-│   └── blender/             ← la fábrica en casa: naturaleza, muebles, arquitectura y terreno
-│   └── estudio/             ← la fábrica del mundo web: forma de la isla, plano, edificios (GLB) y personas
+├── herramientas/            ← mundo.py (mover, revisar, rehacer) y las fábricas
+│   ├── estudio/             ← forma de la isla, edificios, luz horneada y personas
+│   ├── objetos/ arte/ materiales/
+│   └── pruebas/             ← medir, comparar fotos y comprobar
 ├── migraciones/             ← tablas de la base D1 `isla` (escenarios y bitácora)
 ├── src/                     ← el Worker: página privada /proyecciones y su API
-├── unreal/                  ← aquí vivirá el proyecto de Unreal Engine 5
+├── archivo/                 ← lo anterior: el proyecto de Unreal y sus documentos
 ├── web/                     ← lo que se publica en isla.capitaltorreon.com (+ web/proyecciones/modelo.js)
-│   └── mundo/               ← el mundo caminable: una capa por archivo en js/, modelos/, datos/, tex/
+│   └── mundo/               ← el mundo caminable: js/ (una carpeta por tema), modelos/, datos/, tex/
 └── wrangler.jsonc           ← configuración del Worker de Cloudflare
 ```
 
@@ -120,17 +120,18 @@ Comparar los escenarios v4 (el mismo modelo de /proyecciones):
 node herramientas/proyecciones.mjs
 ```
 
-Reconstruir un modelo del mundo (p. ej. la villa) o los datos del plano — ver [docs/13](docs/13-mundo-web.md):
+Cambiar el mundo — todo está en la [guía del proyecto](docs/18-guia-del-proyecto.md). Por ejemplo, mover el lobby 20 m al norte y comprobar:
 
 ```bash
-python herramientas/estudio/fabrica.py villa
-python herramientas/estudio/exporta_datos.py
+python3 herramientas/mundo.py mueve lobby 0 20
+python3 herramientas/mundo.py rehaz
+ISLA_GPU=1 sh herramientas/pruebas/todo.sh
 ```
 
 Publicar en isla.capitaltorreon.com:
 
 ```bash
-cd ~/Code/isla && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx -y wrangler@latest deploy
+npm ci && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx wrangler deploy
 ```
 
 ## Bitácora
@@ -146,5 +147,6 @@ cd ~/Code/isla && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx -y wr
 | 26 oct 2026 | Decisiones: mayores de 18 · estancia de 12:00 a 12:00 · sol en hora real · Villa Horizonte (1 por isla, 25 suites, 60 personas, 10 veces el precio) |
 | 26 oct 2026 | Logo ISLA / La Encantada · regla de 4 por habitación y 12 por villa · plan de personajes · islas por región · bitácora · modelo v4 y revisión de fallas · /proyecciones privada con login y base D1 |
 | 28 dic 2026 | Cambio de rumbo: adiós Unreal. La isla completa se rehízo como mundo caminable en el navegador, 100 % código: arquitectura por modelos, mar, vegetación, día y noche, 100 personas, mapa y carta. Publicado en /mundo |
+| 28 dic 2026 | **Estructura para dos años de ajustes:** el mundo en un solo archivo de datos, una carpeta por tema, luz de interiores horneada, modelos y texturas comprimidos, entrada sin congelones, panel de ajustes y [guía del proyecto](docs/18-guia-del-proyecto.md) |
 
 <!-- RLR · Ricardo López Reyero · Torreón, Coahuila, México · rev 181218 · EYE -->

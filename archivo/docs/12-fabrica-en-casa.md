@@ -1,6 +1,6 @@
 # 12 · La fábrica en casa: todos los objetos hechos aquí
 
-[← Volver al README](../README.md)
+[← Volver al README](../../README.md)
 
 > **Regla de Ricardo (26-oct-2026):** «No vamos a comprar absolutamente nada. Todo va a ser hecho aquí en casa». Van a hacer falta miles de objetos, así que todo sale de código que se puede repetir, variar y mejorar.
 >
@@ -51,7 +51,7 @@ cd ~/Code/isla && python3 herramientas/plano_isla.py && python3 herramientas/con
 
 | Grupo | Piezas | Medidas que respetan la biblia |
 |---|---|---|
-| Naturaleza | 4 palmas cocoteras (9–17 m, curvas, con cocos y 18 frondas en V), 2 palmas reales (14–18 m), almendro, ceiba con contrafuertes, buganvilia, hibisco, plumeria, agave, heliconia, helecho, platanera, 3 rocas volcánicas, pasto de duna | Flora del [catálogo](../catalogo/flora.md) |
+| Naturaleza | 4 palmas cocoteras (9–17 m, curvas, con cocos y 18 frondas en V), 2 palmas reales (14–18 m), almendro, ceiba con contrafuertes, buganvilia, hibisco, plumeria, agave, heliconia, helecho, platanera, 3 rocas volcánicas, pasto de duna | Flora del [catálogo](../../catalogo/flora.md) |
 | Playa y alberca | Camastro, sombrilla de palma, sombrilla de tela, palapa con camastro doble, kayak | Camastro 2.0 × 0.72 m |
 | Habitación | Cama king, sofá de 3 plazas, comedor, doble lavabo, regadera de lluvia, WC washlet, tina | Colchón a 58 cm, lavabos a 88 cm separados 80 cm, regadera de 1.0 × 1.4 m con cabezal de 30 cm, asiento de WC a 43 cm |
 | Restaurante | Mesa para 2 con vela, barra con bancos | Mesa a 75 cm, silla a 45 cm |
@@ -74,7 +74,7 @@ cd ~/Code/isla && python3 herramientas/plano_isla.py && python3 herramientas/con
 - **Variantes gratis:** cada función recibe semilla, altura y colores, así una palma da cientos de palmas distintas.
 - **Agregar un objeto:** escribir su función en el módulo que corresponda, darlo de alta en `BIBLIOTECA` de `fabrica.py` y colocarlo en `plano_isla.py`.
 - **Texturas fotográficas (gratis, CC0):** 8 texturas de [Poly Haven](https://polyhaven.com) en 1K (arena de costa, arena mojada, pasto, roca, roca volcánica, madera de roble, estuco y piedra), con color y relieve, en `unreal/fuentes/texturas/` con sus [créditos](../unreal/fuentes/texturas/CREDITOS.md). Como el terreno y los modelos no tienen coordenadas de textura, el material `M_IslaTex` las proyecta según la posición en el mundo; cada color de la paleta las tiñe (pasto seco, selva, madera clara u oscura, estuco arena…). Más texturas: misma licencia, mismo camino.
-- **Personajes:** MetaHuman viene gratis con Unreal ([06](06-personajes.md)).
+- **Personajes:** MetaHuman viene gratis con Unreal ([06](../../docs/06-personajes.md)).
 
 ## ¿Comprar o no?
 
@@ -84,7 +84,7 @@ cd ~/Code/isla && python3 herramientas/plano_isla.py && python3 herramientas/con
 |---|---|---|
 | Más texturas CC0 (Poly Haven, ambientCG) | $0 | Fachadas, telas, paja, mármol y metal con detalle real |
 | Plugin **Water** de Unreal (ya viene con el motor) | $0 | Olas, espuma en la orilla, reflejos y cáusticas; requiere reiniciar el editor |
-| **MetaHumans** dentro del editor | $0 | Huéspedes y staff de calidad AAA ([06](06-personajes.md)) |
+| **MetaHumans** dentro del editor | $0 | Huéspedes y staff de calidad AAA ([06](../../docs/06-personajes.md)) |
 | **PCG** de Unreal (vegetación procedural) | $0 | Miles de plantas con instancias, sin costo de rendimiento |
 
 Si algún día se quisiera acelerar con paquetes ya hechos de la tienda Fab, los de entornos tropicales o de resort suelen costar entre decenas y un par de cientos de dólares cada uno (cifra orientativa, revisar en la tienda). La diferencia hoy no lo justifica: los objetos propios se pueden variar por miles y son nuestros.

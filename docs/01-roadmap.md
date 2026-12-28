@@ -11,7 +11,7 @@ Basado en el [Plan de acción MVP](biblia/05-plan-de-accion-mvp.md). La regla de
 | Etapa | Duración estimada | Estado |
 |---|---|---|
 | Base · proyecto y dominio | — | ✅ Listo (25-oct-2026) |
-| Fase A · Plan rápido | ≈ 1 semana | ✅ Plano completo de la isla en `herramientas/estudio/plano.py` |
+| Fase A · Plan rápido | ≈ 1 semana | ✅ Plano completo de la isla en `data/mundo.json` |
 | Fase B · La isla completa | ≈ 2–3 semanas | ✅ 28-dic-2026: volcán, playas, hotel (800 hab.), 80 villas, Villa Horizonte, marina y pista, en el mundo web |
 | Fase C · Detalle visual | ≈ 4–6 semanas | ✅ Primera versión: materiales, mar, vegetación, día/noche, interiores amueblados. Se sigue puliendo por zonas |
 | Fase D · Interactividad mínima | ≈ 2–4 semanas | ✅ Primera versión: caminar/volar, 100 personas, mapa, hora, fichas y carta. Faltan puertas, sentarse y sonido |
@@ -69,9 +69,9 @@ Tomar el documento maestro y aterrizarlo en un mapa y en una lista cerrada.
 
 El environment artist arma la isla en bloques, sin detalle.
 
-- [x] Forma de la isla: topografía sencilla, cráter, rocas, playas (26-oct, [11](11-greybox-fase-b.md))
+- [x] Forma de la isla: topografía sencilla, cráter, rocas, playas (26-oct, [11](../archivo/docs/11-greybox-fase-b.md))
 - [x] Caminos y edificios como bloques (26-oct): hotel, 80 villas, Horizonte, restaurante, marina, pista, spa y staff
-- [x] **Isla v2 con objetos hechos en casa** (26-oct, [12](12-fabrica-en-casa.md)): terreno real con volcán y cráter, 50 modelos propios, 1,170 piezas colocadas, mar translúcido, colisión para caminar
+- [x] **Isla v2 con objetos hechos en casa** (26-oct, [12](../archivo/docs/12-fabrica-en-casa.md)): terreno real con volcán y cráter, 50 modelos propios, 1,170 piezas colocadas, mar translúcido, colisión para caminar
 - [ ] Escala real: alturas, distancias caminables, tamaño de habitación (Suite Retorno = 100 m² + terraza) y villas
 - [ ] Recorrido a pie de punta a punta cronometrado (¿cuánto se tarda una persona en cruzar 3–4 km?)
 - [ ] Personajes: 4 rostros base en MetaHuman (2 y 2) + prueba de multitud de 50 NPC midiendo cuadros por segundo

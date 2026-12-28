@@ -38,4 +38,10 @@ const VISTAS = { alberca: null, playa: [60, -1312, 1.7, 250, -8, 62], selva: [12
   console.log(`${cal} ${eq} · lista ${R.listo_s} s · ${R.MB_al_entrar} MB al entrar, ${R.MB_a_los_12s} a los 12 s`, JSON.stringify(R.MB_por_tipo), '· pausas', JSON.stringify(R.pausas_12s));
   for (const [k, v] of Object.entries(R.vistas)) console.log(`  ${k.padEnd(8)} ${String(v.fps).padStart(6)} fps  p95 ${v.p95} ms  ${v.llamadas} llamadas  ${v.Mtri} M tri  geo ${v.geometrias} tex ${v.texturas} prog ${v.programas}  `, JSON.stringify(v.quien));
   console.log('  corriendo', JSON.stringify(R.corriendo), 'errores', JSON.stringify(errores.slice(0, 4)));
+  // Topes de la guía (docs/18, sección 5). Los de llamadas son lo que hoy cuesta, con holgura: si suben, algo se dejó de dibujar en lote.
+  const T = movil || cal === 'baja' ? { MB: 20, pie: 400, aire: 600 } : { MB: 25, pie: 650, aire: 900 }, pasado = [];
+  if (errores.length) pasado.push('hay errores'); if (R.MB_al_entrar > T.MB) pasado.push(`${R.MB_al_entrar} MB para entrar (tope ${T.MB})`);
+  if (R.pausas_12s.mas_100ms) pasado.push(`${R.pausas_12s.mas_100ms} congelones de más de 0.1 s`);
+  for (const [k, v] of Object.entries(R.vistas)) if (v.llamadas > (k === 'aerea' ? T.aire : T.pie)) pasado.push(`${k}: dibuja ${v.llamadas} veces`);
+  if (pasado.length) { console.log('  SE PASÓ:', pasado.join(' · ')); process.exit(1); }
 })().catch(e => { console.error(String(e).slice(0, 500)); process.exit(1); });

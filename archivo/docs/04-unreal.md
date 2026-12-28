@@ -1,10 +1,10 @@
 # 04 · Unreal Engine 5: cómo se monta el proyecto
 
-[← Volver al README](../README.md)
+[← Volver al README](../../README.md)
 
 > **Estado (26-oct-2026):** Unreal Engine **5.8.4** instalado; proyecto **`unreal/IslaLaEncantada/IslaLaEncantada.uproject`** (plantilla First Person), en Git con LFS. Claude lo controla por el plugin oficial **Unreal MCP** (`http://localhost:8000/mcp`, ver §9). Si Unreal marca «missing Metal Toolchain»: `xcodebuild -downloadComponent MetalToolchain`.
 
-Guía para dejar el proyecto de Unreal listo y conectado a este repo. El objetivo inmediato es la **Fase B (greybox)** del [roadmap](01-roadmap.md).
+Guía para dejar el proyecto de Unreal listo y conectado a este repo. El objetivo inmediato es la **Fase B (greybox)** del [roadmap](../../docs/01-roadmap.md).
 
 ## 1. Instalar (una vez por máquina)
 
@@ -20,7 +20,7 @@ brew install git-lfs
 git lfs install
 ```
 
-El repo ya trae [`.gitattributes`](../.gitattributes) con `.uasset`, `.umap`, `.fbx`, `.exr` y `.wav` por LFS, y [`.gitignore`](../.gitignore) con lo que Unreal regenera solo (`Binaries/`, `DerivedDataCache/`, `Intermediate/`, `Saved/`).
+El repo ya trae [`.gitattributes`](../../.gitattributes) con `.uasset`, `.umap`, `.fbx`, `.exr` y `.wav` por LFS, y [`.gitignore`](../../.gitignore) con lo que Unreal regenera solo (`Binaries/`, `DerivedDataCache/`, `Intermediate/`, `Saved/`).
 
 ## 2. Crear el proyecto
 
@@ -45,7 +45,7 @@ La isla mide 3–4 km: se trabaja como mundo abierto.
 - *File → New Level → **Open World*** (trae World Partition, cielo y luz). Guardar como `Content/Isla/Mapas/L_Isla`.
 - **Landscape** de ≈ 4 km × 4 km a 1 m por pixel con margen de mar alrededor (por ejemplo, 8 km × 8 km de agua con la isla al centro).
 - Plugin **Water** para mar, olas y orilla; la isla como *Water Body Island*.
-- Cielo: *Sky Atmosphere* + *Volumetric Clouds* + *Directional Light* (sol) controlados por un Blueprint de ciclo día/noche (`BP_CicloDia`) con las duraciones de [00-vision.md](00-vision.md#tiempo-y-luz).
+- Cielo: *Sky Atmosphere* + *Volumetric Clouds* + *Directional Light* (sol) controlados por un Blueprint de ciclo día/noche (`BP_CicloDia`) con las duraciones de [00-vision.md](../../docs/00-vision.md#tiempo-y-luz).
 - Escala: **1 unidad de Unreal = 1 cm**. Las medidas de la biblia entran directo (cama a 55–60 cm = 55–60 unidades).
 
 ## 4. Carpetas dentro de `Content/`
@@ -146,6 +146,6 @@ Con eso Claude puede crear niveles, colocar actores, mover luces, hacer Blueprin
 
 - `bThrottleCPUWhenNotForeground=False`: sin esto, Unreal se frena cuando no es la ventana activa y cada orden por MCP tarda un cuadro lento.
 - Mapa de inicio y de juego: `/Game/Isla/Mapas/L_Isla` (al abrir el proyecto y al darle Play, entras directo a la isla en primera persona).
-- Plugins de personajes activados para la siguiente vez que abras el proyecto: **MetaHumanCharacter** (MetaHuman Creator dentro del editor), **MetaHumanCrowd** (multitudes) y **MetaHumanGenerator** (crear y editar MetaHumans con IA desde el MCP). Son la base del plan de [personajes](06-personajes.md).
+- Plugins de personajes activados para la siguiente vez que abras el proyecto: **MetaHumanCharacter** (MetaHuman Creator dentro del editor), **MetaHumanCrowd** (multitudes) y **MetaHumanGenerator** (crear y editar MetaHumans con IA desde el MCP). Son la base del plan de [personajes](../../docs/06-personajes.md).
 
 <!-- RLR · Ricardo López Reyero · rev 181218 -->

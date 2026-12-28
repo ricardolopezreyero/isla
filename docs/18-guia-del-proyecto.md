@@ -1,0 +1,205 @@
+<!-- RLR · Isla La Encantada — Ricardo López Reyero -->
+# 18 · Guía del proyecto: cómo se hacen las cosas aquí
+
+[← Volver al README](../README.md)
+
+Para pedir un cambio y que salga rápido. Busca tu caso en la sección 2, corre lo que dice y comprueba con la sección 5.
+
+## 1. La idea en cuatro líneas
+
+- **El mundo se describe en datos.** `data/mundo.json` dice qué hay y dónde. Nadie más lo repite.
+- **El realismo sale de la luz.** La luz de los interiores se hornea una vez; el sol se calcula en vivo.
+- **La velocidad sale de dibujar menos veces.** Mil copias de algo se dibujan de una sola pasada.
+- **Un cambio sólo mueve lo que tiene junto.** Mover una villa no despeina la selva del otro lado.
+
+```
+data/mundo.json ──► herramientas/mundo.py ──► web/mundo/datos/     terreno, plano, máscaras
+arquitectura.py ──► fabrica.py ──► luz.py ──► web/mundo/modelos/   edificios y su luz
+                                                    │
+                              web/mundo/js/  ◄──────┘              capas que lo dibujan
+```
+
+## 2. Qué quiero cambiar
+
+Las rutas de JavaScript son dentro de `web/mundo/js/`; las de Python, dentro de `herramientas/`.
+
+### Mover, poner y quitar
+
+| Quiero… | Toco | Corro |
+|---|---|---|
+| Mover o girar un edificio | nada | `python3 herramientas/mundo.py mueve lobby 0 20 15` (metros al este, al norte, grados) y luego `… rehaz` |
+| Poner o quitar un edificio | una línea de `piezas` en `data/mundo.json` | `python3 herramientas/mundo.py rehaz` |
+| Cambiar o agregar un camino | una línea de `caminos` en `data/mundo.json` | `python3 herramientas/mundo.py rehaz` |
+| Saber cómo se llama algo | — | `python3 herramientas/mundo.py lista villa` |
+| Cambiar la forma de la isla | `estudio/geo.py` | `python3 herramientas/mundo.py rehaz` |
+
+`rehaz` tarda unos 10 segundos. Avisa si algo quedó encimado, si un camino atraviesa un muro o si una pieza cayó al mar.
+El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto de camino escrito `["lobby", 0, -17.5]` está
+**amarrado**: si el lobby se mueve, el camino lo sigue. Un punto `[1200, -45]` es fijo.
+
+### Edificios, muebles y objetos
+
+| Quiero… | Toco | Corro |
+|---|---|---|
+| Cambiar un edificio | su `def` en `estudio/arquitectura.py` | `$PY herramientas/estudio/fabrica.py villa` y `python3 herramientas/estudio/luz.py` |
+| Cambiar un mueble | `estudio/kit.py` | lo mismo, con cada edificio que lo use |
+| Cambiar o agregar un objeto chico | `objetos/familias/` y `objetos/conjuntos/` ([guía](../herramientas/objetos/LEEME.md)) | `python3 herramientas/objetos/fabrica_objetos.py --familia mesa` |
+| Volver a colgar los cuadros de un edificio | — | `python3 herramientas/arte/muros.py villa` |
+| Una escultura | `arte/esculturas.py` | `python3 herramientas/arte/esculturas.py <id>` |
+| Las casas del árbol | `CASAS` en `edificios/capa_casas.js` | nada |
+
+Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` → `mundo.py rehaz`, en ese orden.
+
+### Cómo se ve
+
+| Quiero… | Toco | Corro |
+|---|---|---|
+| Un material en toda la isla | su receta en `materiales/materiales.js` | nada |
+| Sol, cielo, niebla y tono según la hora | `luz/cielo.js` | nada |
+| Los interiores más claros o más oscuros | `HORNO.ajuste` en `luz/horneada.js` | nada |
+| El acabado de cámara (halo, grano, contraste) | `luz/revelado.js` y `luz/tono.js` | nada |
+| El mar | `mar/mar.js` | nada |
+| Una textura escaneada nueva | `materiales/prepara.py` | `python3 herramientas/materiales/prepara.py <id>` y `node herramientas/materiales/ktx2.mjs` |
+
+### Naturaleza, gente y sonido
+
+| Quiero… | Toco | Corro |
+|---|---|---|
+| Una especie de planta | `naturaleza/flora.js` | nada |
+| Dónde crece cada cosa | `naturaleza/capa_vegetacion.js` | `vecindad.cjs` |
+| El pasto · las rocas · los animales | `capa_pasto.js` · `suelo/capa_rocas.js` · `capa_fauna.js` | nada |
+| Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
+| Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
+| Cuerpo, ropa o cara | `estudio/gente.py` | `$PY herramientas/estudio/gente.py --solo p03`, luego `python3 herramientas/estudio/multitud.py` y `node herramientas/estudio/minis.cjs p03` |
+| Un sonido | `sonido/capa_sonido.js`; el ruido de fondo, `sonido/taller.js` | nada |
+
+### Llegada, textos y rendimiento
+
+| Quiero… | Toco |
+|---|---|
+| Dónde aparece quien entra, o un lugar del mapa | `nucleo/lugares.js` |
+| Botones, fichas y textos en pantalla | `interfaz/ui.js` y `web/mundo/mundo.css` |
+| Teclas | `nucleo/jugador.js` |
+| Que pese menos o se vea mejor por equipo | una celda de `nucleo/ajustes.js` |
+
+## 3. Probar valores en vivo: el panel
+
+`http://localhost:8765/mundo/?panel=1` abre un panel con la hora, la luz, los materiales y cada capa.
+Se mueve hasta que se vea bien y se oprime **Copiar ajustes**: dice a qué archivo va cada valor. El botón **↻** de una capa
+la vuelve a leer sin recargar el mundo. También copia la posición (para `data/mundo.json`) y la vista exacta (para repetir una foto).
+Quien visita la isla nunca lo descarga.
+
+Agregados útiles a la dirección: `lugar=villa` · `hora=20` · `calidad=alta|media|baja` · `pos=e,n,rumbo` · `ui=0` ·
+`solo=terreno,mar` · `sin=gente` · `gente=7` (siempre la misma gente) · `captura=1` (imagen repetible) ·
+`vivero=1` (todas las plantas en fila) · `yo=p05` · `habla=<id>`.
+
+## 4. Agregar algo que no existe: una capa
+
+1. Un archivo `capa_<nombre>.js` en la carpeta de su tema:
+
+```js
+// RLR · Isla La Encantada — Ricardo López Reyero
+// Qué es y para qué sirve, en una línea.
+import { modelo } from '../nucleo/carga.js';
+import { material } from '../materiales/materiales.js';
+import { sorteo } from '../nucleo/sorteo.js';
+
+export async function monta(mundo) {
+  const r = sorteo(41);                    // un número propio de esta capa
+  for (const p of mundo.D.piezas) {        // el plano: qué hay y dónde
+    r.en(p.id);                            // azar según quién es: no depende de los demás
+    // …mundo.escena.add(algo) — su grupo; se limpia solo al desmontar
+  }
+  return { actualiza(dt, t) { /* sin crear objetos */ } };
+}
+```
+
+2. Una línea en `capas.js`. Las marcas:
+   - `sombra`: `fija` (no se mueve), `mece` (viento), `viva` (camina) o `no`. De eso depende cada cuánto se rehace la sombra.
+   - `afuera: true`: nunca está dentro de un edificio. Se ahorra calcular la luz de interiores.
+   - `despues: true`: no hace falta para dar el primer paso. Llega cuando ya se está caminando.
+3. Lo que aparezca después de abrir pasa por `await mundo.estrena(objeto)` antes de enseñarse.
+
+Si una capa falla, las demás siguen. Si el objeto se repite, se dibuja en lote (`nucleo/lotes.js`).
+
+## 5. Comprobar
+
+Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella todo funciona, pero las velocidades no valen.
+
+| Pregunta | Orden |
+|---|---|
+| **¿Está todo bien?** (todas las de abajo menos las fotos, unos 4 minutos) | `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` |
+| ¿Se ve igual o mejor? | `ISLA_GPU=1 GENTE=0 node herramientas/pruebas/fotos.cjs <carpeta>` antes y después; `HORA=21` para la noche |
+| ¿Se movió algo que no debía? | `node herramientas/pruebas/vecindad.cjs` · `huella.cjs antes.json` y `huella.cjs despues.json antes.json` |
+| ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
+| ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |
+| ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
+| ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
+
+Topes que se respetan:
+
+| | Computadora | Celular |
+|---|---|---|
+| Para entrar | 25 MB | 20 MB |
+| Congelones de más de 0.1 s | 0 | 0 |
+| Veces que dibuja | pocos cientos; 800 desde el aire | cerca de 100 a 250 |
+| Mapa de sombra | 2048 | 1024 |
+| Texturas | 2048 | comprimidas (`.ktx2`) |
+
+El celular se **emula** en la computadora: sirve para comparar, no sustituye a un teléfono real.
+
+## 6. Publicar
+
+1. `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` sin fallas y fotos revisadas a la altura de los ojos, de día y de noche.
+2. Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada).
+3. Guardar en Git y subir.
+4. Desde la computadora de Ricardo, en una copia limpia de lo subido:
+
+```bash
+npm ci && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx wrangler deploy
+```
+
+5. Abrir [el sitio](https://isla.capitaltorreon.com/mundo/) y medirlo: `ISLA_URL=https://isla.capitaltorreon.com node herramientas/pruebas/mide.cjs alta`.
+6. Si vale la pena recordarlo: `python3 herramientas/bitacora.py foto.png "Qué se ve" --frente arquitectura`.
+
+Los navegadores guardan modelos y datos 10 minutos, y texturas y bibliotecas un día. Si un cambio de textura «no se ve», es eso.
+
+## 7. Dónde vive cada cosa
+
+```
+data/mundo.json            EL MUNDO: piezas, caminos y tamaños. Se edita a mano.
+web/mundo/js/
+  main.js · capas.js         arranque y lista de capas
+  nucleo/                    contrato de capas, carga, lotes, choques, jugador, lugares, ajustes, sorteo
+  luz/                       sol y cielo, sombras, luz horneada, cámara, espejos
+  suelo/ mar/ naturaleza/    terreno, caminos, playa, rocas · mar y arrecife · plantas, pasto, animales
+  edificios/ objetos/        edificios, casas del árbol, agua y brisa · objetos chicos y arte
+  gente/ sonido/ interfaz/   personas y pláticas · sonido espacial · botones y fichas
+  materiales/                la única biblioteca de materiales
+  desarrollo/                el panel de ajustes
+web/mundo/{datos,modelos,tex}   lo que producen las herramientas. No se edita a mano.
+herramientas/
+  mundo.py                   mover, revisar y rehacer
+  estudio/                   isla, edificios, luz horneada, gente
+  objetos/ arte/ materiales/ fábricas de objetos, de arte y de texturas
+  pruebas/                   todo lo de la sección 5
+archivo/                   lo anterior (Unreal). Se conserva, no se usa.
+```
+
+## 8. Preparar el equipo
+
+- **Casi todo:** `pip install numpy pillow meshoptimizer embreex opencv-python-headless`.
+- **Esculturas:** además `scipy scikit-image fast-simplification`.
+- **Edificios y gente** (`$PY` en las tablas): un Python 3.11 con Blender adentro: `python3.11 -m venv .venv && .venv/bin/pip install bpy numpy pillow meshoptimizer` y `PY=.venv/bin/python`.
+- **Pruebas:** Node y Playwright. **Texturas de celular:** `npm i --no-save ktx2-encoder sharp`.
+- **Ver la isla en la computadora:** `cd web && python3 -m http.server 8765` y abrir `http://localhost:8765/mundo/`.
+
+## 9. Tropiezos que ya pasaron
+
+| Qué se vio | Por qué | Cómo se evita |
+|---|---|---|
+| Alargar un camino 5 m cambió todas las plantas de la isla | Un solo sorteo en fila para todos | `sorteo().en(lugar)` y `vecindad.cjs` |
+| La imagen se congelaba al aparecer la gente | Se preparaba al momento de mostrarse, y dos veces | `mundo.estrena()` |
+| Las personas no cargaban de cerca y las fotos no lo decían | El compresor dañaba los gestos y las fotos eran sin gente | `glb.py` reabre y verifica cada archivo; correr también `gente.cjs` |
+| Dos fotos «iguales» salían distintas | El viento avanzaba durante la carga | `captura=1` y `gente=7` |
+| Un cuarto oscuro de día o brillante de noche | Modelo nuevo con luz vieja | `luz.py` después de `fabrica.py` |

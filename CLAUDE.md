@@ -1,0 +1,27 @@
+<!-- RLR · Isla La Encantada — Ricardo López Reyero -->
+# Isla La Encantada · cómo se trabaja aquí
+
+Mundo 3D caminable en el navegador (three.js, WebGL, sin compilar), publicado en isla.capitaltorreon.com/mundo.
+**Antes de tocar algo, busca tu caso en [docs/18-guia-del-proyecto.md](docs/18-guia-del-proyecto.md):** dice qué archivo, qué orden y qué prueba.
+
+## Reglas que no se rompen
+1. **Un cambio, un lugar.** Dónde está cada cosa: `data/mundo.json`. Cómo se ve: `materiales/materiales.js`. Cuánto pesa: `nucleo/ajustes.js`. Si para un cambio hay que tocar dos sitios, primero se arregla eso.
+2. **Un cambio sólo mueve lo que tiene junto.** Todo lo que se sortea pasa por `nucleo/sorteo.js`, con `r.en(lugar)` antes de cada cosa. Lo vigila `pruebas/vecindad.cjs`.
+3. **Nada entra a la escena en frío.** Con el mundo ya abierto, lo nuevo pasa por `mundo.estrena(objeto)`; lo que se baja, por `nucleo/carga.js`. Si no, se congela la imagen.
+4. **Ningún objeto nuevo por cuadro.** En `actualiza()` no hay `new`, ni listas, ni funciones que se creen cada vez. Movimiento siempre multiplicado por `dt`.
+5. **Lo repetido se dibuja una vez** (`nucleo/lotes.js` o `InstancedMesh`). Una sola luz con sombra: el sol.
+6. **Se mide, no se estima.** Antes y después, con `herramientas/pruebas/`. Un celular emulado no es un celular: decirlo.
+7. **No se borra lo viejo:** se archiva en `archivo/`.
+8. Si lo bonito y lo rápido chocan, se le dice a Ricardo con una propuesta; no se decide en silencio.
+
+## Estilo
+- Español en nombres, comentarios y textos. Cada archivo empieza con `RLR · Isla La Encantada — Ricardo López Reyero` y dice para qué sirve y cómo se corre. En Python además `_RLR = "Ricardo López Reyero"`.
+- 1 unidad = 1 metro. Mapa (e, n, h) → escena (x = e, y = h, z = −n). `mira` en grados: 0 norte, 90 este.
+- Con Ricardo: español sencillo, sin tecnicismos, primero el resultado.
+
+## Límites
+- El repositorio es público: ni llaves, ni `.env`, ni correos nuevos, ni `herramientas/avatares/`, ni `web/avatares/`.
+- En páginas, bitácora y textos públicos sólo se nombra lo que ya aparece en el mapa del mundo. Ante la duda, preguntar.
+- Nada de gente real, ni desnudos. Todo lo que se baje: licencia verificada y anotada en su `CREDITOS.md`.
+- Si algo cuesta dinero, primero se dice cuánto.
+- Publicar es un paso aparte: sólo con todo probado (guía, sección 6).
