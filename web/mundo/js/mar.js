@@ -61,7 +61,8 @@ export class Mar {
           vec3 n3 = texture2D(tNor, p / 140.0 + vec2(-uT * 0.006, uT * 0.004)).xyz * 2.0 - 1.0;
           float calma = mix(0.35, 1.0, smoothstep(0.3, 5.0, prof));
           float lejos = 1.0 / (1.0 + dist * 0.0022);
-          vec2 nn = (n1.xy * 0.55 * lejos + n2.xy * 0.5 * mix(lejos, 1.0, 0.5) + n3.xy * 0.45) * calma;
+          float lejos2 = 1.0 / (1.0 + dist * 0.00045);
+          vec2 nn = (n1.xy * 0.55 * lejos + n2.xy * 0.5 * mix(lejos, 1.0, 0.25) * lejos2 + n3.xy * 0.45 * lejos2 + (vec2(fbm(p * 0.004 + uT * 0.01), fbm(p * 0.004 + 9.0)) - 0.5) * 0.35) * calma;
           vec3 N = normalize(vec3(nn.x * 0.42, 1.0, nn.y * 0.42));
 
           float F = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);

@@ -1,0 +1,77 @@
+# RLR · Isla La Encantada — Ricardo López Reyero
+# Fábrica de modelos: construye SÓLO los modelos que se le piden y deja cada uno en su propio archivo
+# web/mundo/modelos/<nombre>.glb. Así, cambiar la villa no obliga a rehacer nada más.
+#
+#   python herramientas/estudio/fabrica.py              → todos
+#   python herramientas/estudio/fabrica.py villa suite  → sólo esos
+#   python herramientas/estudio/fabrica.py --lista      → nombres disponibles
+import json
+import pathlib
+import sys
+import time
+
+AQUI = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+
+import bpy  # noqa: E402
+
+import arquitectura  # noqa: E402
+import base  # noqa: E402
+
+_RLR = "Ricardo López Reyero"
+SAL = AQUI.parent.parent / "web" / "mundo" / "modelos"
+FABRICAS = [arquitectura]
+try:
+    import flora  # noqa: E402
+    FABRICAS.append(flora)
+except ModuleNotFoundError:
+    pass
+
+
+def catalogo():
+    c = {}
+    for mod in FABRICAS:
+        for nombre, f in mod.MODELOS.items():
+            c[nombre] = (f, getattr(mod, "BISEL", {}).get(nombre, 0.0))
+    return c
+
+
+def construye(nombre, f, bisel):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    piezas = f()
+    obs, info = [], {}
+    for P in piezas:
+        if len(P.bm.verts) == 0:
+            P.bm.free()
+            continue
+        ob = P.termina(bisel=bisel if P.nombre.endswith("__base") else 0.0)
+        ob.data.calc_loop_triangles()
+        obs.append(ob)
+        info[P.nombre.split("__")[-1]] = len(ob.data.loop_triangles)
+    co = [ob.matrix_world @ v.co for ob in obs for v in ob.data.vertices]
+    caja = [round(min(c[i] for c in co), 2) for i in range(3)] + [round(max(c[i] for c in co), 2) for i in range(3)]
+    ruta = SAL / f"{nombre}.glb"
+    base.exporta_glb(ruta, obs)
+    return dict(tris=info, caja=caja, kb=round(ruta.stat().st_size / 1024))
+
+
+def main(args):
+    cat = catalogo()
+    if "--lista" in args:
+        print(" ".join(cat))
+        return
+    pedir = [a for a in args if not a.startswith("-")] or list(cat)
+    SAL.mkdir(parents=True, exist_ok=True)
+    indice_ruta = SAL / "indice.json"
+    indice = json.loads(indice_ruta.read_text()) if indice_ruta.exists() else {}
+    for nombre in pedir:
+        if nombre not in cat:
+            print(f"✗ no existe el modelo «{nombre}»"); continue
+        t = time.time()
+        indice[nombre] = construye(nombre, *cat[nombre])
+        print(f"✓ {nombre:14s} {indice[nombre]['tris']}  {indice[nombre]['kb']} KB  {time.time() - t:.1f}s")
+    indice_ruta.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -29,13 +29,13 @@ async function inicia() {
   await cargaDatos();
 
   const lienzo = document.getElementById('lienzo');
-  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: q.has('captura') });
+  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true, preserveDrawingBuffer: q.has('captura') });
   renderer.setPixelRatio(Math.min(devicePixelRatio, calidad.dpr));
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.shadowMap.enabled = calidad.sombras > 0;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const escena = new THREE.Scene();
   const camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 60000);
@@ -81,10 +81,11 @@ async function inicia() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  const reloj = new THREE.Clock();
+  const reloj = new THREE.Timer();
   let cuadros = 0;
   const capas = Object.values(mundo.capas).filter(c => c && c.actualiza);
   function cuadro() {
+    reloj.update();
     const dt = Math.min(reloj.getDelta(), 0.1);
     mundo.reloj.dt = dt; mundo.reloj.t += dt;
     jugador.actualiza(dt);

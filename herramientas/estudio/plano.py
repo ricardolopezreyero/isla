@@ -130,4 +130,7 @@ def plano(T):
     recta(geo.pol(0, r_costa(T, 0) - 330), (0, 1985), 5.0, "A Villa Horizonte")
     recta(geo.pol(318, r_costa(T, 318) - 315), geo.pol(0, r_costa(T, 0) - 330), 4.0, "Camino norte", luz=False, tramos=60)
     recta(geo.pol(92, r_costa(T, 92) - 185), geo.pol(100, r_costa(T, 100) - 185), 4.0, "Enlace este")
+    # Calzada elevada sobre el mar hasta la terminal de la pista
+    recta(geo.pol(97, rp - 185), (2330.0 - 22.5 - 60.0, -380.0), 7.0, "Calzada del aeropuerto", tramos=30)
+    C[-1]["puente"] = 2.95
     return P, C

@@ -29,7 +29,10 @@ function material() {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPosM;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosM = position;');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vPosM = position;
+// El fondo marino se hunde con la distancia: así el mar nunca «pelea» con él a lo lejos
+transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, position) * 0.004;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vPosM;
@@ -48,8 +51,8 @@ function material() {
         float g1 = fbm(gUv * 0.004), g2 = fbm(gUv * 0.035);
         // Arena blanca de coral; mojada junto al agua; arrecife y pasto marino en el fondo
         vec3 ar = dosEscalas(tArena, gUv, 3.1, 19.0);
-        ar = mix(ar, vec3(0.90, 0.84, 0.72), 0.55);
-        ar = mix(ar, vec3(0.80, 0.71, 0.56), g1 * 0.3);
+        ar = mix(ar * 1.25, vec3(0.74, 0.66, 0.52), 0.45);
+        ar = mix(ar, vec3(0.62, 0.53, 0.40), g1 * 0.3);
         float moj = 1.0 - smoothstep(0.08, 0.7, alt);
         ar = mix(ar, ar * vec3(0.62, 0.56, 0.48), moj * 0.8);
         float arrecife = smoothstep(0.52, 0.62, fbm(gUv * 0.016 + 3.0)) * smoothstep(-1.2, -2.6, alt);

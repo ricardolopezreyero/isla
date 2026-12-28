@@ -1,6 +1,6 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
-# Utilerías de Blender para el estudio: mallas desde numpy, piezas hechas de cajas y cilindros,
-# biseles, copias ligadas (instancias) y siembra masiva por caras.
+# Utilerías de Blender para la fábrica de modelos: piezas hechas de cajas, cilindros y prismas con
+# materiales por nombre, biseles, UV en caja (metros) y exportación a GLB para la web.
 import math
 
 import bmesh
@@ -68,23 +68,47 @@ class Pieza:
         self.nombre = nombre
         self.bm = bmesh.new()
         self.mats = []
+        self.recalcula = True
 
     def _mi(self, mat):
         if mat not in self.mats:
             self.mats.append(mat)
         return self.mats.index(mat)
 
-    def caja(self, x0, x1, y0, y1, z0, z1, mat, rz=0.0, pivote=None):
+    def caja(self, x0, x1, y0, y1, z0, z1, mat, rz=0.0, rx=0.0, ry=0.0, pivote=None):
+        """Caja entre dos esquinas. Giros (radianes) alrededor de `pivote` (por omisión, su centro)."""
         mi = self._mi(mat)
+        x0, x1 = min(x0, x1), max(x0, x1)
+        y0, y1 = min(y0, y1), max(y0, y1)
+        z0, z1 = min(z0, z1), max(z0, z1)
         cx, cy, cz = (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2
-        m = Matrix.Translation((cx, cy, cz)) @ Matrix.Diagonal((abs(x1 - x0), abs(y1 - y0), abs(z1 - z0), 1))
-        if rz:
-            p = Vector(pivote if pivote else (cx, cy, 0))
-            m = Matrix.Translation(p) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Translation(-p) @ m
+        m = Matrix.Translation((cx, cy, cz)) @ Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1))
+        if rz or rx or ry:
+            p = Vector(pivote if pivote else (cx, cy, cz))
+            giro = Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X')
+            m = Matrix.Translation(p) @ giro @ Matrix.Translation(-p) @ m
         r = bmesh.ops.create_cube(self.bm, size=1.0, matrix=m)
         for f in {f for v in r["verts"] for f in v.link_faces}:
             f.material_index = mi
         return r["verts"]
+
+    def transforma(self, verts, m):
+        bmesh.ops.transform(self.bm, matrix=m, verts=verts)
+
+    def espejo_x(self):
+        bmesh.ops.scale(self.bm, vec=(-1, 1, 1), verts=self.bm.verts)
+        bmesh.ops.reverse_faces(self.bm, faces=self.bm.faces)
+
+    def inicio(self):
+        """Marca: los vértices creados después se pueden mover juntos con `mueve_desde`."""
+        self.bm.verts.ensure_lookup_table()
+        return len(self.bm.verts)
+
+    def mueve_desde(self, marca, loc=(0, 0, 0), rz=0.0, escala=1.0):
+        self.bm.verts.ensure_lookup_table()
+        vs = self.bm.verts[marca:]
+        m = Matrix.Translation(loc) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((escala, escala, escala, 1))
+        bmesh.ops.transform(self.bm, matrix=m, verts=vs)
 
     def cilindro(self, x, y, z0, z1, r, mat, seg=24, r2=None, tapas=True, suave=True):
         mi = self._mi(mat)
@@ -136,31 +160,72 @@ class Pieza:
             f.material_index = mi
             f.smooth = suave
 
-    def termina(self, col=None, bisel=0.0, seg=2, loc=(0, 0, 0), rz=0.0, mats=None):
-        """Crea el objeto. bisel > 0 redondea aristas (y se aplica para poder instanciar)."""
-        from materiales import M
+    def termina(self, col=None, bisel=0.0, seg=1):
+        """Crea el objeto con UV en caja (metros). bisel > 0 mata las aristas vivas."""
         me = bpy.data.meshes.new(self.nombre)
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
+        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces) if self.recalcula else None
         self.bm.to_mesh(me)
         self.bm.free()
         for m in self.mats:
-            me.materials.append(M(m))
+            me.materials.append(mat(m))
         ob = bpy.data.objects.new(self.nombre, me)
-        ob.location = loc
-        ob.rotation_euler = (0, 0, rz)
         (col or bpy.context.scene.collection).objects.link(ob)
         if bisel > 0:
             aplica_bisel(ob, bisel, seg)
+        uv_caja(ob.data)
         return ob
 
 
-def aplica_bisel(ob, ancho=0.02, seg=2):
+def mat(nombre):
+    """Material sólo con nombre: en la web, js/materiales.js le da su aspecto."""
+    m = bpy.data.materials.get(nombre)
+    if m is None:
+        m = bpy.data.materials.new(nombre)
+    return m
+
+
+def uv_caja(me):
+    """UV por proyección en caja, en metros (la web escala cada material)."""
+    n = len(me.loops)
+    if n == 0:
+        return
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    li = np.empty(n, dtype=np.int32)
+    me.loops.foreach_get("vertex_index", li)
+    nor = np.empty(len(me.polygons) * 3, dtype=np.float32)
+    me.polygons.foreach_get("normal", nor)
+    nor = np.abs(nor.reshape(-1, 3))
+    tot = np.empty(len(me.polygons), dtype=np.int32)
+    me.polygons.foreach_get("loop_total", tot)
+    eje = np.repeat(np.argmax(nor, axis=1), tot)
+    p = co[li]
+    uv = np.empty((n, 2), dtype=np.float32)
+    uv[:, 0] = np.where(eje == 0, p[:, 1], p[:, 0])
+    uv[:, 1] = np.where(eje == 2, p[:, 1], p[:, 2])
+    capa = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
+    capa.data.foreach_set("uv", uv.ravel())
+
+
+def exporta_glb(ruta, objetos):
+    """Exporta los objetos dados a un GLB (Y arriba, sin texturas: los materiales van por nombre)."""
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objetos:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objetos[0]
+    bpy.ops.export_scene.gltf(filepath=str(ruta), export_format='GLB', use_selection=True, export_yup=True,
+                              export_apply=True, export_materials='EXPORT', export_texcoords=True, export_normals=True,
+                              export_extras=True, export_animations=False, export_cameras=False, export_lights=False)
+
+
+def aplica_bisel(ob, ancho=0.02, seg=1):
+    """Bisel en las aristas vivas + normales ponderadas por área: los muros quedan planos y el canto atrapa la luz."""
     mod = ob.modifiers.new("bisel", 'BEVEL')
     mod.width = ancho
     mod.segments = seg
     mod.limit_method = 'ANGLE'
     mod.angle_limit = math.radians(40)
-    mod.harden_normals = True
     dg = bpy.context.evaluated_depsgraph_get()
     dg.update()
     nueva = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
@@ -169,65 +234,14 @@ def aplica_bisel(ob, ancho=0.02, seg=2):
     ob.data = nueva
     nueva.name = vieja.name
     bpy.data.meshes.remove(vieja)
-    for p in ob.data.polygons:
-        p.use_smooth = True
-
-
-def copia(ob, col, loc, rz=0.0, escala=1.0, nombre=None):
-    """Copia ligada (comparte la malla: Cycles la trata como instancia)."""
-    c = bpy.data.objects.new(nombre or ob.name, ob.data)
-    c.location = loc
-    c.rotation_euler = (0, 0, rz)
-    c.scale = (escala,) * 3
-    col.objects.link(c)
-    return c
-
-
-def copia_grupo(obs, col, loc, rz=0.0, escala=1.0):
-    """Copia ligada de un grupo de objetos que comparten origen local (0,0,0)."""
-    m = Matrix.Translation(loc) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Diagonal((escala, escala, escala, 1))
-    res = []
-    for ob in obs:
-        c = bpy.data.objects.new(ob.name, ob.data)
-        c.matrix_world = m @ ob.matrix_world
-        col.objects.link(c)
-        res.append(c)
-    return res
-
-
-def siembra(nombre, modelos, pos, giro, escala, col, col_modelos):
-    """Instancia masiva: una cara por planta (giro y tamaño por cara) y el modelo como hijo.
-    modelos: lista de objetos; se reparten por índice. pos (N,3), giro (N,), escala (N,)."""
-    n = len(pos)
-    if n == 0:
-        return []
-    idx = np.arange(n) % len(modelos)
-    padres = []
-    for k, modelo in enumerate(modelos):
-        sel = idx == k
-        p, g, s = pos[sel], giro[sel], escala[sel]
-        m = len(p)
-        if m == 0:
-            continue
-        # Cuadro unitario (lado 1 → escala 1) girado en Z; la instancia hereda giro y tamaño de la cara
-        base = np.array([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]])
-        c, sn = np.cos(g)[:, None], np.sin(g)[:, None]
-        bx = (base[None, :, 0] * c - base[None, :, 1] * sn) * s[:, None]
-        by = (base[None, :, 0] * sn + base[None, :, 1] * c) * s[:, None]
-        co = np.zeros((m, 4, 3), dtype=np.float32)
-        co[:, :, 0] = p[:, None, 0] + bx
-        co[:, :, 1] = p[:, None, 1] + by
-        co[:, :, 2] = p[:, None, 2]
-        caras = np.arange(m * 4, dtype=np.int32).reshape(m, 4)
-        me = malla_np(f"{nombre}_{k}", co.reshape(-1, 3), caras4=caras, suave=False)
-        padre = objeto(f"{nombre}_{k}", me, col)
-        padre.instance_type = 'FACES'
-        padre.use_instance_faces_scale = True
-        padre.instance_faces_scale = 1.0
-        padre.show_instancer_for_render = False
-        padre.show_instancer_for_viewport = False
-        hijo = bpy.data.objects.new(f"{nombre}_{k}_m", modelo.data)
-        col_modelos.objects.link(hijo)
-        hijo.parent = padre
-        padres.append(padre)
-    return padres
+    me = ob.data
+    np_ = len(me.polygons)
+    nor = np.empty(np_ * 3, dtype=np.float32); me.polygons.foreach_get("normal", nor); nor = nor.reshape(-1, 3)
+    area = np.empty(np_, dtype=np.float32); me.polygons.foreach_get("area", area)
+    tot = np.empty(np_, dtype=np.int32); me.polygons.foreach_get("loop_total", tot)
+    li = np.empty(len(me.loops), dtype=np.int32); me.loops.foreach_get("vertex_index", li)
+    acc = np.zeros((len(me.vertices), 3), dtype=np.float64)
+    np.add.at(acc, li, np.repeat(nor * (area[:, None] ** 1.5), tot, axis=0))
+    acc /= np.maximum(np.linalg.norm(acc, axis=1, keepdims=True), 1e-12)
+    me.polygons.foreach_set("use_smooth", np.ones(np_, dtype=bool))
+    me.normals_split_custom_set_from_vertices(acc.tolist())
