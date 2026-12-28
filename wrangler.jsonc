@@ -1,6 +1,7 @@
 // RLR · Isla La Encantada en isla.capitaltorreon.com — Ricardo López Reyero
 // Publica web/ y el Worker de src/ atiende /proyecciones (privada) y /api/*.
-// Desplegar desde la raíz: env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx wrangler deploy
+// Desplegar desde la raíz: npm ci && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx wrangler deploy
+// (si hay migraciones nuevas, antes: npx wrangler d1 migrations apply isla --remote)
 {
   "name": "isla",
   "main": "src/index.js",
@@ -16,7 +17,13 @@
   ],
   "vars": {
     // Correos que abren /proyecciones (todos son de Ricardo; el primero es el que se muestra)
-    "PERMITIDOS": "ricardo@superleads.mx,contacto@ingenieriadigital.mx,reyero.ricardo@gmail.com"
+    "PERMITIDOS": "ricardo@superleads.mx,contacto@ingenieriadigital.mx,reyero.ricardo@gmail.com",
+    // Plática con los habitantes (/api/charla). La llave va aparte, como secreto: npx wrangler secret put ANTHROPIC_API_KEY
+    // Modelo que redacta: claude-opus-5-6 (más fino) o claude-haiku-5-5 (más rápido y unas 40 veces más barato)
+    "MODELO_CHARLA": "claude-opus-5-6",
+    // Topes diarios de turnos redactados con el modelo: en total y por visitante (pasado el tope contesta el motor local)
+    "CHARLA_TOPE_DIA": "4000",
+    "CHARLA_TOPE_VISITANTE": "250"
   },
   "routes": [{ "pattern": "isla.capitaltorreon.com", "custom_domain": true }],
   "workers_dev": false,

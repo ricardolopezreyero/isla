@@ -1428,5 +1428,105 @@
   "huella": "24c9700d1f30",
   "ancho": 1280,
   "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0328_1-cerca.jpg",
+  "fecha": "2026-12-28 03:28",
+  "frente": "charla",
+  "pie": "Los habitantes ya tienen nombre y oficio: Ashley, pediatra, saluda al pasar junto a la alberca",
+  "origen": "1_cerca.png",
+  "huella": "3fbd05ef94f1",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0329_2-saludo.jpg",
+  "fecha": "2026-12-28 03:29",
+  "frente": "charla",
+  "pie": "Se abre el chat: Ashley saluda primero porque es sociable",
+  "origen": "2_saludo.png",
+  "huella": "d4d09f731bb7",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0329_3-platica.jpg",
+  "fecha": "2026-12-28 03:29",
+  "frente": "charla",
+  "pie": "Primera plática con el algoritmo de naturalidad: frases cortas, una pregunta a la vez",
+  "origen": "3_platica.png",
+  "huella": "25972a6b7bd1",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0330_4-invitacion.jpg",
+  "fecha": "2026-12-28 03:30",
+  "frente": "charla",
+  "pie": "El visitante invita a cenar y ella acepta; aparece «Ir juntos al restaurante»",
+  "origen": "4_invitacion.png",
+  "huella": "a51a43962338",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0331_5-mesa.jpg",
+  "fecha": "2026-12-28 03:31",
+  "frente": "charla",
+  "pie": "Sentados a la misma mesa del restaurante; ella dice qué va a pedir",
+  "origen": "5_mesa.png",
+  "huella": "41db7617d8c8",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0332_6-cuenta.jpg",
+  "fecha": "2026-12-28 03:32",
+  "frente": "charla",
+  "pie": "Llega la cuenta (simulada, en pesos)",
+  "origen": "6_cuenta.png",
+  "huella": "e89b6d3ccc87",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0333_7-mitad.jpg",
+  "fecha": "2026-12-28 03:33",
+  "frente": "charla",
+  "pie": "«Yo pago» → «Yo, 50%, si te parece»",
+  "origen": "7_mitad.png",
+  "huella": "70245c823ff2",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0333_8-gracias.jpg",
+  "fecha": "2026-12-28 03:33",
+  "frente": "charla",
+  "pie": "«Insisto, yo pago» → «Te lo agradezco mucho»: la regla de la cuenta, palabra por palabra",
+  "origen": "8_gracias.png",
+  "huella": "68ae5a063bbe",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0338_9-habitantes.jpg",
+  "fecha": "2026-12-28 03:38",
+  "frente": "charla",
+  "pie": "El directorio de los 1,000 habitantes: nombre, oficio, carácter, ánimo de hoy e historia",
+  "origen": "9_habitantes.png",
+  "huella": "efac03681ada",
+  "ancho": 1920,
+  "alto": 1200
+ },
+ {
+  "archivo": "2026-12-28_0338_9b-enfermeras.jpg",
+  "fecha": "2026-12-28 03:38",
+  "frente": "charla",
+  "pie": "El directorio en teléfono, buscando «enfermera»",
+  "origen": "9b_enfermeras.png",
+  "huella": "0f50ded7b6ed",
+  "ancho": 840,
+  "alto": 1720
  }
 ]

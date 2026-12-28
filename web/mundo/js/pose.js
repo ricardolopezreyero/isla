@@ -98,3 +98,22 @@ export function altoPelvis(obj, h) {
   obj.updateWorldMatrix(true, true);
   return _a.setFromMatrixPosition(h.pelvis.matrixWorld).y - _b.setFromMatrixPosition(obj.matrixWorld).y;
 }
+
+const _Y = new THREE.Vector3(0, 1, 0);
+/**
+ * Voltea la cabeza `angulo` radianes alrededor de la vertical (positivo = hacia su izquierda), repartido entre cuello
+ * y cabeza. `reposo` trae el giro de reposo de los huesos que el clip no anima, para no acumular giros cuadro a cuadro.
+ */
+export function giraCabeza(h, angulo, reposo) {
+  for (const [n, k] of [['cuello', 0.4], ['cabeza', 0.6]]) {
+    const b = h[n];
+    if (!b) continue;
+    if (reposo?.[n]) b.quaternion.copy(reposo[n]);
+    b.updateWorldMatrix(true, false);
+    b.getWorldQuaternion(_qw);
+    _qw.premultiply(_q.setFromAxisAngle(_Y, angulo * k));
+    b.parent.getWorldQuaternion(_qp).invert();
+    b.quaternion.copy(_qp.multiply(_qw));
+    b.updateWorldMatrix(false, true);
+  }
+}

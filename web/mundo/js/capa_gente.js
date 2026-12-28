@@ -6,13 +6,15 @@
 // Se cargan en segundo plano y sólo se animan y dibujan las personas cercanas al visitante.
 // Los asientos vienen de los modelos (ancla `asiento` de indice.json) y de las capas de paisaje (`asientos`);
 // los que quedan libres se ofrecen al visitante («Sentarse»).
+// Cada persona es uno de los 1,000 habitantes (datos/personas.json): tiene nombre, historia, carácter y avatar.
+// En el mundo anda una parte de ellos a la vez; quién sale depende del día y de la hora en que se entra.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
 import { D, altura } from './datos.js';
 import { azarDe } from './flora.js';
 import { anclasMundo } from './anclas.js';
-import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaBaile, posaYoga } from './pose.js';
+import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaBaile, posaYoga, giraCabeza } from './pose.js';
 
 const RUTA = './modelos/gente/';
 const VER = 150, SOLTAR = 170;        // metros: a partir de dónde se dibuja / se deja de dibujar a quien camina
@@ -95,7 +97,8 @@ export async function monta(mundo) {
 
   // ── De pie en los lugares de estar ───────────────────────────────────────────────────────
   const sitios = [];
-  const pie = (tipo, x, y, miraLocal, staff = false, h = 0.6) => { const p = de(tipo); if (!p) return; const [e, n] = local(p, x, y); sitios.push({ e, n, h: p.h + h, rumbo: p.mira + miraLocal, staff }); };
+  const ZONA = { lobby: 'recepcion', alberca: 'playa', club_playa: 'bar', restaurante: 'comedor', spa: 'spa' };
+  const pie = (tipo, x, y, miraLocal, staff = false, h = 0.6) => { const p = de(tipo); if (!p) return; const [e, n] = local(p, x, y); sitios.push({ e, n, h: p.h + h, rumbo: p.mira + miraLocal, staff, zona: staff ? ZONA[tipo] : null, lugar: tipo }); };
   pie('lobby', -2, -8.6, 0, true); pie('lobby', 2.5, -8.6, 0, true); pie('lobby', -9, -1.5, 90); pie('lobby', -8, -2.5, -60); pie('lobby', 6, 12, 180);
   pie('alberca', -36.4, -2, 90, true, 0.5); pie('alberca', -30, 3, -90, false, 0.5); pie('alberca', 5, -15, 0, false, 0.5); pie('alberca', 6.2, -15.4, 140, false, 0.5); pie('alberca', -8, 17, 180, false, 0.5); pie('alberca', 30, 12, 200, false, 0.5);
   pie('club_playa', 0.8, 1.2, 0, true, 0.35); pie('club_playa', 5, 2, -110, false, 0.35); pie('club_playa', 4.6, -3, -60, false, 0.35);
@@ -104,7 +107,7 @@ export async function monta(mundo) {
   pie('club_nautico', -3, 6, 0, false, 0.5); pie('spa', 0, -6.5, 180, true, 0.5); pie('suite', -4.9, 6.6, 0, false, 0.5);
   pie('mirador', -0.8, 1.6, 0, false, 0.4); pie('mirador', 0.6, 1.7, -12, false, 0.4);
   const nPie = Math.min(sitios.length, Math.round(total * 0.16));
-  for (let i = 0; i < nPie; i++) { const s = sitios[i], o = nueva('pie'); o.pos.set(s.e, s.h, -s.n); mira(o, s.rumbo); o.giro = -s.rumbo * Math.PI / 180 + Math.PI; o.staff = s.staff; }
+  for (let i = 0; i < nPie; i++) { const s = sitios[i], o = nueva('pie'); o.pos.set(s.e, s.h, -s.n); mira(o, s.rumbo); o.giro = -s.rumbo * Math.PI / 180 + Math.PI; o.staff = s.staff; o.zona = s.zona; }
 
   // ── Caminantes ───────────────────────────────────────────────────────────────────────────
   const nCam = Math.max(0, total - nSent - nPie);
@@ -115,7 +118,8 @@ export async function monta(mundo) {
     o.vel = 0.92 + r() * 0.22;
     // parejas: uno de cada tres camina junto al anterior
     const ant = personas[personas.length - 2];
-    if (ant && ant.modo === 'camina' && i % 3 === 1) { o.ruta = ant.ruta; o.s = ant.s + 0.25; o.dir = ant.dir; o.lado = Math.max(0.3, ant.lado - 0.72); o.vel = ant.vel; }
+    if (ant && ant.modo === 'camina' && i % 3 === 1) { o.ruta = ant.ruta; o.s = ant.s + 0.25; o.dir = ant.dir; o.lado = Math.max(0.3, ant.lado - 0.72); o.vel = ant.vel; o.pareja = ant; ant.pareja = o; }
+    else if (i % 11 === 5) { o.staff = true; o.zona = 'ronda'; }                 // jardineros, guardias y botones también andan por las calles
     enRuta(o.ruta, o.s, o.lado, o.dir, o);
   }
 
@@ -166,7 +170,7 @@ export async function monta(mundo) {
   const spa = de('spa');
   if (spa && mundo.calidad.nombre !== 'baja') {
     for (let i = 0; i < 7; i++) {
-      const o = nueva('yoga', { horario: 'manana', staff: i === 0 });
+      const o = nueva('yoga', { horario: 'manana', staff: i === 0, zona: i === 0 ? 'yoga' : null });
       const [e, n] = i === 0 ? local(spa, 0, 30) : local(spa, -5 + ((i - 1) % 3) * 5, 24 - Math.floor((i - 1) / 3) * 3.2);
       o.pos.set(e, altura(e, n) + 0.04, -n);
       mira(o, spa.mira + (i === 0 ? 180 : 0));
@@ -176,11 +180,13 @@ export async function monta(mundo) {
   // ── Carga en segundo plano ──────────────────────────────────────────────────────────────
   (async () => {
     try {
-      info = await fetch(RUTA + 'gente.json').then(x => x.json());
+      const [inf, censo] = await Promise.all([fetch(RUTA + 'gente.json').then(x => x.json()), fetch('./datos/personas.json').then(x => x.json()).catch(() => null)]);
+      info = inf;
       const baja = mundo.calidad.nombre === 'baja';
       const hues = info.personas.filter(p => p.rol !== 'staff').slice(0, baja ? 7 : 99), staff = info.personas.filter(p => p.rol === 'staff').slice(0, baja ? 1 : 9);
-      // A cada persona le toca un personaje fijo (los que atienden, de uniforme)
+      // A cada persona le toca un habitante del censo (y con él, su avatar); sin censo, un personaje cualquiera
       personas.forEach((o, i) => { const lista = o.staff && staff.length ? staff : hues; o.archivo = lista[(i * 7 + 3) % lista.length].archivo; });
+      if (censo?.personas?.length) reparte(censo.personas, new Set([...hues, ...staff].map(p => p.archivo)));
       const paleta = Object.values(info.paleta);
       const cargador = new GLTFLoader();
       for (const p of [...hues, ...staff]) {
@@ -196,36 +202,74 @@ export async function monta(mundo) {
     } catch (err) { console.error('[gente]', err); }
   })();
 
+  /**
+   * Reparte a los habitantes del censo entre las personas del mundo. Los que atienden (recepción, bar, spa…)
+   * salen del equipo de la isla y de su misma área; el resto son visitantes. La mezcla cambia con el día y la hora.
+   */
+  function reparte(censo, disponibles) {
+    const semilla = Number(mundo.q.get('gente')) || Math.floor(Date.now() / 86400000) * 4 + Math.floor((mundo.amb.hora % 24) / 6);
+    const rz = azarDe(semilla), baraja = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rz() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+    const sirve = p => disponibles.has(p.avatar.modelo + '.glb');
+    const equipo = baraja(censo.filter(p => p.rol === 'equipo' && sirve(p))), visita = baraja(censo.filter(p => p.rol !== 'equipo' && sirve(p)));
+    const AREAS = { recepcion: ['recepcion'], playa: ['playa'], bar: ['bar'], comedor: ['comedor', 'cocina'], spa: ['spa'], yoga: ['spa'], ronda: ['jardin', 'seguridad', 'recepcion', 'nautico', 'salud'] };
+    const saca = (lista, f) => { const i = f ? lista.findIndex(f) : 0; return i >= 0 && lista.length ? lista.splice(i, 1)[0] : null; };
+    for (const o of personas) {
+      let p = null;
+      if (o.staff) p = (o.zona === 'yoga' && saca(equipo, x => /yoga/.test(x.oficio))) || saca(equipo, x => (AREAS[o.zona] || []).includes(x.zona)) || saca(equipo);
+      p = p || saca(visita) || saca(equipo);
+      if (!p) break;
+      o.persona = p; o.archivo = p.avatar.modelo + '.glb';
+    }
+    // ?habla=<id>: esa persona sale hoy sí o sí (de pie, para poder ir directo a platicar con ella)
+    const quiero = censo.find(p => p.id === Number(mundo.q.get('habla')));
+    if (quiero && sirve(quiero) && !personas.some(o => o.persona === quiero)) {
+      const eq = quiero.rol === 'equipo';
+      const o = personas.find(o => o.persona && o.modo === 'pie' && !!o.staff === eq) || personas.find(o => o.persona && o.modo === 'pie') || personas.find(o => o.persona && !o.horario);
+      if (o) { o.persona = quiero; o.archivo = quiero.avatar.modelo + '.glb'; }
+    }
+    porId.clear();
+    for (const o of personas) if (o.persona) porId.set(o.persona.id, o);
+  }
+  const porId = new Map();
+
   /** Da cuerpo a las personas a las que les toca el personaje recién cargado. */
   function viste(molde) {
     const esStaff = molde.p.rol === 'staff';
     for (const o of personas) {
       if (o.obj || o.archivo !== molde.p.archivo) continue;
       const obj = clona(molde.gltf.scene);
-      const rr = azarDe(900 + o.k * 31);
+      const rr = azarDe(900 + o.k * 31), av = o.persona?.avatar;
       obj.traverse(m => {
         if (!m.isMesh) return;
         const nombre = m.material.name;
-        if (!esStaff && molde.p.tintables?.[nombre] && rr() < 0.75) {       // cada quien con su ropa
+        if (av && molde.p.tintables?.[nombre]) {                            // la ropa de su ficha
+          const color = nombre === 'camisa' || nombre === 'vestido' ? av.camisa : av.abajo;
+          if (color) { m.material = m.material.clone(); m.material.color.set(color); }
+        } else if (!esStaff && molde.p.tintables?.[nombre] && rr() < 0.75) {       // cada quien con su ropa
           m.material = m.material.clone();
           const claro = nombre === 'pantalon' || nombre === 'falda' ? ['#f3f0e8', '#e6dcc8', '#d2bc98', '#2b3a55', '#26262b', '#2f5f6c'] : molde.paleta;
           m.material.color.set(claro[Math.floor(rr() * claro.length)]);
         }
       });
-      obj.scale.setScalar(0.96 + rr() * 0.08);
+      obj.scale.setScalar(av?.talla || 0.96 + rr() * 0.08);
       obj.rotation.order = 'YXZ';
       obj.visible = false;
       o.obj = obj;
       o.mezcla = new THREE.AnimationMixer(obj);
       const anda = o.modo === 'camina' || o.modo === 'baile';
-      const clip = molde.gltf.animations.find(c => c.name === (anda ? 'caminar' : 'quieto')) || molde.gltf.animations[0];
+      const busca = n => molde.gltf.animations.find(c => c.name === n) || molde.gltf.animations[0];
+      const clip = busca(anda ? 'caminar' : 'quieto');
       const acc = o.mezcla.clipAction(clip);
       acc.play();
       acc.time = rr() * clip.duration;
+      if (anda) { o.accAnda = acc; o.accQuieto = o.mezcla.clipAction(busca('quieto')); o.accQuieto.play(); o.accQuieto.setEffectiveWeight(0); o.parado = 0; }
       o.ritmo = o.modo === 'camina' ? (o.vel * info.velocidad) / (molde.p.velocidad || info.velocidad) : o.modo === 'baile' ? 0.85 + rr() * 0.3 : 0.8 + rr() * 0.4;
       o.rapidez = o.modo === 'camina' ? o.vel * info.velocidad : 0;
       o.mezcla.update(0);
       o.huesos = huesosDe(obj);
+      // reposo de cuello y cabeza, por si el clip no los mueve (para voltear a ver al visitante sin acumular giros)
+      o.reposo = {}; for (const n of ['cuello', 'cabeza']) if (o.huesos[n] && !clip.tracks.some(t => t.name.startsWith(n + '.quaternion'))) o.reposo[n] = o.huesos[n].quaternion.clone();
+      o.ve = 0;
       o.pelvis = altoPelvis(obj, o.huesos) * 1;
       o.giro0 = o.giro;
       obj.rotation.y = o.giro;
@@ -234,7 +278,13 @@ export async function monta(mundo) {
   }
 
   return {
-    personas, asientos, fuentes, fiestas,
+    personas, asientos, fuentes, fiestas, porId,
+    /** Lleva a una persona a otro punto (para ir juntos a un lugar): modo 'pie' o 'sentado'. */
+    mueve(o, pos, rumboGrados, modo = 'pie') {
+      o.modo = modo; o.quieto = true; o.horario = null; o.pos.copy(pos); mira(o, rumboGrados); o.giro0 = o.giro;
+      if (o.obj) { o.obj.rotation.set(0, o.giro, 0); o.obj.position.copy(o.pos); }
+      if (o.accAnda) { o.accAnda.setEffectiveWeight(0); o.accQuieto.setEffectiveWeight(1); o.parado = 1; }
+    },
     get listas() { return personas.filter(o => o.obj).length; },
     get cuenta() { const c = {}; for (const o of personas) c[o.modo] = (c[o.modo] || 0) + 1; return c; },
     actualiza(dt, t) {
@@ -242,8 +292,9 @@ export async function monta(mundo) {
       const noche = hora >= 19.2 || hora < 2.5, manana = hora >= 6.2 && hora < 10.5;
       for (const m of llamas) { m.uniforms.uT.value = t; m.uniforms.uF.value += ((noche ? 1 : 0) - m.uniforms.uF.value) * Math.min(1, dt * 0.8); }
       for (const o of personas) {
-        if (o.modo === 'camina') {
-          o.s += (o.rapidez ?? 1.25) * o.dir * dt;
+        const atento = o.atento || o.pareja?.atento;               // alguien le habla (a él o a quien va con él)
+        if (o.modo === 'camina' && !atento) {
+          o.s += (o.rapidez ?? 1.25) * o.dir * dt * (1 - (o.parado || 0));
           if (o.s > o.ruta.largo - 2) { o.s = o.ruta.largo - 2; o.dir = -1; } else if (o.s < 2) { o.s = 2; o.dir = 1; }
         }
         if (!o.obj) continue;
@@ -251,19 +302,30 @@ export async function monta(mundo) {
         const lim = o.quieto ? VER_QUIETO : VER;
         let ver = o.visible ? d2 < (lim + 20) * (lim + 20) : d2 < lim * lim;
         if (o.horario && !(o.horario === 'noche' ? noche : manana)) ver = false;
-        if (o.modo === 'camina' && (ver || o.visible)) enRuta(o.ruta, o.s, o.lado, o.dir, o);
+        if (o.modo === 'camina' && atento) { /* se queda donde está */ }
+        else if (o.modo === 'camina' && (ver || o.visible)) enRuta(o.ruta, o.s, o.lado, o.dir, o);
         else if (o.modo === 'camina' && (o.k + (mundo.reloj.t * 2 | 0)) % 8 === 0) enRuta(o.ruta, o.s, o.lado, o.dir, o);   // de lejos, de vez en cuando
         if (ver !== o.visible) { o.visible = ver; o.obj.visible = ver; }
         if (!ver) continue;
         const obj = o.obj;
-        o.mezcla.update(dt * o.ritmo);
-        if (o.modo === 'camina') {
+        if (o.accAnda) {                                           // quien camina se detiene a platicar y luego sigue
+          o.parado += ((atento ? 1 : 0) - o.parado) * Math.min(1, dt * 5);
+          o.accAnda.setEffectiveWeight(1 - o.parado); o.accQuieto.setEffectiveWeight(o.parado);
+        }
+        o.mezcla.update(dt * (o.accAnda ? o.ritmo * (1 - o.parado) + o.parado : o.ritmo));
+        // hacia dónde queda quien le habla (o quien pasa muy cerca): gira el cuerpo si está de pie, la cabeza si no
+        const dx = cam.x - o.pos.x, dz = cam.z - o.pos.z, rumboA = Math.atan2(dx, dz);
+        o.ve += ((o.atento ? 1 : o.mira ? 0.6 : 0) - o.ve) * Math.min(1, dt * 4);
+        if (o.modo === 'camina' || o.modo === 'pie') {
           obj.position.copy(o.pos);
-          let dg = o.giro - obj.rotation.y; dg = Math.atan2(Math.sin(dg), Math.cos(dg));       // gira suave hacia su rumbo
-          obj.rotation.y += dg * Math.min(1, dt * 6);
+          const meta = o.atento ? rumboA : o.modo === 'pie' ? o.giro0 ?? o.giro : o.giro;
+          let dg = meta - obj.rotation.y; dg = Math.atan2(Math.sin(dg), Math.cos(dg));       // gira suave hacia su rumbo
+          obj.rotation.y += dg * Math.min(1, dt * (o.atento ? 4 : 6));
+          if (o.ve > 0.02 && !o.atento) { let a = rumboA - obj.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.9) giraCabeza(o.huesos, THREE.MathUtils.clamp(a, -1.1, 1.1) * o.ve, o.reposo); }
         } else if (o.modo === 'sentado') {
           obj.position.set(o.pos.x, o.pos.y + 0.10 - o.pelvis * obj.scale.y, o.pos.z);
           if (d2 < 60 * 60) posaSentado(o.huesos, o.frente, 1, 0.15);
+          if (o.ve > 0.02) { let a = rumboA - Math.atan2(o.frente.x, o.frente.z); a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 2.2) giraCabeza(o.huesos, THREE.MathUtils.clamp(a, -1.15, 1.15) * o.ve, o.reposo); }
         } else if (o.modo === 'recostado') {
           const q = INCLINA_RECOSTADO, hp = o.pelvis * obj.scale.y, atras = hp * Math.sin(-q);
           obj.position.set(o.pos.x + o.frente.x * atras, o.pos.y + 0.10 - hp * Math.cos(q), o.pos.z + o.frente.z * atras);
@@ -278,7 +340,7 @@ export async function monta(mundo) {
         } else if (o.modo === 'yoga') {
           obj.position.copy(o.pos);
           if (d2 < 60 * 60) posaYoga(o.huesos, o.frente, t + o.k);
-        } else obj.position.copy(o.pos);
+        }
       }
     },
   };

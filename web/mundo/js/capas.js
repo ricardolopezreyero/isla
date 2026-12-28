@@ -16,5 +16,6 @@ export const CAPAS = [
   { nombre: 'gente', texto: 'Invitando a los huéspedes…', carga: () => import('./capa_gente.js') },
   { nombre: 'fauna', texto: 'Soltando mariposas y pájaros…', carga: () => import('./capa_fauna.js') },
   { nombre: 'yo', texto: 'Preparando tu personaje…', carga: () => import('./capa_yo.js') },
+  { nombre: 'charla', texto: 'Presentándote a los habitantes…', carga: () => import('./capa_charla.js') },
   { nombre: 'sonido', texto: 'Afinando el sonido de la isla…', carga: () => import('./capa_sonido.js') },
 ];

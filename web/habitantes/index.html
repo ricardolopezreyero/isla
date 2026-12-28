@@ -1,0 +1,106 @@
+<!doctype html>
+<!-- RLR · Isla La Encantada — Ricardo López Reyero
+     Directorio de los 1,000 habitantes: quién es cada uno, a qué se dedica, cómo anda hoy y su historia.
+     Los datos salen de /mundo/datos/personas.json (los genera herramientas/estudio/personas.py). -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Los 1,000 habitantes · Isla La Encantada</title>
+<meta name="description" content="Las mil personas que viven y vacacionan en Isla La Encantada: cada una con su nombre, su oficio, su carácter y su historia. Acércate y platica con ellas.">
+<meta name="author" content="Ricardo López Reyero">
+<meta name="theme-color" content="#0b1a24">
+<link rel="icon" href="/img/icono.svg" type="image/svg+xml">
+<style>
+:root { --oro: #d9b77a; --tinta: #0d1517; --papel: #f6f1e7; }
+* { box-sizing: border-box; }
+html { background: #0b1214; color: var(--papel); font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% -10%, #1b3a42, #0b1214 60%) fixed; }
+header { max-width: 1240px; margin: 0 auto; padding: 44px 22px 10px; }
+header a.volver { color: var(--oro); text-decoration: none; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; }
+h1 { margin: 16px 0 6px; font: 400 clamp(34px, 6vw, 60px)/1.05 "Didot", "Bodoni MT", Georgia, serif; letter-spacing: .02em; }
+h1 em { font-style: normal; color: var(--oro); }
+header p { max-width: 720px; margin: 0; font-size: 16px; line-height: 1.55; color: #f6f1e7c0; }
+.filtros { position: sticky; top: 0; z-index: 3; max-width: 1240px; margin: 18px auto 0; padding: 12px 22px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: #0b1214e6; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid #ffffff14; }
+.filtros input, .filtros select { font: inherit; font-size: 15px; color: var(--papel); background: #ffffff10; border: 1px solid #ffffff2a; border-radius: 999px; padding: 9px 16px; outline: none; }
+.filtros input { flex: 1 1 240px; min-width: 0; }
+.filtros input:focus, .filtros select:focus { border-color: var(--oro); }
+.filtros select option { color: #111; }
+.filtros output { margin-left: auto; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; color: var(--oro); }
+main { max-width: 1240px; margin: 0 auto; padding: 18px 22px 80px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+article { display: flex; flex-direction: column; padding: 16px 16px 14px; border-radius: 18px; background: #ffffff0b; border: 1px solid #ffffff18; transition: border-color .2s, transform .2s, background .2s; }
+article:hover { border-color: var(--oro); background: #ffffff12; transform: translateY(-2px); }
+.cab { display: flex; gap: 12px; align-items: center; }
+.fig { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font: 400 19px/1 "Didot", Georgia, serif; color: #0d1517; border: 2px solid #ffffffd8; }
+.cab h2 { margin: 0; font: 400 20px/1.15 "Didot", "Bodoni MT", Georgia, serif; letter-spacing: .02em; }
+.cab small { display: block; margin-top: 4px; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--oro); }
+.de { margin: 10px 0 0; font-size: 13px; color: #f6f1e7a8; }
+.historia { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: #f6f1e7e0; flex: 1; }
+.rasgos { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
+.rasgos span { padding: 3px 10px; border-radius: 999px; font-size: 11.5px; background: #ffffff12; border: 1px solid #ffffff1c; color: #f6f1e7d0; }
+.rasgos span.animo { border-color: #d9b77a70; color: var(--oro); }
+article a { align-self: flex-start; margin-top: 14px; padding: 7px 16px; border-radius: 999px; background: var(--oro); color: var(--tinta); font-size: 13px; font-weight: 600; text-decoration: none; }
+article a:hover { background: #e8cc95; }
+.mas { grid-column: 1 / -1; justify-self: center; margin-top: 10px; padding: 11px 30px; font: inherit; font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--papel); background: transparent; border: 1px solid var(--oro); border-radius: 999px; cursor: pointer; }
+.nada { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: #f6f1e7a0; }
+</style>
+</head>
+<body>
+<header>
+  <a class="volver" href="/">← Isla La Encantada</a>
+  <h1>Los <em>1,000</em> habitantes</h1>
+  <p>Mil personas viven y vacacionan en la isla. Cada una tiene su nombre, su oficio, su carácter, su ánimo de hoy y su historia. En el mundo te las vas encontrando por partes —quién anda afuera cambia con el día y la hora—; aquí están todas. Elige a alguien y ve a platicar.</p>
+</header>
+<div class="filtros">
+  <input id="busca" type="search" placeholder="Busca por nombre, oficio, ciudad o gusto…" autocomplete="off">
+  <select id="rol"><option value="">Todos</option><option value="visitante">Visitantes</option><option value="equipo">Equipo de la isla</option></select>
+  <select id="animo"><option value="">Cualquier ánimo</option><option value="alto">De buenas</option><option value="medio">Tranquilos</option><option value="bajo">De malas o apagados</option></select>
+  <select id="caracter"><option value="">Cualquier carácter</option></select>
+  <output id="cuantos"></output>
+</div>
+<main id="lista"></main>
+<script type="module">
+// RLR · Isla La Encantada — Ricardo López Reyero
+import { historiaDe } from '../mundo/js/naturalidad.js';
+const $ = id => document.getElementById(id), norma = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const { personas } = await fetch('../mundo/datos/personas.json').then(r => r.json());
+for (const p of personas) {
+  p.tramo = p.alegria >= 0.72 ? 'alto' : p.alegria >= 0.48 ? 'medio' : 'bajo';
+  p.texto = norma([p.nombre, p.apellidos, p.oficio, p.ciudad, p.pais, p.caracter, p.gustos.join(' '), p.rincon].join(' '));
+}
+const caracteres = [...new Set(personas.map(p => norma(p.caracter).replace(/a$/, 'o').replace(/ona de/, 'on de')))].sort();
+$('caracter').append(...caracteres.map(c => Object.assign(document.createElement('option'), { value: c.slice(0, 5), textContent: c[0].toUpperCase() + c.slice(1) })));
+const lista = $('lista');
+let vistos = [], hasta = 0;
+function tarjeta(p) {
+  const a = document.createElement('article');
+  a.innerHTML = `<div class="cab"><div class="fig"></div><div><h2></h2><small></small></div></div><p class="de"></p><p class="historia"></p><div class="rasgos"></div><a>Ir a platicar</a>`;
+  const fig = a.querySelector('.fig'); fig.style.background = p.avatar.camisa; fig.textContent = p.nombre[0];
+  a.querySelector('h2').textContent = `${p.nombre} ${p.apellidos}`;
+  a.querySelector('small').textContent = `${p.oficio} · ${p.edad} años`;
+  a.querySelector('.de').textContent = p.rol === 'equipo' ? `De ${p.ciudad} · ${p.anios} año${p.anios > 1 ? 's' : ''} en la isla` : `De ${p.origen} · noche ${p.noche} de ${p.noches}`;
+  a.querySelector('.historia').textContent = historiaDe(p);
+  const r = a.querySelector('.rasgos');
+  for (const [t, c] of [[p.caracter, ''], ['hoy: ' + p.animo.split(':')[0], 'animo'], ...p.gustos.slice(0, 2).map(g => [g, ''])]) { const s = document.createElement('span'); s.textContent = t; if (c) s.className = c; r.append(s); }
+  a.querySelector('a').href = `/mundo/?habla=${p.id}`;
+  return a;
+}
+function mas() {
+  lista.querySelector('.mas')?.remove();
+  const f = document.createDocumentFragment();
+  for (const p of vistos.slice(hasta, hasta + 60)) f.append(tarjeta(p));
+  hasta += 60; lista.append(f);
+  if (hasta < vistos.length) { const b = Object.assign(document.createElement('button'), { className: 'mas', textContent: `Ver más (${vistos.length - hasta})` }); b.onclick = mas; lista.append(b); }
+}
+function filtra() {
+  const q = norma($('busca').value.trim()).split(/\s+/).filter(Boolean), rol = $('rol').value, an = $('animo').value, ca = $('caracter').value;
+  vistos = personas.filter(p => (!rol || p.rol === rol) && (!an || p.tramo === an) && (!ca || norma(p.caracter).startsWith(ca)) && q.every(x => p.texto.includes(x)));
+  $('cuantos').textContent = `${vistos.length.toLocaleString('es-MX')} de ${personas.length.toLocaleString('es-MX')}`;
+  lista.textContent = ''; hasta = 0;
+  if (!vistos.length) lista.innerHTML = '<p class="nada">Nadie con esas señas. Prueba con otro nombre u oficio.</p>'; else mas();
+}
+for (const id of ['busca', 'rol', 'animo', 'caracter']) $(id).addEventListener('input', filtra);
+filtra();
+</script>
+</body>
+</html>

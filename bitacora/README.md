@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **143 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **153 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -527,6 +527,48 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **03:04 UTC** — Arquitectura e interiores, en obra (v1_rec_sl)
 
 ![Arquitectura e interiores, en obra (v1_rec_sl)](img/2026-12-28_0304_v1-rec-sl.jpg)
+
+### Conversación con los habitantes
+
+**03:28 UTC** — Los habitantes ya tienen nombre y oficio: Ashley, pediatra, saluda al pasar junto a la alberca
+
+![Los habitantes ya tienen nombre y oficio: Ashley, pediatra, saluda al pasar junto a la alberca](img/2026-12-28_0328_1-cerca.jpg)
+
+**03:29 UTC** — Se abre el chat: Ashley saluda primero porque es sociable
+
+![Se abre el chat: Ashley saluda primero porque es sociable](img/2026-12-28_0329_2-saludo.jpg)
+
+**03:29 UTC** — Primera plática con el algoritmo de naturalidad: frases cortas, una pregunta a la vez
+
+![Primera plática con el algoritmo de naturalidad: frases cortas, una pregunta a la vez](img/2026-12-28_0329_3-platica.jpg)
+
+**03:30 UTC** — El visitante invita a cenar y ella acepta; aparece «Ir juntos al restaurante»
+
+![El visitante invita a cenar y ella acepta; aparece «Ir juntos al restaurante»](img/2026-12-28_0330_4-invitacion.jpg)
+
+**03:31 UTC** — Sentados a la misma mesa del restaurante; ella dice qué va a pedir
+
+![Sentados a la misma mesa del restaurante; ella dice qué va a pedir](img/2026-12-28_0331_5-mesa.jpg)
+
+**03:32 UTC** — Llega la cuenta (simulada, en pesos)
+
+![Llega la cuenta (simulada, en pesos)](img/2026-12-28_0332_6-cuenta.jpg)
+
+**03:33 UTC** — «Yo pago» → «Yo, 50%, si te parece»
+
+![«Yo pago» → «Yo, 50%, si te parece»](img/2026-12-28_0333_7-mitad.jpg)
+
+**03:33 UTC** — «Insisto, yo pago» → «Te lo agradezco mucho»: la regla de la cuenta, palabra por palabra
+
+![«Insisto, yo pago» → «Te lo agradezco mucho»: la regla de la cuenta, palabra por palabra](img/2026-12-28_0333_8-gracias.jpg)
+
+**03:38 UTC** — El directorio de los 1,000 habitantes: nombre, oficio, carácter, ánimo de hoy e historia
+
+![El directorio de los 1,000 habitantes: nombre, oficio, carácter, ánimo de hoy e historia](img/2026-12-28_0338_9-habitantes.jpg)
+
+**03:38 UTC** — El directorio en teléfono, buscando «enfermera»
+
+![El directorio en teléfono, buscando «enfermera»](img/2026-12-28_0338_9b-enfermeras.jpg)
 
 ### Interfaz
 

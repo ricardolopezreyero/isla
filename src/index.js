@@ -1,8 +1,10 @@
 // RLR · Isla La Encantada · Worker — Ricardo López Reyero
 // Sirve web/ tal cual. Sólo pasan por aquí /proyecciones (página privada) y /api/*.
+// /api/charla (pública, con topes) redacta lo que dicen los habitantes del mundo: ver charla.js.
 // /proyecciones es pública como cascarón (no trae números): los datos sólo salen de /api/proyecciones/*
 // con un pase del Login de CapitalTorreon cuyo correo esté en PERMITIDOS. Cada visita queda en la bitácora.
 import { verificarPase } from "./verificar.js";
+import { charla } from "./charla.js";
 
 const _RLR = "Ricardo López Reyero", _k = "EYE", _rev = 181218;
 const AUD = ["isla.capitaltorreon.com", "localhost"];
@@ -32,13 +34,15 @@ const anotar = (env, q, tipo, ref, detalle) =>
   env.DB.prepare("INSERT INTO bitacora (quien, tipo, ref, detalle) VALUES (?, ?, ?, ?)")
     .bind(q.sub, tipo, ref ?? null, JSON.stringify({ correo: q.correo, ...(detalle || {}) })).run();
 
+// RLR · en local (JWKS_PRUEBA sólo existe en .dev.vars) wrangler reescribe el Origin al dominio en http, y el navegador
+//       de pruebas del escritorio manda "null": esos dos casos sólo se aceptan ahí
+const origenBueno = (origen, env) => /^https:\/\/isla\.capitaltorreon\.com$|^http:\/\/localhost(:\d+)?$/.test(origen)
+  || !!(env.JWKS_PRUEBA && (origen === "null" || origen === "http://isla.capitaltorreon.com"));
+
 async function api(req, env, url) {
   if (req.method !== "POST") return json({ ok: false }, 405);
   const origen = req.headers.get("origin");
-  // RLR · en local (JWKS_PRUEBA sólo existe en .dev.vars) wrangler reescribe el Origin al dominio en http, y el navegador
-  //       de pruebas del escritorio manda "null": esos dos casos sólo se aceptan ahí
-  const origenOk = !origen || /^https:\/\/isla\.capitaltorreon\.com$|^http:\/\/localhost(:\d+)?$/.test(origen)
-    || (env.JWKS_PRUEBA && (origen === "null" || origen === "http://isla.capitaltorreon.com"));
+  const origenOk = !origen || origenBueno(origen, env);
   if (!origenOk) return json({ ok: false, motivo: "origen", ...(env.JWKS_PRUEBA ? { origen } : {}) }, 403);
   let cuerpo = {}; try { cuerpo = await req.json(); } catch {}
   const q = await quien(req, env, cuerpo); if (q.error) return q.error;
@@ -79,9 +83,11 @@ async function api(req, env, url) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/proyecciones")) return api(req, env, url);
+    // RLR · la charla gasta en el modelo: sólo la página de la isla puede pedirla (el navegador siempre manda Origin en un POST)
+    if (url.pathname === "/api/charla") return charla(req, env, url, ctx, origenBueno(req.headers.get("origin") || "", env));
     if (url.pathname.startsWith("/api/")) return json({ ok: false }, 404);
     if (url.pathname === "/proyecciones" || url.pathname === "/proyecciones/" || url.pathname === "/proyecciones/index.html") {
       const r = await env.ASSETS.fetch(new Request(new URL("/proyecciones/", url), req));
