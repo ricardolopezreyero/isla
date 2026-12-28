@@ -7,6 +7,7 @@
 //    algoritmo, al instante y sin costo. Las frases de la cuenta son siempre las mismas, palabra por palabra.
 //  · Si se acepta una invitación, «Ir juntos» los sienta a la misma mesa; al final llega la cuenta.
 // Para probar sin teclado: mundo.capas.charla.abre(idPersona) · .di('hola') · .cierra()
+import { gesto } from './molde_gente.js';
 import * as N from './naturalidad.js';
 import { LUGARES } from './lugares.js';
 
@@ -153,7 +154,7 @@ export async function monta(mundo) {
 
   function cierra() {
     const c = abierta; if (!c) return;
-    abierta = null; c.o.atento = false;
+    abierta = null; c.o.atento = false; clearTimeout(c.boca); gesto(c.o.obj, { habla: false });
     sordo(); calla();
     if (c.e.turnos > 0) { memoria.p[c.p.id] = (memoria.p[c.p.id] || 0) + 1; if (c.e.visitante) memoria.v = c.e.visitante; guarda(); }
     panel.classList.add('oculto'); entrada.blur();
@@ -178,6 +179,8 @@ export async function monta(mundo) {
     if (abierta !== c) { b.remove(); return; }
     b.classList.remove('escribe'); b.textContent = texto; lista.scrollTop = lista.scrollHeight;
     c.hist.push({ de: 'h', texto });
+    // La boca acompaña lo que dice: lo que dura leerlo en voz alta, y una sonrisa al terminar
+    const cuerpo = c.o.obj; clearTimeout(c.boca); gesto(cuerpo, { habla: true, sonrisa: null }); c.boca = setTimeout(() => gesto(cuerpo, { habla: false }), Math.min(14000, 500 + texto.length * 62));
     dice(c, texto, () => { if (abierta === c && c.porVoz && !c.e.fin) escucha(); });
     ofrece(c);
     if (c.e.fin) setTimeout(() => { if (abierta === c) cierra(); }, 1200 + texto.length * 55);

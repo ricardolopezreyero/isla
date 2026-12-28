@@ -108,8 +108,8 @@ def cama_ropa(c, var):
     ed, m, coj, lum = {"A": ("edredon_blanco", "manta_mar", "cojin_turquesa", "cojin_lumbar_mar"), "B": ("edredon_arena", "manta_coral", "cojin_coral", "cojin_lumbar_barro"),
                        "C": ("edredon_celeste", "manta_arena", "cojin_arena", "rulo_lino"), "D": ("colcha_acolchada", "manta_noche", "cojin_arena", "cojin_lumbar_mar")}[var]
     c.pon(ed, 0, 0.385, 0.640)
-    c.pon("sabana_vuelta", 0, -0.395, 0.655)
-    with c.en(0.0, 0.70, 0.662, rz=0 if var != "C" else -2):
+    c.pon("sabana_vuelta", 0, -0.385, 0.652)
+    with c.en(0.0, 0.70, 0.667, rz=0 if var != "C" else -2):
         c.pon(m, 0, 0, 0)
     for s in (-1, 1):
         c.pon("almohada_king", s * 0.495, -0.865, 0.590, rx=-15, rz=s * 1.5)

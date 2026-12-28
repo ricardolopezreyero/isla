@@ -107,8 +107,10 @@ Los avatares de Rocketbox de un mismo sexo comparten esqueleto, malla base de la
 
 1. **Cuello.** La cara de uno se une al cuello del otro por coordenada UV; el cuello sube unos milímetros por debajo de la cara y todo se lleva al tono de la cabeza. `corta_fino` recorta escotes y tirantes justo sobre la línea pintada y parte las caras vecinas para que no se abran rendijas al moverse.
 2. **Faldas y vestidos** (`falda`): tela hecha aquí, con pretina, pliegues y dobladillo con grueso. `MAXI` llega al tobillo y `MIDI` a media pantorrilla (el uniforme de ellas). Sigue a los muslos y a las pantorrillas, así que camina, se sienta y se recuesta con la persona. Debajo hay pierna de verdad con sandalia: ya no existe la bota pintada de piel.
-3. **Pantalón** (`plancha`): la pierna de mezclilla se alisa y se ensancha hasta quedar recta.
+3. **Pantalón** (`plancha`): la pierna de mezclilla se alisa y queda recta y ajustada (`ancho` y `tobillo`: 0.86 / 0.80 ellos, 0.92 / 0.84 ellas). La bastilla no se cierra más que el zapato que cubre, y la caña del zapato se mete donde tocaría la tela.
+   **Entalle** (`entalla`): la prenda de arriba se compara, altura por altura y ángulo por ángulo, con el cuerpo atlético base y sólo conserva una parte de lo que le sobra (casi nada en la cintura, más en la cadera); las mangas, igual, alrededor del hueso del brazo. En la ficha, `entalle=False` lo apaga y `holgado` (1 = normal) lo afloja. El generador imprime la cintura antes y después.
 4. **Lino** (`plano={'sup': 0..1, 'inf': 0..1}`): borra costuras, bolsas y estampados de la textura vieja; la arruga suave la pone `molde_gente.js` (`AJUSTES.arruga`).
+   **Costuras** (`_pespuntes`): salen de la malla misma. Donde la tela se acaba hay dobladillo con su puntada a 2 cm; donde sigue en otra isla del desplegado hay costura (hombro, costado, manga). Van en el color y en el relieve. `pespuntes=False` las quita. La puntada del ruedo de las faldas la dibuja el molde.
 5. **Postura** (`relaja`): el clip «quieto» ahora es `idle_breathe_02` (10 s) con el peso en una pierna, hombros caídos y brazos sueltos. Los pies no se mueven del piso.
 6. **Final** (`acaba`): sombra propia por vértice, normales y dirección de mechón del pelo, y se quitan las caras que nunca se ven.
 
@@ -122,9 +124,9 @@ La dirección es «de portada» para **personas originales**: no se imita la car
    - Párpado superior girado sobre el globo (16.5° ellas, 13.5° ellos) e inferior apenas arriba: tapa 1–2 mm del iris y quita la mirada de susto.
    - Ojo 7.5 % más grande y canto externo +1 mm (ellas).
    - Nariz 12 % (ellas) / 5 % (ellos) más angosta en alas y punta.
-   - Labios hacia adelante (el inferior casi el doble que el superior) y comisuras arriba 2.1 / 1.6 mm: media sonrisa con la boca cerrada.
-   - Ellas: quijada y mejilla baja 7.5 % más finas, cuello 5 % más fino. Ellos: mentón 1.6 mm al frente, quijada apenas más ancha. Pómulo marcado en ambos.
-2. **Figura (malla y esqueleto).** Cabeza 4.5 / 3.5 % más chica, piernas 4.5 / 3.5 % más largas (se estiran igual la malla y los huesos, por eso las animaciones y la validación de pisada siguen cuadrando), cintura 7 / 3 % más angosta.
+   - Labios hacia adelante (el inferior casi el doble que el superior) y comisuras apenas arriba. La media sonrisa ya no se empuja a mano: es `EXPRESION`, una mezcla de los gestos capturados de Rocketbox (sonrisa, mejilla, ceja interior y entrecejo suelto) que queda como cara de reposo; `expresion={...}` la corrige por persona (p06, p07, p10, p13, p16, p26, p33 y p36 la llevan más marcada).
+   - Ellas: quijada y mejilla baja 7.5 % más finas, cuello 5 % más fino. Ellos: mentón 1 mm al frente y quijada 4.5 % más fina, para que no se vea cuadrada. Pómulo marcado en ambos.
+2. **Figura (malla y esqueleto).** Cabeza 4.5 / 3.5 % más chica, piernas 4.5 / 3.5 % más largas (se estiran igual la malla y los huesos, por eso las animaciones y la validación de pisada siguen cuadrando), cintura 8.5 / 6 % más angosta.
 3. **Piel (textura).** `_empareja` quita la banda media de la textura (manchas, ojeras, lunares de 1–15 mm) y deja el poro fino y el modelado grande; `liso=0.55` en la ficha alisa además las líneas de expresión de las caras que se veían mayores. Luz pintada en pómulo, puente de la nariz, arco de cupido y bajo el ojo. El brillo real lo pone el molde: rugosidad mínima 0.40 en toda la piel y 0.27 sólo donde el canal B de `cabeza_mr` lo marca (labios).
 4. **Maquillaje (textura, sólo ellas).** Cuatro paletas según la claridad de la piel (`MAQUILLAJES`: clara, media, canela, oscura): sombra champaña/bronce sobre el párpado, delineado difuminado en el borde superior de la cuenca (más grueso hacia afuera), pestañas en hebras, rubor durazno y labio rosado. Si la textura ya traía carmín fuerte se rebaja a rosa natural. `maquillaje=False` o un número (0..1) en la ficha lo apaga o lo gradúa.
 5. **Cejas y barba.** Las cejas reciben pelitos en diagonal en lugar de mancha (`cejas=0.8` las dibuja cuando casi no existen). Ellos, con `barba3=True` (o 0..1), llevan barba de tres días: zona de bigote, mentón y quijada con borde difuminado, moteada, que además entra a la máscara de pelo para que brille como pelo y no como piel.
@@ -132,6 +134,19 @@ La dirección es «de portada» para **personas originales**: no se imita la car
 7. **Ropa.** La tela se limpia de manchas grandes; en los vestidos del personal blusa y falda se igualan a la misma claridad para leerse como una sola pieza.
    La cabeza (que baja hasta el escote) y el cuerpo usan texturas distintas: `_cose_cuello` mide la diferencia de tono en la costura y la reparte por el cuello, para que no quede un «babero» más claro.
 8. **Selección.** Las 36 fichas (`PERSONAS`) conservan sus ids `p01…p36`, el esqueleto y los clips; los cuerpos que no daban la talla (sacos, sudaderas, gorra, caras mayores) se cambiaron por variantes de los mejores (`tono`, `pelo_color`, ropa, anteojos, barba).
+
+### Gestos y mirada
+
+Cada GLB trae seis gestos en la cara (morph targets dispersos, unos 14 kB por persona): `parpadeo`, `sonrisa`, `cejas`, `boca`, `mira_x` y `mira_y`. Los cuatro primeros son mezclas de las claves ARKit de Rocketbox (`GESTOS` en `gente.py`, de los archivos `*_facial.fbx`); los de la mirada giran el globo del ojo 12°. `vistePersona` los echa a andar sola (`avivaCara`): parpadeo cada pocos segundos, saltitos de ojos y, a menos de 5.5 m y de frente, contacto visual a ratos con un poco más de sonrisa. A más de 12 m se apaga. Quien no se dibuja no cuesta nada. Se ajusta en `AJUSTES.gesto`.
+
+Para pedir un gesto desde otro archivo:
+
+```js
+import { gesto } from './molde_gente.js';
+gesto(obj, { habla: true });      // mueve la boca mientras habla
+gesto(obj, { habla: false, sonrisa: 0.8 });
+gesto(obj, { sonrisa: null });    // vuelve a su vida normal
+```
 
 ### Personal
 
@@ -146,7 +161,7 @@ vistePersona(obj, { ficha, nombre: 'Valeria', camisa: UNIFORMES.spa.prenda, abaj
 ### Qué no hace todavía
 
 - Los peinados son los de Rocketbox: tarjetas de pelo gruesas y pocas. Muy de cerca (menos de medio metro) se notan los planos y alguna punta cortada; no hay rizos nuevos ni trenzas.
-- La cara sigue en 1024 px y no tiene gestos: la boca no se mueve al hablar y la mirada es fija.
+- La cara sigue en 1024 px. Hay boca que abre, pero no dientes ni lengua: adentro hay un fondo oscuro, y `habla` mueve sílabas al azar, no las del texto. Falta que la charla llame a `gesto`.
 - La falda sigue a los huesos; no es tela simulada, y al sentarse el vestido corto se levanta como una pieza.
 - Las 36 personas salen de 33 cabezas distintas: p11 y p23, p07 y p33, y p24 y p26 comparten rasgos con otra tez, otro pelo u otra ropa.
-- El siguiente salto (piel escaneada, pelo de hebras, gestos) pide otra base de cuerpos, no más retoque de ésta.
+- El siguiente salto (piel escaneada, pelo de hebras) pide otra base de cuerpos, no más retoque de ésta.

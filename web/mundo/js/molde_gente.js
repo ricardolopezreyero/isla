@@ -29,18 +29,21 @@
 // y mallas con esqueleto; un programa por tipo de material (se comparte entre todas las personas).
 import * as THREE from 'three';
 
-export const VERSION = 4;
+export const VERSION = 6;
 
 // ─────────────────────────────────────────── Ajustes del molde ───────────────────────────────────────────
 // Tocar un número aquí cambia a TODOS los personajes.
 export const AJUSTES = {
   piel: { poro: 0.40, rugosidad: 1.0, vuelta: 0.34, rojo: [1.0, 0.44, 0.30], entorno: 0.9 },
   ojo: { rugosidad: 0.08, destello: 0.8, esclerotica: [0.86, 0.84, 0.82] },
-  pelo: { banda: 0.07, banda2: 0.10, relieve: 0.0015, traspasa: 0.45, corte: 0.36 },
-  tela: { trama: 0.45, pelusa: 0.12, pliegue: 0.85 },
+  pelo: { banda: 0.10, banda2: 0.22, relieve: 0.0010, traspasa: 0.45, corte: 0.42, suave: 9.0 },   // suave: metros hasta los que se dibuja la pasada de puntas finas
+  tela: { trama: 0.55, pelusa: 0.12, pliegue: 0.85 },
+  arruga: { lino: 0.27, algodon: 0.17, punto: 0.07, mosaico: 2.6 },     // arruga suave de la tela y cuántas veces se repite en el UV
+  sombra: { directa: 0.45, ambiente: 1.0 },                             // cuánto pesa la sombra propia horneada (z de _ZONA)
   // repeticiones del mosaico de detalle sobre el UV de cada material (≈ tamaño real del poro y del hilo)
   mosaico: { cabeza: 38, cuerpo: 96, tela: 54 },
   cerca: [2.2, 7.0],            // metros: el microdetalle se apaga entre estas dos distancias
+  gesto: { activo: true, contacto: 5.5, lejos: 12, sonrisa: 0.35 },      // metros a los que ve a los ojos y a los que deja de mover la cara; sonrisa al cruzar la mirada
   cristal: { vista: { color: 0xe8f1f5, opacidad: 0.06, ior: 1.6, metal: 0, entorno: 4.5 }, sol: { color: 0x33383d, opacidad: 0.93, ior: 2.0, metal: 0.55, entorno: 3.0 } },
   armazon: { vista: { color: 0x2a211b, metal: 0.0, rugosidad: 0.30 }, sol: { color: 0x0b0a09, metal: 0.0, rugosidad: 0.22 } },
 };
@@ -62,7 +65,7 @@ export const UNIFORMES = {
   salud: { prenda: '#f6f4ee', abajo: '#e6dcc8', vivo: '#4f8a8b' },
 };
 
-const TELAS = { camisa: 'lino', vestido: 'lino', pantalon: 'algodon', falda: 'algodon', vivo: 'algodon' };
+const TELAS = { camisa: 'lino', vestido: 'lino', pantalon: 'lino', falda: 'lino', vivo: 'algodon' };
 const TIPO_TELA = { lino: 0, algodon: 1, punto: 2 };
 const TIPOS = { cuerpo: 'piel', cabeza: 'piel', pelo: 'pelo', camisa: 'tela', pantalon: 'tela', falda: 'tela', vestido: 'tela', vivo: 'tela', bordado: 'bordado', placa: 'placa', armazon: 'armazon', cristal: 'cristal' };
 const SIN_SOMBRA = new Set(['bordado', 'placa', 'armazon', 'cristal', 'vivo']);
@@ -124,10 +127,25 @@ function detalle() {
   const nt = normalDe(tej, 1.6), nk = normalDe(pun, 1.2);
   const trama = new Uint8Array(N * N * 4);
   for (let i = 0; i < N * N; i++) { trama[i * 4] = 127.5 + nt[i * 2] * 127.5; trama[i * 4 + 1] = 127.5 + nt[i * 2 + 1] * 127.5; trama[i * 4 + 2] = 127.5 + nk[i * 2] * 127.5; trama[i * 4 + 3] = 127.5 + nk[i * 2 + 1] * 127.5; }
+  // Arrugas de lino: dobleces cortos y curvos en todas direcciones, sobre ondas anchas (RG normal, B altura, A hilo irregular)
+  const arr = campo(), ro = azar(303), a1 = ruido(5, 51), a2 = ruido(9, 57);
+  for (let k = 0; k < 120; k++) {
+    let x = ro() * N, y = ro() * N, ang = ro() * Math.PI * 2; const largo = 26 + ro() * 90, ancho = 2.2 + ro() * 4.6, alto = (0.35 + ro() * 0.65) * (ro() < 0.72 ? 1 : -0.8), giro = (ro() - 0.5) * 0.05, R = Math.ceil(ancho * 2.6);
+    for (let t = 0; t < largo; t += 1.5) {
+      const punta = Math.sin(Math.PI * t / largo) ** 0.8; x += Math.cos(ang) * 1.5; y += Math.sin(ang) * 1.5; ang += giro + (ro() - 0.5) * 0.10;
+      for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
+        const px = Math.floor(x) + i, py = Math.floor(y) + j, d2 = ((px - x) ** 2 + (py - y) ** 2) / (ancho * ancho), q = alto * punta * Math.exp(-d2), m = (py & M) * N + (px & M);
+        if (Math.abs(q) > Math.abs(arr[m]) || arr[m] * q < 0) arr[m] += (q - arr[m]) * 0.5;
+      }
+    }
+  }
+  for (let i = 0; i < N * N; i++) arr[i] = arr[i] * 3.4 + (a1[i] - 0.5) * 8 + (a2[i] - 0.5) * 3.5;
+  const na = normalDe(arr, 0.42), arrugas = new Uint8Array(N * N * 4);
+  for (let i = 0; i < N * N; i++) { arrugas[i * 4] = 127.5 + na[i * 2] * 127.5; arrugas[i * 4 + 1] = 127.5 + na[i * 2 + 1] * 127.5; arrugas[i * 4 + 2] = Math.max(0, Math.min(255, 127.5 + arr[i] * 14)); arrugas[i * 4 + 3] = micro[i * 4 + 3]; }
   const tex = d => { const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
   const plana = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat); plana.needsUpdate = true;
   const blanca = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); blanca.colorSpace = THREE.SRGBColorSpace; blanca.needsUpdate = true;
-  _detalle = { micro: tex(micro), trama: tex(trama), plana, blanca };
+  _detalle = { micro: tex(micro), trama: tex(trama), arrugas: tex(arrugas), plana, blanca };
   return _detalle;
 }
 function azar(s) { let a = s >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -139,12 +157,39 @@ const CABECERA_V = /* glsl */`
 #ifdef MOLDE_ZONA
   attribute vec3 _zona;
 #endif
+#ifdef MOLDE_HEBRA
+  attribute vec3 _hebra;
+#endif
+#ifdef MOLDE_PELO
+  varying vec3 vHebra;
+#endif
 varying vec3 vZona;`;
 const CUERPO_V = /* glsl */`
 #ifdef MOLDE_ZONA
   vZona = _zona;
 #else
-  vZona = vec3( 1.0, 0.0, 1.0 );
+  vZona = vec3( 0.0, 0.0, 1.0 );
+  #ifdef MOLDE_PIEL
+    vZona.x = 1.0;
+  #endif
+#endif
+#ifdef MOLDE_PELO
+  {
+    #ifdef MOLDE_HEBRA
+      vec3 heb = _hebra;
+    #else
+      vec3 heb = vec3( 0.0, -1.0, 0.0 );
+    #endif
+    #ifdef USE_SKINNING
+      heb = ( skinMatrix * vec4( heb, 0.0 ) ).xyz;            // skinMatrix ya existe: lo declara skinnormal_vertex
+    #endif
+    vHebra = normalize( normalMatrix * heb + vec3( 1e-5 ) );
+  }
+#endif`;
+// La pasada de puntas finas (pelo que se difumina) sólo vale de cerca: de lejos el vértice se recoge y no se pinta nada
+const LEJOS_V = /* glsl */`
+#ifdef MOLDE_SUAVE
+  if ( - mvPosition.z > ${AJUSTES.pelo.suave.toFixed(1)} ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );
 #endif`;
 
 const CABECERA_F = /* glsl */`
@@ -154,7 +199,10 @@ uniform vec4 uMolde;        // x: repeticiones del mosaico · y: fuerza del reli
 uniform vec4 uMolde2;       // piel: rgb del terminador, a: destello del ojo · pelo: x banda, y banda2, z relieve, w traspasa · tela: x pliegue
 uniform vec2 uCerca;
 varying vec3 vZona;
-float gPiel = 0.0, gPelo = 0.0, gOjo = 0.0, gCerca = 1.0, gDesvio = 0.0;
+#ifdef MOLDE_PELO
+  varying vec3 vHebra;
+#endif
+float gPiel = 0.0, gPelo = 0.0, gOjo = 0.0, gCerca = 1.0, gDesvio = 0.0, gSombra = 1.0;
 vec3 gHebra = vec3( 0.0, 1.0, 0.0 ), gTinte = vec3( 0.0 );
 float moldeLuma( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }`;
 
@@ -166,9 +214,13 @@ void RE_Direct_Molde( const in IncidentLight directLight, const in vec3 geometry
   vec3 medio = normalize( directLight.direction + geometryViewDir );
   #ifdef MOLDE_PIEL
     // dispersión falsa: la luz da la vuelta un poco más allá del terminador y sale rojiza
-    float w = uMolde.w;
-    float vuelta = max( 0.0, ( ndl + w ) / ( 1.0 + w ) ) - max( 0.0, ndl );
-    reflectedLight.directDiffuse += directLight.color * BRDF_Lambert( material.diffuseContribution ) * vuelta * uMolde2.rgb * 0.85 * gPiel;
+    // (cada color se mete a distinta profundidad: el rojo viaja más que el verde y el azul)
+    vec3 w = uMolde.w * mix( uMolde2.rgb, vec3( 1.0 ), 0.12 );
+    vec3 vuelta = max( vec3( 0.0 ), ( ndl + w ) / ( 1.0 + w ) ) - max( 0.0, ndl );
+    reflectedLight.directDiffuse += directLight.color * BRDF_Lambert( material.diffuseContribution ) * vuelta * mix( uMolde2.rgb, vec3( 1.0 ), 0.35 ) * 0.9 * gPiel;
+    // vello finísimo: un borde de luz suave a contraluz
+    float vello = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 4.0 );
+    reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * vello * saturate( ndl * 0.7 + 0.3 ) * 0.10 * gPiel;
     // córnea: un destello nítido además del brillo ancho
     float nh = saturate( dot( geometryNormal, medio ) );
     reflectedLight.directSpecular += directLight.color * ( pow( nh, 420.0 ) * 2.2 + pow( nh, 40.0 ) * 0.08 ) * uMolde2.a * gOjo * saturate( ndl * 4.0 + 0.6 );
@@ -181,13 +233,14 @@ void RE_Direct_Molde( const in IncidentLight directLight, const in vec3 geometry
       #else
         vec4 kp = vec4( 0.05, 0.08, 0.0, 0.25 );
       #endif
-      vec3 t1 = normalize( gHebra + geometryNormal * ( gDesvio - 0.08 ) );
-      vec3 t2 = normalize( gHebra + geometryNormal * ( gDesvio + 0.22 ) );
+      vec3 t1 = normalize( gHebra + geometryNormal * ( gDesvio - 0.10 ) );
+      vec3 t2 = normalize( gHebra + geometryNormal * ( gDesvio * 1.6 + 0.20 ) );
       float a1 = dot( t1, medio ), a2 = dot( t2, medio );
-      float b1 = pow( sqrt( max( 0.0, 1.0 - a1 * a1 ) ), 120.0 ), b2 = pow( sqrt( max( 0.0, 1.0 - a2 * a2 ) ), 28.0 );
-      float luzp = saturate( ndl * 0.7 + 0.45 );
-      float hilo = saturate( moldeLuma( gTinte ) * 5.0 ) * ( 1.0 - 0.65 * saturate( moldeLuma( gTinte ) * 1.6 ) );            // sólo brillan las hebras, no los huecos
-      reflectedLight.directSpecular += directLight.color * luzp * gPelo * hilo * ( kp.x * b1 * vec3( 1.0 ) + kp.y * b2 * ( gTinte * 2.4 + 0.04 ) );
+      float b1 = pow( sqrt( max( 0.0, 1.0 - a1 * a1 ) ), 90.0 ), b2 = pow( sqrt( max( 0.0, 1.0 - a2 * a2 ) ), 18.0 );
+      float luzp = saturate( ndl * 0.8 + 0.30 ) * gSombra;
+      float claro = moldeLuma( gTinte );
+      float hilo = saturate( claro * 9.0 + 0.12 ) * ( 1.0 - 0.72 * saturate( claro * 1.8 ) );            // sólo brillan las hebras, no los huecos; el rubio brilla por su propio color
+      reflectedLight.directSpecular += directLight.color * luzp * gPelo * hilo * ( kp.x * b1 * ( vec3( 0.75 ) + gTinte * 2.0 ) + kp.y * b2 * ( gTinte * 2.6 + vec3( 0.030, 0.024, 0.020 ) ) );
       // el pelo deja pasar luz: sin caras negras a contraluz
       float pasa = max( 0.0, ( ndl + 0.7 ) / 1.7 ) - max( 0.0, ndl );
       reflectedLight.directDiffuse += directLight.color * BRDF_Lambert( material.diffuseContribution ) * pasa * kp.w * 2.0 * gPelo;
@@ -217,14 +270,25 @@ vec3 moldeRelieve( vec3 n, float h, float escala, float cara ) {
 const TRAS_MAPA = {
   piel: /* glsl */`
     gCerca = 1.0 - smoothstep( uCerca.x, uCerca.y, length( vViewPosition ) );
-    gOjo = vZona.y;
-    diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.95, 0.94, 0.93 ), gOjo ) * mix( 1.0, vZona.z, max( gOjo, step( vZona.x + vZona.y, 0.5 ) ) );`,
+    gOjo = vZona.y; gSombra = vZona.z;
+    {
+      float hondo = max( gOjo, step( vZona.x + vZona.y, 0.5 ) );                           // ojo y boca: la sombra pinta directo
+      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.90, 0.89, 0.88 ), gOjo ) * mix( vec3( 1.0 ), vec3( vZona.z ), hondo );
+      // sombra propia de la piel: se va al rojo, no al gris
+      diffuseColor.rgb *= mix( vec3( 1.0 ), pow( vec3( max( gSombra, 0.02 ) ), vec3( 0.62, 1.0, 1.12 ) ), ( 1.0 - hondo ) * ${AJUSTES.sombra.directa.toFixed(2)} );
+    }`,
   pelo: /* glsl */`
     gCerca = 1.0 - smoothstep( uCerca.x, uCerca.y, length( vViewPosition ) );
-    gPelo = 1.0; gTinte = diffuseColor.rgb;
-    { // las puntas no se adelgazan al alejarse: el alfa crece con el nivel de mipmap
-      vec2 px = vMapUv * 1024.0; float lod = max( 0.0, 0.5 * log2( max( dot( dFdx( px ), dFdx( px ) ), dot( dFdy( px ), dFdy( px ) ) ) ) );
-      diffuseColor.a = saturate( diffuseColor.a * ( 1.3 + 0.28 * lod ) );      // melena llena: sin huecos en la coronilla
+    gSombra = vZona.z; gPelo = 1.0 - vZona.x;                                   // x marca las pestañas: ni brillo ni volumen
+    diffuseColor.rgb *= mix( 1.0, 0.25, vZona.x ) * mix( 1.0, gSombra, 0.62 );   // lo hondo de la melena, más oscuro
+    gTinte = diffuseColor.rgb;
+    { // cobertura constante: al alejarse el alfa crece con el nivel de mipmap y las puntas no se adelgazan
+      vec2 px = vMapUv * vec2( textureSize( map, 0 ) ); float lod = max( 0.0, 0.5 * log2( max( dot( dFdx( px ), dFdx( px ) ), dot( dFdy( px ), dFdy( px ) ) ) ) );
+      diffuseColor.a = saturate( diffuseColor.a * ( 1.35 + 0.28 * lod ) );
+      #ifdef MOLDE_SUAVE
+        diffuseColor.a = smoothstep( 0.03, 0.72, diffuseColor.a );
+        if ( diffuseColor.a > 0.985 ) discard;                                  // eso ya lo pintó la pasada sólida
+      #endif
     }`,
   tela: /* glsl */`
     gCerca = 1.0 - smoothstep( uCerca.x, uCerca.y, length( vViewPosition ) );
@@ -237,7 +301,9 @@ const TRAS_MAPA = {
     { // hilo irregular: manchas muy suaves de claridad (el lino más que el algodón)
       float irr = texture2D( uMicro, vMapUv * uMolde.x * 0.37 ).a;
       diffuseColor.rgb *= 1.0 + ( irr - 0.5 ) * ( uMolde.z < 0.5 ? 0.07 : 0.035 ) * gCerca;
-    }`,
+    }
+    gSombra = vZona.z;
+    diffuseColor.rgb *= mix( vec3( 1.0 ), pow( vec3( max( gSombra, 0.02 ) ), vec3( 0.92, 1.0, 1.04 ) ), ${AJUSTES.sombra.directa.toFixed(2)} );`,
   bordado: /* glsl */`
     gCerca = 1.0;`,
 };
@@ -250,14 +316,18 @@ const TRAS_RUGOSIDAD = {
     vec4 micro = texture2D( uMicro, vMapUv * uMolde.x );
     vec4 micro2 = texture2D( uMicro, vMapUv * uMolde.x * 0.23 );
     roughnessFactor *= mix( 1.0, 0.80 + 0.40 * micro.a, gPiel * gCerca );
+    { // piel viva: manchas muy suaves, unas más sonrosadas y otras más doradas
+      float m3 = texture2D( uMicro, vMapUv * uMolde.x * 0.055 ).a - 0.5, m4 = texture2D( uMicro, vMapUv.yx * uMolde.x * 0.13 + 0.37 ).a - 0.5;
+      diffuseColor.rgb *= 1.0 + gPiel * ( m3 * vec3( 0.02, -0.13, -0.10 ) + m4 * vec3( 0.03, 0.05, -0.05 ) );
+    }
     roughnessFactor = max( roughnessFactor, 0.40 );                     // la piel nunca es espejo (ojeras y nariz grasosas)
     #ifdef USE_ROUGHNESSMAP
       roughnessFactor = mix( roughnessFactor, 0.27, texelRoughness.b * gPiel );    // salvo donde va brillo de verdad: labios
     #endif
-    roughnessFactor = mix( roughnessFactor, 0.45, gPelo * 0.7 );
+    roughnessFactor = mix( roughnessFactor, 0.62, gPelo * 0.8 );
     roughnessFactor = mix( roughnessFactor, ${AJUSTES.ojo.rugosidad.toFixed(3)}, gOjo );`,
   pelo: /* glsl */`
-    roughnessFactor = 0.78;`,
+    roughnessFactor = 0.82;`,
   tela: '',
   bordado: /* glsl */`
     roughnessFactor = 0.42;`,
@@ -281,23 +351,41 @@ const TRAS_NORMAL = {
   pelo: /* glsl */`
     {
       float lum = moldeLuma( sampledDiffuseColor.rgb );
-      normal = moldeRelieve( normal, min( lum, 0.45 ), uMolde2.z * gCerca, faceDirection );     // sin chispas en los rubios
-      #ifdef USE_NORMALMAP_TANGENTSPACE
-        gHebra = normalize( tbn[ 1 ] );
-      #endif
-      gDesvio = ( lum - 0.3 ) * 0.9;
+      normal = normalize( vNormal );                                            // normal de volumen horneada: no se voltea en la cara de atrás (adiós parches)
+      gHebra = normalize( vHebra - normal * dot( vHebra, normal ) * 0.85 );
+      vec3 ancho = normalize( cross( normal, gHebra ) );
+      float veta = texture2D( uMicro, vMapUv * vec2( 23.0, 23.0 ) ).a - 0.5;
+      normal = normalize( moldeRelieve( normal, min( lum, 0.45 ), uMolde2.z * gCerca, 1.0 ) + ancho * veta * 0.30 );
+      gDesvio = ( lum - 0.25 ) * 0.45 + veta * 0.22;
     }`,
   tela: /* glsl */`
     #ifdef USE_NORMALMAP_TANGENTSPACE
     {
       vec4 tr = texture2D( uTrama, vMapUv * uMolde.x * ( uMolde.z > 1.5 ? 0.55 : ( uMolde.z > 0.5 ? 1.25 : 1.0 ) ) );
       vec2 dn = ( ( uMolde.z > 1.5 ? tr.ba : tr.rg ) * 2.0 - 1.0 ) * uMolde.y * gCerca;
+      diffuseColor.rgb *= 1.0 - 0.16 * gCerca * min( 1.0, dot( abs( dn ), vec2( 1.0 ) ) );        // entre hilo e hilo hay sombra: el tejido se ve de cerca
+      if ( uMolde2.w > 0.5 ) { // falda cosida aquí (sin textura propia): dobladillo con su puntada a 2 cm de la orilla (v = 0)
+        float ds = abs( vMapUv.y - 0.0125 ), fw = max( fwidth( vMapUv.y ), 0.0006 ), pt = step( 0.32, fract( vMapUv.x * 330.0 ) );
+        diffuseColor.rgb *= 1.0 - 0.22 * ( 1.0 - smoothstep( 0.0006, 0.0006 + fw, ds ) ) * mix( 0.6, pt, gCerca ) * min( 1.0, 0.0012 / fw );
+      }
+      // arruga suave: dos escalas del mismo mosaico, giradas entre sí para que no se note la repetición
+      vec2 u1 = vMapUv * uMolde2.z, u2 = mat2( 0.8, -0.6, 0.6, 0.8 ) * vMapUv * uMolde2.z * 2.37 + 0.31;
+      vec4 r1 = texture2D( uMicro, u1 ), r2 = texture2D( uMicro, u2 );
+      dn += ( ( r1.rg * 2.0 - 1.0 ) + mat2( 0.8, 0.6, -0.6, 0.8 ) * ( r2.rg * 2.0 - 1.0 ) * 0.55 ) * uMolde2.y;
       normal = normalize( normal + tbn[ 0 ] * dn.x + tbn[ 1 ] * dn.y );
     }
     #endif`,
   bordado: /* glsl */`
     normal = moldeRelieve( normal, sampledDiffuseColor.a * ( 0.6 + 0.4 * sampledDiffuseColor.g ), 0.0016, faceDirection );`,
 };
+
+// Sombra propia horneada sobre la luz de ambiente (cielo e interiores)
+const SOMBRA_F = /* glsl */`
+    {
+      float luzA = mix( 1.0, gSombra, ${AJUSTES.sombra.ambiente.toFixed(2)} * ( 1.0 - gOjo ) );
+      reflectedLight.indirectDiffuse *= luzA;
+      reflectedLight.indirectSpecular *= luzA * luzA * ( 1.0 - 0.65 * gPelo );     // el cabello pintado no refleja el cielo (salía azul)
+    }`;
 
 function reemplaza(fuente, marca, texto, despues = true) {
   if (!fuente.includes(marca)) { console.warn('[molde] no encuentro', marca); return fuente; }
@@ -307,7 +395,7 @@ function reemplaza(fuente, marca, texto, despues = true) {
 /** Compila un material del molde. `this` es el material; lo propio de cada uno viaja en material.userData.molde. */
 function alCompilar(sh) {
   const m = this.userData.molde, d = detalle();
-  sh.uniforms.uMicro = { value: d.micro };
+  sh.uniforms.uMicro = { value: m.tipo === 'tela' ? d.arrugas : d.micro };       // la tela no necesita poro: en su lugar, arrugas
   sh.uniforms.uTrama = { value: d.trama };
   sh.uniforms.uCerca = U.cerca;
   sh.uniforms.uMolde = { value: m.u1 };
@@ -315,16 +403,19 @@ function alCompilar(sh) {
   sh.defines = sh.defines || {};
   const T = m.tipo;
   let v = sh.vertexShader, f = sh.fragmentShader;
-  v = reemplaza(v, '#include <common>', (m.zona ? '#define MOLDE_ZONA\n' : '') + CABECERA_V);
+  const def = `#define MOLDE_${T.toUpperCase()}\n` + (m.zona ? '#define MOLDE_ZONA\n' : '') + (m.hebra ? '#define MOLDE_HEBRA\n' : '') + (m.suave ? '#define MOLDE_SUAVE\n' : '');
+  v = reemplaza(v, '#include <common>', def + CABECERA_V);
+  if (m.suave) v = reemplaza(v, '#include <project_vertex>', LEJOS_V);
   v = reemplaza(v, '#include <begin_vertex>', CUERPO_V);
-  f = reemplaza(f, '#include <common>', `#define MOLDE_${T.toUpperCase()}\n` + CABECERA_F + RELIEVE_F);
+  f = reemplaza(f, '#include <common>', def + CABECERA_F + RELIEVE_F);
+  f = reemplaza(f, '#include <aomap_fragment>', SOMBRA_F);
   f = reemplaza(f, '#include <lights_physical_pars_fragment>', LUZ_F);
   f = reemplaza(f, '#include <map_fragment>', TRAS_MAPA[T] || '');
   f = reemplaza(f, '#include <roughnessmap_fragment>', TRAS_RUGOSIDAD[T] || '');
   f = reemplaza(f, '#include <normal_fragment_maps>', TRAS_NORMAL[T] || '');
   sh.vertexShader = v; sh.fragmentShader = f;
 }
-const claveDe = function () { const m = this.userData.molde; return 'molde' + VERSION + m.tipo + (m.zona ? 'z' : ''); };
+const claveDe = function () { const m = this.userData.molde; return 'molde' + VERSION + m.tipo + (m.zona ? 'z' : '') + (m.hebra ? 'h' : '') + (m.suave ? 's' : ''); };
 
 /** Pone (o repone, tras clonar) el sombreador del molde en un material. */
 function arma(mat) {
@@ -354,11 +445,12 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
   const raiz = gltf.scene || gltf, d = detalle(), A = AJUSTES;
   const an = op.anisotropia ?? 4;
   const gl = op.mundo?.renderer?.getContext?.(), msaa = gl ? !!gl.getContextAttributes()?.antialias : true;
-  const hechos = new Map();
+  const hechos = new Map(), melenas = [];
   raiz.traverse(o => {
     if (o.name === 'lentes') o.userData.lentes = ficha.lentes ?? (o.userData.lentes || (o.scale.x > 0 ? 'vista' : null));   // de fábrica
     if (!o.isMesh) return;
     const mat = o.material, nombre = mat.name, tipo = TIPOS[nombre];
+    if (o.geometry.morphAttributes.position && nombre !== 'cabeza' && nombre !== 'pelo') o.geometry.morphAttributes = {};   // los gestos sólo mueven la cara y las pestañas
     o.frustumCulled = false;
     o.castShadow = (op.sombras ?? true) && !SIN_SOMBRA.has(nombre);
     if (!tipo || (!o.geometry.attributes.uv && !['armazon', 'cristal'].includes(tipo))) return;
@@ -374,15 +466,17 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
       mat.userData.molde = { tipo, zona, a1: [A.mosaico[nombre] || 60, A.piel.poro, 0, A.piel.vuelta], a2: [...A.piel.rojo, A.ojo.destello] };
     } else if (tipo === 'pelo') {
       mat.alphaTest = A.pelo.corte; mat.alphaToCoverage = msaa; mat.transparent = false; mat.side = THREE.DoubleSide;
-      mat.normalMap = mat.normalMap || d.plana;                                   // sólo para tener el marco tangente (dirección de la hebra)
-      mat.envMapIntensity = 0.3;
-      mat.userData.molde = { tipo, zona: false, a1: [1, 0, 0, 0], a2: [A.pelo.banda, A.pelo.banda2, A.pelo.relieve, A.pelo.traspasa] };
+      mat.normalMap = null;
+      mat.envMapIntensity = 0.2;
+      melenas.push(o);
+      mat.userData.molde = { tipo, zona, hebra: !!o.geometry.attributes._hebra, a1: [1, 0, 0, 0], a2: [A.pelo.banda, A.pelo.banda2, A.pelo.relieve, A.pelo.traspasa] };
     } else if (tipo === 'tela') {
+      const sinTextura = !mat.map || mat.map === d.blanca;
       const tela = op.tela?.[nombre] || ficha.tela?.[nombre] || TELAS[nombre] || 'algodon';
       mat.envMapIntensity = 0.7;
       mat.metalnessMap = null; mat.metalness = 0;
       if (!mat.normalMap) mat.normalMap = d.plana;
-      mat.userData.molde = { tipo, zona: false, tela, a1: [A.mosaico.tela, A.tela.trama, TIPO_TELA[tela] ?? 1, A.tela.pelusa], a2: [A.tela.pliegue, 0, 0, 0] };
+      mat.userData.molde = { tipo, zona, tela, a1: [A.mosaico.tela, A.tela.trama, TIPO_TELA[tela] ?? 1, A.tela.pelusa], a2: [A.tela.pliegue, A.arruga[tela] ?? 0.3, A.arruga.mosaico, sinTextura ? 1 : 0] };
     } else if (tipo === 'bordado') {
       mat.transparent = true; mat.depthWrite = false; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
       mat.alphaTest = 0.02; mat.envMapIntensity = 0.9;
@@ -400,6 +494,19 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
     o.material = nuevo;
     if (tipo === 'cristal') o.renderOrder = 2;
   });
+  // Pelo en dos pasadas: la sólida (recorte + MSAA, escribe profundidad) y otra de puntas finas, mezclada, encima
+  for (const o of melenas) {
+    if (!o.isSkinnedMesh || (op.peloFino ?? true) === false) continue;
+    const fino = clonaMaterial(o.material);
+    Object.assign(fino, { transparent: true, depthWrite: false, alphaTest: 0.02, alphaToCoverage: false, forceSinglePass: true });
+    fino.userData.molde.suave = true;
+    const s = new THREE.SkinnedMesh(o.geometry, fino);
+    s.name = o.name + '_fino'; s.castShadow = false; s.frustumCulled = false; s.renderOrder = 1;
+    s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale);
+    s.bind(o.skeleton, o.bindMatrix);
+    if (o.morphTargetInfluences) { s.morphTargetInfluences = o.morphTargetInfluences.slice(); s.morphTargetDictionary = { ...o.morphTargetDictionary }; }
+    o.parent.add(s);
+  }
   raiz.userData.molde = { version: VERSION, ficha };
   return gltf;
 }
@@ -499,6 +606,81 @@ export function ponNombre(obj, nombre) {
   return hecho;
 }
 
+// ─────────────────────────────────────────── Gestos y mirada ───────────────────────────────────────────
+// Cada GLB trae seis gestos (morph targets, sólo en la cara): parpadeo, sonrisa, cejas, boca, mira_x y mira_y.
+// Aquí se mueven solos: parpadea cada pocos segundos, los ojos dan saltitos y, si alguien se acerca de frente, lo ve a
+// los ojos y le sonríe un poco más. El motor va colgado de onBeforeRender: quien no se dibuja no cuesta nada.
+// (La idea del parpadeo, los saltos de ojos y el contacto visual sigue a Avatar Studio, (c) 2026 Rohit Biradar, MIT.)
+const _mv = new THREE.Matrix4(), _pv = new THREE.Vector3();
+const sigue = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt));
+function avivaCara(cara, camara) {
+  const c = cara, t = performance.now() / 1000, dt = Math.min(0.1, t - c.t);
+  if (dt <= 0) return;
+  c.t = t;
+  const G = AJUSTES.gesto, v = c.v, r = Math.random;
+  _mv.multiplyMatrices(c.hueso.matrixWorld, c.inversa).invert();
+  _pv.setFromMatrixPosition(camara.matrixWorld).applyMatrix4(_mv).sub(c.ojos);      // la cámara vista desde la cara en reposo (mira a +Z)
+  const lejos = _pv.length();
+  if (lejos > G.lejos) { if (c.vivo) { c.vivo = false; for (const k in v) v[k] = 0; escribe(c); } return; }
+  c.vivo = true;
+  const yaw = Math.atan2(_pv.x, _pv.z), cab = Math.atan2(_pv.y, Math.hypot(_pv.x, _pv.z));
+  // contacto visual: a ratos, como la gente
+  if (t > c.cambia) { c.ve = r() < 0.72; c.cambia = t + (c.ve ? 2.5 + r() * 4 : 0.8 + r() * 1.6); if (!c.ve) { c.lx = (r() - 0.5) * 0.5; c.ly = (r() - 0.45) * 0.16; } }
+  const defrente = lejos < G.contacto && Math.abs(yaw) < 0.75 && Math.abs(cab) < 0.5 && _pv.z > 0;
+  let px = 0, py = 0;
+  if (defrente && c.ve) { px = THREE.MathUtils.clamp(yaw, -0.38, 0.38); py = THREE.MathUtils.clamp(cab, -0.10, 0.18); } else { px = c.lx; py = c.ly; }
+  if (t > c.salto) { c.salto = t + 0.35 + r() * 1.5; const k = defrente && c.ve ? 0.022 : 0.06; c.sx = (r() - 0.5) * k; c.sy = (r() - 0.5) * k * 0.7; }
+  const U12 = 12 * Math.PI / 180;
+  v.mira_x = sigue(v.mira_x, (px + c.sx) / U12, 26, dt); v.mira_y = sigue(v.mira_y, (py + c.sy) / U12, 26, dt);
+  // parpadeo: baja rápido, sube más lento; a veces doble
+  if (t > c.parpadea + 0.24) c.parpadea = t + (r() < 0.14 ? 0.12 : 2.0 + r() * 4.2);
+  const f = (t - c.parpadea) / 0.24, cierra = f > 0 && f < 1 ? (f < 0.35 ? f / 0.35 : 1 - (f - 0.35) / 0.65) : 0;
+  v.parpadeo = Math.max(cierra * cierra * (3 - 2 * cierra), THREE.MathUtils.clamp(-v.mira_y * 0.4, 0, 0.3));   // el párpado acompaña a la mirada hacia abajo
+  const q = c.pide;
+  v.sonrisa = sigue(v.sonrisa, q.sonrisa ?? (defrente && c.ve ? G.sonrisa : 0), 2.2, dt);
+  v.cejas = sigue(v.cejas, q.cejas ?? (defrente && c.ve ? 0.12 : 0), 3, dt);
+  // hablar: sílabas irregulares mientras `habla` esté encendido
+  if (q.habla) { if (t > c.silaba) { c.silaba = t + 0.07 + r() * 0.11; c.abre = r() < 0.22 ? 0 : 0.10 + r() * 0.26; } } else c.abre = q.boca ?? 0;
+  v.boca = sigue(v.boca, c.abre, 18, dt);
+  escribe(c);
+}
+function escribe(c) { for (const m of c.mallas) { const I = m.morphTargetInfluences; for (let i = 0; i < c.orden.length; i++) I[i] = c.v[c.orden[i]]; } }
+const _ojosDe = new WeakMap();
+/** Centro de los ojos en la pose de reposo (se mide una vez por geometría). */
+function ojosDe(geo) {
+  let c = _ojosDe.get(geo);
+  if (!c) {
+    c = new THREE.Vector3(0, 1.65, 0.1); const z = geo.attributes._zona, p = geo.attributes.position; let n = 0;
+    if (z) { const s = new THREE.Vector3(); for (let i = 0; i < z.count; i++) if (z.getY(i) > 0.5) { s.x += p.getX(i); s.y += p.getY(i); s.z += p.getZ(i); n++; } if (n) c.copy(s.divideScalar(n)); }
+    _ojosDe.set(geo, c);
+  }
+  return c;
+}
+function daVida(obj) {
+  const mallas = [];
+  obj.traverse(o => { if (o.isSkinnedMesh && o.geometry.morphAttributes.position && o.morphTargetDictionary && 'parpadeo' in o.morphTargetDictionary) { o.morphTargetInfluences = o.morphTargetInfluences.slice(); mallas.push(o); } });
+  const cabeza = mallas.find(m => m.material.name === 'cabeza');
+  if (!cabeza) return;
+  const i = cabeza.skeleton.bones.findIndex(b => b.name === 'cabeza');
+  if (i < 0) return;
+  const t = performance.now() / 1000, r = Math.random;
+  const c = { mallas, hueso: cabeza.skeleton.bones[i], inversa: cabeza.skeleton.boneInverses[i], ojos: ojosDe(cabeza.geometry), orden: Object.keys(cabeza.morphTargetDictionary).sort((a, b) => cabeza.morphTargetDictionary[a] - cabeza.morphTargetDictionary[b]),
+    t, vivo: true, ve: true, cambia: t + 1 + r() * 4, salto: 0, sx: 0, sy: 0, lx: 0, ly: 0, parpadea: t + 0.8 + r() * 4, silaba: 0, abre: 0, pide: {}, v: { parpadeo: 0, sonrisa: 0, cejas: 0, boca: 0, mira_x: 0, mira_y: 0 } };
+  obj.userData.cara = null; Object.defineProperty(obj, 'cara', { value: c, enumerable: false, configurable: true });   // fuera de userData: no se clona por JSON
+  delete obj.userData.cara;
+  if (AJUSTES.gesto.activo) cabeza.onBeforeRender = (_r, _e, camara) => avivaCara(c, camara);
+}
+/**
+ * Pide un gesto a una persona ya vestida: gesto(obj, { sonrisa: 0…1, cejas: 0…1, boca: 0…1, habla: true|false }).
+ * Lo que no se menciona sigue solo; null lo devuelve a su vida normal. Devuelve false si el cuerpo no trae gestos.
+ */
+export function gesto(obj, pide = {}) {
+  if (!obj?.cara) return false;
+  Object.assign(obj.cara.pide, pide);
+  if (!AJUSTES.gesto.activo) { const c = obj.cara; for (const k of ['sonrisa', 'cejas', 'boca', 'parpadeo', 'mira_x', 'mira_y']) if (pide[k] != null) c.v[k] = pide[k]; escribe(c); }
+  return true;
+}
+
 // ─────────────────────────────────────────── vistePersona ───────────────────────────────────────────
 /**
  * Viste a UNA persona (un clon de gltf.scene ya pasado por preparaModelo).
@@ -530,6 +712,7 @@ export function vistePersona(obj, op = {}) {
   if (op.nombre) ponNombre(obj, op.nombre);
   if (lentes) ponLentes(obj, op.lentes === undefined ? (lentes.userData.lentes ?? ficha.lentes ?? false) : op.lentes, op.mundo);
   if (op.talla) obj.scale.setScalar(op.talla);
+  daVida(obj);
   return obj;
 }
 

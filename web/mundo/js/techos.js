@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { D } from './datos.js';
 
 const TOPE = 8;                                              // volúmenes simultáneos en el sombreador
-const datos = new Float32Array(TOPE * 16), cuenta = new Float32Array(1);     // compartidos por referencia con todos los materiales
+const datos = new Float32Array(TOPE * 16), cuenta = new Float32Array(1), rebote = new Float32Array(3);     // compartidos por referencia con todos los materiales
 
 // [x0, x1, y0, y1, z0, z1, luz por: +x, −x, frente, atrás]  · `ao`: 1 cuarto cerrado, 0 sólo luz · `luz: false` sólo esquinas
 const V = (x0, x1, y0, y1, z0, z1, px = 0, nx = 0, fr = 0, at = 0, ao = 1, luz = true) => ({ x0, x1, y0, y1, z0, z1, px, nx, fr, at, ao, luz });
@@ -33,15 +33,30 @@ const VOLUMENES = {
   horizonte: [V(-16, 16, -22, -2, 0.6, 8.2, 0.4, 0.4, 0.75, 0.15), V(-11, 11, -19.7, -6, 8.7, 12.4, 0, 0, 1)],
 };
 
+// Las dos alas de suites de Horizonte: cajas giradas 24° respecto al pabellón, tres niveles de cuatro suites
+{
+  const C = Math.cos(24 * Math.PI / 180), S = Math.sin(24 * Math.PI / 180);
+  const gira = (x0, x1, z, ao, luz, lado) => {
+    const mx = (x0 + x1) / 2, my = -1.9, cx = 19.9 + mx * C + my * S, cy = -14 - mx * S + my * C, h = (x1 - x0) / 2;
+    return { ...V(lado * cx - h, lado * cx + h, cy - 4.9, cy + 4.9, z, z + 3.3, 0, 0, luz ? 1 : 0, 0, ao, luz), gira: 24 * lado };
+  };
+  for (const lado of [1, -1]) for (let p = 0; p < 3; p++) {
+    const z = 0.6 + p * 3.6;
+    VOLUMENES.horizonte.push(gira(0, 26.4, z, 0, true, lado));
+    for (let i = 0; i < 4; i++) VOLUMENES.horizonte.push(gira(i * 6.6 + 0.11, i * 6.6 + 6.49, z, 1, false, lado));
+  }
+}
+
 export function instala() {
   if (THREE.ShaderChunk.envmap_physical_pars_fragment.includes('uTechos')) return;
-  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta } };
+  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta }, uRebote: { value: rebote } };
   for (const k of ['physical', 'standard']) if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, u);
   THREE.ShaderChunk.envmap_physical_pars_fragment += `
 #ifdef STANDARD
   uniform vec4 uTechos[ ${TOPE * 4} ];
   uniform float uTechosN[ 1 ];
-  float techoLuz = 1.0, techoAO = 1.0, techoSol = 1.0;
+  uniform float uRebote[ 3 ];                     // luz de las lámparas que ya rebotó en muros y plafón (la pone capa_luces.js)
+  float techoLuz = 1.0, techoAO = 1.0, techoSol = 1.0; vec3 techoVentana = vec3( 0.0 );   // hacia dónde queda el ventanal (y qué tan abierto)
   void bajoTecho( vec3 pVista, vec3 nVista, vec3 sVista ) {
     if ( uTechosN[ 0 ] < 0.5 ) return;
     mat3 aMundo = transpose( mat3( viewMatrix ) );
@@ -64,7 +79,8 @@ export function instala() {
         float alcance = 1.25 * B.y + 0.8;
         vec4 e = C * exp( - max( vec4( a.x, b.x, a.z, b.z ), 0.0 ) / alcance );
         e *= 0.62 + 0.48 * vec4( n.x, - n.x, n.z, - n.z );                            // lo que mira al ventanal recibe más
-        techoLuz = min( techoLuz, ( 0.20 + 0.80 * min( 1.0, e.x + e.y + e.z + e.w ) ) * ( 0.94 + 0.10 * n.y ) );
+        techoVentana = vec3( A.w, 0.0, - B.w ) * C.z;
+        techoLuz = min( techoLuz, ( 0.33 + 0.67 * min( 1.0, e.x + e.y + e.z + e.w ) ) * ( 0.92 + 0.12 * n.y + 0.13 * n.z * C.z ) );            // y las formas se modelan: la cara que ve al ventanal, clara; la de atrás, en penumbra
       }
       if ( M.y > 0.5 ) {
         vec3 oa = exp( - max( a, 0.0 ) / 0.42 ) * ( 1.0 - smoothstep( 0.2, 0.9, - n ) );
@@ -101,22 +117,32 @@ ${m}
   #if defined( RE_IndirectDiffuse )
     { // adentro la luz ya rebotó en muros y pisos: pierde el azul del cielo y el pardo del suelo, y se reparte pareja
       float tl = dot( irradiance, vec3( 0.2126, 0.7152, 0.0722 ) );
-      irradiance = mix( tl * vec3( 1.09, 1.0, 0.88 ), irradiance, smoothstep( 0.35, 1.0, techoLuz ) ) * techoLuz * techoAO; }
+      irradiance = mix( tl * vec3( 1.035, 1.0, 0.945 ), irradiance, smoothstep( 0.35, 1.0, techoLuz ) ) * techoLuz * techoAO;
+      irradiance += vec3( uRebote[ 0 ], uRebote[ 1 ], uRebote[ 2 ] ) * ( 1.0 - techoLuz ) * techoAO; }
   #endif
   #if defined( RE_IndirectSpecular )
-    radiance = mix( dot( radiance, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.12, 1.0, 0.86 ), radiance, smoothstep( 0.3, 1.0, techoLuz ) ) * mix( 0.12, 1.0, techoLuz * techoLuz ) * techoAO;   // el piso refleja el plafón, no el cielo
+    { // el cuarto se refleja en lo pulido: plafón claro arriba, piso oscuro abajo y el ventanal como una mancha de luz al frente (no el cielo de afuera)
+      vec3 rM = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix );
+      float cielo0 = dot( radiance, vec3( 0.2126, 0.7152, 0.0722 ) ), dv = length( techoVentana ), liso = 1.0 - material.roughness, aV = dv > 0.01 ? dot( rM, techoVentana ) / dv : 0.0;
+      vec3 cuarto = irradiance * RECIPROCAL_PI * mix( 0.80, mix( 0.34, 1.25, smoothstep( - 0.45, 0.35, rM.y ) ), liso );
+      float bV = 0.45 - 0.33 * liso, vano = smoothstep( 0.80 - bV, 0.80 + bV, aV ) * smoothstep( - 0.22 - bV, - 0.06, rM.y ) * smoothstep( 0.42 + bV, 0.30, rM.y );
+      cuarto += cielo0 * vano * dv * ( 0.16 + 0.42 * liso ) * smoothstep( 0.0, 0.5, techoLuz );
+      radiance = mix( cuarto * techoAO, radiance * techoLuz * techoLuz, smoothstep( 0.55, 0.98, techoLuz ) ); }
   #endif
   totalEmissiveRadiance *= mix( techoAO, 1.0, smoothstep( 0.45, 0.9, max( totalEmissiveRadiance.r, totalEmissiveRadiance.g ) ) );
 #endif
 `.replace('  vec3 _dif0 = irradiance;\n', '');
 }
 
+/** Luz rebotada bajo techo (color lineal × nivel): rellena las caras que ninguna lámpara mira, para que no se vayan a negro. */
+export function ponRebote(r, g, b) { rebote[0] = r; rebote[1] = g; rebote[2] = b; }
+
 /** Lista de volúmenes en el mundo y refresco de los cercanos a la cámara. */
 export function techos(calidad = 'alta') {
   const tope = { alta: TOPE, media: 6, baja: 3 }[calidad] ?? 6, lista = [], VAR = ['villa', 'villa_b', 'villa_c'];
   const agrega = (v, e, n, h, mira) => {
     const s = Math.sin(mira * Math.PI / 180), c = Math.cos(mira * Math.PI / 180), x = (v.x0 + v.x1) / 2, y = (v.y0 + v.y1) / 2;
-    lista.push({ x: e + x * c + y * s, y: h + (v.z0 + v.z1) / 2, z: -(n - x * s + y * c), hx: (v.x1 - v.x0) / 2, hy: (v.z1 - v.z0) / 2, hz: (v.y1 - v.y0) / 2, s, c, v });
+    lista.push({ x: e + x * c + y * s, y: h + (v.z0 + v.z1) / 2, z: -(n - x * s + y * c), hx: (v.x1 - v.x0) / 2, hy: (v.z1 - v.z0) / 2, hz: (v.y1 - v.y0) / 2, s: Math.sin((mira + (v.gira || 0)) * Math.PI / 180), c: Math.cos((mira + (v.gira || 0)) * Math.PI / 180), v });
   };
   for (const p of D.piezas) for (const v of VOLUMENES[p.tipo === 'villa' ? VAR[p.variante || 0] : p.tipo] || []) agrega(v, p.e, p.n, p.h, p.mira);
   let espera = 0;
@@ -130,7 +156,7 @@ export function techos(calidad = 'alta') {
         const dx = cam.x - t.x, dy = cam.y - t.y, dz = cam.z - t.z, x = dx * t.c + dz * t.s, z = dx * t.s - dz * t.c;
         if (Math.abs(x) > t.hx || Math.abs(dy) > t.hy || Math.abs(z) > t.hz) continue;
         const k = 1.25 * t.hy + 0.8, e = (f, d) => f * Math.exp(-Math.max(d, 0) / k), v = t.v;
-        c = Math.min(c, 0.20 + 0.80 * Math.min(1, 0.86 * (e(v.px, t.hx - x) + e(v.nx, t.hx + x) + e(v.fr, t.hz - z) + e(v.at, t.hz + z))));
+        c = Math.min(c, 0.33 + 0.67 * Math.min(1, 0.86 * (e(v.px, t.hx - x) + e(v.nx, t.hx + x) + e(v.fr, t.hz - z) + e(v.at, t.hz + z))));
       }
       return c;
     },

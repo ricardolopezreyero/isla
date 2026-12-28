@@ -12,34 +12,116 @@ from lib import PI, curva, mezcla, objeto
 _RLR = "Ricardo López Reyero"
 
 
-def _arrugas(k, amp=0.007):
-    def f(x, y):
-        return amp * (math.sin(x * 5.1 + y * 3.3 + k) * math.sin(y * 4.7 - x * 1.9 + k * 2) + 0.55 * math.sin(x * 11 - y * 7 + k * 3) * math.sin(y * 9 + k)) + amp
+def _pliegues(k, w, h, n=26, lado=0.0, alto=(0.004, 0.011)):
+    """Campo de arrugas de tela pesada sobre una hoja de w × h m: crestas curvas que nacen en las orillas y mueren hacia
+    adentro, más unas cuantas cruzadas donde alguien alisó con la mano. Devuelve f(u, v) → metros, para arreglos."""
+    g = np.random.default_rng(100 + k)
+    L = []
+    for q in range(n):
+        orilla = q % 3
+        if orilla == 0:                                            # de los costados hacia el centro
+            x, y, a = g.choice([-1, 1]) * w / 2 * g.uniform(0.80, 1.0), g.uniform(-h / 2, h / 2), g.uniform(-0.45, 0.45)
+        elif orilla == 1:                                          # de los pies hacia arriba
+            x, y, a = g.uniform(-w / 2, w / 2), h / 2 * g.uniform(0.7, 1.0), PI / 2 + g.uniform(-0.5, 0.5)
+        else:
+            x, y, a = g.uniform(-w / 2, w / 2) * 0.85, g.uniform(-h / 2, h / 2), g.uniform(0, PI)
+        L.append((x, y, a, g.uniform(0.18, 0.46), g.uniform(0.026, 0.050), g.uniform(*alto), g.uniform(-0.9, 0.9)))
+
+    def f(u, v):
+        z = np.zeros(np.broadcast(u, v).shape)
+        for x, y, a, lar, anc, al, cu in L:
+            s_, t_ = (u - x) * math.cos(a) + (v - y) * math.sin(a), -(u - x) * math.sin(a) + (v - y) * math.cos(a)
+            t_ = t_ - cu * s_ * s_
+            ab = anc * (0.65 + 0.9 * np.abs(s_) / lar)             # la arruga nace angosta y se abre
+            z += al * np.exp(-(s_ / lar) ** 2 * 1.6) * (np.exp(-(t_ / ab) ** 2) - 0.35 * np.exp(-((t_ - 1.7 * ab) / (1.3 * ab)) ** 2))
+        return z
     return f
 
 
-def _edredon(c, relieve, nu=26, nv=20, k=0):
+def _tendida(o, ancho, largo, caida, c, pie=None, nu=54, nv=36, nc=5, cuerpo=None, k=0, r=0.075, vuelo=0.045, labio=0.0, mat="lino_cama", vivo=None):
+    """Ropa de cama con cuerpo: hoja de tela con grueso que cubre la tapa, dobla con radio amplio y cae por los lados (y
+    por los pies) en pliegues irregulares, con la orilla metida hacia adentro para que se vea el grueso. `cuerpo(u, v)`
+    levanta la tela en su propia normal; `labio` redondea la orilla de la cabecera (el doblez de una sábana)."""
+    W, La, Lp = ancho / 2, largo / 2, pie or 0.0
+    g = np.random.default_rng(40 + k)
+    f1, f2, f3 = g.uniform(0, 6.3, 3)
+    caen = np.linspace(0, 1, nc + 1)[1:] ** 0.8
+    su = np.concatenate([-(W + caida * caen[::-1]), np.linspace(-W, W, nu + 1), W + caida * caen])
+    sv = np.linspace(-La, La, nv + 1)
+    if Lp:
+        sv = np.concatenate([sv, La + Lp * caen])
+    U, V = np.meshgrid(su, sv)
+    ex, ey = np.maximum(np.abs(U) - (W - r), 0.0), np.maximum(V - (La - r), 0.0) if Lp else np.zeros_like(U)
+
+    def baja(e):
+        a = np.minimum(e / r, PI / 2)
+        return r * np.sin(a), r * (1 - np.cos(a)) + np.maximum(0.0, e - r * PI / 2)
+    ox, zx = baja(ex); oy, zy = baja(ey)
+    X = np.sign(U) * (np.minimum(np.abs(U), W - r) + ox); Y = np.minimum(V, La - r) + oy if Lp else V.copy()
+    Z = -np.maximum(zx, zy)
+    kx, ky = np.clip(zx / caida, 0, 1.2), np.clip(zy / max(Lp, 1e-6), 0, 1.2)
+    ola = lambda t, f: 0.55 * np.sin(t * 11.0 + f) + 0.40 * np.sin(t * 19.0 + f * 1.7 + 0.8 * np.sin(t * 4.0)) + 0.25 * np.sin(t * 33.0 + f * 2.3)
+    X += np.sign(U) * kx * (vuelo * 0.45 + vuelo * 0.42 * ola(V + (U > 0) * 1.7, f1))
+    Y += ky * (vuelo * 0.45 + vuelo * 0.42 * ola(U, f2))
+    esq = np.minimum(kx, ky)                                       # la esquina de los pies cae en un pliegue suelto
+    X += np.sign(U) * esq * 0.030; Y += esq * 0.030
+    Z += np.maximum(kx, ky) * 0.010 * np.sin((U + V) * 6.0 + f3)
+    P = np.stack([X, Y, Z], -1)
+    N = np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)); N /= np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-9)
+    H = cuerpo(U, V) if cuerpo else np.zeros_like(U)
+    if labio:
+        H = H - labio * np.clip(1 - (V + La) / 0.035, 0, 1) ** 2
+    P = P + N * H[..., None]
+    # Orillas metidas: un renglón más, hacia adentro y abajo, para que la tela tenga canto
+    n0 = len(su)
+    if Lp:
+        P = np.concatenate([P, (P[-1:] + np.array([0, -0.022, -0.004]))], 0)
+    izq, der = P[:, :1] + np.array([0.022, 0, -0.004]), P[:, -1:] + np.array([-0.022, 0, -0.004])
+    P = np.concatenate([izq, P, der], 1)
+    m, n = P.shape[:2]
+    i, j = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing="ij")
+    a, b, c_, d = i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j
+    o.malla(P.reshape(-1, 3), np.concatenate([np.stack([a, b, c_], -1).reshape(-1, 3), np.stack([a, c_, d], -1).reshape(-1, 3)]), mat, c, 180)
+    if vivo:                                                       # cordón cosido en la orilla
+        fin = m - 2 if Lp else m - 1
+        bor = [P[q, 1] for q in range(0, fin + 1, 3)] + ([P[fin, q] for q in range(4, n - 2, 4)] if Lp else [])
+        lados = [bor + [P[q, n - 2] for q in range(fin, -1, -3)]] if Lp else [[P[q, 1] for q in range(0, m)], [P[q, n - 2] for q in range(0, m)]]
+        for l in lados:
+            o.tubo([tuple(p) for p in l], 0.0045, "textil", 4, vivo)
+
+
+def _edredon(c, k=0, rombos=False, vivo=None):
+    arr = _pliegues(k, 2.5, 1.7, 30)
+
+    def cuerpo(u, v):
+        if rombos:                                                 # colcha acolchada: rombos cosidos
+            return 0.004 + 0.015 * np.abs(np.sin((u + v) * PI / 0.30)) ** 0.55 * np.abs(np.sin((u - v) * PI / 0.30)) ** 0.55 + 0.45 * arr(u, v)
+        caja = (np.abs(np.sin(u * PI / 0.52 + 0.5 * PI)) * np.abs(np.sin((v + 0.1) * PI / 0.52))) ** 0.45      # pluma en cuadros: se hincha entre costura y costura
+        return 0.003 + 0.017 * caja + arr(u, v)
+
     def f(o):
-        o.manto(2.07, 1.40, 0.30, "textil", c, pie=0.26, nu=nu, nv=nv, relieve=relieve, vuelo=0.030, ondas=0.008, semilla=k, r=0.055)
+        _tendida(o, 2.10, 1.42, 0.30, c, pie=0.27, nu=70 if rombos else 54, nv=44 if rombos else 36, cuerpo=cuerpo, k=k, vivo=vivo)
     return f
 
 
 D_ED = "sobre el colchón"
-objeto("edredon_blanco", "Edredón de lino blanco", "cama", donde=D_ED, max_tris=3250)(_edredon("#f7f5ef", _arrugas(1, 0.008)))
-objeto("edredon_arena", "Edredón de lino arena", "cama", donde=D_ED, max_tris=3250)(_edredon("#dccfb4", _arrugas(4, 0.009), k=4))
-objeto("colcha_acolchada", "Colcha acolchada en rombos", "cama", donde=D_ED, max_tris=6500)(
-    _edredon("#f3efe5", lambda x, y: 0.012 * abs(math.sin((x + y) * PI / 0.26)) ** 0.6 * abs(math.sin((x - y) * PI / 0.26)) ** 0.6, nu=56, nv=36, k=2))
-objeto("edredon_celeste", "Edredón celeste lavado", "cama", donde=D_ED, max_tris=3250)(_edredon("#c3d6d8", _arrugas(7, 0.009), k=7))
+objeto("edredon_blanco", "Edredón de lino blanco", "cama", donde=D_ED, max_tris=6900)(_edredon("#f7f5ef", 1, vivo="#e3dccb"))
+objeto("edredon_arena", "Edredón de lino arena", "cama", donde=D_ED, max_tris=6900)(_edredon("#dccfb4", 4, vivo="#f3ecdc"))
+objeto("colcha_acolchada", "Colcha acolchada en rombos", "cama", donde=D_ED, max_tris=9900)(_edredon("#f3efe5", 2, rombos=True, vivo="#d9cdb2"))
+objeto("edredon_celeste", "Edredón celeste lavado", "cama", donde=D_ED, max_tris=6900)(_edredon("#c3d6d8", 7, vivo="#eef2ee"))
 
 
-@objeto("sabana_vuelta", "Doblez de sábana con vivo", "cama", donde="en la orilla del edredón, hacia las almohadas", max_tris=2120)
+@objeto("sabana_vuelta", "Doblez de sábana con vivo", "cama", donde="en la orilla del edredón, hacia las almohadas", max_tris=3300)
 def sabana_vuelta(o):
-    o.manto(2.085, 0.34, 0.27, "textil", "#fbfaf6", nu=26, nv=5, relieve=lambda x, y: 0.004 + 0.003 * math.sin(x * 6 + y * 9), vuelo=0.030, ondas=0.006, semilla=3, r=0.055)
-    for y in (0.135, 0.150):                                       # vivo bordado
-        o.tubo([(x, y, 0.009 + 0.003 * math.sin(x * 6 + y * 9)) for x in np.linspace(-0.97, 0.97, 14)], 0.0022, "textil", 4, "#b8975a")
+    arr = _pliegues(21, 2.4, 0.4, 14, alto=(0.003, 0.007))
+    cu = lambda u, v: 0.010 + 0.006 * np.sin(np.clip((v + 0.18) / 0.36, 0, 1) * PI) + arr(u, v) - 0.012 * np.clip((v - 0.15) / 0.03, 0, 1) ** 2
+    _tendida(o, 2.125, 0.36, 0.28, "#fbfaf6", nu=46, nv=9, cuerpo=cu, k=3, labio=0.018)
+    for y in (0.118, 0.130):                                       # doble vainica bordada
+        xs = np.linspace(-0.985, 0.985, 30)
+        o.tubo([(x, y, float(cu(np.array([x]), np.array([y]))[0]) + 0.0006) for x in xs], 0.0018, "textil", 4, "#b8975a")
 
 
-def relleno(o, w, h, g, c, nu=9, nv=7, mat="textil", lleno=2.6, pico=0.05, k=0):
+def relleno(o, w, h, g, c, nu=14, nv=10, mat="lino_cama", lleno=2.6, pico=0.05, k=0, hunde=0.0):
     """Almohada o cojín PARADO (ancho X, alto Z, frente +Y): dos caras infladas que se juntan en una costura fina, con
     las orillas metidas y las esquinas en punta. `lleno` más alto = más relleno hacia las orillas. `c` puede ser función."""
     us = np.sin(np.linspace(-1, 1, nu + 1) * PI / 2 * 0.86) / math.sin(PI / 2 * 0.86)
@@ -49,19 +131,25 @@ def relleno(o, w, h, g, c, nu=9, nv=7, mat="textil", lleno=2.6, pico=0.05, k=0):
             a, b = us[int(round(u * nu))], vs[int(round(v * nv))]
             e = ((1 - abs(a) ** lleno) * (1 - abs(b) ** lleno)) ** 0.62
             x = a * w / 2 * (1 - pico * (1 - b * b)); z = h / 2 + b * h / 2 * (1 - pico * 1.3 * (1 - a * a))
-            y = s * g / 2 * e * (1 + 0.05 * math.sin(a * 6 + k) * math.sin(b * 5 + k * 2)) - 0.012 * e * b
+            # arrugas que nacen en las cuatro esquinas y golpe de mano arriba (la almohada se hunde al centro)
+            qa, qb = 1 - abs(a), 1 - abs(b); an = math.atan2(qb, qa + 1e-6)
+            esq = math.sin(an * 13 + k * 1.7 + (a > 0) * 2 + (b > 0)) * math.exp(-(qa * qa + qb * qb) * 5.0) * 0.20
+            hd = hunde * math.exp(-(a / 0.42) ** 2) * max(0.0, b + 0.35) ** 1.5
+            y = s * g / 2 * e * (1 + 0.07 * math.sin(a * 6 + k) * math.sin(b * 5 + k * 2) + esq - 0.45 * hd) - 0.012 * e * b
+            z -= hd * h * 0.20
             return (x, y, z)
         o.rejilla(f, nu, nv, mat, c, voltea=s > 0)
     return [(w / 2 * (1 - pico * (1 - t * t)), t) for t in vs]
 
 
-def _almohada(w, h, g, c, vivo=None, bordado=False, k=0):
+def _almohada(w, h, g, c, vivo=None, bordado=False, k=0, hunde=0.0):
     def f(o):
-        relleno(o, w, h, g, c, k=k)
+        relleno(o, w, h, g, c, k=k, hunde=hunde)
         if vivo:
-            q = np.linspace(-1, 1, 8)
+            q = np.linspace(-1, 1, 11)
+            hz = lambda a: hunde * math.exp(-(a / 0.42) ** 2) * 1.35 ** 1.5 * h * 0.20
             bor = [(a * w / 2, 0, h * 0.065 * (1 - a * a)) for a in q[:-1]] + [(w / 2 * (1 - 0.05 * (1 - b * b)), 0, h / 2 + b * h / 2) for b in q[:-1]]
-            bor += [(-a * w / 2, 0, h - h * 0.065 * (1 - a * a)) for a in q[:-1]] + [(-w / 2 * (1 - 0.05 * (1 - b * b)), 0, h / 2 - b * h / 2) for b in q[:-1]]
+            bor += [(-a * w / 2, 0, h - h * 0.065 * (1 - a * a) - hz(a)) for a in q[:-1]] + [(-w / 2 * (1 - 0.05 * (1 - b * b)), 0, h / 2 - b * h / 2) for b in q[:-1]]
             o.tubo(bor, 0.0045, "textil", 5, vivo, cerrado=True)
         if bordado:                                                # monograma de la isla
             with o.en(0, g * 0.40, h * 0.24, rx=-78):
@@ -69,11 +157,11 @@ def _almohada(w, h, g, c, vivo=None, bordado=False, k=0):
     return f
 
 
-objeto("almohada_king", "Almohada king de pluma", "cama", donde="contra la cabecera", max_tris=870)(_almohada(0.94, 0.52, 0.22, "#f8f6f1", bordado=True))
-objeto("almohada_std", "Almohada de lino lavado", "cama", donde="delante de las king", max_tris=870)(_almohada(0.80, 0.44, 0.21, "#efe8da", vivo="#b8975a"))
-objeto("cojin_turquesa", "Cojín turquesa con vivo", "cama", donde="al centro de la cama", max_tris=870)(_almohada(0.50, 0.48, 0.17, "#2f8f94", vivo="#f1ebdc"))
-objeto("cojin_coral", "Cojín coral con vivo", "cama", donde="al centro de la cama", max_tris=870)(_almohada(0.50, 0.48, 0.17, "#dd7a5e", vivo="#f1ebdc"))
-objeto("cojin_arena", "Cojín arena con vivo", "cama", donde="al centro de la cama", max_tris=870)(_almohada(0.46, 0.44, 0.16, "#cdb68f", vivo="#f7f2e6"))
+objeto("almohada_king", "Almohada king de pluma", "cama", donde="contra la cabecera", max_tris=1100)(_almohada(0.94, 0.54, 0.24, "#f8f6f1", bordado=True, hunde=0.16, k=1))
+objeto("almohada_std", "Almohada de lino lavado", "cama", donde="delante de las king", max_tris=1100)(_almohada(0.80, 0.46, 0.22, "#efe8da", vivo="#b8975a", hunde=0.24, k=4))
+objeto("cojin_turquesa", "Cojín turquesa con vivo", "cama", donde="al centro de la cama", max_tris=1100)(_almohada(0.50, 0.48, 0.17, "#2f8f94", vivo="#f1ebdc", hunde=0.42, k=6))
+objeto("cojin_coral", "Cojín coral con vivo", "cama", donde="al centro de la cama", max_tris=1100)(_almohada(0.50, 0.48, 0.17, "#dd7a5e", vivo="#f1ebdc", hunde=0.42, k=6))
+objeto("cojin_arena", "Cojín arena con vivo", "cama", donde="al centro de la cama", max_tris=1100)(_almohada(0.46, 0.44, 0.16, "#cdb68f", vivo="#f7f2e6", hunde=0.42, k=6))
 
 
 def _lumbar(c, c2):
@@ -82,7 +170,7 @@ def _lumbar(c, c2):
             x = np.abs(P[:, 0])
             m = ((x > 0.175) & (x < 0.20)) | ((x > 0.225) & (x < 0.262))
             return np.where(m[:, None], mezcla(c2, c2, 0)[None], mezcla(c, c, 0)[None])
-        relleno(o, 0.66, 0.30, 0.15, franjas, nu=30, nv=6, lleno=3.4, pico=0.03)
+        relleno(o, 0.66, 0.30, 0.15, franjas, nu=30, nv=8, lleno=3.4, pico=0.03)
         for s in (-1, 1):
             for i in range(7):
                 with o.en(s * 0.322, 0, 0.030 + i * 0.040, ry=s * 90):
@@ -90,8 +178,8 @@ def _lumbar(c, c2):
     return f
 
 
-objeto("cojin_lumbar_mar", "Cojín lumbar tejido, mar", "cama", donde="al frente de la cama", max_tris=1250)(_lumbar("#f1ebdc", "#1f7f86"))
-objeto("cojin_lumbar_barro", "Cojín lumbar tejido, barro", "cama", donde="al frente de la cama", max_tris=1250)(_lumbar("#e9dcc2", "#c4643f"))
+objeto("cojin_lumbar_mar", "Cojín lumbar tejido, mar", "cama", donde="al frente de la cama", max_tris=1450)(_lumbar("#f1ebdc", "#1f7f86"))
+objeto("cojin_lumbar_barro", "Cojín lumbar tejido, barro", "cama", donde="al frente de la cama", max_tris=1450)(_lumbar("#e9dcc2", "#c4643f"))
 
 
 @objeto("rulo_lino", "Rulo de lino", "cama", medidas=(0.72, 0.17, 0.17), donde="al frente de la cama o sofá", max_tris=520)
@@ -109,18 +197,19 @@ def _manta(c, c2, k):
         def tono(P):
             m = (np.sin(P[:, 1] * 62 + 0.4) > 0.80) | (np.abs(np.abs(P[:, 1]) - 0.19) < 0.022)
             return np.where(m[:, None], mezcla(c2, c2, 0)[None], mezcla(c, c, 0)[None])
-        o.manto(2.125, 0.50, 0.24, "textil", tono, nu=24, nv=20, relieve=lambda x, y: 0.014 + 0.005 * math.sin(x * 7 + k) + 0.004 * math.sin(y * 16 + x * 3), vuelo=0.034, ondas=0.010, semilla=k, r=0.06)
+        arr = _pliegues(50 + k, 2.4, 0.5, 10, alto=(0.003, 0.007))
+        _tendida(o, 2.215, 0.50, 0.24, tono, nu=30, nv=24, cuerpo=lambda u, v: 0.013 + 0.003 * np.sin(u * 7 + k) + arr(u, v), k=60 + k, vuelo=0.020, mat="textil")
         for s in (-1, 1):
             for i in range(17):
                 y = -0.24 + i * 0.03
-                o.tubo([(s * (1.076 + 0.006 * math.sin(i * 2)), y, -0.225), (s * (1.080 + 0.008 * math.sin(i)), y + 0.004 * math.sin(i * 3), -0.30)], [0.004, 0.0055], "textil", 4, c2, tapas=False)
+                o.tubo([(s * (1.118 + 0.004 * math.sin(i * 2)), y, -0.215), (s * (1.122 + 0.008 * math.sin(i)), y + 0.004 * math.sin(i * 3), -0.30)], [0.004, 0.0055], "textil", 4, c2, tapas=False)
     return f
 
 
-objeto("manta_mar", "Manta tejida al pie, mar", "cama", donde="al pie de la cama", max_tris=3000)(_manta("#2f8f94", "#e9e2cf", 1))
-objeto("manta_coral", "Manta tejida al pie, coral", "cama", donde="al pie de la cama", max_tris=3000)(_manta("#d9785c", "#f2e6cf", 2))
-objeto("manta_arena", "Manta tejida al pie, arena", "cama", donde="al pie de la cama", max_tris=3000)(_manta("#c2a878", "#f2ead8", 3))
-objeto("manta_noche", "Manta tejida al pie, azul noche", "cama", donde="al pie de la cama", max_tris=3000)(_manta("#2a4a5a", "#d8c9a6", 5))
+objeto("manta_mar", "Manta tejida al pie, mar", "cama", donde="al pie de la cama", max_tris=3600)(_manta("#2f8f94", "#e9e2cf", 1))
+objeto("manta_coral", "Manta tejida al pie, coral", "cama", donde="al pie de la cama", max_tris=3600)(_manta("#d9785c", "#f2e6cf", 2))
+objeto("manta_arena", "Manta tejida al pie, arena", "cama", donde="al pie de la cama", max_tris=3600)(_manta("#c2a878", "#f2ead8", 3))
+objeto("manta_noche", "Manta tejida al pie, azul noche", "cama", donde="al pie de la cama", max_tris=3600)(_manta("#2a4a5a", "#d8c9a6", 5))
 
 
 # ── Detalles que deja el equipo ─────────────────────────────────────────────────────────────────────────────

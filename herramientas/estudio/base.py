@@ -250,6 +250,10 @@ class Pieza:
         vs = list(self.bm.verts) if grupo is None else self.cierra(grupo)
         bmesh.ops.scale(self.bm, vec=(-1, 1, 1), verts=vs)
         bmesh.ops.reverse_faces(self.bm, faces=list({f for v in vs for f in v.link_faces}))
+        dentro = None if grupo is None else set(vs)
+        for _, a, _, datos in self._anclas:                      # lo que tiene mano derecha e izquierda cambia de lado
+            if "lado" in datos and (dentro is None or a in dentro):
+                datos["lado"] = -datos["lado"]
 
     def quad(self, p0, p1, p2, p3, mat, uv=False, suave=False):
         """Cara suelta de 4 puntos, antihoraria vista desde su frente (2 triángulos: cuadros, espejos, tapetes).
@@ -298,7 +302,8 @@ class Pieza:
         res = {}
         for clase, a, b, datos in self._anclas:
             d = b.co - a.co
-            r = dict(x=round(a.co.x, 2), y=round(a.co.y, 2), z=round(a.co.z, 2))
+            fino = 4 if clase in ("regadera", "lavabo", "tina", "ventilador") else 2      # el agua se posa sobre el azulejo: al décimo de milímetro
+            r = dict(x=round(a.co.x, fino), y=round(a.co.y, fino), z=round(a.co.z, fino))
             if clase != "luz":
                 r["rz"] = round(math.degrees(math.atan2(-d.x, d.y)), 1)
             r.update({k: v for k, v in datos.items() if v is not None})

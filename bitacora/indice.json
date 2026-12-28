@@ -2080,6 +2080,46 @@
   "alto": 540
  },
  {
+  "archivo": "2026-12-28_1839_cuerpos-todos.jpg",
+  "fecha": "2026-12-28 18:39",
+  "frente": "gente",
+  "pie": "Los 36 habitantes de cuerpo entero, con uniforme y ropa de isla",
+  "origen": "cuerpos_todos.png",
+  "huella": "129487899fa4",
+  "ancho": 1920,
+  "alto": 1530
+ },
+ {
+  "archivo": "2026-12-28_1839_rostros-todos.jpg",
+  "fecha": "2026-12-28 18:39",
+  "frente": "gente",
+  "pie": "Los 36 rostros con media sonrisa, piel nueva y mirada viva",
+  "origen": "rostros_todos.png",
+  "huella": "7242937e9464",
+  "ancho": 1920,
+  "alto": 1152
+ },
+ {
+  "archivo": "2026-12-28_1843_antes-despues2-cuerpos.jpg",
+  "fecha": "2026-12-28 18:43",
+  "frente": "gente",
+  "pie": "Gente, segunda ronda: la ropa se entalla al cuerpo (izquierda antes, derecha después)",
+  "origen": "antes_despues2_cuerpos.png",
+  "huella": "08ad913fc46f",
+  "ancho": 1920,
+  "alto": 1776
+ },
+ {
+  "archivo": "2026-12-28_1843_gestos.jpg",
+  "fecha": "2026-12-28 18:43",
+  "frente": "gente",
+  "pie": "Parpadeo, sonrisa, cejas, boca y mirada: los seis gestos",
+  "origen": "gestos.png",
+  "huella": "b3eeaa79e510",
+  "ancho": 1920,
+  "alto": 872
+ },
+ {
   "archivo": "2026-12-28_1843_selva-casa-volcan.jpg",
   "fecha": "2026-12-28 18:43",
   "frente": "vegetacion",
@@ -2108,5 +2148,65 @@
   "huella": "19dfe6753697",
   "ancho": 960,
   "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_1853_hoja-agua-y-cama.jpg",
+  "fecha": "2026-12-28 18:53",
+  "frente": "arquitectura",
+  "pie": "El agua ya funciona: regadera, coladera, lavabo y tina; y la cama tendida de día y de noche",
+  "origen": "_hoja_agua_y_cama.png",
+  "huella": "bd2165f99882",
+  "ancho": 1920,
+  "alto": 1439
+ },
+ {
+  "archivo": "2026-12-28_1853_mundo-grupo2.jpg",
+  "fecha": "2026-12-28 18:53",
+  "frente": "gente",
+  "pie": "Tres habitantes en la playa, dentro del mundo",
+  "origen": "mundo_grupo2.png",
+  "huella": "abdac8f52f59",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_1854_e-jardin.jpg",
+  "fecha": "2026-12-28 18:54",
+  "frente": "arquitectura",
+  "pie": "Regadera de jardín de la villa",
+  "origen": "e_jardin.png",
+  "huella": "5db6df41c8d2",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_1855_e-hor-ala.jpg",
+  "fecha": "2026-12-28 18:55",
+  "frente": "arquitectura",
+  "pie": "Regadera de Villa Horizonte: el agua cae, moja y se va por la coladera",
+  "origen": "e_hor_ala.png",
+  "huella": "49625c49b985",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_1856_comparacion.jpg",
+  "fecha": "2026-12-28 18:56",
+  "frente": "arquitectura",
+  "pie": "Cuartos y villas, antes y después: luz limpia, visillos, ventiladores, vigas y pisos nuevos",
+  "origen": "comparacion.png",
+  "huella": "20d890ae88fd",
+  "ancho": 1920,
+  "alto": 1620
+ },
+ {
+  "archivo": "2026-12-28_1858_huellas.jpg",
+  "fecha": "2026-12-28 18:58",
+  "frente": "mundo",
+  "pie": "Arena con ondas de viento, conchas y huellas descalzas",
+  "origen": "huellas.png",
+  "huella": "fff56ed40582",
+  "ancho": 1000,
+  "alto": 560
  }
 ]

@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **211 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **221 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -120,6 +120,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 
 ![El relieve del suelo por fin se aplica: arena, pasto y roca volcánica escaneados, 17 y 19.7 h.](img/2026-12-28_1517_vc.jpg)
 
+**18:58 UTC** — Arena con ondas de viento, conchas y huellas descalzas
+
+![Arena con ondas de viento, conchas y huellas descalzas](img/2026-12-28_1858_huellas.jpg)
+
 ### Cielo, nubes y luz
 
 **02:00 UTC** — Villa de noche
@@ -199,6 +203,26 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **04:21 UTC** — Llegada: terraza de la alberca al atardecer y una anfitriona que recibe por nombre
 
 ![Llegada: terraza de la alberca al atardecer y una anfitriona que recibe por nombre](img/2026-12-28_0421_d-5-llegada.jpg)
+
+**18:39 UTC** — Los 36 habitantes de cuerpo entero, con uniforme y ropa de isla
+
+![Los 36 habitantes de cuerpo entero, con uniforme y ropa de isla](img/2026-12-28_1839_cuerpos-todos.jpg)
+
+**18:39 UTC** — Los 36 rostros con media sonrisa, piel nueva y mirada viva
+
+![Los 36 rostros con media sonrisa, piel nueva y mirada viva](img/2026-12-28_1839_rostros-todos.jpg)
+
+**18:43 UTC** — Gente, segunda ronda: la ropa se entalla al cuerpo (izquierda antes, derecha después)
+
+![Gente, segunda ronda: la ropa se entalla al cuerpo (izquierda antes, derecha después)](img/2026-12-28_1843_antes-despues2-cuerpos.jpg)
+
+**18:43 UTC** — Parpadeo, sonrisa, cejas, boca y mirada: los seis gestos
+
+![Parpadeo, sonrisa, cejas, boca y mirada: los seis gestos](img/2026-12-28_1843_gestos.jpg)
+
+**18:53 UTC** — Tres habitantes en la playa, dentro del mundo
+
+![Tres habitantes en la playa, dentro del mundo](img/2026-12-28_1853_mundo-grupo2.jpg)
 
 ### Verse a uno mismo
 
@@ -709,6 +733,22 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **18:36 UTC** — Balcón del Volcán: la red de cuerda flota junto a la proa
 
 ![Balcón del Volcán: la red de cuerda flota junto a la proa](img/2026-12-28_1836_arbol-volcan-red.jpg)
+
+**18:53 UTC** — El agua ya funciona: regadera, coladera, lavabo y tina; y la cama tendida de día y de noche
+
+![El agua ya funciona: regadera, coladera, lavabo y tina; y la cama tendida de día y de noche](img/2026-12-28_1853_hoja-agua-y-cama.jpg)
+
+**18:54 UTC** — Regadera de jardín de la villa
+
+![Regadera de jardín de la villa](img/2026-12-28_1854_e-jardin.jpg)
+
+**18:55 UTC** — Regadera de Villa Horizonte: el agua cae, moja y se va por la coladera
+
+![Regadera de Villa Horizonte: el agua cae, moja y se va por la coladera](img/2026-12-28_1855_e-hor-ala.jpg)
+
+**18:56 UTC** — Cuartos y villas, antes y después: luz limpia, visillos, ventiladores, vigas y pisos nuevos
+
+![Cuartos y villas, antes y después: luz limpia, visillos, ventiladores, vigas y pisos nuevos](img/2026-12-28_1856_comparacion.jpg)
 
 ### Avatares
 

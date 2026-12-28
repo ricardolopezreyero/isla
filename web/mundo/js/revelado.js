@@ -148,7 +148,7 @@ export class Revelado {
     this.pasa(this.foto, this.f2); [this.f1, this.f2] = [this.f2, this.f1];
     const F = this.final.uniforms; F.tFoto.value = this.f1.texture;
     F.tLuz.value = this.luz.texture; F.tAO.value = this.a2.texture; F.uPxAO.value.set(1 / this.a2.width, 1 / this.a2.height); F.tHalo.value = previo.texture;
-    F.toneMappingExposure.value = base; F.uT.value = t;
+    F.toneMappingExposure.value = base * (1 + 0.42 * (amb.bajoTecho || 0)); F.uT.value = t;
     if (amb.revelado) { F.uBalance.value.copy(amb.revelado.balance); F.uHalo.value = amb.revelado.halo; F.uSat.value = amb.revelado.sat; F.uPunch.value = amb.revelado.punch; F.uVivo.value = amb.revelado.vivo ?? 1.15; }
     this.pasa(this.final, null);
     r.shadowMap.autoUpdate = sombra;

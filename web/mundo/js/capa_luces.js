@@ -45,7 +45,7 @@ export async function monta(mundo) {
   // Bajo techo la misma lámpara rebota en muros claros: va mucho más suave y alcanza menos (no cruza al cuarto vecino).
   // Al aire libre (terrazas, azoteas, llegada, fuego) conserva su fuerza.
   const AFUERA = /terraza|azotea|llegada|gala|fuego|bar_agua|jardin|muelle|alberca/;
-  const FUERZA = { indirecta: 0.07, lampara: 0.16, colgante: 0.2, fuego: 0.3 };
+  const FUERZA = { indirecta: 0.07, lampara: 0.075, colgante: 0.2, fuego: 0.3 };
   for (const a of await anclasMundo('luz')) {
     const fuera = AFUERA.test(a.zona || '') || a.tipo === 'fuego';
     a.pos.lugar = a.lugar; a.pos.fuerza = fuera ? (a.tipo === 'indirecta' ? 0.35 : a.tipo === 'fuego' ? 0.3 : 0.6) : FUERZA[a.tipo] ?? 0.16;
@@ -93,7 +93,8 @@ export async function monta(mundo) {
     actualiza(dt, t = 0) {
       const k = mundo.amb.luces;
       { // la luz de las lámparas rebota en el cuarto y rellena las sombras (también en calidad baja, que no lleva lámparas reales)
-        const e = aqui ? escenaDe(aqui) : ESCENAS[0], n1 = (aqui ? nivelDe(aqui) : k) * REBOTE; nivelR += (n1 - nivelR) * Math.min(1, dt * 6); _c.setHex(e.color); const d = 0.62 * (1 - k); ponRebote(_c.r * nivelR + d, _c.g * nivelR + d * 0.95, _c.b * nivelR + d * 0.87); }   // de día, lo que devuelven muros y plafones claros al fondo del cuarto
+        const e = aqui ? escenaDe(aqui) : ESCENAS[0], n1 = (aqui ? nivelDe(aqui) : k) * REBOTE; nivelR += (n1 - nivelR) * Math.min(1, dt * 6); _c.setHex(e.color); const d = 1.0 * (1 - k); ponRebote(_c.r * nivelR + d, _c.g * nivelR + d * 0.95, _c.b * nivelR + d * 0.87); }   // de día, lo que devuelven muros y plafones claros al fondo del cuarto
+      if (mundo.techos) mundo.amb.bajoTecho = Math.min(1, (1 - mundo.techos.claridad(mundo.camara.position)) * 1.6) * (1 - 0.75 * k);      // lo lee revelado.js: un cuarto blanco se expone más claro, como lo haría un fotógrafo
       espera -= dt;
       if (espera <= 0) {
         espera = 0.35;

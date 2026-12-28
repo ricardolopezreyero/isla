@@ -271,6 +271,37 @@ const TEX = {
   charla: r => charla(r, 9, 3, false),
   fiesta,
   rosa: r => cose(rosa(SR * 5 + (SR / 2 | 0), r), SR * 5), blanco: r => blanco(SR * 2, r), marron: r => { const x = marron(SR * 6 + SR / 2 | 0, r); return cose(pasa(x, 'hp', 25, 0.7), SR * 6); },
+  // ── Agua de casa (capa_agua.js): van al final para no mover el azar de las demás ──
+  regadera(r) {                                                        // lluvia de regadera sobre azulejo: siseo parejo, golpeteo fino y el hueco del baño
+    const dur = 8, n = dur * SR, N = n + SR / 2 | 0, a = pasa(blanco(N, r), 'bp', 4300, 0.45), b = pasa(rosa(N, r), 'bp', 950, 0.6), c = pasa(rosa(N, r), 'bp', 260, 1.1), e = vaiven(r, 0.4), j = pasa(blanco(N, r), 'lp', 30, 0.7);
+    for (let i = 0; i < N; i++) a[i] = (a[i] * 0.42 + b[i] * 1.0 + c[i] * 0.55) * (0.90 + 0.10 * e(i / SR)) * (1 + j[i] * 5);
+    const o = cose(a, n), rb = blanco(SR / 4 | 0, r);
+    for (let k = 0; k < dur * 240; k++) soplo(o, rb, r() * dur, 0.0008 + r() * 0.0025, 0.02 + 0.16 * r() ** 3, { atk: 0.0002, cae: 4 });
+    for (let k = 0; k < dur * 30; k++) { const f = 700 + r() * r() * 2600; chirrido(o, r() * dur, f, f * (1.2 + r() * 0.5), 0.010 + r() * 0.03, 0.02 + r() * 0.06); }
+    return nivela(o, 0.11);
+  },
+  llave(r) {                                                           // chorro sobre porcelana: hilo claro, burbujas chicas y un zumbido del ovalín
+    const dur = 7, n = dur * SR, N = n + SR / 2 | 0, a = pasa(blanco(N, r), 'bp', 2700, 0.7), b = pasa(rosa(N, r), 'bp', 640, 2.2), e = vaiven(r, 0.9);
+    for (let i = 0; i < N; i++) a[i] = a[i] * 0.16 * (0.75 + 0.25 * e(i / SR)) + b[i] * 0.55;
+    const o = cose(a, n);
+    for (let k = 0; k < dur * 120; k++) { const f = 900 + r() * r() * 3600; chirrido(o, r() * dur, f, f * (1.15 + r() * 0.5), 0.006 + r() * 0.022, 0.03 + r() * 0.08); }
+    return nivela(o, 0.08);
+  },
+  llenado(r) {                                                         // chorro grueso en agua honda: glogloteo grave con burbujas
+    const dur = 9, n = dur * SR, N = n + SR / 2 | 0, a = pasa(rosa(N, r), 'bp', 520, 0.6), b = pasa(blanco(N, r), 'bp', 2100, 0.6), e = vaiven(r, 0.6);
+    for (let i = 0; i < N; i++) a[i] = a[i] * 1.1 * (0.7 + 0.3 * e(i / SR)) + b[i] * 0.09;
+    const o = cose(a, n);
+    for (let k = 0; k < dur * 90; k++) { const f = 220 + r() * r() * 1500; chirrido(o, r() * dur, f, f * (1.3 + r() * 0.7), 0.02 + r() * 0.06, 0.05 + r() * 0.13, { cae: 4 }); }
+    return nivela(o, 0.10);
+  },
+  desague(r) {                                                         // se va por la coladera: hilo que baja por el tubo, sorbos y glugluteo
+    const dur = 6.5, n = dur * SR | 0, N = n + (SR / 2 | 0), a = pasa(rosa(N, r), 'bp', 380, 3.2), e = vaiven(r, 1.3);
+    for (let i = 0; i < N; i++) a[i] *= 0.9 * e(i / SR) ** 2;
+    const o = cose(a, n);
+    for (let t = 0.1; t < dur - 0.6;) { const k = 3 + r() * 6 | 0, f0 = 150 + r() * 170; for (let q = 0; q < k; q++) chirrido(o, t + q * (0.055 + r() * 0.03), f0 * (1 + q * 0.05), f0 * (1.9 + r() * 0.6), 0.05 + r() * 0.03, 0.16 + r() * 0.16, { cae: 4 }); t += 0.35 + r() * 0.7; }
+    for (let k = 0; k < dur * 26; k++) { const f = 500 + r() * 1300; chirrido(o, r() * dur, f, f * 1.5, 0.02 + r() * 0.03, 0.02 + r() * 0.06); }
+    return nivela(o, 0.085);
+  },
 };
 const texturas = new Map();
 function textura(nombre) {
@@ -454,6 +485,7 @@ const TIPOS = {
   gotas: { tex: 'gotas', ref: 4, vol: 0.42, tope: 2 }, fuego: { tex: 'fuego', ref: 2.2, vol: 0.55, tope: 3 }, viento: { tex: 'viento', ref: 12, vol: 0.5, tope: 2 },
   hojas: { tex: 'hojas', ref: 9, vol: 0.55, tope: 3 }, grillos: { tex: 'grillos', ref: 5, vol: 0.34, tope: 4 }, murmullo: { tex: 'murmullo', ref: 6, vol: 0.40, tope: 2, aire: true },
   charla: { tex: 'charla', ref: 2.5, vol: 0.30, tope: 2 }, marina: { tex: 'marina', ref: 7, vol: 0.6, tope: 2 }, fiesta: { tex: 'fiesta', ref: 9, vol: 0.32, tope: 1, aire: true },
+  regadera: { tex: 'regadera', ref: 1.6, vol: 0.55, tope: 2 }, llave: { tex: 'llave', ref: 1.0, vol: 0.42, tope: 2 }, llenado: { tex: 'llenado', ref: 1.3, vol: 0.5, tope: 1 }, desague: { tex: 'desague', ref: 1.0, vol: 0.42, tope: 2 },
   laguna: { tex: 'alberca', ref: 6, vol: 0.5, tope: 1, tono: 0.78 }, burbujas: { tex: 'burbujas', ref: 3, vol: 0.3, tope: 2, sub: true }, arrecife: { tex: 'arrecife', ref: 6, vol: 0.35, tope: 2, sub: true },
 };
 const DE_CUEVA = new Set(['gotas', 'agua', 'cascada', 'fuente', 'viento']);

@@ -63,6 +63,7 @@ web/mundo/                   ← EL MUNDO (JavaScript sin compilar; three.js inc
   js/capa_yo.js                  tu avatar          js/capa_charla.js      platicar con la gente
   js/capa_arrecife.js            corales y peces    js/capa_rocas.js       rocas y riscos
   js/capa_fauna.js               animales           js/capa_sonido.js      sonido espacial
+  js/capa_agua.js                regaderas, lavabos y tinas que funcionan   js/capa_brisa.js   ventiladores de techo
   js/capa_espejos.js             espejos            js/pose.js · naturalidad.js   posturas · cómo platican
   js/materiales.js             todos los materiales, por nombre (un cambio aquí repinta toda la isla)
   js/cielo.js · mar.js · terreno.js · flora.js    sol y clima · agua · suelo · especies de plantas

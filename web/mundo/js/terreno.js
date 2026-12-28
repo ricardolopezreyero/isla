@@ -100,7 +100,9 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         // De cerca: granos claros y oscuros, pedacitos de concha y ondas de viento sobre la arena seca
         float cerca = 1.0 - smoothstep(2.0, 14.0, distance(cameraPosition, vPosM));
         float gr = h21(floor(gUv * 420.0)), co = h21(floor(gUv * 61.0) + 9.0);
-        ar *= 1.0 + cerca * ((gr - 0.5) * 0.34 + step(0.9965, co) * 0.75 - step(co, 0.0025) * 0.45);
+        vec2 cU = fract(gUv * 61.0) - 0.5, cR = vec2(h21(floor(gUv * 61.0) + 21.0), h21(floor(gUv * 61.0) + 33.0)); cU -= (cR - 0.5) * 0.4; cU = mat2(cos(cR.x * 6.28), -sin(cR.x * 6.28), sin(cR.x * 6.28), cos(cR.x * 6.28)) * cU;
+        float cA = atan(cU.y, cU.x), concha = 1.0 - smoothstep(0.7, 1.0, length(cU * vec2(1.0, 1.5 + cR.y)) / ((0.10 + 0.17 * cR.y * cR.y) * (1.0 + 0.22 * sin(cA * 3.0 + cR.x * 9.0) + 0.12 * sin(cA * 5.0 + cR.y * 7.0))));     // astillas de concha, ninguna cuadrada
+        ar *= 1.0 + cerca * ((gr - 0.5) * 0.34 + concha * (step(0.990, co) * 0.62 - step(co, 0.007) * 0.42));
         float moj = 1.0 - smoothstep(0.08, 0.7, alt);
         ar = mix(ar, ar * vec3(0.62, 0.56, 0.48), moj * 0.8);
         float arrecife = smoothstep(0.52, 0.62, fbm(gUv * 0.016 + 3.0)) * smoothstep(-1.2, -2.6, alt);
@@ -145,7 +147,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         vec3 mapN = mix(mix(nP, nR, gMk.g), nA, gMk.r) * 2.0 - 1.0;
         { // ondas de viento (6–9 cm), quebradas y a manchones; no llegan a la arena mojada
           float d = distance(cameraPosition, vPosM), k = gMk.r * (1.0 - smoothstep(9.0, 38.0, d)) * smoothstep(0.55, 1.1, vPosM.y);
-          if (k > 0.01) { float w = fbm(gUv * 0.33); vec2 r = normalize(vec2(0.82, 0.57) + (w - 0.5) * 0.9); float f = dot(gUv, r) * 52.0 + fbm(gUv * 1.3) * 11.0;
+          if (k > 0.01) { vec2 r = vec2(0.821, 0.571); float f = dot(gUv, r) * 58.0 + fbm(gUv * 0.33) * 34.0 + fbm(gUv * 1.3) * 7.0;      // dirección fija: se curva la fase, nunca el eje (lejos del origen se volvía curvas de nivel)
             mapN.xy += r * (cos(f) + 0.35 * cos(2.0 * f + 0.7)) * 0.13 * k * smoothstep(0.35, 0.62, fbm(gUv * 0.19 + 4.0)) + (vec2(h21(floor(gUv * 420.0)), h21(floor(gUv * 420.0) + 3.0)) - 0.5) * 0.30 * k * (1.0 - smoothstep(1.5, 6.0, d));
             vec2 hu = vec2(fbm(gUv * 2.1), fbm(gUv * 2.1 + 17.0)) - 0.5; mapN.xy += hu * 0.35 * k; }
         }

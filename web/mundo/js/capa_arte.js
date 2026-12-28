@@ -306,7 +306,7 @@ export async function monta(mundo) {
     let ig = 0, im = 0;
     for (const [e, n, h, mira, via] of datos.jardin || []) {
       const grande = ig < G.length && !/^Villas/.test(via), t = grande ? G[ig++] : M[im++ % M.length], b = grande ? 0.16 : 0.62;
-      sitios.push({ t, pos: new THREE.Vector3(e, h - 0.05, -n), giro: Math.PI - mira * Math.PI / 180, base: [grande ? Math.max(0.5, (t.rb || t.r * 0.62) * t.alto + 0.16) : Math.max(0.24, (t.rb || 0) * t.alto + 0.05), b, grande ? 'G' : 'P'], tono: Math.floor(azar(e | 0, n | 0) * 4), fuera: true }); despejes.push({ e, n, r: grande ? 2.6 : 1.8 });
+      sitios.push({ t, pos: new THREE.Vector3(e, mundo.altura(e, n) - 0.05, -n), giro: Math.PI - mira * Math.PI / 180, base: [grande ? Math.max(0.5, (t.rb || t.r * 0.62) * t.alto + 0.16) : Math.max(0.24, (t.rb || 0) * t.alto + 0.05), b, grande ? 'G' : 'P'], tono: Math.floor(azar(e | 0, n | 0) * 4), fuera: true }); despejes.push({ e, n, r: grande ? 2.6 : 1.8 });
     }
     let ic = 0;
     D.piezas.forEach((p, k) => (datos.pedestales[modeloDe(p)] || []).forEach(([x, y, z, rz], i) => {

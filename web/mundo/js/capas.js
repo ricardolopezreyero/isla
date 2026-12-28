@@ -8,6 +8,7 @@ export const CAPAS = [
   { nombre: 'caminos', texto: 'Tendiendo calles y encendiendo faroles…', carga: () => import('./capa_caminos.js') },
   { nombre: 'playa', texto: 'Acomodando palapas y camastros…', carga: () => import('./capa_playa.js') },
   { nombre: 'luces', texto: 'Encendiendo las luces…', carga: () => import('./capa_luces.js') },
+  { nombre: 'arena', texto: 'Dejando huellas en la orilla…', carga: () => import('./capa_arena.js') },
   { nombre: 'arte', texto: 'Colgando la colección…', carga: () => import('./capa_arte.js') },
   { nombre: 'cuevas', texto: 'Tallando la roca…', carga: () => import('./capa_cuevas.js') },
   { nombre: 'rocas', texto: 'Acomodando rocas en la orilla…', carga: () => import('./capa_rocas.js') },
