@@ -973,19 +973,21 @@ def restaurante():
     Ls.piso(-24, 24, -20, -2, z + 0.012, "duela")
     K.cielo_raso(Ls, -24, 24, -20, -2.3, t, cajillo=1.6, zona="salon", baja=0.3)
     # Barra semicircular de mármol con botellero a contraluz
-    Ls.poligono(arco(4.6, 0, math.pi, 16, cy=-19.5), z, z + 1.08, "marmol")
-    D.poligono(arco(4.95, 0, math.pi, 16, cy=-19.5), z + 1.08, z + 1.14, "nogal")
+    # Hueca: los bartenders trabajan adentro; atrás, la contrabarra con sus estaciones y los exhibidores
+    Ls.poligono(arco(4.6, 0, math.pi, 24, cy=-19.5) + arco(4.12, math.pi, 0, 24, cy=-19.5), z, z + 1.08, "marmol")
+    D.poligono(arco(4.95, 0, math.pi, 24, cy=-19.5) + arco(4.0, math.pi, 0, 24, cy=-19.5), z + 1.08, z + 1.14, "nogal")
+    Ls.caja(-4.0, 4.0, -19.98, -18.96, z, z + 1.08, "nogal", sin="z"); D.caja(-4.0, 4.0, -19.98, -18.90, z + 1.08, z + 1.14, "marmol")
     D.caja(-4.2, 4.2, -19.99, -19.9, z + 1.2, z + 4.6, "bronce_oscuro", sin="y")
     K.barra_botellas(D, -4.0, 4.0, -19.9, z + 1.35, niveles=6, alto=0.5, reales=True)
     for i in range(9):
         a = math.pi * (i + 0.5) / 9
-        K.taburete(D, 5.75 * math.cos(a), -19.5 + 5.75 * math.sin(a), z, rz=a + K.PI / 2)
+        K.banco_barra(D, 5.55 * math.cos(a), -19.5 + 5.55 * math.sin(a), z, alto=0.80, rz=a + K.PI / 2, tela="cuero_miel")
     # Objetos de la barra (fábrica de objetos): un puesto por banco, estaciones del cantinero al fondo y exhibidores
     K.puestos_barra(D, 0, -19.5, z + 1.14, 4.93, [math.pi * (i + 0.5) / 9 for i in range(9)])
-    for i, v in enumerate("ACBADCA"):
-        K.conjunto(D, "barra_estacion", -3.6 + i * 1.2, -19.2, z + 1.14, rz=K.PI, var=v)
-    for xe, ye, v in ((0.0, -17.6, "A"), (-2.4, -18.3, "B"), (2.4, -18.3, "B")):
-        K.conjunto(D, "barra_exhibidor", xe, ye, z + 1.14, var=v)
+    for xe, v in ((-3.3, "A"), (-1.1, "C"), (1.1, "B"), (3.3, "D")):
+        K.conjunto(D, "barra_estacion", xe, -19.4, z + 1.14, var=v)
+    for xe, v in ((-2.2, "B"), (0.0, "A"), (2.2, "B")):
+        K.conjunto(D, "barra_exhibidor", xe, -19.4, z + 1.14, var=v)
     # Servicio: aparadores de meseros, cocina a la vista y pizarras de especiales en las entradas
     K.estacion_meseros(D, -8.0, -19.98, z, var="A"); K.estacion_meseros(D, -11.6, -19.98, z, var="B")
     K.estacion_meseros(D, -14.4, -2.35, z, rz=K.PI, var="B"); K.estacion_meseros(D, 14.4, -2.35, z, rz=K.PI, var="A")

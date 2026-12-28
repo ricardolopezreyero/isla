@@ -118,7 +118,7 @@ export async function monta(mundo) {
   pie('lobby', -2, -8.6, 0, true); pie('lobby', 2.5, -8.6, 0, true); pie('lobby', -9, -1.5, 90); pie('lobby', -8, -2.5, -60); pie('lobby', 6, 12, 180);
   pie('alberca', -36.4, -2, 90, true, 0.5); pie('alberca', -30, 3, -90, false, 0.5); pie('alberca', 5, -15, 0, false, 0.5); pie('alberca', 6.2, -15.4, 140, false, 0.5); pie('alberca', -8, 17, 180, false, 0.5); pie('alberca', 30, 12, 200, false, 0.5);
   pie('club_playa', 0.8, 1.2, 0, true, 0.35); pie('club_playa', 5, 2, -110, false, 0.35); pie('club_playa', 4.6, -3, -60, false, 0.35);
-  pie('restaurante', 0, -15.5, 0, true, 2.4); pie('restaurante', -12, -3.5, 20, false, 2.4); pie('restaurante', -10.8, -3.2, -40, false, 2.4); pie('restaurante', 14, -3.4, 0, false, 2.4);
+  pie('restaurante', -9.8, -18.7, 0, true, 2.4); pie('restaurante', -12, -3.5, 20, false, 2.4); pie('restaurante', -10.8, -3.2, -40, false, 2.4); pie('restaurante', 14, -3.4, 0, false, 2.4);
   pie('horizonte', -6, 13.6, 10); pie('horizonte', -4.8, 14, -50); pie('horizonte', 26, 30, 0);
   pie('club_nautico', -3, 6, 0, false, 0.5); pie('spa', 0, -6.5, 180, true, 0.5); pie('suite', -4.9, 6.6, 0, false, 0.5);
   pie('mirador', -0.8, 1.6, 0, false, 0.4); pie('mirador', 0.6, 1.7, -12, false, 0.4);
@@ -156,7 +156,7 @@ export async function monta(mundo) {
       luz('concierge').slice(0, 2).forEach((a, i) => enPieza(p, a.x + (i ? 0.9 : -0.9), a.y, 0, 'recepcion', /concierge/));
       luz('boutique').slice(0, 1).forEach(a => enPieza(p, a.x, a.y + 0.9, 180, 'recepcion', /recepcionista|fotógraf/));
     } else if (p.tipo === 'restaurante') {
-      enPieza(p, -2.3, -16.4, 0, 'bar', /bartender/, 2.4); enPieza(p, 2.3, -16.4, 0, 'bar', /bartender/, 2.4);
+      enPieza(p, -1.9, -16.9, -20, 'bar', /bartender/, 2.4); enPieza(p, 1.7, -17.0, 25, 'bar', /bartender/, 2.4);      // adentro de la barra
       espejos.filter(a => a.pieza === p).slice(0, 2).forEach(a => enAncla(a, 2.4, 'comedor', /anfitri/));   // en cada entrada
       luz('cava').slice(0, 1).forEach(a => enPieza(p, a.x + 2.2, a.y, 90, 'comedor', /sommelier/, 2.4));
     } else if (p.tipo === 'alberca') {
