@@ -13,6 +13,8 @@ import cv2
 import numpy as np
 from embreex import rtcore_scene as rs
 from embreex.mesh_construction import TriangleMesh
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "estudio"))
+import glb as modelos  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 WEB = pathlib.Path(__file__).resolve().parents[2] / "web/mundo"
@@ -32,12 +34,7 @@ _glb = {}
 def glb(ruta):
     """[(material, vértices N×3 en marco del modelo: x derecha, y frente, z arriba; triángulos M×3)]"""
     if ruta in _glb: return _glb[ruta]
-    b = ruta.read_bytes(); L = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + L]); d = b[28 + L:]; sal = []
-    TIPO = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
-
-    def lee(k):
-        a = j["accessors"][k]; v = j["bufferViews"][a["bufferView"]]; t = TIPO[a["componentType"]]; n = dict(SCALAR=1, VEC2=2, VEC3=3, VEC4=4)[a["type"]]; o = v.get("byteOffset", 0) + a.get("byteOffset", 0); s = v.get("byteStride") or n * t().nbytes; q = np.frombuffer(d, np.uint8, (a["count"] - 1) * s + n * t().nbytes, o)
-        r = np.lib.stride_tricks.as_strided(q, (a["count"], n * t().nbytes), (s, 1)).copy().view(t); return r / np.iinfo(t).max if a.get("normalized") else r
+    j, d = modelos.abre(ruta); lee = lambda k: modelos.lee(j, d, k); sal = []
     for nd in j["nodes"]:
         if "mesh" not in nd: continue
         for p in j["meshes"][nd["mesh"]]["primitives"]:

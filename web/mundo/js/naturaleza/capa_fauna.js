@@ -7,6 +7,7 @@
 // `emisores()` entrega a la capa de sonido dónde está cada animal que canta, para que el canto salga de ahí.
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
+import { tabla } from '../nucleo/carga.js';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -510,7 +511,7 @@ export async function monta(mundo) {
   nFlores = rFlor.n;
   if (rFlor.n < 200) for (const l of rJardin.m.values()) for (const p of l) if (dado(p.id, 1) < 0.6) rFlor.mete({ x: p.x, y: p.y + 0.9, z: p.z, id: nid++ });      // sin capa de vegetación: jardines
   for (const l of rSelva.m.values()) for (const p of l) if (p.d < 0.62 && dado(p.id, 2) < 0.16) rFlor.mete({ x: p.x, y: p.y + 0.7, z: p.z, id: nid++, claro: true });   // claros de selva
-  const altoFarol = (await fetch('./modelos/indice.json').then(r => r.json()).catch(() => ({}))).farol?.caja?.[5] ?? 3.6;
+  const altoFarol = (await tabla('./modelos/indice.json').catch(() => ({}))).farol?.caja?.[5] ?? 3.6;
   for (const f of mundo.capas.caminos?.faroles || []) rPercha.mete({ x: f.x, y: f.y + altoFarol + 0.01, z: f.z, id: nid++, tipo: 'farol' });
   for (const l of rJardin.m.values()) for (const p of l) if (dado(p.id, 4) < 0.5) rPercha.mete({ x: p.x, y: p.y + 0.01, z: p.z, id: nid++, tipo: 'suelo' });
   if (nArboles < 50) for (const l of rSelva.m.values()) for (const p of l) if (dado(p.id, 8) < 0.2) rPercha.mete({ x: p.x, y: p.y + 0.01, z: p.z, id: nid++, tipo: 'suelo' });

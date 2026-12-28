@@ -17,6 +17,7 @@ import bpy  # noqa: E402
 
 import arquitectura  # noqa: E402
 import base  # noqa: E402
+import glb  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 SAL = AQUI.parent.parent / "web" / "mundo" / "modelos"
@@ -59,7 +60,7 @@ def construye(nombre, f, bisel):
     co = [ob.matrix_world @ v.co for ob in obs for v in ob.data.vertices]
     caja = [round(min(c[i] for c in co), 2) for i in range(3)] + [round(max(c[i] for c in co), 2) for i in range(3)]
     ruta = SAL / f"{nombre}.glb"
-    base.exporta_glb(ruta, obs)
+    base.exporta_glb(ruta, obs); glb.comprime(ruta)
     res = dict(tris=info, caja=caja, kb=round(ruta.stat().st_size / 1024))
     if anclas:
         # Puntos útiles para otras capas, en el marco local del modelo (x derecha, y frente, z arriba; rz en grados,

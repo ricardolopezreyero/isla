@@ -14,6 +14,8 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "estudio"))
+import glb  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 WEB = pathlib.Path(__file__).resolve().parents[2] / "web/mundo"
@@ -374,7 +376,7 @@ def guarda(ruta, mallas):
         acc += [dict(bufferView=b[0], componentType=5122, normalized=True, count=len(P), type="VEC3", min=(Q.min(0) / 1).astype(int).tolist(), max=Q.max(0).astype(int).tolist()), dict(bufferView=b[1], componentType=5120, normalized=True, count=len(P), type="VEC3"), dict(bufferView=b[2], componentType=5121, normalized=True, count=len(P), type="VEC4"), dict(bufferView=b[3], componentType=5123 if ind.dtype == np.uint16 else 5125, count=len(ind), type="SCALAR")]
         ms.append(dict(name=nombre, primitives=[dict(attributes=dict(POSITION=a0, NORMAL=a0 + 1, COLOR_0=a0 + 2), indices=a0 + 3)])); nodos.append(dict(name=nombre, mesh=len(ms) - 1, translation=[float(x) for x in ce], scale=[me] * 3))
     j = json.dumps(dict(asset=dict(version="2.0", generator="taller de la isla"), extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"], scene=0, scenes=[dict(nodes=[0, 1])], nodes=nodos, meshes=ms, accessors=acc, bufferViews=vistas, buffers=[dict(byteLength=off)]), separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); b = b"".join(bufs)
-    ruta.write_bytes(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(b), 0x004E4942) + b)
+    ruta.write_bytes(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(b), 0x004E4942) + b); glb.comprime(ruta)
 
 
 def una(k):

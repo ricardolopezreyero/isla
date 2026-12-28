@@ -3,17 +3,16 @@
 // y «det» (muebles y montantes), que sólo se dibuja cerca del caminante. Puede traer una tercera, «fino» (cocina,
 // baños, sillería y herrajes de adentro), que sólo se dibuja en el edificio donde uno está o en el de junto.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelo as cargaGLB } from './carga.js';
 import { material, NO_CHOCA } from '../materiales/materiales.js';
 import { Lotes } from './lotes.js';
 
-const cargador = new GLTFLoader();
 const cache = new Map();
 
 /** Devuelve { base: [{geo, mat, nombreMat}], det: [...] } con las geometrías ya en el marco del modelo. */
 export function cargaModelo(nombre, ruta = './modelos/') {
   if (!cache.has(nombre)) {
-    cache.set(nombre, cargador.loadAsync(`${ruta}${nombre}.glb`).then(gltf => {
+    cache.set(nombre, cargaGLB(`${ruta}${nombre}.glb`).then(gltf => {
       const partes = { base: [], det: [], fino: [] };
       gltf.scene.updateMatrixWorld(true);
       gltf.scene.traverse(o => {

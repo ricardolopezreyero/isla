@@ -83,7 +83,7 @@ article small b { font-weight: 400; color: var(--oro); }
 <script type="module">
 // RLR · Isla La Encantada — Ricardo López Reyero
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelo as cargaGLB } from '../mundo/js/nucleo/carga.js';
 import { material, actualizaMateriales } from '../mundo/js/materiales/materiales.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
@@ -125,10 +125,10 @@ function ambiente() {
   $('noche').classList.toggle('activo', noche);
 }
 
-const cargador = new GLTFLoader(), muestrarios = new Map();
+const muestrarios = new Map();
 function viste(raiz) { raiz.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.castShadow = !o.material.transparent; o.receiveShadow = true; } }); return raiz; }
 function muestrario(fam) {
-  if (!muestrarios.has(fam)) muestrarios.set(fam, cargador.loadAsync(`${RUTA}muestrario.${fam}.glb`).then(g => { const m = new Map(); for (const n of [...g.scene.children]) m.set(n.name, viste(n)); return m; }));
+  if (!muestrarios.has(fam)) muestrarios.set(fam, cargaGLB(`${RUTA}muestrario.${fam}.glb`).then(g => { const m = new Map(); for (const n of [...g.scene.children]) m.set(n.name, viste(n)); return m; }));
   return muestrarios.get(fam);
 }
 let puesto = null;
@@ -229,7 +229,7 @@ THREE.DefaultLoadingManager.onLoad = () => { if (enVisor) grande(); else if (!re
 addEventListener("follaje", () => { if (enVisor) grande(); else pinta(); });                                                    // el atlas de hojas se arma aparte
 if (q.get('ver')) { const o = cat.objetos.find(o => o.id === q.get('ver')); if (o) { familia = o.familia; subs(); pinta(); abre(o); } }
 else if (q.get('conjunto')) {                                      // revisar un conjunto armado
-  const g = await cargador.loadAsync(`${RUTA}${q.get('conjunto')}.glb`);
+  const g = await cargaGLB(`${RUTA}${q.get('conjunto')}.glb`);
   muestra(viste(g.scene), q.get('conjunto'), 'Conjunto armado, tal como se coloca en la isla.', []);
 }
 </script>

@@ -4,13 +4,14 @@
 // y frente, z arriba; rz en grados, antihorario visto desde arriba, 0 = hacia el frente) al mundo, pieza por pieza.
 import * as THREE from 'three';
 import { D } from './datos.js';
+import { tabla } from './carga.js';
 import { matrizDe } from './modelos.js';
 
 const VARIANTES_VILLA = ['villa', 'villa_b', 'villa_c'];
 let indice = null;
 
 /** modelos/indice.json (una sola descarga para todas las capas). */
-export const indiceModelos = () => (indice ??= fetch('./modelos/indice.json').then(r => r.json()).catch(() => ({})));
+export const indiceModelos = () => (indice ??= tabla('./modelos/indice.json').catch(() => ({})));
 /** Nombre del modelo que le toca a una pieza del plano. */
 export const modeloDe = p => p.tipo === 'villa' ? VARIANTES_VILLA[p.variante || 0] : p.tipo;
 

@@ -14,6 +14,7 @@ import { DESPEJES as DESPEJES_CASAS } from '../edificios/capa_casas.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { D, altura } from '../nucleo/datos.js';
+import { tabla } from '../nucleo/carga.js';
 import { especies, cargaFlora, uViento, azarDe } from './flora.js';
 import { material } from '../materiales/materiales.js';
 
@@ -84,7 +85,7 @@ function charcosDeLuz(items) {
 export async function monta(mundo) {
   const [mk, sv, indice, escaneo] = await Promise.all([
     pixeles('./datos/mascaras.png'), pixeles('./datos/selva.png'),
-    fetch('./modelos/indice.json').then(r => r.json()).catch(() => ({})),
+    tabla('./modelos/indice.json').catch(() => ({})),
     cargaFlora(mundo.calidad),                           // hojas, flores y cortezas escaneadas
   ]);
   const { media } = D.meta, lado = 2 * media, cal = mundo.calidad, dens = cal.veg ?? 1;

@@ -95,6 +95,8 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 from PIL import Image, ImageDraw, ImageFilter
 
+import glb
+
 _RLR = "Ricardo López Reyero"
 
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
@@ -3873,6 +3875,7 @@ def parchea_glb(ruta, colores, alfa, fin, lentes=None):
         f.write(txt)
         f.write(struct.pack("<II", len(nuevo), 0x004E4942))
         f.write(nuevo)
+    glb.comprime(ruta)
     return js
 
 

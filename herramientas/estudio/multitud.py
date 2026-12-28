@@ -12,32 +12,20 @@ import numpy as np
 from PIL import Image
 import cv2
 from meshoptimizer import simplifier
+import glb
+from glb import abre, lee
 
 _RLR = "Ricardo López Reyero"
 DIR = Path(__file__).resolve().parents[2] / "web/mundo/modelos/gente"
 TRIS = (3000, 1300)                                                      # triángulos de cada nivel
 ZONA = {"camisa": 1, "vestido": 1, "pantalon": 2, "falda": 2, "vivo": 3}    # quién se tiñe con el color de cada persona
 FUERA = {"armazon", "cristal", "placa", "bordado"}
-TIPO = {5126: "<f4", 5123: "<u2", 5121: "u1", 5125: "<u4"}
-N = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
 
 # se llama directo a la biblioteca en C: la envoltura de Python de esta versión declara mal los argumentos
 reduce = ctypes.CDLL(simplifier.lib._name).meshopt_simplifyWithAttributes
 _f, _u = (np.ctypeslib.ndpointer(t, flags="C") for t in (np.float32, np.uint32)); _s = ctypes.c_size_t
 reduce.argtypes = [_u, _u, _s, _f, _s, _s, _f, _s, _f, _s, ctypes.c_void_p, _s, ctypes.c_float, ctypes.c_uint, ctypes.c_void_p]; reduce.restype = _s
-
-
-def abre(f):
-    b = f.read_bytes(); L = struct.unpack("<I", b[12:16])[0]
-    return json.loads(b[20:20 + L]), b[28 + L:]
-
-
-def lee(j, B, i):
-    a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; n = N[a["type"]]; t = np.dtype(TIPO[a["componentType"]])
-    o = v.get("byteOffset", 0) + a.get("byteOffset", 0); s = v.get("byteStride", 0) or t.itemsize * n
-    d = np.ndarray((a["count"], n), t, B, o, (s, t.itemsize)).copy()
-    return d / np.iinfo(t).max if a.get("normalized") else d
 
 
 def imagen(j, B, tex):
@@ -140,6 +128,7 @@ def main():
     J["buffers"][0]["byteLength"] = tam; bin_ = b"".join(bufs); js = json.dumps(J, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
     (DIR / "multitud.glb").write_bytes(struct.pack("<4sIIII", b"glTF", 2, 28 + len(js) + len(bin_), len(js), 0x4E4F534A) + js + struct.pack("<II", len(bin_), 0x004E4942) + bin_)
     (DIR / "multitud.json").write_text(json.dumps(D, ensure_ascii=False, separators=(",", ":")))
+    glb.comprime(DIR / "multitud.glb")
     print("multitud.glb", (DIR / "multitud.glb").stat().st_size // 1024, "KB · multitud.json", (DIR / "multitud.json").stat().st_size // 1024, "KB")
 
 

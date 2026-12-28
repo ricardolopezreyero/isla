@@ -18,7 +18,7 @@
 //     InstancedMesh por conjunto y material.
 // Otras capas pueden sumar los suyos: mundo.capas.objetos.agrega([{ id, var, pos: Vector3, rumbo }]).
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
 import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { matrizDe } from '../nucleo/modelos.js';
@@ -85,11 +85,10 @@ class LotePorPieza {
 const _m = new THREE.Matrix4();
 
 export async function monta(mundo) {
-  const indice = (await fetch(RUTA + 'indice.json').then(r => r.json()).catch(() => ({}))).conjuntos || {};
+  const indice = (await tabla(RUTA + 'indice.json').catch(() => ({}))).conjuntos || {};
   const nivel = NIVELES[mundo.calidad?.nombre] || NIVELES.alta;
   const unido = mundo.renderer.extensions.has('WEBGL_multi_draw') && mundo.q?.get('objetos') !== 'inst';
   const Lote = unido ? LoteUnido : LotePorPieza;
-  const cargador = new GLTFLoader();
   const lotes = new Map();             // material → lote
   const modelos = new Map();           // «id.variante» → { listo, partes: [{ lote, gid }] }
   const rejilla = new Map();           // «cx,cz» → anclas
@@ -167,7 +166,7 @@ export async function monta(mundo) {
     if (!mo) {
       mo = { listo: false, partes: [] };
       modelos.set(clave, mo);
-      cargador.loadAsync(`${RUTA}${clave}.glb`).then(gltf => {
+      cargaGLB(`${RUTA}${clave}.glb`).then(gltf => {
         gltf.scene.updateMatrixWorld(true);
         gltf.scene.traverse(o => {
           if (!o.isMesh) return;

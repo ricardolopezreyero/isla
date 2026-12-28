@@ -13,7 +13,12 @@ import math
 import pathlib
 import struct
 
+import sys
+
 import numpy as np
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "estudio"))
+import glb  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 AQUI = pathlib.Path(__file__).resolve().parent
@@ -1014,4 +1019,4 @@ def escribe_glb(ruta, nodos):
         fh.write(struct.pack("<4sII", b"glTF", 2, 12 + 8 + len(js) + 8 + len(binario)))
         fh.write(struct.pack("<I4s", len(js), b"JSON")); fh.write(js)
         fh.write(struct.pack("<I4s", len(binario), b"BIN\x00")); fh.write(bytes(binario))
-    return ruta.stat().st_size
+    return glb.comprime(ruta)[1]

@@ -7,7 +7,7 @@
 //     sombra de los huecos que cada pieza trae medidos en sus vértices.
 // Acercarse a una obra enseña su cédula; E (o el botón) la abre en grande.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
 import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { matrizDe } from '../nucleo/modelos.js';
@@ -210,7 +210,7 @@ ${RUIDO}`)
 const BASES = { G: ['basalto', 'travertino'], P: ['travertino', 'basalto', 'yeso', 'marmol_negro'] };
 
 export async function monta(mundo) {
-  const nivel = NIVELES[mundo.calidad?.nombre] || NIVELES.alta, pide = r => fetch(r).then(x => x.ok ? x.json() : null).catch(() => null);
+  const nivel = NIVELES[mundo.calidad?.nombre] || NIVELES.alta, pide = r => tabla(r).catch(() => null);
   const [datos, col, tallas, idx] = await Promise.all([pide('./datos/arte.json'), pide(RUTA + 'coleccion.json'), pide(RUTA3D + 'indice.json'), indiceModelos()]);
   if (!datos) return { actualiza() {} };
   const obras = col?.obras || [], tope = mundo.renderer.capabilities.maxArrayTextureLayers || mundo.renderer.getContext().getParameter(0x88FF), u = { uLuz: { value: 0.3 }, uNoche: { value: 0 } };
@@ -328,10 +328,10 @@ export async function monta(mundo) {
     if (s.fuera) { const a = new THREE.Vector3(Math.sin(s.giro), 0, Math.cos(s.giro)); mundo.capas.luces?.agrega?.(s.pos.clone().addScaledVector(a, 0.9 + s.base[0]).setY(s.pos.y + 0.35), 1, true); }
   }
   const bases = [...grupos.values()].map(({ mat, g, l }) => { const x = new THREE.InstancedMesh(g, dameMateria(mat), l.length); l.forEach((m, i) => x.setMatrixAt(i, m)); Object.assign(x, { receiveShadow: true, castShadow: true, name: 'arte:base' }); x.computeBoundingSphere(); mundo.escena.add(x); return x; });
-  const cargador = new GLTFLoader(), tallada = new Map();
+  const tallada = new Map();
   function trae(id) {
     let q = tallada.get(id); if (q) return q; q = { cerca: null, lejos: null }; tallada.set(id, q);
-    cargador.loadAsync(`${RUTA3D}${id}.glb`).then(g => { g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!o.isMesh) return; const src = o.geometry, geo = new THREE.BufferGeometry(); const P = src.attributes.position, pos = new Float32Array(P.count * 3), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(pos, i * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', src.attributes.normal); geo.setAttribute('aMat', src.attributes.color); geo.setIndex(src.index); q[/lejos/.test(o.name) ? 'lejos' : 'cerca'] = geo; }); sucio = true; }).catch(e => { console.error('[arte]', id, e); });
+    cargaGLB(`${RUTA3D}${id}.glb`).then(g => { g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!o.isMesh) return; const src = o.geometry, geo = new THREE.BufferGeometry(); const P = src.attributes.position, pos = new Float32Array(P.count * 3), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(pos, i * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', src.attributes.normal); geo.setAttribute('aMat', src.attributes.color); geo.setIndex(src.index); q[/lejos/.test(o.name) ? 'lejos' : 'cerca'] = geo; }); sucio = true; }).catch(e => { console.error('[arte]', id, e); });
     return q;
   }
   function esculturas(cam) {

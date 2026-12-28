@@ -5,7 +5,7 @@
 //   ?yo=p05        qué personaje usa (p01…p14, o la dirección de un GLB del generador de avatares)
 //   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelo as cargaGLB } from '../nucleo/carga.js';
 import { moldea } from './molde_gente.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
@@ -27,7 +27,7 @@ export async function monta(mundo) {
   let distancia = 3.2, aviso = null, tAviso = 0;
 
   // El cuerpo se carga sin detener la entrada al mundo
-  new GLTFLoader().loadAsync(url).then(gltf => {
+  cargaGLB(url).then(gltf => {
     const obj = gltf.scene;
     moldea(gltf, {}, { mundo, anisotropia: 8 });
     obj.traverse(m => {

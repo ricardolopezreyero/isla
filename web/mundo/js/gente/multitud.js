@@ -6,7 +6,7 @@
 //     de ese cuerpo se acerca y se suelta cuando ya nadie lo usa.
 // capa_gente.js decide quién es cada quien y qué hace; aquí sólo se le da cuerpo.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
 import { preparaModelo, vistePersona } from './molde_gente.js';
 
@@ -31,7 +31,7 @@ export class Multitud {
 
   async carga(fichas) {
     this.fichas = new Map(fichas.map(f => [f.archivo, f]));
-    const [gltf, d] = await Promise.all([new GLTFLoader().loadAsync(RUTA + 'multitud.glb'), fetch(RUTA + 'multitud.json').then(r => r.json())]);
+    const [gltf, d] = await Promise.all([cargaGLB(RUTA + 'multitud.glb'), tabla(RUTA + 'multitud.json')]);
     this.d = d; const geos = [];
     gltf.scene.traverse(o => { if (o.isMesh) geos.push([o.name.replace(/[._]?(\d)$/, '.$1'), o.geometry]); });
     let nv = 0, nk = 0; for (const [, g] of geos) { nv += g.attributes.position.count; nk += g.index.count; }
@@ -132,7 +132,7 @@ export class Multitud {
     if (this.moldes.has(archivo)) return this.moldes.get(archivo).lista;
     const molde = { archivo, gltf: null, uso: 0 }; this.moldes.set(archivo, molde);
     molde.lista = new Promise(listo => this.cola.push(async () => {
-      try { const g = await new GLTFLoader().loadAsync(RUTA + archivo); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.renderer.compileAsync?.(g.scene, this.mundo.camara, this.mundo.raiz).catch(() => {}); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
+      try { const g = await cargaGLB(RUTA + archivo); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.renderer.compileAsync?.(g.scene, this.mundo.camara, this.mundo.raiz).catch(() => {}); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
       listo(molde); this.bajando--; this._sigue();
     }));
     this._sigue(); return molde.lista;

@@ -12,6 +12,7 @@ import gzip, hashlib, json, struct, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
+import glb
 
 _RLR = "Ricardo López Reyero"
 RAIZ = Path(__file__).resolve().parents[2]; MOD = RAIZ / "web/mundo/modelos"; SAL = MOD / "luz"
@@ -36,7 +37,7 @@ TIPO = {5126: "<f4", 5123: "<u2", 5125: "<u4"}
 
 def malla(nombre):
     """Triángulos opacos de un modelo, en metros: (vértices, caras, claridad por cara). Ejes del GLB: x derecha, y arriba, z = −frente."""
-    b = (MOD / f"{nombre}.glb").read_bytes(); L = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + L]); B = b[28 + L:]
+    j, B = glb.abre(MOD / f"{nombre}.glb")
     def lee(i, n):
         a = j["accessors"][i]; v = j["bufferViews"][a["bufferView"]]; t = np.dtype(TIPO[a["componentType"]])
         return np.ndarray((a["count"], n), t, B, v.get("byteOffset", 0) + a.get("byteOffset", 0), (v.get("byteStride", 0) or t.itemsize * n, t.itemsize)).copy()
@@ -162,6 +163,9 @@ def acomoda(D):
 def main(args):
     ind = json.loads((MOD / "indice.json").read_text()); f = SAL / "luz.json"; D = json.loads(f.read_text()) if f.exists() else {}; D.pop("tam", None)
     pide = [a for a in args if not a.startswith("-")] or [k for k in CAJAS if "--todo" in args or D.get(k, {}).get("firma") != firma(k, ind)]
+    if "--sella" in args:                                    # el archivo cambió pero la forma no (p. ej. sólo se recomprimió): vale lo ya horneado
+        for k in D: D[k]["firma"] = firma(k, ind)
+        pide = []; f.write_text(json.dumps({**{"tam": json.loads(f.read_text())["tam"]}, **D}, separators=(",", ":")) + "\n")
     if not pide: return print("todo horneado: ningún modelo cambió")
     with ProcessPoolExecutor(3) as ex:
         for k, d in ex.map(hornea, pide): D[k] = d
