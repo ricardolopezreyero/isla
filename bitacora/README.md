@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **186 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **188 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -111,6 +111,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **02:07 UTC** — Playa de la bahía sur
 
 ![Playa de la bahía sur](img/2026-12-28_0207_r-playa.jpg)
+
+**14:55 UTC** — Revelado fotográfico: oclusión de contacto, rebote del suelo, curva de película y halo. Lobby y villa a las 11, 17, 19.7, 19.9 y 22 h.
+
+![Revelado fotográfico: oclusión de contacto, rebote del suelo, curva de película y halo. Lobby y villa a las 11, 17, 19.7, 19.9 y 22 h.](img/2026-12-28_1455_h4.jpg)
 
 ### Cielo, nubes y luz
 
@@ -609,6 +613,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **14:32 UTC** — Villa Horizonte y villas, antes y después, segunda hoja.
 
 ![Villa Horizonte y villas, antes y después, segunda hoja.](img/2026-12-28_1432_v-vc2.jpg)
+
+**14:45 UTC** — Primera pasada con materiales escaneados (piedra coralina, cantera, teca, lino), antes del revelado: las sombras aún salen azules.
+
+![Primera pasada con materiales escaneados (piedra coralina, cantera, teca, lino), antes del revelado: las sombras aún salen azules.](img/2026-12-28_1445_h1.jpg)
 
 ### Avatares
 

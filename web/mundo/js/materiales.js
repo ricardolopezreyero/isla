@@ -55,27 +55,6 @@ function vetas(g, L, n, tono, a, ancho = 2, quiebre = 40) {
   }
 }
 
-const tablas = (ancho, junta = 0.5) => function tablas(g, L) {            // duela / deck: tablas a lo largo de X
-  const n = Math.round(L / ancho);
-  for (let i = 0; i < n; i++) {
-    const v = 176 + azar() * 46;
-    g.fillStyle = rgb(v, v * 0.97, v * 0.93); g.fillRect(0, i * L / n, L, L / n);
-    for (let k = 0; k < 46; k++) { g.fillStyle = gris(azar() < 0.6 ? 70 : 255, 0.045); g.fillRect(azar() * L, i * L / n + azar() * L / n, 50 + azar() * 200, 1); }
-    g.fillStyle = gris(30, junta); g.fillRect(0, i * L / n, L, 1.5);
-    const corte = azar() * L; g.fillRect(corte, i * L / n, 1.5, L / n);
-  }
-};
-const losas = (n, junta = 0.22, var_ = 14) => function losas(g, L) {      // piedra en losas grandes, junta fina
-  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
-    const v = 228 - azar() * var_;
-    g.fillStyle = rgb(v, v * 0.985, v * 0.96); g.fillRect(i * L / n, j * L / n, L / n, L / n);
-  }
-  grano(g, L, 7000, 0.035);
-  vetas(g, L, 26, 170, 0.10, 2.2, 22);
-  for (let k = 0; k < 140; k++) { g.fillStyle = gris(120, 0.10); const x = azar() * L, y = azar() * L; g.fillRect(x, y, 2 + azar() * 5, 1 + azar()); }   // poros del travertino
-  g.fillStyle = gris(110, junta);
-  for (let i = 0; i <= n; i++) { g.fillRect(i * L / n - 0.75, 0, 1.5, L); g.fillRect(0, i * L / n - 0.75, L, 1.5); }
-};
 function mosaico(g, L) {
   const n = 32;
   g.fillStyle = 'rgb(150,214,220)'; g.fillRect(0, 0, L, L);
@@ -84,17 +63,6 @@ function mosaico(g, L) {
     g.fillStyle = rgb(36 + k * 44, 156 + k * 58, 182 + k * 52);
     g.fillRect(i * L / n + 0.8, j * L / n + 0.8, L / n - 1.6, L / n - 1.6);
   }
-}
-function paja(g, L) {
-  g.fillStyle = 'rgb(150,120,78)'; g.fillRect(0, 0, L, L);
-  for (let i = 0; i < 9000; i++) {
-    const v = azar();
-    g.strokeStyle = rgb(90 + v * 120, 70 + v * 100, 40 + v * 60, 0.55);
-    g.lineWidth = 1 + azar();
-    const x = azar() * L, y = azar() * L, l = 20 + azar() * 60;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (azar() - 0.5) * 8, y + l); g.stroke();
-  }
-  for (let j = 0; j < 8; j++) { g.fillStyle = 'rgba(40,28,14,0.22)'; g.fillRect(0, j * L / 8, L, 5); }
 }
 function marmol(g, L) {                                            // calacatta: fondo blanco cálido, pocas vetas largas gris-oro
   g.fillStyle = 'rgb(240,238,233)'; g.fillRect(0, 0, L, L);
@@ -112,17 +80,6 @@ function marmol(g, L) {                                            // calacatta:
   }
   vetas(g, L, 10, 150, 0.04, 1, 30);
 }
-function adoquin(g, L) {                                           // piedra cortada en hiladas, poco contraste y junta fina
-  const n = 8;
-  g.fillStyle = 'rgb(176,168,154)'; g.fillRect(0, 0, L, L);
-  for (let j = 0; j < n * 2; j++) for (let i = -1; i < n; i++) {
-    const v = 204 + azar() * 20, d = (j % 2) * L / n / 2;
-    g.fillStyle = rgb(v, v * 0.972, v * 0.925);
-    g.fillRect(i * L / n + d + 0.9, j * L / n / 2 + 0.9, L / n - 1.8, L / n / 2 - 1.8);
-  }
-  grano(g, L, 9000, 0.04);
-}
-function asfalto(g, L) { g.fillStyle = gris(128); g.fillRect(0, 0, L, L); grano(g, L, 30000, 0.16); }
 function tejido(g, L) {                                            // trama de lino: hilos finos en los dos sentidos
   g.fillStyle = gris(236); g.fillRect(0, 0, L, L);
   for (let i = 0; i < L; i += 2) { g.fillStyle = gris(azar() < 0.5 ? 196 : 255, 0.20 + azar() * 0.16); g.fillRect(i, 0, 1, L); g.fillStyle = gris(azar() < 0.5 ? 196 : 255, 0.18 + azar() * 0.16); g.fillRect(0, i, L, 1); }
@@ -135,13 +92,6 @@ function capitone(g, L) {                                          // tapiz acol
     const x = i * d + (j % 2) * d / 2, y = j * d / 2;
     const q = g.createRadialGradient(x, y, 0, x, y, d * 0.55); q.addColorStop(0, gris(40, 0.42)); q.addColorStop(0.25, gris(60, 0.14)); q.addColorStop(1, gris(60, 0));
     g.fillStyle = q; g.fillRect(x - d, y - d, 2 * d, 2 * d);
-  }
-}
-function fibra(g, L) {                                             // tapete de yute en espiga
-  g.fillStyle = 'rgb(198,176,140)'; g.fillRect(0, 0, L, L);
-  for (let j = 0; j < L; j += 6) for (let i = 0; i < L; i += 12) {
-    g.strokeStyle = rgb(150 + azar() * 70, 126 + azar() * 60, 90 + azar() * 50, 0.8); g.lineWidth = 2.2;
-    g.beginPath(); const s = ((j / 6) | 0) % 2 ? 1 : -1; g.moveTo(i, j + 3 - s * 3); g.lineTo(i + 12, j + 3 + s * 3); g.stroke();
   }
 }
 function tapete(g, L) {                                            // tapete tejido a mano: campo arena, cenefa y flecos
@@ -350,25 +300,6 @@ function azulejo(g, L) {                                           // piezas de 
     if (i === 1 && j % 2) { g.fillStyle = rgb(v, v, v * 0.985); }
   }
 }
-function laja(g, L) {                                              // piedra laja en hiladas de 4 a 9 cm, sin junta: cada pieza con su tono y su canto en sombra
-  g.fillStyle = gris(60); g.fillRect(0, 0, L, L);
-  const alturas = [22, 34, 18, 28, 40, 24, 30, 20, 36, 26, 32, 22, 38, 24, 30, 28, 34, 26], suma = alturas.reduce((a, b) => a + b, 0);
-  let y = 0;
-  for (const a0 of alturas) {
-    const h = a0 * L / suma; let x = -azar() * L * 0.2; const x0 = x;
-    while (x < x0 + L) {
-      let w = L * (0.10 + azar() * 0.20); if (x + w > x0 + L - L * 0.07) w = x0 + L - x;
-      const v = 176 + azar() * 70, c = azar() * 14 - 5;
-      for (const d of [0, L]) {
-        g.fillStyle = rgb(v + c, v, v - c * 1.4); g.fillRect(x + d, y, w - 1.4, h - 1.6);
-        g.fillStyle = gris(255, 0.20); g.fillRect(x + d, y, w - 1.4, 1.6); g.fillStyle = gris(20, 0.26); g.fillRect(x + d, y + h - 5, w - 1.4, 3.6);
-      }
-      x += w;
-    }
-    y += h;
-  }
-  grano(g, L, 9000, 0.09); vetas(g, L, 22, 110, 0.10, 1.4, 5);
-}
 function zellige(g, L) {                                           // azulejo de barro esmaltado a mano, 10 × 10 cm: cada pieza refleja distinto
   g.fillStyle = gris(172); g.fillRect(0, 0, L, L);
   const n = 8, w = L / n;
@@ -413,8 +344,13 @@ function luz(nombre, base, emis, dia, noche, extra = {}, cuando, tarde) {
   return m;
 }
 const CALIDO = col(1.0, 0.64, 0.34);
+/** Material escaneado (tex/escaneo/, lo prepara herramientas/materiales/prepara.py). El mapa es neutro, con promedio 0.5:
+ *  `r, g, b` es el albedo real de la pieza. `m` = metros por repetición; `rug` multiplica la rugosidad medida. */
+const capaEsc = (id, m, s, color) => t('esc_' + id + s + m, () => tex('escaneo/' + id + s + '.webp', m, color));
+const mapas = (id, m, rel = 1) => ({ map: capaEsc(id, m, '', true), normalMap: capaEsc(id, m, '_n', false), normalScale: new THREE.Vector2(rel, rel) });
+const esc = (id, m, [r, g, b], { rug = 1, rel = 1, ...extra } = {}) => { const arm = capaEsc(id, m, '_r', false); return S({ color: col(r * 2, g * 2, b * 2), ...mapas(id, m, rel), roughnessMap: arm, aoMap: arm, aoMapIntensity: 0.9, roughness: rug, ...extra }); };
 const trama = () => t('tejido', () => pinta(256, 0.22, tejido));
-const tela = (c, extra = {}) => S({ color: c, roughness: 0.95, side: THREE.DoubleSide, map: trama(), bumpMap: trama(), bumpScale: 0.6, ...extra });
+const tela = (c, extra = {}) => S({ color: c.clone().multiplyScalar(1.75), roughness: 0.95, side: THREE.DoubleSide, ...mapas('lino', 0.27, 1.2), ...extra });
 const madera = (c, m = 1.6, r = 0.6, extra = {}) => S({ color: c, map: t('madera' + m, () => tex('madera.jpg', m)), normalMap: t('madera_n' + m, () => tex('madera_n.jpg', m, false)), roughness: r, ...extra });
 const hoja = (nombre, base, flor) => { const tx = t('fol_' + nombre, () => pinta(256, 0.9, follaje(base, flor))); return S({ color: col(1, 1, 1), map: tx, bumpMap: tx, bumpScale: 1.5, roughness: 0.8 }); };
 const calada = (nombre, f, lado, extra = {}) => S({ map: t(nombre, () => pinta(lado, 1, f, true, true)), alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, ...extra });
@@ -423,35 +359,35 @@ const piedra = (c, m, extra = {}) => S({ color: c, map: t('piedra' + m, () => te
 
 const RECETAS = {
   // Obra
-  estuco: () => S({ color: col(1.22, 1.19, 1.13), map: t('estuco', () => tex('estuco.jpg', 3)), normalMap: t('estuco_n', () => tex('estuco_n.jpg', 3, false)), normalScale: new THREE.Vector2(0.5, 0.5), roughness: 0.9 }),
-  estuco_arena: () => S({ color: col(0.78, 0.66, 0.50), map: t('estuco', () => tex('estuco.jpg', 3)), normalMap: t('estuco_n', () => tex('estuco_n.jpg', 3, false)), normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.92 }),
+  estuco: () => esc('estuco', 2.4, [0.80, 0.765, 0.70], { rel: 1.5 }),
+  estuco_arena: () => esc('estuco', 2.4, [0.55, 0.45, 0.33], { rel: 1.5 }),
   // Muros y plafón de interior: de noche «recogen» la luz cálida del cuarto (no hay luz rebotada real)
   interior: () => luz('interior', col(0.74, 0.70, 0.63), CALIDO, 0.09, 0.30, { roughness: 0.92 }, 'int', 0.28),
   plafon: () => luz('plafon', col(0.84, 0.82, 0.78), CALIDO, 0.08, 0.36, { roughness: 0.95 }, 'int', 0.36),
-  piedra_muro: () => piedra(col(0.90, 0.83, 0.72), 2.6),
+  piedra_muro: () => esc('coralina', 2, [0.50, 0.44, 0.35]),
   piedra_bola: () => piedra(col(0.78, 0.72, 0.64), 1.5, { roughness: 0.8 }),
-  piedra_volcanica: () => S({ color: col(0.62, 0.60, 0.60), map: t('rocav', () => tex('roca_volcanica.jpg', 3)), normalMap: t('rocav_n', () => tex('roca_volcanica_n.jpg', 3, false)), roughness: 0.9 }),
+  piedra_volcanica: () => esc('volcanica', 2, [0.17, 0.155, 0.145]),
   piedra_oscura: () => S({ color: col(0.13, 0.13, 0.135), map: t('rocav2', () => tex('roca_volcanica.jpg', 1.6)), normalMap: t('rocav_n2', () => tex('roca_volcanica_n.jpg', 1.6, false)), normalScale: new THREE.Vector2(0.25, 0.25), roughness: 0.36 }),
-  roca_obj: () => S({ color: col(0.6, 0.57, 0.52), map: t('roca', () => tex('roca.jpg', 8)), normalMap: t('roca_n', () => tex('roca_n.jpg', 8, false)), roughness: 0.95 }),
-  travertino: () => S({ color: col(0.88, 0.82, 0.72), map: t('losas', () => pinta(512, 2.4, losas(2))), roughness: 0.5 }),
-  caliza: () => S({ color: col(0.91, 0.88, 0.81), map: t('losas4', () => pinta(512, 3.2, losas(4, 0.18, 10))), roughness: 0.46 }),
+  roca_obj: () => esc('roca', 2.7, [0.30, 0.27, 0.235]),
+  travertino: () => esc('losa', 2.4, [0.60, 0.52, 0.41], { rug: 0.85 }),
+  caliza: () => esc('losa', 3.2, [0.68, 0.63, 0.54], { rug: 0.75 }),
   marmol: () => S({ color: col(0.97, 0.96, 0.94), map: t('marmol', () => pinta(512, 3.2, marmol)), roughness: 0.14, metalness: 0.0, envMapIntensity: 1.2 }),
-  concreto: () => S({ color: col(0.56, 0.55, 0.53), map: t('asfalto', () => pinta(256, 3, asfalto)), roughness: 0.92 }),
-  asfalto: () => S({ color: col(0.16, 0.16, 0.17), map: t('asfalto', () => pinta(256, 3, asfalto)), roughness: 0.95 }),
+  concreto: () => esc('concreto', 2, [0.40, 0.39, 0.37], { rug: 1.4 }),
+  asfalto: () => esc('asfalto', 2, [0.085, 0.085, 0.09]),
   blanco_pintura: () => S({ color: col(0.86, 0.86, 0.84), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   blanco_laca: () => S({ color: col(0.95, 0.95, 0.94), roughness: 0.22, envMapIntensity: 1.2 }),
-  adoquin: () => S({ color: col(0.84, 0.79, 0.70), map: t('adoquin', () => pinta(512, 2.4, adoquin)), bumpMap: t('adoquin', () => pinta(512, 2.4, adoquin)), bumpScale: 1.2, roughness: 0.82 }),
+  adoquin: () => esc('adoquin', 2.4, [0.52, 0.47, 0.39], { rug: 1.15 }),
   mosaico: () => S({ color: col(0.80, 0.98, 1.0), map: t('mosaico', () => pinta(512, 1.6, mosaico)), roughness: 0.3 }),
   // Madera y techos
-  teca: () => madera(col(1.0, 1.12, 1.2), 1.6),
-  nogal: () => madera(col(0.42, 0.44, 0.48), 1.3, 0.48),
-  madera_oscura: () => madera(col(0.16, 0.16, 0.19), 1.6, 0.55),
-  madera_clara: () => madera(col(1.5, 2.0, 2.2), 1.6),
-  deck: () => S({ color: col(0.74, 0.54, 0.38), map: t('tablas', () => pinta(512, 1.8, tablas(40, 0.5))), bumpMap: t('tablas', () => pinta(512, 1.8, tablas(40, 0.5))), bumpScale: 0.8, roughness: 0.7 }),
-  duela: () => luz('duela', col(0.80, 0.62, 0.44), col(0.9, 0.5, 0.24), 0.0, 0.05, { map: t('tablas2', () => pinta(512, 2.4, tablas(32, 0.22))), roughness: 0.36 }, 'int'),
+  teca: () => esc('teca', 1, [0.40, 0.235, 0.125], { rug: 0.9 }),
+  nogal: () => esc('nogal', 1, [0.155, 0.090, 0.055], { rug: 0.62 }),
+  madera_oscura: () => esc('teca', 1, [0.062, 0.042, 0.030], { rug: 0.8 }),
+  madera_clara: () => esc('roble', 1, [0.58, 0.44, 0.29], { rug: 1.1 }),
+  deck: () => esc('deck', 1.8, [0.33, 0.205, 0.120], { rug: 1.05 }),
+  duela: () => luz('duela', col(0.92, 0.62, 0.38), col(0.9, 0.5, 0.24), 0.0, 0.05, { ...mapas('duela', 2.4), roughnessMap: capaEsc('duela', 2.4, '_r', false), roughness: 0.62 }, 'int'),
   celosia: () => calada('celosia', celosia, 256, { roughness: 0.7 }),
-  paja: () => S({ color: col(0.86, 0.72, 0.50), map: t('paja', () => pinta(512, 2.5, paja)), roughness: 1, side: THREE.DoubleSide }),
-  paja_borde: () => S({ color: col(0.55, 0.44, 0.28), map: t('paja', () => pinta(512, 2.5, paja)), roughness: 1, side: THREE.DoubleSide }),
+  paja: () => esc('paja', 2.5, [0.36, 0.265, 0.155], { side: THREE.DoubleSide }),
+  paja_borde: () => esc('paja', 2.5, [0.24, 0.175, 0.10], { side: THREE.DoubleSide }),
   paja_bajo: () => S({ color: col(0.42, 0.32, 0.2), roughness: 1 }),
   ratan: () => luz('ratan', col(0.9, 0.8, 0.62), CALIDO, 0.0, 0.9, { map: t('ratan', () => pinta(128, 0.3, ratan)), side: THREE.DoubleSide, roughness: 0.9 }, 'int'),
   barro: () => S({ color: col(0.60, 0.34, 0.22), roughness: 0.85, map: t('estuco', () => tex('estuco.jpg', 3)) }),
@@ -479,8 +415,8 @@ const RECETAS = {
   lambrin: () => S({ color: col(0.50, 0.36, 0.25), map: t('lambrin', () => pinta(256, 0.48, lambrin)), bumpMap: t('lambrin', () => pinta(256, 0.48, lambrin)), bumpScale: 2.2, roughness: 0.55 }),
   azulejo: () => S({ color: col(0.80, 0.86, 0.83), map: t('azulejo', () => pinta(256, 0.6, azulejo)), bumpMap: t('azulejo', () => pinta(256, 0.6, azulejo)), bumpScale: 0.8, roughness: 0.16, envMapIntensity: 0.9 }),
   // Villas y Villa Horizonte: laja, zellige, piedra verde, laca de piano, terciopelo y brasas
-  laja: () => S({ color: col(0.92, 0.82, 0.68), map: t('laja', () => pinta(512, 1.15, laja)), bumpMap: t('laja', () => pinta(512, 1.15, laja)), bumpScale: 2.6, roughness: 0.9 }),
-  laja_volcan: () => S({ color: col(0.30, 0.29, 0.29), map: t('laja', () => pinta(512, 1.15, laja)), bumpMap: t('laja', () => pinta(512, 1.15, laja)), bumpScale: 2.6, roughness: 0.78 }),
+  laja: () => esc('laja', 1.15, [0.50, 0.43, 0.34]),
+  laja_volcan: () => esc('laja', 1.15, [0.13, 0.125, 0.12]),
   zellige: () => S({ color: col(0.34, 0.66, 0.62), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.14, envMapIntensity: 1.0 }),
   zellige_crudo: () => S({ color: col(0.95, 0.80, 0.70), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.16, envMapIntensity: 0.9 }),
   zellige_olivo: () => S({ color: col(0.42, 0.46, 0.30), map: t('zellige', () => pinta(256, 0.8, zellige)), bumpMap: t('zellige', () => pinta(256, 0.8, zellige)), bumpScale: 0.9, roughness: 0.18, envMapIntensity: 0.9 }),
@@ -500,7 +436,7 @@ const RECETAS = {
   cortina: () => luz('cortina', col(0.88, 0.84, 0.76), CALIDO, 0.0, 0.30, { roughness: 0.95, side: THREE.DoubleSide, map: trama() }, 'int', 0.45),
   gasa: () => S({ color: col(0.97, 0.96, 0.93), roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false, map: trama() }),
   tapete: () => S({ map: t('tapete', () => pinta(256, 1, tapete)), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-  tapete_fibra: () => S({ map: t('fibra', () => pinta(128, 0.2, fibra)), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+  tapete_fibra: () => esc('yute', 0.27, [0.42, 0.33, 0.21], { rug: 1.6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   tierra: () => S({ color: col(0.16, 0.11, 0.07), roughness: 1 }),
   hoja: () => hoja('hoja', [52, 110, 40]),
   hoja_clara: () => hoja('hoja_clara', [96, 150, 52]),

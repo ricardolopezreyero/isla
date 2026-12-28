@@ -10,13 +10,14 @@ import { Colisiones } from './colisiones.js';
 import { CAPAS } from './capas.js';
 import { montaUI } from './ui.js';
 import { LUGARES } from './lugares.js';
+import { Revelado } from './revelado.js';
 import { instala as instalaTechos, techos } from './techos.js';
 
 const q = new URLSearchParams(location.search);
 const movil = matchMedia('(pointer: coarse)').matches;
 const CALIDADES = {
-  alta: { nombre: 'alta', sombras: 4096, radioSombra: 130, dpr: 2, veg: 1.0, gente: 190 },
-  media: { nombre: 'media', sombras: 2048, radioSombra: 110, dpr: 1.5, veg: 0.75, gente: 140 },
+  alta: { nombre: 'alta', sombras: 4096, radioSombra: 130, dpr: 1.6, revelado: true, veg: 1.0, gente: 190 },
+  media: { nombre: 'media', sombras: 2048, radioSombra: 110, dpr: 1.3, revelado: true, veg: 0.75, gente: 140 },
   baja: { nombre: 'baja', sombras: 1024, radioSombra: 80, dpr: 1, veg: 0.5, gente: 70 },
 };
 const calidad = CALIDADES[q.get('calidad') || localStorage.getItem('isla-calidad') || (movil ? 'baja' : 'alta')] || CALIDADES.alta;
@@ -31,7 +32,8 @@ async function inicia() {
   if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const lienzo = document.getElementById('lienzo');
-  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance', reversedDepthBuffer: true, preserveDrawingBuffer: q.has('captura') });
+  const conRevelado = !!calidad.revelado && !q.has('sinrevelado');
+  const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: !conRevelado, powerPreference: 'high-performance', reversedDepthBuffer: true, preserveDrawingBuffer: q.has('captura') });
   renderer.setPixelRatio(Math.min(devicePixelRatio, calidad.dpr));
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -90,6 +92,8 @@ async function inicia() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
+  const revelado = conRevelado ? new Revelado(renderer, camara, q) : null;
+  mundo.revelado = revelado;
   const reloj = new THREE.Timer();
   let cuadros = 0, lento = 1 / 60;
   const capas = Object.values(mundo.capas).filter(c => c && c.actualiza);
@@ -102,7 +106,7 @@ async function inicia() {
     mundo.techos.actualiza(dt, camara.position);
     for (const c of capas) c.actualiza(dt, mundo.reloj.t);
     ui.actualiza(dt);
-    renderer.render(escena, camara);
+    if (revelado) revelado.dibuja(escena, camara, amb, mundo.reloj.t); else renderer.render(escena, camara);
     if (++cuadros === 3) { document.body.classList.add('listo'); window.__listo = true; }
     // Calidad adaptable: si el equipo no sostiene ~30 cuadros por segundo, baja la resolución poco a poco
     lento = lento * 0.97 + dt * 0.03;

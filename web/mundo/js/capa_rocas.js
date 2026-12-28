@@ -249,7 +249,7 @@ export async function monta(mundo) {
 
   // ── Mallas ──────────────────────────────────────────────────────────────────────────────────
   const grupo = new THREE.Group(); grupo.name = 'rocas';
-  const mat = material('piedra_volcanica').clone();
+  const mat = material('roca_obj').clone();
   mat.vertexColors = true; mat.name = 'roca_mojada';
   mat.onBeforeCompile = sh => {                                                // mojada y brillante junto al agua, con una franja de verdín
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAltM;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAltM = position.y;');

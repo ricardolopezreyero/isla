@@ -1858,5 +1858,25 @@
   "huella": "aa8872a8a09a",
   "ancho": 1500,
   "alto": 2531
+ },
+ {
+  "archivo": "2026-12-28_1445_h1.jpg",
+  "fecha": "2026-12-28 14:45",
+  "frente": "arquitectura",
+  "pie": "Primera pasada con materiales escaneados (piedra coralina, cantera, teca, lino), antes del revelado: las sombras aún salen azules.",
+  "origen": "h1.png",
+  "huella": "6523b1025b40",
+  "ancho": 1920,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_1455_h4.jpg",
+  "fecha": "2026-12-28 14:55",
+  "frente": "mundo",
+  "pie": "Revelado fotográfico: oclusión de contacto, rebote del suelo, curva de película y halo. Lobby y villa a las 11, 17, 19.7, 19.9 y 22 h.",
+  "origen": "h4.png",
+  "huella": "4c104f37b740",
+  "ancho": 1920,
+  "alto": 720
  }
 ]

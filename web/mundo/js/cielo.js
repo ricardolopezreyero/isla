@@ -8,6 +8,7 @@ import { Firmamento } from './firmamento.js';
 const AMANECE = 6.0, ANOCHECE = 20.5;
 const c = (r, g, b) => new THREE.Color(r, g, b);
 const mezcla = (a, b, t, o = new THREE.Color()) => o.copy(a).lerp(b, THREE.MathUtils.clamp(t, 0, 1));
+const ALBEDO_SUELO = new THREE.Color(0.40, 0.34, 0.23);        // mezcla de arena, cantera y pasto
 const suave = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export class Ambiente {
@@ -30,9 +31,12 @@ export class Ambiente {
     // Brillo propio del cielo: al atardecer se baja para que el color no se queme a blanco (como expone un fotógrafo)
     const mc = this.cielo.material;
     mc.uniforms.uBrillo = { value: 1 };
+    mc.uniforms.uTope = { value: 1e4 };           // tope al disco del sol: sin él, un reflejo saturado deja manchas negras
+    mc.uniforms.uGris = { value: 0 };
     mc.fragmentShader = mc.fragmentShader
       .replace('uniform float mieDirectionalG;', 'uniform float mieDirectionalG;\n\t\tuniform float uBrillo;')
-      .replace('gl_FragColor = vec4( texColor, 1.0 );', 'gl_FragColor = vec4( texColor * uBrillo, 1.0 );');
+      .replace('uniform float uBrillo;', 'uniform float uBrillo;\n\t\tuniform float uTope;\n\t\tuniform float uGris;')
+      .replace('gl_FragColor = vec4( texColor, 1.0 );', 'texColor = mix( texColor, vec3( dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), uGris );\n\t\tgl_FragColor = vec4( min( texColor * uBrillo, vec3( uTope ) ), 1.0 );');
     mc.needsUpdate = true;
     escena.add(this.cielo);
 
@@ -56,6 +60,11 @@ export class Ambiente {
     escena.fog = new THREE.FogExp2(0xbfd4e6, 0.00011);
     this.pmrem = new THREE.PMREMGenerator(renderer);
     this._escenaCielo = new THREE.Scene();
+    // El suelo también alumbra: arena, pasto y mar devuelven luz cálida hacia los muros, los techos y las caras
+    this._suelo = new THREE.Mesh(new THREE.SphereGeometry(300000, 32, 12, 0, Math.PI * 2, Math.PI * 0.503, Math.PI * 0.497), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, toneMapped: false }));
+    this._escenaCielo.add(this._suelo);
+    this.revelado = { exposicion: 2.3, balance: new THREE.Vector3(1, 1, 1), halo: 0.045, sat: 1.22, punch: 1.18 };
+    this._tinta = new THREE.Color();
     this._sucio = true;
     this.fijaHora(this.hora);
   }
@@ -90,7 +99,7 @@ export class Ambiente {
     // Color e intensidad del sol según su altura
     const bajo = suave(0, 26, elev);
     mezcla(c(1.0, 0.42, 0.16), c(1.0, 0.95, 0.88), bajo, this.colSol);
-    const fuerzaSol = 3.5 * suave(-1.5, 10, elev);
+    const fuerzaSol = 5.2 * suave(-1.5, 10, elev);
     // Luna: sale cuando el sol se va
     const dLuna = dir(42, 128, new THREE.Vector3());
     if (noche > 0.6) {
@@ -111,11 +120,16 @@ export class Ambiente {
     mezcla(c(1.0, 0.72, 0.5), c(1, 1, 1), bajo, this.luzAgua).multiplyScalar(THREE.MathUtils.lerp(1.0, 0.035, noche) * (0.35 + 0.65 * suave(-2, 14, elev) + 0.0));
     if (noche > 0.5) this.luzAgua.set(0.03, 0.045, 0.08);
     this.hemi.color.copy(this.cenit).lerp(this.horizonte, 0.45);
-    this.hemi.groundColor.copy(this.horizonte).multiplyScalar(0.35).add(c(0.05, 0.045, 0.035));
+    this.hemi.groundColor.copy(this.horizonte).multiplyScalar(0.22).add(c(0.20, 0.165, 0.11).multiplyScalar(1 - noche)).add(c(0.02, 0.018, 0.014));
     this.hemi.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.5, 0.36, bajo), 0.9, noche) * (noche > 0.5 ? 5.0 : 1.0);
     this.escena.fog.color.copy(this.horizonte).lerp(this.cenit, 0.25);
     this.escena.fog.density = THREE.MathUtils.lerp(0.00007, 0.00015, suave(20, 0, elev));
     this.renderer.toneMappingExposure = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.84, 0.50, bajo), 1.15, noche);
+    // Revelado: de día balance cálido de película; al ocaso se respeta el dorado; de noche, sombras frías y luces con más halo
+    const v = this.revelado;
+    v.exposicion = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.75, 2.15, bajo), 1.6, noche);
+    v.balance.set(THREE.MathUtils.lerp(1.0, 1.05, bajo), 1, THREE.MathUtils.lerp(1.0, 0.93, bajo)).lerp(new THREE.Vector3(1, 1, 1), noche);
+    v.halo = THREE.MathUtils.lerp(0.045, 0.075, noche); v.sat = 1.25; v.punch = THREE.MathUtils.lerp(1.25, 1.36, bajo * (1 - noche));
     this.firmamento.fija(this);
     this._sucio = true;
     for (const f of this.alCambiar) f(this);
@@ -137,13 +151,18 @@ export class Ambiente {
       this._escenaCielo.add(this.cielo);
       const guardado = this.cielo.position.clone();
       this.cielo.position.set(0, 0, 0);
+      const ei = THREE.MathUtils.lerp(0.34, 0.6, this.noche);
+      const sube = Math.max(0, this.dirSol.y) * this.sol.intensity * 0.7;             // cuánto sol pega en el piso, con algo de sombra repartida
+      this._suelo.material.color.copy(this.sol.color).multiplyScalar(sube).add(this._tinta.copy(this.horizonte).multiplyScalar(0.9)).multiply(ALBEDO_SUELO).multiplyScalar(1 / Math.PI / ei);
+      u.uTope.value = 14; u.uGris.value = 0.38;
       const rt = this.pmrem.fromScene(this._escenaCielo, 0, 1, 500000);
+      u.uTope.value = 1e4; u.uGris.value = 0;
       this.cielo.position.copy(guardado);
       padre.add(this.cielo);
       if (this._env) this._env.dispose();
       this._env = rt;
       this.escena.environment = rt.texture;
-      this.escena.environmentIntensity = THREE.MathUtils.lerp(0.34, 0.6, this.noche);
+      this.escena.environmentIntensity = ei;
     }
   }
 }
