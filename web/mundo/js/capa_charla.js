@@ -307,6 +307,7 @@ export async function monta(mundo) {
     const reloj = setInterval(() => {
       const o = gente.porId.get(cita), ayuda = document.querySelector('.ayuda');
       if (++n > 400) clearInterval(reloj);
+      if (o && !o.obj) gente.encarna?.(o);                              // los cuerpos se crean al acercarse: a esta persona la queremos ya
       if (!o?.obj || (ayuda && !ayuda.classList.contains('oculto'))) return;
       clearInterval(reloj); llegaCon(o); setTimeout(() => abre(o), 600);
     }, 400);

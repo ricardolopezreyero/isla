@@ -6,7 +6,7 @@
 // Se cargan en segundo plano y sólo se animan y dibujan las personas cercanas al visitante.
 // Los asientos vienen de los modelos (ancla `asiento` de indice.json) y de las capas de paisaje (`asientos`);
 // los que quedan libres se ofrecen al visitante («Sentarse»).
-// Cada persona es uno de los 1,000 habitantes (datos/personas.json): tiene nombre, historia, carácter y avatar.
+// Cada persona es uno de los habitantes del censo (datos/personas.json): tiene nombre, historia, carácter y avatar.
 // En el mundo anda una parte de ellos a la vez; quién sale depende del día y de la hora en que se entra.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -64,7 +64,7 @@ export async function monta(mundo) {
   // Se ocupan por grupos (una mesa completa, una sala): así la gente queda platicando y no regada
   const porGrupo = new Map();
   for (const a of asientos) { if (!porGrupo.has(a.grupo)) porGrupo.set(a.grupo, []); porGrupo.get(a.grupo).push(a); }
-  const candidatos = [];
+  const candidatos = [], mesas = [];
   for (const lista of porGrupo.values()) {
     const g = GANAS[lista[0].lugar] ?? 0.2;
     // un «grupo» grande (todo un salón) se parte en mesas: vecinos a menos de 2.6 m
@@ -72,6 +72,7 @@ export async function monta(mundo) {
     while (libres.length) {
       const mesa = [libres.pop()];
       for (let i = libres.length - 1; i >= 0; i--) if (libres[i].pos.distanceToSquared(mesa[0].pos) < 2.6 * 2.6) mesa.push(libres.splice(i, 1)[0]);
+      if (lista[0].lugar === 'restaurante' && mesa.length >= 2) { const c = new THREE.Vector3(); mesa.forEach(m => c.add(m.pos)); mesas.push(c.multiplyScalar(1 / mesa.length)); }
       if (r() > g) continue;
       const cuantos = Math.max(1, Math.round(mesa.length * (0.55 + r() * 0.45)));
       const nota = g + r() * 0.5;
@@ -108,6 +109,110 @@ export async function monta(mundo) {
   pie('mirador', -0.8, 1.6, 0, false, 0.4); pie('mirador', 0.6, 1.7, -12, false, 0.4);
   const nPie = Math.min(sitios.length, Math.round(total * 0.16));
   for (let i = 0; i < nPie; i++) { const s = sitios[i], o = nueva('pie'); o.pos.set(s.e, s.h, -s.n); mira(o, s.rumbo); o.giro = -s.rumbo * Math.PI / 180 + Math.PI; o.staff = s.staff; o.zona = s.zona; }
+
+  // ── El equipo de la isla en sus puestos ─────────────────────────────────────────────────
+  // Servicio de gran hotel: además de los huéspedes, cada villa tiene a sus tres personas, cada ala a su
+  // camarista y su mayordomía de piso, y hay gente del equipo en jardines, barras, playa, marina y senderos.
+  // No cuentan contra el cupo de `calidad.gente`: sólo toman cuerpo cuando el visitante anda cerca.
+  const baja = mundo.calidad.nombre === 'baja';
+  const puestos = [];
+  const puesto = (e, n, h, rumbo, zona, oficio, extra = {}) => puestos.push({ e, n, h, rumbo, zona, oficio, ...extra });
+  const enPieza = (p, x, y, miraLocal, zona, oficio, h = 0.6, extra) => { const [e, n] = local(p, x, y); puesto(e, n, h == null ? null : p.h + h, p.mira + miraLocal, zona, oficio, extra); };
+  const luces = await anclasMundo('luz'), apagadores = baja ? [] : await anclasMundo('apagador'), espejos = await anclasMundo('espejo');
+  const enAncla = (a, adelante, zona, oficio, extra) => { if (a) puesto(a.pos.x + a.frente.x * adelante, -(a.pos.z + a.frente.z * adelante), a.pos.y - 1.1, a.rumbo, zona, oficio, extra); };
+  for (const p of D.piezas) {
+    const luz = z => luces.filter(a => a.pieza === p && a.zona === z);
+    if (p.tipo === 'villa') {
+      const num = Number(/\d+/.exec(p.nombre || '')?.[0]) || 0, s = p.variante === 1 ? -1 : 1;      // la variante B va en espejo
+      enPieza(p, 0.4 * s, -9.0, 180, 'villas', /mayordom/, 0.45, { villa: num });                    // recibe en la puerta
+      if (baja) continue;
+      enPieza(p, 3.1 * s, 1.7, 0, 'villas', /camarista/, 0.45, { villa: num });                      // sale a la terraza
+      const cocina = luz('cocina')[0];
+      if (num % 2 && cocina) enPieza(p, cocina.x, cocina.y - 1.1, 0, 'villas', /chef/, 0.45, { villa: num });
+      else enPieza(p, -15.5 * s, 7, 90 * s, 'villas', /jardiner|chef/, null, { villa: num });          // en el jardín, junto a la alberca
+    } else if (p.tipo === 'ala') {
+      const sw = apagadores.filter(a => a.pieza === p);
+      enAncla(sw.find(a => a.zona === 'h103'), 0.8, 'pisos', /camarista/);
+      enAncla(sw.find(a => a.zona === 'h207'), 0.8, 'pisos', /mayordom|supervis/);
+      if (mundo.calidad.nombre === 'alta') enAncla(sw.find(a => a.zona === 'h305'), 0.8, 'pisos', /camarista|ama de llaves/);
+    } else if (p.tipo === 'lobby') {
+      enPieza(p, -3.6, 14.2, 0, 'recepcion', /botones/); enPieza(p, 3.6, 14.2, 0, 'recepcion', /botones/);
+      enPieza(p, 0, 12.6, 0, 'recepcion', /anfitri/); enPieza(p, -1.4, 13.0, 20, 'recepcion', /chofer|botones/);
+      luz('concierge').slice(0, 2).forEach((a, i) => enPieza(p, a.x + (i ? 0.9 : -0.9), a.y, 0, 'recepcion', /concierge/));
+      luz('boutique').slice(0, 1).forEach(a => enPieza(p, a.x, a.y + 0.9, 180, 'recepcion', /recepcionista|fotógraf/));
+    } else if (p.tipo === 'restaurante') {
+      enPieza(p, -2.3, -16.4, 0, 'bar', /bartender/, 2.4); enPieza(p, 2.3, -16.4, 0, 'bar', /bartender/, 2.4);
+      espejos.filter(a => a.pieza === p).slice(0, 2).forEach(a => enAncla(a, 2.4, 'comedor', /anfitri/));   // en cada entrada
+      luz('cava').slice(0, 1).forEach(a => enPieza(p, a.x + 2.2, a.y, 90, 'comedor', /sommelier/, 2.4));
+    } else if (p.tipo === 'alberca') {
+      enPieza(p, -36.4, 1.6, 90, 'bar', /bartender/, 0.5); enPieza(p, -20, 20.6, 180, 'playa', /salvavidas/, 0.5); enPieza(p, 24, -19.6, 0, 'playa', /salvavidas/, 0.5);
+    } else if (p.tipo === 'club_playa') {
+      enPieza(p, -0.8, -1.2, 180, 'bar', /bartender/, 0.35); enPieza(p, -9, 9, 0, 'playa', /salvavidas/, null); enPieza(p, 9.5, 7.5, -20, 'playa', /mozo|moza/, null);
+      enPieza(p, 7.2, -6.2, 150, 'bar', /dj|músic/, 0.35);
+    } else if (p.tipo === 'spa') {
+      enPieza(p, 2.6, -6.3, 180, 'spa', /recepcionista del spa|terapeuta/, 0.5);
+    } else if (p.tipo === 'cabina_spa') {
+      enPieza(p, 1.1, 3.4, 0, 'spa', /terapeuta/, null);
+    } else if (p.tipo === 'club_nautico') {
+      enPieza(p, -6, 15.6, 0, 'nautico', /capit/, null); enPieza(p, 5.5, 16.2, -30, 'nautico', /marin/, null); enPieza(p, -2, 6.8, 180, 'nautico', /buceo|deportes/, 0.5);
+    } else if (p.tipo === 'marina') {
+      enPieza(p, 3, -4, 0, 'nautico', /marin/, null); enPieza(p, -4, -6, 30, 'seguridad', /guardia/, null);
+    } else if (p.tipo === 'pista') {
+      enPieza(p, 14, 0, -90, 'nautico', /piloto/, null); enPieza(p, 17, 6, -90, 'seguridad', /guardia/, null);
+    } else if (p.tipo === 'horizonte') {
+      luz('llegada').slice(0, 1).forEach(a => enPieza(p, a.x + 1.2, a.y, 0, 'villas', /mayordom/, 0.6));
+      luz('anfitrion').slice(0, 2).forEach(a => enPieza(p, a.x, a.y - 1, 0, 'villas', /mayordom|chef/, 0.6));
+      luz('gala').slice(0, 2).forEach((a, i) => enPieza(p, a.x + (i ? 1.5 : -1.5), a.y, 0, 'comedor', /meser/, 0.6));
+    } else if (p.tipo === 'tienda') {
+      luz('tienda').slice(1, 2).forEach(a => enPieza(p, a.x, a.y - 0.8, 0, 'recepcion', /recepcionista|concierge/, 0.5));
+    } else if (p.tipo === 'mirador') {
+      enPieza(p, 2.3, 0.4, -40, 'jardin', /guía/, 0.4);
+    } else if (p.tipo === 'staff' && !baja) {                                                        // la trastienda: cocina, lavandería y taller
+      enPieza(p, -3, 9, 0, 'cocina', /cociner|pasteler|steward/, null); enPieza(p, 2.5, 9.6, 30, 'pisos', /lavander/, null); enPieza(p, 5, 8.4, -20, 'mantenimiento', /técnic/, null);
+    }
+  }
+  // meseros entre las mesas: en el pasillo que queda entre dos mesas vecinas
+  if (!baja) {
+    let k = 0;
+    for (let i = 0; i < mesas.length && k < 12; i += 3) {
+      const a = mesas[i]; let mejor = null, dm = 1e9;
+      for (const b of mesas) { const d = a.distanceTo(b); if (d > 3.2 && d < 6.5 && d < dm) { dm = d; mejor = b; } }
+      if (!mejor) continue;
+      puesto((a.x + mejor.x) / 2, -(a.z + mejor.z) / 2, a.y - 0.45, THREE.MathUtils.radToDeg(Math.atan2(a.x - mejor.x, -(a.z - mejor.z))), 'comedor', k % 4 === 3 ? /capit|ayudante/ : /meser/);
+      k++;
+    }
+    // mozos de playa y alberca, detrás de una fila de camastros
+    asientos.filter(a => a.tipo === 'camastro' && !a.propio).forEach((a, i) => {
+      if (i % 14 !== 5) return;
+      const q = THREE.MathUtils.degToRad(a.rumbo);
+      puesto(a.pos.x - Math.sin(q) * 2.3, -(a.pos.z + Math.cos(q) * 2.3), null, a.rumbo, 'playa', /mozo|moza/);
+    });
+    // jardineros en los huertos y entre las flores; guías y guardias donde empieza la selva
+    (mundo.capas.vegetacion?.huertos || []).forEach((h, i) => puesto(h.e + 2, h.n - 1.5, null, i * 67, 'jardin', i % 5 === 4 ? /biólog/ : /jardiner/));
+    (mundo.capas.vegetacion?.puntos?.flores || []).forEach((v, i, l) => { if (i % Math.max(1, Math.floor(l.length / 16)) === 0) puesto(v.x + 1.2, -v.z, null, i * 41, 'jardin', /jardiner/); });
+    (mundo.capas.vegetacion?.puntos?.claros || []).forEach((c, i) => { if (i % 9 === 4) puesto(c.e + 1.5, c.n, null, i * 53, 'jardin', /guía|biólog/); });
+    // y también hay quien atiende donde casi nadie llega
+    for (const sc of mundo.capas.cuevas?.secretas || []) {
+      if (sc.h == null || !/sala|playa|balc/i.test(sc.nombre || '')) continue;
+      const q = THREE.MathUtils.degToRad(sc.rumbo || 0), e = sc.e + Math.sin(q) * 3.2, n = sc.n + Math.cos(q) * 3.2;
+      puesto(e, n, mundo.capas.cuevas._piso?.(sc.cueva, e, sc.h + 1, n) ?? sc.h, (sc.rumbo || 0) + 180, 'jardin', /guía|mayordom/, { fijo: true });
+    }
+    for (const c of mundo.capas.casas?.sitios || []) if (Number.isFinite(c.e)) puesto(c.e + 1.4, c.n + 1.0, c.h ?? null, (c.rumbo || 0) + 180, 'villas', /mayordom/, { fijo: c.h != null });
+  }
+  for (const s of puestos) {
+    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo });
+    o.pos.set(s.e, s.h ?? altura(s.e, s.n) + 0.05, -s.n); mira(o, s.rumbo);
+    if (s.h == null) o.asentado = true;
+  }
+  // el equipo que va y viene por las calles (no cuenta contra el cupo de huéspedes)
+  const nRonda = baja ? 6 : mundo.calidad.nombre === 'media' ? 18 : 34;
+  const RONDAS = [/jardiner/, /botones|chofer/, /guardia/, /técnic/, /camarista/, /mozo|moza/, /meser/, /mayordom/];
+  for (let i = 0; i < nRonda; i++) {
+    const o = nueva('camina', { staff: true, zona: 'ronda', oficio: RONDAS[i % RONDAS.length] });
+    o.ruta = eligeRuta(); o.s = r() * o.ruta.largo; o.dir = r() < 0.5 ? 1 : -1;
+    o.lado = 0.55 + r() * Math.max(0.2, o.ruta.ancho / 2 - 1.0); o.vel = 1.0 + r() * 0.2;
+    enRuta(o.ruta, o.s, o.lado, o.dir, o);
+  }
 
   // ── Caminantes ───────────────────────────────────────────────────────────────────────────
   const nCam = Math.max(0, total - nSent - nPie);
@@ -182,23 +287,29 @@ export async function monta(mundo) {
     try {
       const [inf, censo] = await Promise.all([fetch(RUTA + 'gente.json').then(x => x.json()), fetch('./datos/personas.json').then(x => x.json()).catch(() => null)]);
       info = inf;
-      const baja = mundo.calidad.nombre === 'baja';
-      const hues = info.personas.filter(p => p.rol !== 'staff').slice(0, baja ? 7 : 99), staff = info.personas.filter(p => p.rol === 'staff').slice(0, baja ? 1 : 9);
+      const hues = info.personas.filter(p => p.rol !== 'staff').slice(0, baja ? 7 : 99), staff = info.personas.filter(p => p.rol === 'staff').slice(0, baja ? 2 : 99);
       // A cada persona le toca un habitante del censo (y con él, su avatar); sin censo, un personaje cualquiera
       personas.forEach((o, i) => { const lista = o.staff && staff.length ? staff : hues; o.archivo = lista[(i * 7 + 3) % lista.length].archivo; });
       if (censo?.personas?.length) reparte(censo.personas, new Set([...hues, ...staff].map(p => p.archivo)));
       const paleta = Object.values(info.paleta);
       const cargador = new GLTFLoader();
-      for (const p of [...hues, ...staff]) {
-        const gltf = await cargador.loadAsync(RUTA + p.archivo);
-        gltf.scene.traverse(m => {
-          if (!m.isMesh) return;
-          m.castShadow = true; m.frustumCulled = false;
-          if (m.material.map) m.material.map.anisotropy = 4;
-          m.material.envMapIntensity = 0.8;
-        });
-        viste({ p, gltf, paleta });
-      }
+      // primero los personajes de quienes están más cerca del visitante (así lo primero que ve ya tiene gente)
+      const cam = mundo.camara.position, cerca = new Map();
+      for (const o of personas) { const d = o.pos.distanceToSquared(cam); if (d < (cerca.get(o.archivo) ?? 1e12)) cerca.set(o.archivo, d); }
+      const cola = [...hues, ...staff].sort((x, y) => (cerca.get(x.archivo) ?? 1e12) - (cerca.get(y.archivo) ?? 1e12));
+      const carga = async () => {
+        for (let p; (p = cola.shift());) {
+          const gltf = await cargador.loadAsync(RUTA + p.archivo);
+          gltf.scene.traverse(m => {
+            if (!m.isMesh) return;
+            m.castShadow = true; m.frustumCulled = false;
+            if (m.material.map) m.material.map.anisotropy = 4;
+            m.material.envMapIntensity = 0.8;
+          });
+          viste({ p, gltf, paleta });
+        }
+      };
+      await Promise.all([carga(), carga()]);
     } catch (err) { console.error('[gente]', err); }
   })();
 
@@ -215,7 +326,12 @@ export async function monta(mundo) {
     const saca = (lista, f) => { const i = f ? lista.findIndex(f) : 0; return i >= 0 && lista.length ? lista.splice(i, 1)[0] : null; };
     for (const o of personas) {
       let p = null;
-      if (o.staff) p = (o.zona === 'yoga' && saca(equipo, x => /yoga/.test(x.oficio))) || saca(equipo, x => (AREAS[o.zona] || []).includes(x.zona)) || saca(equipo);
+      if (o.staff) {
+        p = (o.villa && saca(equipo, x => x.villa === o.villa && (!o.oficio || o.oficio.test(x.oficio))))
+          || (o.oficio && saca(equipo, x => !x.villa && o.oficio.test(x.oficio)))
+          || (o.zona === 'yoga' && saca(equipo, x => /yoga/.test(x.oficio)))
+          || saca(equipo, x => !x.villa && (AREAS[o.zona] || [o.zona]).includes(x.zona)) || saca(equipo, x => !x.villa) || saca(equipo);
+      }
       p = p || saca(visita) || saca(equipo);
       if (!p) break;
       o.persona = p; o.archivo = p.avatar.modelo + '.glb';
@@ -232,11 +348,21 @@ export async function monta(mundo) {
   }
   const porId = new Map();
 
-  /** Da cuerpo a las personas a las que les toca el personaje recién cargado. */
-  function viste(molde) {
+  /** Los personajes ya cargados; cada persona toma cuerpo cuando el visitante se acerca (así caben cientos). */
+  const moldes = new Map();
+  function viste(molde) { moldes.set(molde.p.archivo, molde); }
+  function encarna(o) {
+    const molde = moldes.get(o.archivo);
+    if (o.obj || !molde) return !!o.obj;
     const esStaff = molde.p.rol === 'staff';
-    for (const o of personas) {
-      if (o.obj || o.archivo !== molde.p.archivo) continue;
+    if (o.puesto && !o.asentado) {                                  // pisa el suelo de verdad y no queda dentro de un mueble
+      const y = mundo.colisiones.piso?.(o.pos.x, o.pos.y + 0.7, o.pos.z);
+      if (y != null && Math.abs(y - o.pos.y) < 2.2) o.pos.y = y;
+      const c = mundo.colisiones.empuja?.(o.pos.x, o.pos.y, o.pos.z, 0.32, 1.7);
+      if (c && Math.hypot(c.x - o.pos.x, c.z - o.pos.z) < 1.6) { o.pos.x = c.x; o.pos.z = c.z; }
+      o.asentado = true;
+    }
+    {
       const obj = clona(molde.gltf.scene);
       const rr = azarDe(900 + o.k * 31), av = o.persona?.avatar;
       obj.traverse(m => {
@@ -275,29 +401,30 @@ export async function monta(mundo) {
       obj.rotation.y = o.giro;
       grupo.add(obj);
     }
+    return true;
   }
 
   return {
-    personas, asientos, fuentes, fiestas, porId,
+    personas, asientos, fuentes, fiestas, porId, encarna, puestos,
     /** Lleva a una persona a otro punto (para ir juntos a un lugar): modo 'pie' o 'sentado'. */
     mueve(o, pos, rumboGrados, modo = 'pie') {
       o.modo = modo; o.quieto = true; o.horario = null; o.pos.copy(pos); mira(o, rumboGrados); o.giro0 = o.giro;
       if (o.obj) { o.obj.rotation.set(0, o.giro, 0); o.obj.position.copy(o.pos); }
       if (o.accAnda) { o.accAnda.setEffectiveWeight(0); o.accQuieto.setEffectiveWeight(1); o.parado = 1; }
     },
-    get listas() { return personas.filter(o => o.obj).length; },
+    get listas() { return personas.filter(o => o.obj || moldes.has(o.archivo)).length; },
     get cuenta() { const c = {}; for (const o of personas) c[o.modo] = (c[o.modo] || 0) + 1; return c; },
     actualiza(dt, t) {
       const cam = mundo.camara.position, hora = mundo.amb.hora;
       const noche = hora >= 19.2 || hora < 2.5, manana = hora >= 6.2 && hora < 10.5;
       for (const m of llamas) { m.uniforms.uT.value = t; m.uniforms.uF.value += ((noche ? 1 : 0) - m.uniforms.uF.value) * Math.min(1, dt * 0.8); }
+      let cupo = 3;                                                  // cuerpos nuevos por cuadro, para no dar tirones
       for (const o of personas) {
         const atento = o.atento || o.pareja?.atento;               // alguien le habla (a él o a quien va con él)
         if (o.modo === 'camina' && !atento) {
           o.s += (o.rapidez ?? 1.25) * o.dir * dt * (1 - (o.parado || 0));
           if (o.s > o.ruta.largo - 2) { o.s = o.ruta.largo - 2; o.dir = -1; } else if (o.s < 2) { o.s = 2; o.dir = 1; }
         }
-        if (!o.obj) continue;
         const d2 = tmp.copy(o.pos).distanceToSquared(cam);
         const lim = o.quieto ? VER_QUIETO : VER;
         let ver = o.visible ? d2 < (lim + 20) * (lim + 20) : d2 < lim * lim;
@@ -305,6 +432,7 @@ export async function monta(mundo) {
         if (o.modo === 'camina' && atento) { /* se queda donde está */ }
         else if (o.modo === 'camina' && (ver || o.visible)) enRuta(o.ruta, o.s, o.lado, o.dir, o);
         else if (o.modo === 'camina' && (o.k + (mundo.reloj.t * 2 | 0)) % 8 === 0) enRuta(o.ruta, o.s, o.lado, o.dir, o);   // de lejos, de vez en cuando
+        if (!o.obj) { if (!ver || cupo <= 0 || !encarna(o)) continue; cupo--; }
         if (ver !== o.visible) { o.visible = ver; o.obj.visible = ver; }
         if (!ver) continue;
         const obj = o.obj;

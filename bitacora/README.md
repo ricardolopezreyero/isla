@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **171 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **153 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -227,80 +227,6 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **02:53 UTC** — Bajo el agua al atardecer
 
 ![Bajo el agua al atardecer](img/2026-12-28_0253_mar-a-sub19.jpg)
-
-### Cuevas
-
-**02:38 UTC** — Cuevas escondidas, en obra (mapa_c)
-
-![Cuevas escondidas, en obra (mapa_c)](img/2026-12-28_0238_mapa-c.jpg)
-
-**02:38 UTC** — Cuevas escondidas, en obra (mapa)
-
-![Cuevas escondidas, en obra (mapa)](img/2026-12-28_0238_mapa.jpg)
-
-**02:39 UTC** — Cuevas escondidas, en obra (z_crater)
-
-![Cuevas escondidas, en obra (z_crater)](img/2026-12-28_0239_z-crater.jpg)
-
-**02:39 UTC** — Cuevas escondidas, en obra (z_nw)
-
-![Cuevas escondidas, en obra (z_nw)](img/2026-12-28_0239_z-nw.jpg)
-
-**02:39 UTC** — Cuevas escondidas, en obra (z_sur)
-
-![Cuevas escondidas, en obra (z_sur)](img/2026-12-28_0239_z-sur.jpg)
-
-**02:47 UTC** — Cuevas escondidas, en obra (c_t0)
-
-![Cuevas escondidas, en obra (c_t0)](img/2026-12-28_0247_c-t0.jpg)
-
-**03:00 UTC** — Cuevas escondidas, en obra (a1)
-
-![Cuevas escondidas, en obra (a1)](img/2026-12-28_0300_a1.jpg)
-
-**03:00 UTC** — Cuevas escondidas, en obra (a2)
-
-![Cuevas escondidas, en obra (a2)](img/2026-12-28_0300_a2.jpg)
-
-**03:01 UTC** — Cuevas escondidas, en obra (a3)
-
-![Cuevas escondidas, en obra (a3)](img/2026-12-28_0301_a3.jpg)
-
-**03:01 UTC** — Cuevas escondidas, en obra (a4)
-
-![Cuevas escondidas, en obra (a4)](img/2026-12-28_0301_a4.jpg)
-
-**03:01 UTC** — Cuevas escondidas, en obra (a5)
-
-![Cuevas escondidas, en obra (a5)](img/2026-12-28_0301_a5.jpg)
-
-**03:02 UTC** — Cuevas escondidas, en obra (a6)
-
-![Cuevas escondidas, en obra (a6)](img/2026-12-28_0302_a6.jpg)
-
-**03:02 UTC** — Cuevas escondidas, en obra (a7)
-
-![Cuevas escondidas, en obra (a7)](img/2026-12-28_0302_a7.jpg)
-
-**03:04 UTC** — Cuevas escondidas, en obra (b1)
-
-![Cuevas escondidas, en obra (b1)](img/2026-12-28_0304_b1.jpg)
-
-**03:04 UTC** — Cuevas escondidas, en obra (b2)
-
-![Cuevas escondidas, en obra (b2)](img/2026-12-28_0304_b2.jpg)
-
-**03:04 UTC** — Cuevas escondidas, en obra (b3)
-
-![Cuevas escondidas, en obra (b3)](img/2026-12-28_0304_b3.jpg)
-
-**03:04 UTC** — Cuevas escondidas, en obra (b4)
-
-![Cuevas escondidas, en obra (b4)](img/2026-12-28_0304_b4.jpg)
-
-**03:05 UTC** — Cuevas escondidas, en obra (b5)
-
-![Cuevas escondidas, en obra (b5)](img/2026-12-28_0305_b5.jpg)
 
 ### Fauna
 

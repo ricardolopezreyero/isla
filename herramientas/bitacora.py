@@ -32,6 +32,9 @@ def _lee():
 
 def agrega(archivo, pie, frente="mundo", indice=None):
     """Copia una imagen a la bitácora. Devuelve la entrada (o None si esa misma imagen ya estaba)."""
+    # Regla del dueño: hay rincones de la isla que no se anuncian; sus capturas no entran a la bitácora (el repo es público).
+    if re.search(r"cueva|gruta|caverna|cenote", f"{archivo} {pie} {frente}", re.I):
+        return None
     archivo = Path(archivo)
     datos = archivo.read_bytes()
     huella = hashlib.sha1(datos).hexdigest()[:12]

@@ -8,8 +8,8 @@ import json, random
 from pathlib import Path
 
 _RLR = "Ricardo López Reyero"
-TOTAL = 1000            # exactamente mil
-EQUIPO = 130            # de ellos, los que trabajan en la isla
+TOTAL = 1450            # visitantes + equipo (el dueño pidió servicio de gran hotel: más de 500 de equipo)
+VILLAS = 80             # cada villa tiene 3 personas del equipo asignadas (mayordomía, camarista y chef o jardinero)
 RAIZ = Path(__file__).resolve().parent.parent.parent
 SALIDA = RAIZ / "web/mundo/datos/personas.json"
 MENU = json.loads((RAIZ / "web/mundo/datos/menu.json").read_text("utf-8"))
@@ -35,7 +35,7 @@ Ibarra Campos Vega Silva Carrillo Fuentes Cabrera Núñez Ríos Mejía Acosta Sa
 Espinoza Robles Arce Zamora Trejo Villarreal Garza Treviño Elizondo Cantú Leal Montemayor Zambrano Madero Reyero Barragán
 Ochoa Camacho Bravo Rangel Pacheco Solís Miranda Palacios Villanueva Escobar Beltrán Quintero Bustamante Arriaga Galindo
 Zúñiga Uribe Tovar Rosales Paredes Olvera Nava Lozano Huerta Figueroa Esquivel Duarte Corona Calderón Benítez Ávila Aranda
-Aldama Alcocer Barrera Bernal Cuevas Dávila Echeverría Franco Gallardo Iglesias Jáuregui Lizárraga Macías Noriega Ordóñez""".split()
+Aldama Alcocer Barrera Bernal Cervantes Dávila Echeverría Franco Gallardo Iglesias Jáuregui Lizárraga Macías Noriega Ordóñez""".split()
 
 # Otros países: (país, gentilicio m/f, peso, ciudades, nombres f, nombres m, apellidos, cómo habla, muletillas)
 MUNDO = [
@@ -166,7 +166,7 @@ OFICIOS = [
 # Lo que cada quien del equipo le ofrece al visitante, dicho por él o ella
 DATOS = {'concierge': 'Lo que necesites, dímelo: consigo mesa, lancha o hasta mariachi en veinte minutos',
          'recepcionista': 'Cualquier cosa de tu habitación o de tu villa, aquí te la resuelvo',
-         'mayordomo de villas': 'Si me dices cómo te gusta el café, mañana lo tienes así en tu terraza',
+         'mayordomo de villas (antes)': 'Si me dices cómo te gusta el café, mañana lo tienes así en tu terraza',
          'botones': 'Si quieres, te llevo en el carrito: me sé todos los atajos',
          'mesero': 'Dime qué se te antoja y te recomiendo algo: nunca fallo',
          'capitán de meseros': 'Si quieres la mejor mesa para el atardecer, pídemela con tiempo y te la guardo',
@@ -182,7 +182,7 @@ DATOS = {'concierge': 'Lo que necesites, dímelo: consigo mesa, lancha o hasta m
          'instructor de buceo de la isla': 'Si quieres ver tortugas, te llevo temprano al arrecife: sé dónde duermen',
          'capitán de yate': 'La vuelta a la isla al atardecer es otra cosa; si quieres, te aparto lugar',
          'marinero': 'Si vas a la marina, búscame y te enseño los yates',
-         'guía de senderos': 'Dicen que hay cuevas escondidas… yo no digo dónde, pero fíjate en los senderitos que se meten a la selva',
+         'guía de senderos': 'Si quieres subir al cráter, salimos antes de que apriete el sol; la vista de arriba no se olvida',
          'jardinero': 'Pregúntame qué árbol tiene fruta madura hoy: aquí se vale cortar',
          'biólogo residente': 'Si ves una tortuga anidando, avísame y no le prendas luz',
          'médico de la isla': 'Ponte bloqueador y toma agua: es casi todo lo que receto aquí',
@@ -191,41 +191,87 @@ DATOS = {'concierge': 'Lo que necesites, dímelo: consigo mesa, lancha o hasta m
          'piloto de la isla': 'Si llegas volando al atardecer, pide ventanilla del lado izquierdo',
          'fotógrafo de la isla': 'Si quieres una foto buena, sé en qué rincón queda mejor cada quien',
          'entrenador de tenis': 'Si buscas partido, yo te consigo pareja de tu nivel',
-         'ama de llaves': 'Dime de qué animal quieres las toallas y mañana lo encuentras en tu cama'}
+         'ama de llaves': 'Dime de qué animal quieres las toallas y mañana lo encuentras en tu cama',
+         'anfitrión de llegada': 'Bienvenido a Isla La Encantada. Lo que necesites en tu primer día, me lo pides a mí',
+         'mayordomo de villa': 'Soy quien cuida tu villa: dime a qué hora quieres el desayuno y cómo te gusta la cama',
+         'camarista de villa': 'Tu villa queda lista dos veces al día; si quieres más toallas o almohadas, sólo dime',
+         'chef de villa': 'Si prefieres cenar en tu terraza, te cocino ahí mismo lo que se te antoje',
+         'jardinero de villa': 'La alberca de tu villa amanece limpia y a la temperatura que me pidas',
+         'camarista': 'Si necesitas algo en tu habitación —almohadas, toallas, lo que sea— dímelo y sube en cinco minutos',
+         'supervisor de pisos': 'Reviso cada habitación antes de que entres: si algo no está perfecto, es mi culpa y lo arreglo',
+         'mayordomo de piso': 'Te plancho la camisa, te preparo la tina o te armo la maleta: para eso estoy',
+         'encargado de lavandería': 'Lo que dejes en la bolsa antes de las nueve, regresa planchado esa misma tarde',
+         'anfitrión del restaurante': 'Dime cuántos son y si prefieren terraza o salón: yo les encuentro la mesa',
+         'ayudante de mesero': 'Tu vaso de agua nunca va a estar vacío mientras yo ande por aquí',
+         'steward': 'La cristalería sale de mi estación sin una sola huella: compruébalo contra la luz',
+         'dj de la isla': 'Los viernes pongo música en el club de playa hasta que salga la luna',
+         'recepcionista del spa': 'Te aparto cabina a la hora que quieras; al atardecer es cuando más se disfruta',
+         'mozo de playa': 'Te acomodo el camastro, la sombra y una toalla fría; tú nada más escoge el lugar',
+         'instructor de deportes acuáticos': 'Si nunca te has subido a una tabla de remo, en diez minutos te paro en una',
+         'chofer de carrito': 'Súbete: de aquí a cualquier punto de la isla son menos de ocho minutos',
+         'técnico de mantenimiento': 'Si algo rechina, gotea o parpadea, avísame: no dura así ni una hora'}
 
 # ── Los que trabajan en la isla: (él, ella, zona de uniforme, lo que hace, lo que sabe) ────────
 E = lambda m, f, zona, hace, sabe, n=4: dict(m=m, f=f, zona=zona, hace=hace, sabe=sabe, n=n, dato=DATOS[m])
+# Plantilla de un resort de ultra lujo: unas 1.7 personas del equipo por cada llave del hotel sería lo real;
+# aquí van las que se ven y atienden. `n` = cuántas personas hay de cada puesto.
 EQUIPOS = [
-    E("concierge", "concierge", "recepcion", "resuelve lo que haga falta desde el lobby", "Consigue mesa, lancha o un mariachi en veinte minutos", 6),
-    E("recepcionista", "recepcionista", "recepcion", "recibe a quien llega a la isla", "Se sabe el nombre de cada huésped al segundo día", 6),
-    E("mayordomo de villas", "mayordoma de villas", "recepcion", "cuida las villas y a quienes viven en ellas", "Sabe cómo le gusta el café a cada villa", 8),
-    E("botones", "botones", "recepcion", "lleva maletas y maneja los carritos de la isla", "Conoce todos los atajos entre el lobby y las villas", 6),
-    E("mesero", "mesera", "comedor", "atiende las terrazas del restaurante", "Recomienda sin fallar: sólo dile qué se te antoja", 14),
-    E("capitán de meseros", "capitana de meseros", "comedor", "dirige el servicio del restaurante principal", "Guarda la mejor mesa del atardecer para quien se la pida bonito", 3),
-    E("sommelier de la isla", "sommelier de la isla", "comedor", "cuida la cava del restaurante", "Tiene un tinto de Parras que no está en la carta", 2),
+    # llegada y lobby
+    E("anfitrión de llegada", "anfitriona de llegada", "recepcion", "recibe a quien llega y lo acompaña en sus primeros pasos por la isla", "Se acuerda del nombre de cada persona desde el primer saludo", 8),
+    E("concierge", "concierge", "recepcion", "resuelve lo que haga falta desde el lobby", "Consigue mesa, lancha o un mariachi en veinte minutos", 8),
+    E("recepcionista", "recepcionista", "recepcion", "recibe a quien llega a la isla", "Se sabe el nombre de cada huésped al segundo día", 10),
+    E("botones", "botones", "recepcion", "lleva maletas y acompaña a cada quien hasta su puerta", "Conoce todos los atajos entre el lobby y las villas", 12),
+    E("chofer de carrito", "chofer de carrito", "recepcion", "lleva a los huéspedes en los carritos eléctricos de la isla", "Sabe a qué hora pasa la guacamaya por cada calle", 6),
+    E("fotógrafo de la isla", "fotógrafa de la isla", "recepcion", "retrata a los huéspedes", "Sabe en qué rincón queda mejor cada quien", 2),
+    # villas: tres personas por villa
+    E("mayordomo de villa", "mayordoma de villa", "villas", "cuida una villa y a quienes viven en ella", "Sabe cómo le gusta el café a cada persona de su villa", VILLAS),
+    E("camarista de villa", "camarista de villa", "villas", "deja impecable su villa dos veces al día", "Dobla las toallas en forma de cisne, de mantarraya y de lo que le pidan", VILLAS),
+    E("chef de villa", "chef de villa", "villas", "cocina en la villa para quienes prefieren cenar en su terraza", "Hace el desayuno favorito de cada huésped sin que se lo pidan dos veces", VILLAS // 2),
+    E("jardinero de villa", "jardinera de villa", "villas", "cuida el jardín y la alberca de su villa", "Deja flores frescas en la mesa de la terraza cada mañana", VILLAS - VILLAS // 2),
+    # habitaciones
+    E("camarista", "camarista", "pisos", "deja impecables las habitaciones del hotel", "Deja un chocolate distinto en la almohada cada noche", 48),
+    E("supervisor de pisos", "supervisora de pisos", "pisos", "revisa cada habitación antes de que entre el huésped", "Ve una arruga en la sábana desde la puerta", 6),
+    E("mayordomo de piso", "mayordoma de piso", "pisos", "atiende lo que pidan las habitaciones de su piso", "Prepara la tina con sales a la hora exacta en que regresas", 10),
+    E("ama de llaves", "ama de llaves", "pisos", "dirige a todo el equipo de habitaciones", "Dobla las toallas en forma de cisne, de mantarraya y de lo que le pidan", 3),
+    E("encargado de lavandería", "encargada de lavandería", "pisos", "lava y plancha la ropa de los huéspedes", "Quita una mancha de vino tinto como si nunca hubiera existido", 6),
+    # restaurante, cocina y bar
+    E("anfitrión del restaurante", "anfitriona del restaurante", "comedor", "recibe en la puerta del restaurante y sienta a cada mesa", "Sabe qué mesa le gusta a cada quien", 5),
+    E("capitán de meseros", "capitana de meseros", "comedor", "dirige el servicio del restaurante principal", "Guarda la mejor mesa del atardecer para quien se la pida bonito", 5),
+    E("mesero", "mesera", "comedor", "atiende las terrazas del restaurante", "Recomienda sin fallar: sólo dile qué se te antoja", 34),
+    E("ayudante de mesero", "ayudante de mesera", "comedor", "sirve el agua y el pan, y deja la mesa lista entre tiempos", "Cambia un mantel con la mesa puesta sin mover una copa", 8),
+    E("sommelier de la isla", "sommelier de la isla", "comedor", "cuida la cava del restaurante", "Tiene un tinto de Parras que no está en la carta", 3),
     E("chef ejecutivo", "chef ejecutiva", "cocina", "manda en la cocina de los cien platillos", "Sale a las mesas cuando alguien pide su platillo favorito", 2),
-    E("cocinero", "cocinera", "cocina", "cocina en la línea del restaurante", "Hace las tortillas a mano, una por una", 8),
-    E("pastelero", "pastelera", "cocina", "hace los postres y el pan de la isla", "Guarda conchas recién hechas para los que madrugan", 3),
-    E("bartender", "bartender", "bar", "prepara los cocteles del bar", "Inventa un trago para cada persona según lo que le cuenten", 10),
-    E("músico del bar", "música del bar", "bar", "toca en el bar al caer la tarde", "Acepta peticiones si se las piden con una sonrisa", 4),
+    E("cocinero", "cocinera", "cocina", "cocina en la línea del restaurante", "Hace las tortillas a mano, una por una", 16),
+    E("pastelero", "pastelera", "cocina", "hace los postres y el pan de la isla", "Guarda conchas recién hechas para los que madrugan", 4),
+    E("steward", "steward", "cocina", "cuida la vajilla, la plata y la cristalería", "Pule quinientas copas antes de cada servicio", 4),
+    E("bartender", "bartender", "bar", "prepara los cocteles del bar", "Inventa un trago para cada persona según lo que le cuenten", 14),
+    E("músico del bar", "música del bar", "bar", "toca en el bar al caer la tarde", "Acepta peticiones si se las piden con una sonrisa", 5),
+    E("dj de la isla", "dj de la isla", "bar", "pone la música del club de playa", "Lee la pista como nadie: sabe cuándo subir y cuándo bajar", 2),
+    # spa, playa y alberca
+    E("recepcionista del spa", "recepcionista del spa", "spa", "recibe en el spa y arma el ritual de cada persona", "Con dos preguntas sabe qué tratamiento necesitas", 3),
+    E("terapeuta del spa", "terapeuta del spa", "spa", "da masajes en las cabinas del spa", "Encuentra el nudo de la espalda en diez segundos", 12),
     E("instructor de yoga", "instructora de yoga", "spa", "da la clase de yoga del amanecer junto al spa", "La clase empieza cuando sale el sol, en el jardín del spa", 4),
-    E("terapeuta del spa", "terapeuta del spa", "spa", "da masajes en las cabinas del spa", "Encuentra el nudo de la espalda en diez segundos", 8),
-    E("salvavidas", "salvavidas", "playa", "cuida la playa y la alberca", "Sabe a qué hora está más tranquila el agua", 6),
+    E("salvavidas", "salvavidas", "playa", "cuida la playa y la alberca", "Sabe a qué hora está más tranquila el agua", 8),
+    E("mozo de playa", "moza de playa", "playa", "atiende los camastros de la playa y de la alberca", "Llega con la toalla fría justo cuando empiezas a tener calor", 14),
+    E("instructor de deportes acuáticos", "instructora de deportes acuáticos", "playa", "enseña remo, kayak y vela ligera", "Para a cualquiera en una tabla de remo en diez minutos", 4),
+    E("entrenador de tenis", "entrenadora de tenis", "playa", "da clases de tenis y de pádel", "Arma partidos entre huéspedes que no se conocen", 2),
+    # mar y aire
     E("instructor de buceo de la isla", "instructora de buceo de la isla", "nautico", "lleva a bucear a los arrecifes", "Conoce el arrecife como su casa: dónde duermen las tortugas y por dónde pasan los cardúmenes", 6),
     E("capitán de yate", "capitana de yate", "nautico", "saca los yates de la marina", "Al atardecer la vuelta a la isla es otra cosa", 4),
-    E("marinero", "marinera", "nautico", "trabaja en los muelles de la marina", "Amarra un yate de cuarenta metros como si nada", 5),
-    E("guía de senderos", "guía de senderos", "jardin", "lleva caminatas al volcán y a la selva", "Dicen que hay cuevas escondidas en la isla; no le gusta decir dónde, pero suelta pistas", 5),
-    E("jardinero", "jardinera", "jardin", "cuida las palmas, los frutales y las flores", "Te dice qué árbol tiene fruta madura hoy", 8),
-    E("biólogo residente", "bióloga residente", "jardin", "cuida el arrecife y las aves de la isla", "Lleva la cuenta de las guacamayas y de cada tortuga que anida", 3),
-    E("médico de la isla", "médica de la isla", "salud", "atiende el consultorio de la isla", "Casi todo lo que ve son quemaduras de sol y pies con erizos", 2),
-    E("enfermero de la isla", "enfermera de la isla", "salud", "atiende el consultorio de la isla", "Reparte bloqueador como si fuera agua bendita", 2),
-    E("guardia", "guardia", "seguridad", "cuida la isla de noche y de día", "Conoce cada rincón y a cada persona; aquí nunca pasa nada, y es por algo", 6),
+    E("marinero", "marinera", "nautico", "trabaja en los muelles de la marina", "Amarra un yate de cuarenta metros como si nada", 6),
     E("piloto de la isla", "piloto de la isla", "nautico", "vuela la avioneta entre la isla y tierra firme", "Aterrizar aquí al atardecer es lo más bonito de su trabajo", 2),
-    E("fotógrafo de la isla", "fotógrafa de la isla", "recepcion", "retrata a los huéspedes", "Sabe en qué rincón queda mejor cada quien", 2),
-    E("entrenador de tenis", "entrenadora de tenis", "playa", "da clases de tenis y de pádel", "Arma partidos entre huéspedes que no se conocen", 2),
-    E("ama de llaves", "ama de llaves", "recepcion", "deja impecables las habitaciones", "Dobla las toallas en forma de cisne, de mantarraya y de lo que le pidan", 3),
+    # jardines y senderos
+    E("jardinero", "jardinera", "jardin", "cuida las palmas, los frutales y las flores", "Te dice qué árbol tiene fruta madura hoy", 18),
+    E("guía de senderos", "guía de senderos", "jardin", "lleva caminatas al volcán y a la selva", "Conoce cada sendero de la isla y a qué hora canta cada pájaro", 8),
+    E("biólogo residente", "bióloga residente", "jardin", "cuida el arrecife y las aves de la isla", "Lleva la cuenta de las guacamayas y de cada tortuga que anida", 3),
+    # salud, seguridad y mantenimiento
+    E("médico de la isla", "médica de la isla", "salud", "atiende el consultorio de la isla", "Casi todo lo que ve son quemaduras de sol y pies con erizos", 2),
+    E("enfermero de la isla", "enfermera de la isla", "salud", "atiende el consultorio de la isla", "Reparte bloqueador como si fuera agua bendita", 3),
+    E("guardia", "guardia", "seguridad", "cuida la isla de noche y de día", "Conoce cada rincón y a cada persona; aquí nunca pasa nada, y es por algo", 12),
+    E("técnico de mantenimiento", "técnica de mantenimiento", "mantenimiento", "mantiene todo funcionando sin que se note", "Arregla lo que sea antes de que el huésped se dé cuenta de que falló", 8),
 ]
-ZONA_COLOR = {"recepcion": "#e6dcc8", "comedor": "#f3f0e8", "cocina": "#f7f5f0", "bar": "#26262b", "spa": "#9fb59b", "playa": "#a9c6de", "nautico": "#2b3a55", "jardin": "#7d9471", "salud": "#dfe9ee", "seguridad": "#3a3f47"}
+# Uniforme «Isla La Encantada»: tono principal de la prenda por área y un vivo (ribetes y bordado)
+ZONA_COLOR = {"villas": "#efe7d6", "pisos": "#dfe3e0", "mantenimiento": "#8a8f86", "recepcion": "#e6dcc8", "comedor": "#f3f0e8", "cocina": "#f7f5f0", "bar": "#26262b", "spa": "#9fb59b", "playa": "#a9c6de", "nautico": "#2b3a55", "jardin": "#7d9471", "salud": "#dfe9ee", "seguridad": "#3a3f47"}
 
 # ── Carácter: (él, ella, peso, alegría, entusiasmo, sociable, humor, formal) ──────────────────
 CARACTERES = [
@@ -280,7 +326,7 @@ COMPANIA = [
 SUENOS = [("Sueña con vivir frente al mar algún día", "Sueño con vivir frente al mar algún día"), ("Quiere aprender a bucear antes de irse", "Quiero aprender a bucear antes de irme"),
           ("Está pensando en cambiar de vida y aún no se lo dice a nadie", "Ando pensando en cambiar de vida… y todavía no se lo digo a nadie"), ("Quiere escribir un libro con lo que ha visto", "Algún día quiero escribir un libro con todo lo que he visto"),
           ("Se prometió volver cada año", "Ya me prometí volver cada año"), ("Quiere subir al cráter a ver el amanecer", "Quiero subir al cráter a ver el amanecer"),
-          ("Anda buscando las cuevas de las que oyó hablar en el bar", "Ando buscando unas cuevas de las que oí hablar en el bar"), ("Quiere aprender a cocinar el pescado como lo hacen aquí", "Quiero aprender a cocinar el pescado como lo hacen aquí"),
+          ("Anda buscando el mejor rincón para ver el atardecer", "Ando buscando el mejor rincón para ver el atardecer"), ("Quiere aprender a cocinar el pescado como lo hacen aquí", "Quiero aprender a cocinar el pescado como lo hacen aquí"),
           ("Dice que aquí por fin pudo dejar de pensar", "Aquí por fin pude dejar de pensar"), ("Está juntando valor para cantar en el bar", "Estoy juntando valor para cantar en el bar"),
           ("Quiere traer aquí a sus papás", "Quiero traer aquí a mis papás"), ("Le gustaría poner un negocio propio", "Me gustaría poner un negocio propio"),
           ("Sueña con darle la vuelta al mundo en velero", "Sueño con darle la vuelta al mundo en velero"), ("Quiere aprender a bailar bien antes de su boda", "Quiero aprender a bailar bien antes de mi boda"),
@@ -296,9 +342,17 @@ EXTRAS = [("En sus días libres sale a pescar con los marineros", "En mis días 
           ("Está estudiando una carrera en línea por las noches", "Estoy estudiando una carrera en línea por las noches"), ("Le llama a su familia por videollamada cada domingo", "Le llamo a mi familia por videollamada cada domingo")]
 PALETA = ["#f3f0e8", "#e6dcc8", "#d2bc98", "#2b3a55", "#e07a62", "#9fb59b", "#26262b", "#a9c6de", "#c26a4c", "#2f5f6c", "#d6a94a", "#e7b7b0", "#b8a9d4", "#5fb6b0", "#7a2f3a", "#7c8450"]
 ABAJO = ["#f3f0e8", "#e6dcc8", "#d2bc98", "#2b3a55", "#26262b", "#2f5f6c", "#8a7a62", "#c9c2b4"]
-MODELOS = {"f": ["p01", "p03", "p05", "p07", "p09", "p11"], "m": ["p02", "p04", "p06", "p08", "p10", "p12"]}
-SOLO_VESTIDO = {"p07"}
-STAFF = {"f": "p13", "m": "p14"}
+# Cuerpos disponibles: salen de modelos/gente/gente.json (lo escribe gente.py), así el censo se adapta solo
+# cuando el molde gana cuerpos nuevos.
+_G = json.loads((SALIDA.parent.parent / "modelos" / "gente" / "gente.json").read_text("utf-8"))["personas"]
+_id = lambda g: g["archivo"].split(".")[0]
+MODELOS = {x: [_id(g) for g in _G if g["rol"] == "huesped" and g["sexo"] == x] for x in "fm"}
+STAFF = {x: [_id(g) for g in _G if g["rol"] == "staff" and g["sexo"] == x] for x in "fm"}
+SOLO_VESTIDO = {_id(g) for g in _G if "vestido" in g["tintables"]}
+VIVO = {"villas": "#a8834a", "pisos": "#7d8a8c", "mantenimiento": "#3a3f47", "recepcion": "#a8834a", "comedor": "#26262b", "cocina": "#8a8f86", "bar": "#a8834a", "spa": "#f3f0e8",
+        "playa": "#f3f0e8", "nautico": "#f3f0e8", "jardin": "#e6dcc8", "salud": "#5fb6b0", "seguridad": "#a8834a"}
+PANTALON = {"villas": "#26262b", "pisos": "#3a3f47", "mantenimiento": "#3a3f47", "recepcion": "#2b3a55", "comedor": "#26262b", "cocina": "#26262b", "bar": "#26262b", "spa": "#d2bc98",
+            "playa": "#d2bc98", "nautico": "#f3f0e8", "jardin": "#5b5a45", "salud": "#2b3a55", "seguridad": "#26262b"}
 
 
 def elige(lista, pesos=None):
@@ -314,7 +368,7 @@ def platillo():
     return elige(s["platos"])["nombre"]
 
 
-def crea(i, sexo, equipo, usados, avatares):
+def crea(i, sexo, equipo, usados, avatares, villa=None):
     f = sexo == "f"
     # origen y nombre
     if equipo or R.random() < 0.47:
@@ -355,8 +409,10 @@ def crea(i, sexo, equipo, usados, avatares):
         extra = elige(EXTRAS)
         p.update(ciudad=ciudad, trabajo=q["hace"], anecdota=q["sabe"], dato=q["dato"], viaje=llego, anios=anios, sueno=extra[0].format(ciudad=ciudad), sueno1=extra[1].format(ciudad=ciudad))
         p["compania"] = "vive y trabaja en la isla"
-        modelo = STAFF[sexo]
-        av = {"modelo": modelo, "camisa": ZONA_COLOR[q["zona"]], "abajo": elige(["#26262b", "#2b3a55", "#d2bc98", "#f3f0e8"] if q["zona"] in ("playa", "nautico", "spa", "jardin") else ["#26262b", "#2b3a55"])}
+        if villa: p["villa"] = villa
+        # uniforme «Isla La Encantada»: ellas de vestido, ellos de camisa y pantalón; el tono dice el área
+        modelo = elige(STAFF[sexo])
+        av = {"modelo": modelo, "camisa": ZONA_COLOR[q["zona"]], "abajo": None if f else PANTALON[q["zona"]], "vivo": VIVO[q["zona"]], "uniforme": True}
     else:
         o = elige(OFICIOS, [x["peso"] for x in OFICIOS])
         while pais != "México" and o["m"] in ("ganadero", "agricultor", "productor de mezcal"): o = elige(OFICIOS, [x["peso"] for x in OFICIOS])
@@ -391,18 +447,25 @@ def crea(i, sexo, equipo, usados, avatares):
 def main():
     usados, avatares, gente = set(), set(), []
     cupos = []
-    for q in EQUIPOS: cupos += [q] * q["n"]
+    for q in EQUIPOS:
+        de_villa = q["zona"] == "villas"
+        paso = 2 if q["n"] < VILLAS and de_villa else 1                     # chef en villas nones, jardín en pares
+        ini = 1 if q["m"].startswith("chef") else 2 if paso == 2 else 1
+        cupos += [(q, (ini + k * paso) if de_villa else None) for k in range(q["n"])]
     R.shuffle(cupos)
-    cupos = cupos[:EQUIPO]
     orden = [True] * len(cupos) + [False] * (TOTAL - len(cupos))
     R.shuffle(orden)
     k = 0
     for i, es_equipo in enumerate(orden, 1):
         sexo = "f" if R.random() < 0.5 else "m"
-        gente.append(crea(i, sexo, cupos[k] if es_equipo else None, usados, avatares))
+        gente.append(crea(i, sexo, cupos[k][0], usados, avatares, cupos[k][1]) if es_equipo else crea(i, sexo, None, usados, avatares))
         k += es_equipo
+    por_villa = {}
+    for p in gente:
+        if p.get("villa"): por_villa[p["villa"]] = por_villa.get(p["villa"], 0) + 1
+    assert len(por_villa) == VILLAS and set(por_villa.values()) == {3}, "cada villa lleva 3 personas del equipo"
     assert len(gente) == TOTAL == len({(p["nombre"], p["apellidos"]) for p in gente})
-    datos = {"nota": "Generado por herramientas/estudio/personas.py — no editar a mano. Exactamente 1,000 habitantes.", "total": len(gente),
+    datos = {"nota": "Generado por herramientas/estudio/personas.py — no editar a mano.", "total": len(gente),
              "paleta": PALETA, "personas": gente}
     SALIDA.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")), "utf-8")
     eq = sum(p["rol"] == "equipo" for p in gente)

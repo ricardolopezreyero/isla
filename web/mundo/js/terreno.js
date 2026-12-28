@@ -16,6 +16,31 @@ function tex(ruta, srgb = true) {
   return t;
 }
 
+function texturaSinHuecos() {
+  const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+}
+
+// Lo que comparten el material del terreno y el de su sombra: leer el atlas de huecos y descartar el fragmento.
+const GLSL_HUECOS = `
+  uniform sampler2D uHuecos;
+  uniform vec4 uHuecoCaja[3];
+  /** Descarta el fragmento si cae en un hueco; devuelve 1 en el borde del hueco y 0 a unos metros. */
+  float huecoTerreno(vec3 p){
+    float b = 0.0;
+    for (int i = 0; i < 3; i++) {
+      vec4 c = uHuecoCaja[i];
+      vec2 q = (p.xz - c.xy) * c.zw;
+      if (c.z > 0.0 && q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
+        float v = texture2D(uHuecos, vec2((clamp(q.x, 0.004, 0.996) + float(i)) / 3.0, q.y)).r;
+        if (v < 0.492) discard;
+        b = max(b, 1.0 - smoothstep(0.492, 0.74, v));
+      }
+    }
+    return b;
+  }`;
+
 function material() {
   const u = {
     uMask: { value: (() => { const t = new THREE.TextureLoader().load('./datos/mascaras.png'); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; })() },
@@ -23,6 +48,10 @@ function material() {
     tRoca: { value: tex('./tex/roca.jpg') }, tVolc: { value: tex('./tex/roca_volcanica.jpg') },
     nArena: { value: tex('./tex/arena_n.jpg', false) }, nPasto: { value: tex('./tex/pasto_n.jpg', false) }, nRoca: { value: tex('./tex/roca_n.jpg', false) },
     uLado: { value: 2 * D.meta.media + D.meta.paso },
+    // Huecos del terreno (bocas y tragaluces de las cuevas): un atlas de hasta 3 mosaicos lado a lado con la
+    // distancia al hueco (0.5 = borde, < 0.5 = hueco) y la caja (x0, z0, 1/ancho, 1/fondo) que cubre cada uno.
+    uHuecos: { value: texturaSinHuecos() },
+    uHuecoCaja: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, normalMap: u.nArena.value });
   m.onBeforeCompile = sh => {
@@ -43,12 +72,17 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
           return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
         float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }
         vec3 dosEscalas(sampler2D t, vec2 uv, float a, float b){ return mix(texture2D(t, uv / a).rgb, texture2D(t, uv / b).rgb, 0.45); }
-        vec3 gMk; vec2 gUv;`)
+        vec3 gMk; vec2 gUv;
+        ${GLSL_HUECOS}`)
       .replace('#include <map_fragment>', `
         gUv = vec2(vPosM.x, -vPosM.z);
         gMk = texture2D(uMask, gUv / uLado + 0.5).rgb;
         float alt = vPosM.y;
         float g1 = fbm(gUv * 0.004), g2 = fbm(gUv * 0.035);
+        // Bocas de cueva: el suelo se abre y el borde se vuelve roca viva, más oscura hacia adentro
+        float gHueco = huecoTerreno(vPosM);
+        float gLabio = smoothstep(0.25, 0.7, gHueco + (fbm(gUv * 0.9) - 0.5) * 0.7 * step(0.001, gHueco));
+        gMk.g = max(gMk.g, gLabio); gMk.r *= 1.0 - gLabio;
         // Arena blanca de coral; mojada junto al agua; arrecife y pasto marino en el fondo
         vec3 ar = dosEscalas(tArena, gUv, 3.1, 19.0);
         ar = (0.55 + 0.9 * dot(ar, vec3(0.3333))) * vec3(0.66, 0.535, 0.37);      // arena dorada clara (albedo real ≈ 0.5: no se quema al sol)
@@ -70,6 +104,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         vec3 col = mix(su, ce, gMk.b);
         col = mix(col, ro, gMk.g);
         col = mix(col, ar, gMk.r);
+        col *= 1.0 - 0.5 * gHueco * gHueco;
         diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness - 0.6 * gMk.r * (1.0 - smoothstep(0.08, 0.7, vPosM.y));`)
       .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `
@@ -78,6 +113,23 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         mapN.xy *= mix(0.8, 1.6, gMk.g);`);
   };
   m.customProgramCacheKey = () => 'terreno-isla';
+  m.userData.u = u;
+  return m;
+}
+
+/** Material de sombra del terreno: igual al de fábrica, pero con los mismos huecos (el sol entra por las bocas). */
+function materialSombra(u) {
+  const m = new THREE.MeshDepthMaterial();
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uHuecos = u.uHuecos; sh.uniforms.uHuecoCaja = u.uHuecoCaja;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vPosM;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosM = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\nvarying vec3 vPosM;${GLSL_HUECOS}`)
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nhuecoTerreno(vPosM);');
+  };
+  m.customProgramCacheKey = () => 'terreno-isla-sombra';
   return m;
 }
 
@@ -87,6 +139,8 @@ export class Terreno {
     this.grupo.name = 'Terreno';
     escena.add(this.grupo);
     this.mat = material();
+    this.u = this.mat.userData.u;               // uniformes y texturas, por si otra capa quiere reutilizarlas (roca, arena…)
+    this.matSombra = materialSombra(this.u);
     this.bloques = [];
     const nb = Math.floor((D.k - 1) / CELDAS);
     for (let bi = 0; bi < nb; bi++) for (let bj = 0; bj < nb; bj++) {
@@ -153,6 +207,15 @@ export class Terreno {
     return g;
   }
 
+  /**
+   * Abre huecos en el terreno (bocas y tragaluces de cuevas). `textura`: atlas de 3 mosaicos lado a lado, canal
+   * rojo = 0.5 + distancia/16 m (menos de 0.492 → hueco). `cajas`: hasta 3 de { x0, z0, ancho, fondo } en metros.
+   */
+  fijaHuecos(textura, cajas) {
+    this.u.uHuecos.value = textura;
+    this.u.uHuecoCaja.value.forEach((v, i) => { const c = cajas[i]; if (c) v.set(c.x0, c.z0, 1 / c.ancho, 1 / c.fondo); else v.set(0, 0, 0, 0); });
+  }
+
   /** Elige el nivel de detalle de cada bloque según la distancia a la cámara. */
   actualiza(camPos, forzar = false) {
     for (const b of this.bloques) {
@@ -165,6 +228,7 @@ export class Terreno {
         const malla = new THREE.Mesh(this._geometria(b.bi, b.bj, nivel), this.mat);
         malla.receiveShadow = true;
         malla.castShadow = nivel === 0;
+        malla.customDepthMaterial = this.matSombra;
         malla.matrixAutoUpdate = false;
         b.mallas[nivel] = malla;
         this.grupo.add(malla);

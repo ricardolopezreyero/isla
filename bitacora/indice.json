@@ -620,26 +620,6 @@
   "alto": 720
  },
  {
-  "archivo": "2026-12-28_0238_mapa-c.jpg",
-  "fecha": "2026-12-28 02:38",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (mapa_c)",
-  "origen": "mapa_c.png",
-  "huella": "6c048927bdca",
-  "ancho": 800,
-  "alto": 800
- },
- {
-  "archivo": "2026-12-28_0238_mapa.jpg",
-  "fecha": "2026-12-28 02:38",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (mapa)",
-  "origen": "mapa.png",
-  "huella": "3244b9990ac7",
-  "ancho": 1301,
-  "alto": 1301
- },
- {
   "archivo": "2026-12-28_0239_c-tarde.jpg",
   "fecha": "2026-12-28 02:39",
   "frente": "cielo",
@@ -648,36 +628,6 @@
   "huella": "fb8511ea1094",
   "ancho": 1280,
   "alto": 720
- },
- {
-  "archivo": "2026-12-28_0239_z-crater.jpg",
-  "fecha": "2026-12-28 02:39",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (z_crater)",
-  "origen": "z_crater.png",
-  "huella": "a78b07a6b771",
-  "ancho": 800,
-  "alto": 800
- },
- {
-  "archivo": "2026-12-28_0239_z-nw.jpg",
-  "fecha": "2026-12-28 02:39",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (z_nw)",
-  "origen": "z_nw.png",
-  "huella": "daef615e051c",
-  "ancho": 800,
-  "alto": 800
- },
- {
-  "archivo": "2026-12-28_0239_z-sur.jpg",
-  "fecha": "2026-12-28 02:39",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (z_sur)",
-  "origen": "z_sur.png",
-  "huella": "cdbf45d94a75",
-  "ancho": 800,
-  "alto": 800
  },
  {
   "archivo": "2026-12-28_0240_mar-base-playa.jpg",
@@ -806,16 +756,6 @@
   "pie": "Sentarse: el visitante sentado, visto desde atrás",
   "origen": "y_sentado.png",
   "huella": "2299bd592c46",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0247_c-t0.jpg",
-  "fecha": "2026-12-28 02:47",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (c_t0)",
-  "origen": "c_t0.png",
-  "huella": "7eb98fd7544b",
   "ancho": 1280,
   "alto": 720
  },
@@ -1140,26 +1080,6 @@
   "alto": 720
  },
  {
-  "archivo": "2026-12-28_0300_a1.jpg",
-  "fecha": "2026-12-28 03:00",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (a1)",
-  "origen": "a1.png",
-  "huella": "5bccc93695e0",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0300_a2.jpg",
-  "fecha": "2026-12-28 03:00",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (a2)",
-  "origen": "a2.png",
-  "huella": "d46b82d66853",
-  "ancho": 1280,
-  "alto": 720
- },
- {
   "archivo": "2026-12-28_0300_t1-vivero.jpg",
   "fecha": "2026-12-28 03:00",
   "frente": "vegetacion",
@@ -1170,62 +1090,12 @@
   "alto": 720
  },
  {
-  "archivo": "2026-12-28_0301_a3.jpg",
-  "fecha": "2026-12-28 03:01",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (a3)",
-  "origen": "a3.png",
-  "huella": "1a6226183b5b",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0301_a4.jpg",
-  "fecha": "2026-12-28 03:01",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (a4)",
-  "origen": "a4.png",
-  "huella": "1a3dd6c09626",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0301_a5.jpg",
-  "fecha": "2026-12-28 03:01",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (a5)",
-  "origen": "a5.png",
-  "huella": "49fa587141ca",
-  "ancho": 1280,
-  "alto": 720
- },
- {
   "archivo": "2026-12-28_0301_v1.jpg",
   "fecha": "2026-12-28 03:01",
   "frente": "vegetacion",
   "pie": "Vegetación y rincones, en obra (v1)",
   "origen": "v1.png",
   "huella": "4c2b9880d4cf",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0302_a6.jpg",
-  "fecha": "2026-12-28 03:02",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (a6)",
-  "origen": "a6.png",
-  "huella": "90ea12766963",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0302_a7.jpg",
-  "fecha": "2026-12-28 03:02",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (a7)",
-  "origen": "a7.png",
-  "huella": "3ebd43335672",
   "ancho": 1280,
   "alto": 720
  },
@@ -1330,46 +1200,6 @@
   "alto": 720
  },
  {
-  "archivo": "2026-12-28_0304_b1.jpg",
-  "fecha": "2026-12-28 03:04",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (b1)",
-  "origen": "b1.png",
-  "huella": "23fc6830f72b",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0304_b2.jpg",
-  "fecha": "2026-12-28 03:04",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (b2)",
-  "origen": "b2.png",
-  "huella": "fca84da3f289",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0304_b3.jpg",
-  "fecha": "2026-12-28 03:04",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (b3)",
-  "origen": "b3.png",
-  "huella": "6a5f5ec5f39c",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0304_b4.jpg",
-  "fecha": "2026-12-28 03:04",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (b4)",
-  "origen": "b4.png",
-  "huella": "d8e396dfbef1",
-  "ancho": 1280,
-  "alto": 720
- },
- {
   "archivo": "2026-12-28_0304_v1-bano.jpg",
   "fecha": "2026-12-28 03:04",
   "frente": "arquitectura",
@@ -1386,16 +1216,6 @@
   "pie": "Arquitectura e interiores, en obra (v1_rec_sl)",
   "origen": "v1_rec_sl.png",
   "huella": "8a66cfa6fa2b",
-  "ancho": 1280,
-  "alto": 720
- },
- {
-  "archivo": "2026-12-28_0305_b5.jpg",
-  "fecha": "2026-12-28 03:05",
-  "frente": "cuevas",
-  "pie": "Cuevas escondidas, en obra (b5)",
-  "origen": "b5.png",
-  "huella": "a65fb4397af4",
   "ancho": 1280,
   "alto": 720
  },
