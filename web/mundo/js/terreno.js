@@ -95,8 +95,8 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         gMk.g = max(gMk.g, gLabio); gMk.r *= 1.0 - gLabio;
         // Arena blanca de coral; mojada junto al agua; arrecife y pasto marino en el fondo
         vec3 ar = dosEscalas(tArena, gUv, 3.1, 19.0);
-        ar = (0.55 + 0.9 * dot(ar, vec3(0.3333))) * vec3(0.70, 0.555, 0.37);      // arena dorada clara (albedo real ≈ 0.5: no se quema al sol)
-        ar = mix(ar, ar * vec3(0.90, 0.84, 0.74), g1 * 0.5);
+        ar = (0.74 + 0.52 * dot(ar, vec3(0.3333))) * vec3(0.76, 0.655, 0.49);     // arena de coral, clara y tibia (albedo real ≈ 0.6)
+        ar = mix(ar, ar * vec3(0.93, 0.89, 0.82), g1 * 0.4);
         // De cerca: granos claros y oscuros, pedacitos de concha y ondas de viento sobre la arena seca
         float cerca = 1.0 - smoothstep(2.0, 14.0, distance(cameraPosition, vPosM));
         float gr = h21(floor(gUv * 420.0)), co = h21(floor(gUv * 61.0) + 9.0);

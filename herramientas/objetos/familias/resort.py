@@ -401,7 +401,10 @@ def bandera_playa(o):
     o.tubo([(0, 0, 0), (0, 0, 3.1)], 0.022, "satinado", 8, "#b9a35a")
     f = lambda u, v: (0.024 + 0.95 * u, 0.07 * math.sin(u * 7) * u, 3.02 - 0.6 * v - 0.05 * u * u)
     o.rejilla(f, 14, 5, IMP, suave=180, uv=ATLAS.uv("bandera"))
-    o.rejilla(lambda u, v: f(1 - u, v), 14, 5, "textil", MAR, suave=180)
+    def reves(u, v):
+        x, y, z = f(1 - u, v)
+        return (x, y + 0.006, z)
+    o.rejilla(reves, 14, 5, IMP, suave=180, uv=ATLAS.uv("bandera"))
 
 
 # ── Marina y club náutico ─────────────────────────────────────────────────────
