@@ -152,7 +152,7 @@ export async function monta(mundo) {
       if (mundo.calidad.nombre === 'alta') enAncla(sw.find(a => a.zona === 'h305'), 0.8, 'pisos', /camarista|ama de llaves/);
     } else if (p.tipo === 'lobby') {
       enPieza(p, -3.6, 14.2, 0, 'recepcion', /botones/); enPieza(p, 3.6, 14.2, 0, 'recepcion', /botones/);
-      enPieza(p, 0, 12.6, 0, 'recepcion', /anfitri/); enPieza(p, -1.4, 13.0, 20, 'recepcion', /chofer|botones/);
+      enPieza(p, 4.6, 8.6, -40, 'recepcion', /anfitri/); enPieza(p, -5.2, 13.4, 20, 'recepcion', /chofer|botones/);      // a los lados del espejo de agua
       luz('concierge').slice(0, 2).forEach((a, i) => enPieza(p, a.x + (i ? 0.9 : -0.9), a.y, 0, 'recepcion', /concierge/));
       luz('boutique').slice(0, 1).forEach(a => enPieza(p, a.x, a.y + 0.9, 180, 'recepcion', /recepcionista|fotógraf/));
     } else if (p.tipo === 'restaurante') {
@@ -169,11 +169,11 @@ export async function monta(mundo) {
     } else if (p.tipo === 'cabina_spa') {
       enPieza(p, 1.1, 3.4, 0, 'spa', /terapeuta/, null);
     } else if (p.tipo === 'club_nautico') {
-      enPieza(p, -6, 15.6, 0, 'nautico', /capit/, null); enPieza(p, 5.5, 16.2, -30, 'nautico', /marin/, null); enPieza(p, -2, 6.8, 180, 'nautico', /buceo|deportes/, 0.5);
+      enPieza(p, -6, 15.6, 0, 'nautico', /capit[aá]n(?!.*meser)/, null); enPieza(p, 5.5, 16.2, -30, 'nautico', /marin/, null); enPieza(p, -2, 6.8, 180, 'nautico', /buceo|deportes/, 0.5);
     } else if (p.tipo === 'marina') {
       enPieza(p, 3, -4, 0, 'nautico', /marin/, null); enPieza(p, -4, -6, 30, 'seguridad', /guardia/, null);
     } else if (p.tipo === 'pista') {
-      enPieza(p, 14, 0, -90, 'nautico', /piloto/, null); enPieza(p, 17, 6, -90, 'seguridad', /guardia/, null);
+      enPieza(p, 14, 0, -90, 'nautico', /piloto/, 0.3); enPieza(p, 17, 6, -90, 'seguridad', /guardia/, 0.3);
     } else if (p.tipo === 'horizonte') {
       luz('llegada').slice(0, 1).forEach(a => enPieza(p, a.x + 1.2, a.y, 0, 'villas', /mayordom/, 0.6));
       luz('anfitrion').slice(0, 2).forEach(a => enPieza(p, a.x, a.y - 1, 0, 'villas', /mayordom|chef/, 0.6));
@@ -220,7 +220,6 @@ export async function monta(mundo) {
   for (const s of puestos) {
     const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion });
     o.pos.set(s.e, s.h ?? altura(s.e, s.n) + 0.05, -s.n); mira(o, s.rumbo);
-    if (s.h == null) o.asentado = true;
   }
   // el equipo que va y viene por las calles (no cuenta contra el cupo de huéspedes)
   const nRonda = baja ? 6 : mundo.calidad.nombre === 'media' ? 18 : 34;
@@ -394,7 +393,7 @@ export async function monta(mundo) {
     if (o.obj || !molde) return !!o.obj;
     const esStaff = molde.p.rol === 'staff';
     if (o.puesto && !o.asentado) {                                  // pisa el suelo de verdad y no queda dentro de un mueble
-      const y = mundo.colisiones.piso?.(o.pos.x, o.pos.y + 0.7, o.pos.z);
+      const y = mundo.colisiones.piso?.(o.pos.x, o.pos.y + 0.7, o.pos.z);                 // también sube a las tarimas y terrazas que tapan el terreno
       if (y != null && Math.abs(y - o.pos.y) < 2.2) o.pos.y = y;
       const c = mundo.colisiones.empuja?.(o.pos.x, o.pos.y, o.pos.z, 0.32, 1.7);
       if (c && Math.hypot(c.x - o.pos.x, c.z - o.pos.z) < 1.6) { o.pos.x = c.x; o.pos.z = c.z; }
