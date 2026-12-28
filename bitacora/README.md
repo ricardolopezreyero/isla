@@ -1,0 +1,603 @@
+# Bitácora de imágenes · Isla La Encantada
+
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **143 imágenes**. Las más recientes están al final de cada día.
+
+Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
+
+## 2026-12-28
+
+### El mundo
+
+**01:17 UTC** — Primer cuadro del mundo web: la isla desde el aire
+
+![Primer cuadro del mundo web: la isla desde el aire](img/2026-12-28_0117_s1.jpg)
+
+**01:17 UTC** — Primer cuadro del mundo web: a nivel de calle
+
+![Primer cuadro del mundo web: a nivel de calle](img/2026-12-28_0117_s2.jpg)
+
+**01:30 UTC** — Villa, primera pasada de materiales
+
+![Villa, primera pasada de materiales](img/2026-12-28_0130_v1-villa.jpg)
+
+**01:31 UTC** — La isla desde el aire, primera pasada
+
+![La isla desde el aire, primera pasada](img/2026-12-28_0131_v1-aire.jpg)
+
+**01:33 UTC** — Vista aérea, segunda pasada
+
+![Vista aérea, segunda pasada](img/2026-12-28_0133_v2-aire.jpg)
+
+**01:33 UTC** — Villa, segunda pasada: sombras y vegetación
+
+![Villa, segunda pasada: sombras y vegetación](img/2026-12-28_0133_v2-villa.jpg)
+
+**01:37 UTC** — Villa, tercera pasada: luz más cálida
+
+![Villa, tercera pasada: luz más cálida](img/2026-12-28_0137_v3-villa.jpg)
+
+**01:38 UTC** — Vista aérea, tercera pasada
+
+![Vista aérea, tercera pasada](img/2026-12-28_0138_v3-aire.jpg)
+
+**01:39 UTC** — Vista aérea con el mar corregido
+
+![Vista aérea con el mar corregido](img/2026-12-28_0139_v4-aire.jpg)
+
+**01:39 UTC** — Alberca principal con agua turquesa
+
+![Alberca principal con agua turquesa](img/2026-12-28_0139_v4-alberca.jpg)
+
+**01:48 UTC** — Suite Retorno 100 por fuera
+
+![Suite Retorno 100 por fuera](img/2026-12-28_0148_l-suite.jpg)
+
+**01:49 UTC** — Villa Horizonte de día
+
+![Villa Horizonte de día](img/2026-12-28_0149_d-hor.jpg)
+
+**01:51 UTC** — Restaurante principal de día
+
+![Restaurante principal de día](img/2026-12-28_0151_d-rest.jpg)
+
+**01:51 UTC** — Terrazas del restaurante
+
+![Terrazas del restaurante](img/2026-12-28_0151_l-restaurante.jpg)
+
+**01:52 UTC** — Villa Horizonte y su alberca
+
+![Villa Horizonte y su alberca](img/2026-12-28_0152_l-horizonte.jpg)
+
+**01:53 UTC** — Alberca principal
+
+![Alberca principal](img/2026-12-28_0153_l-alberca.jpg)
+
+**01:53 UTC** — Playa principal y club de playa
+
+![Playa principal y club de playa](img/2026-12-28_0153_l-playa.jpg)
+
+**01:54 UTC** — Villa de noche, primera iluminación
+
+![Villa de noche, primera iluminación](img/2026-12-28_0154_l-villanoche.jpg)
+
+**02:02 UTC** — Lobby: gran palapa abierta
+
+![Lobby: gran palapa abierta](img/2026-12-28_0202_r-lobby.jpg)
+
+**02:03 UTC** — Spa entre jardines
+
+![Spa entre jardines](img/2026-12-28_0203_r-spa.jpg)
+
+**02:04 UTC** — Mirador del cráter
+
+![Mirador del cráter](img/2026-12-28_0204_r-mirador.jpg)
+
+**02:04 UTC** — Pista aérea sobre el mar
+
+![Pista aérea sobre el mar](img/2026-12-28_0204_r-pista.jpg)
+
+**02:05 UTC** — Ala del hotel con terrazas
+
+![Ala del hotel con terrazas](img/2026-12-28_0205_r-ala.jpg)
+
+**02:06 UTC** — La isla completa desde el aire
+
+![La isla completa desde el aire](img/2026-12-28_0206_r-aire.jpg)
+
+**02:07 UTC** — Marina y club náutico
+
+![Marina y club náutico](img/2026-12-28_0207_r-marina.jpg)
+
+**02:07 UTC** — Playa de la bahía sur
+
+![Playa de la bahía sur](img/2026-12-28_0207_r-playa.jpg)
+
+### Cielo, nubes y luz
+
+**02:00 UTC** — Villa de noche
+
+![Villa de noche](img/2026-12-28_0200_n-villa.jpg)
+
+**02:01 UTC** — Paseo iluminado de noche
+
+![Paseo iluminado de noche](img/2026-12-28_0201_n-paseo.jpg)
+
+**02:01 UTC** — Playa de noche
+
+![Playa de noche](img/2026-12-28_0201_n-playa.jpg)
+
+**02:32 UTC** — Recorte de las nubes reales sobre la zona de la isla (datos del proyecto Tierra)
+
+![Recorte de las nubes reales sobre la zona de la isla (datos del proyecto Tierra)](img/2026-12-28_0232_nubes-zona.jpg)
+
+**02:35 UTC** — Cielo nocturno real: Vía Láctea y 39,892 estrellas sobre el mar
+
+![Cielo nocturno real: Vía Láctea y 39,892 estrellas sobre el mar](img/2026-12-28_0235_c-noche.jpg)
+
+**02:38 UTC** — Nubes reales a mediodía
+
+![Nubes reales a mediodía](img/2026-12-28_0238_c-dia.jpg)
+
+**02:39 UTC** — Atardecer: la hora con la que abre el mundo
+
+![Atardecer: la hora con la que abre el mundo](img/2026-12-28_0239_c-tarde.jpg)
+
+**02:42 UTC** — Andador de noche con balizas de luz hacia abajo
+
+![Andador de noche con balizas de luz hacia abajo](img/2026-12-28_0242_c-baliza.jpg)
+
+**02:52 UTC** — Villa de noche bajo las estrellas
+
+![Villa de noche bajo las estrellas](img/2026-12-28_0252_l-villa.jpg)
+
+### Gente
+
+**01:26 UTC** — Primer personaje vestido listo para caminar
+
+![Primer personaje vestido listo para caminar](img/2026-12-28_0126_gente-hoja-p01.jpg)
+
+**01:27 UTC** — Ciclo de caminar del primer personaje
+
+![Ciclo de caminar del primer personaje](img/2026-12-28_0127_gente-ciclo-p01.jpg)
+
+**01:52 UTC** — Los 14 personajes base, vestidos
+
+![Los 14 personajes base, vestidos](img/2026-12-28_0152_gente-hoja.jpg)
+
+**01:53 UTC** — Los personajes caminando
+
+![Los personajes caminando](img/2026-12-28_0153_gente-ciclo.jpg)
+
+**01:56 UTC** — Gente caminando por el paseo del hotel
+
+![Gente caminando por el paseo del hotel](img/2026-12-28_0156_g1.jpg)
+
+**01:58 UTC** — Parejas caminando hacia la playa
+
+![Parejas caminando hacia la playa](img/2026-12-28_0158_g2.jpg)
+
+**02:57 UTC** — Fiesta de noche en la playa, con fogata
+
+![Fiesta de noche en la playa, con fogata](img/2026-12-28_0257_g-fiesta.jpg)
+
+**02:58 UTC** — Clase de yoga al amanecer junto al spa
+
+![Clase de yoga al amanecer junto al spa](img/2026-12-28_0258_g-yoga.jpg)
+
+### Verse a uno mismo
+
+**02:46 UTC** — Cámara por detrás al atardecer
+
+![Cámara por detrás al atardecer](img/2026-12-28_0246_y-detras.jpg)
+
+**02:46 UTC** — Sentarse: el visitante sentado, visto desde atrás
+
+![Sentarse: el visitante sentado, visto desde atrás](img/2026-12-28_0246_y-sentado.jpg)
+
+**02:50 UTC** — Espejo de cuerpo completo con reflejo real
+
+![Espejo de cuerpo completo con reflejo real](img/2026-12-28_0250_y-espejo.jpg)
+
+**02:59 UTC** — Recostado en un camastro
+
+![Recostado en un camastro](img/2026-12-28_0259_y-recostado.jpg)
+
+### Mar y arrecifes
+
+**02:40 UTC** — Mar antes de los arrecifes: playa
+
+![Mar antes de los arrecifes: playa](img/2026-12-28_0240_mar-base-playa.jpg)
+
+**02:41 UTC** — Mar antes de los arrecifes: desde el aire
+
+![Mar antes de los arrecifes: desde el aire](img/2026-12-28_0241_mar-base-aire.jpg)
+
+**02:41 UTC** — Mar antes de los arrecifes: mediodía
+
+![Mar antes de los arrecifes: mediodía](img/2026-12-28_0241_mar-base-playa12.jpg)
+
+**02:50 UTC** — Mar nuevo visto desde la playa
+
+![Mar nuevo visto desde la playa](img/2026-12-28_0250_mar-a-playa.jpg)
+
+**02:53 UTC** — Bajo el agua a mediodía
+
+![Bajo el agua a mediodía](img/2026-12-28_0253_mar-a-sub12.jpg)
+
+**02:53 UTC** — Bajo el agua al atardecer
+
+![Bajo el agua al atardecer](img/2026-12-28_0253_mar-a-sub19.jpg)
+
+### Cuevas
+
+**02:38 UTC** — Cuevas escondidas, en obra (mapa_c)
+
+![Cuevas escondidas, en obra (mapa_c)](img/2026-12-28_0238_mapa-c.jpg)
+
+**02:38 UTC** — Cuevas escondidas, en obra (mapa)
+
+![Cuevas escondidas, en obra (mapa)](img/2026-12-28_0238_mapa.jpg)
+
+**02:39 UTC** — Cuevas escondidas, en obra (z_crater)
+
+![Cuevas escondidas, en obra (z_crater)](img/2026-12-28_0239_z-crater.jpg)
+
+**02:39 UTC** — Cuevas escondidas, en obra (z_nw)
+
+![Cuevas escondidas, en obra (z_nw)](img/2026-12-28_0239_z-nw.jpg)
+
+**02:39 UTC** — Cuevas escondidas, en obra (z_sur)
+
+![Cuevas escondidas, en obra (z_sur)](img/2026-12-28_0239_z-sur.jpg)
+
+**02:47 UTC** — Cuevas escondidas, en obra (c_t0)
+
+![Cuevas escondidas, en obra (c_t0)](img/2026-12-28_0247_c-t0.jpg)
+
+**03:00 UTC** — Cuevas escondidas, en obra (a1)
+
+![Cuevas escondidas, en obra (a1)](img/2026-12-28_0300_a1.jpg)
+
+**03:00 UTC** — Cuevas escondidas, en obra (a2)
+
+![Cuevas escondidas, en obra (a2)](img/2026-12-28_0300_a2.jpg)
+
+**03:01 UTC** — Cuevas escondidas, en obra (a3)
+
+![Cuevas escondidas, en obra (a3)](img/2026-12-28_0301_a3.jpg)
+
+**03:01 UTC** — Cuevas escondidas, en obra (a4)
+
+![Cuevas escondidas, en obra (a4)](img/2026-12-28_0301_a4.jpg)
+
+**03:01 UTC** — Cuevas escondidas, en obra (a5)
+
+![Cuevas escondidas, en obra (a5)](img/2026-12-28_0301_a5.jpg)
+
+**03:02 UTC** — Cuevas escondidas, en obra (a6)
+
+![Cuevas escondidas, en obra (a6)](img/2026-12-28_0302_a6.jpg)
+
+**03:02 UTC** — Cuevas escondidas, en obra (a7)
+
+![Cuevas escondidas, en obra (a7)](img/2026-12-28_0302_a7.jpg)
+
+**03:04 UTC** — Cuevas escondidas, en obra (b1)
+
+![Cuevas escondidas, en obra (b1)](img/2026-12-28_0304_b1.jpg)
+
+**03:04 UTC** — Cuevas escondidas, en obra (b2)
+
+![Cuevas escondidas, en obra (b2)](img/2026-12-28_0304_b2.jpg)
+
+**03:04 UTC** — Cuevas escondidas, en obra (b3)
+
+![Cuevas escondidas, en obra (b3)](img/2026-12-28_0304_b3.jpg)
+
+**03:04 UTC** — Cuevas escondidas, en obra (b4)
+
+![Cuevas escondidas, en obra (b4)](img/2026-12-28_0304_b4.jpg)
+
+**03:05 UTC** — Cuevas escondidas, en obra (b5)
+
+![Cuevas escondidas, en obra (b5)](img/2026-12-28_0305_b5.jpg)
+
+### Fauna
+
+**02:45 UTC** — Fauna: primera prueba
+
+![Fauna: primera prueba](img/2026-12-28_0245_fa-01.jpg)
+
+**02:46 UTC** — Gaviotas sobre la playa
+
+![Gaviotas sobre la playa](img/2026-12-28_0246_fa-gav.jpg)
+
+**02:46 UTC** — Mariposas de colores entre las flores
+
+![Mariposas de colores entre las flores](img/2026-12-28_0246_fa-mar.jpg)
+
+**02:46 UTC** — Aves en el jardín
+
+![Aves en el jardín](img/2026-12-28_0246_fa-paj.jpg)
+
+**02:47 UTC** — Mariposa de cerca
+
+![Mariposa de cerca](img/2026-12-28_0247_fa-mar1.jpg)
+
+**02:47 UTC** — Mariposas en vuelo
+
+![Mariposas en vuelo](img/2026-12-28_0247_fa-mar2.jpg)
+
+**02:48 UTC** — Fragata planeando
+
+![Fragata planeando](img/2026-12-28_0248_fa-fra1.jpg)
+
+**02:48 UTC** — Garza en la orilla
+
+![Garza en la orilla](img/2026-12-28_0248_fa-gar1.jpg)
+
+**02:48 UTC** — Mariposas sobre el jardín
+
+![Mariposas sobre el jardín](img/2026-12-28_0248_fa-mar3.jpg)
+
+**02:52 UTC** — Loros en la selva
+
+![Loros en la selva](img/2026-12-28_0252_fa-lor1.jpg)
+
+**02:53 UTC** — Gaviotas, segunda pasada
+
+![Gaviotas, segunda pasada](img/2026-12-28_0253_fa-gav1.jpg)
+
+**02:53 UTC** — Gaviotas en bandada
+
+![Gaviotas en bandada](img/2026-12-28_0253_fa-gav2.jpg)
+
+**02:55 UTC** — Guacamayas
+
+![Guacamayas](img/2026-12-28_0255_fa-gua1.jpg)
+
+**02:55 UTC** — Guacamayas volando sobre la selva
+
+![Guacamayas volando sobre la selva](img/2026-12-28_0255_fa-gua2.jpg)
+
+**02:55 UTC** — Pájaros de colores, primera pasada
+
+![Pájaros de colores, primera pasada](img/2026-12-28_0255_fa-paj1.jpg)
+
+**02:55 UTC** — Pájaros de colores, segunda pasada
+
+![Pájaros de colores, segunda pasada](img/2026-12-28_0255_fa-paj2.jpg)
+
+**02:56 UTC** — Garzas en la laguna
+
+![Garzas en la laguna](img/2026-12-28_0256_fa-gar2.jpg)
+
+**02:56 UTC** — Hoja de especies de la fauna de la isla
+
+![Hoja de especies de la fauna de la isla](img/2026-12-28_0256_fa-hoja.jpg)
+
+**02:56 UTC** — Pelícano
+
+![Pelícano](img/2026-12-28_0256_fa-pel1.jpg)
+
+**02:56 UTC** — Pelícanos sobre el mar
+
+![Pelícanos sobre el mar](img/2026-12-28_0256_fa-pel2.jpg)
+
+### Vegetación
+
+**02:33 UTC** — Vegetación y rincones, en obra (base_A)
+
+![Vegetación y rincones, en obra (base_A)](img/2026-12-28_0233_base-a.jpg)
+
+**02:33 UTC** — Vegetación y rincones, en obra (base_B)
+
+![Vegetación y rincones, en obra (base_B)](img/2026-12-28_0233_base-b.jpg)
+
+**02:33 UTC** — Vegetación y rincones, en obra (base_C)
+
+![Vegetación y rincones, en obra (base_C)](img/2026-12-28_0233_base-c.jpg)
+
+**02:34 UTC** — Vegetación y rincones, en obra (base_D)
+
+![Vegetación y rincones, en obra (base_D)](img/2026-12-28_0234_base-d.jpg)
+
+**02:36 UTC** — Vegetación y rincones, en obra (nada_A)
+
+![Vegetación y rincones, en obra (nada_A)](img/2026-12-28_0236_nada-a.jpg)
+
+**02:37 UTC** — Vegetación y rincones, en obra (nada_B)
+
+![Vegetación y rincones, en obra (nada_B)](img/2026-12-28_0237_nada-b.jpg)
+
+**02:37 UTC** — Vegetación y rincones, en obra (nada_C)
+
+![Vegetación y rincones, en obra (nada_C)](img/2026-12-28_0237_nada-c.jpg)
+
+**02:37 UTC** — Vegetación y rincones, en obra (nada_D)
+
+![Vegetación y rincones, en obra (nada_D)](img/2026-12-28_0237_nada-d.jpg)
+
+**03:00 UTC** — Vegetación y rincones, en obra (t1_vivero)
+
+![Vegetación y rincones, en obra (t1_vivero)](img/2026-12-28_0300_t1-vivero.jpg)
+
+**03:01 UTC** — Vegetación y rincones, en obra (v1)
+
+![Vegetación y rincones, en obra (v1)](img/2026-12-28_0301_v1.jpg)
+
+**03:02 UTC** — Vegetación y rincones, en obra (v2)
+
+![Vegetación y rincones, en obra (v2)](img/2026-12-28_0302_v2.jpg)
+
+**03:02 UTC** — Vegetación y rincones, en obra (v3)
+
+![Vegetación y rincones, en obra (v3)](img/2026-12-28_0302_v3.jpg)
+
+**03:03 UTC** — Vegetación y rincones, en obra (v4)
+
+![Vegetación y rincones, en obra (v4)](img/2026-12-28_0303_v4.jpg)
+
+**03:03 UTC** — Vegetación y rincones, en obra (v5)
+
+![Vegetación y rincones, en obra (v5)](img/2026-12-28_0303_v5.jpg)
+
+**03:03 UTC** — Vegetación y rincones, en obra (v6)
+
+![Vegetación y rincones, en obra (v6)](img/2026-12-28_0303_v6.jpg)
+
+**03:05 UTC** — Vegetación y rincones, en obra (w1)
+
+![Vegetación y rincones, en obra (w1)](img/2026-12-28_0305_w1.jpg)
+
+**03:06 UTC** — Vegetación y rincones, en obra (w2)
+
+![Vegetación y rincones, en obra (w2)](img/2026-12-28_0306_w2.jpg)
+
+**03:06 UTC** — Vegetación y rincones, en obra (w5)
+
+![Vegetación y rincones, en obra (w5)](img/2026-12-28_0306_w5.jpg)
+
+### Arquitectura e interiores
+
+**02:03 UTC** — Interior de la suite
+
+![Interior de la suite](img/2026-12-28_0203_r-suiteint.jpg)
+
+**02:34 UTC** — Ala del hotel antes del rediseño de arquitectura
+
+![Ala del hotel antes del rediseño de arquitectura](img/2026-12-28_0234_arq-base-ala.jpg)
+
+**02:52 UTC** — Arquitectura e interiores, en obra (s1_bano)
+
+![Arquitectura e interiores, en obra (s1_bano)](img/2026-12-28_0252_s1-bano.jpg)
+
+**02:52 UTC** — Arquitectura e interiores, en obra (s1_ext)
+
+![Arquitectura e interiores, en obra (s1_ext)](img/2026-12-28_0252_s1-ext.jpg)
+
+**02:52 UTC** — Arquitectura e interiores, en obra (s1_rec)
+
+![Arquitectura e interiores, en obra (s1_rec)](img/2026-12-28_0252_s1-rec.jpg)
+
+**02:52 UTC** — Arquitectura e interiores, en obra (s1_sala)
+
+![Arquitectura e interiores, en obra (s1_sala)](img/2026-12-28_0252_s1-sala.jpg)
+
+**02:57 UTC** — Arquitectura e interiores, en obra (a1_bano)
+
+![Arquitectura e interiores, en obra (a1_bano)](img/2026-12-28_0257_a1-bano.jpg)
+
+**02:57 UTC** — Arquitectura e interiores, en obra (a1_fach)
+
+![Arquitectura e interiores, en obra (a1_fach)](img/2026-12-28_0257_a1-fach.jpg)
+
+**02:57 UTC** — Arquitectura e interiores, en obra (a1_fachn)
+
+![Arquitectura e interiores, en obra (a1_fachn)](img/2026-12-28_0257_a1-fachn.jpg)
+
+**02:57 UTC** — Arquitectura e interiores, en obra (a1_hab)
+
+![Arquitectura e interiores, en obra (a1_hab)](img/2026-12-28_0257_a1-hab.jpg)
+
+**03:02 UTC** — Arquitectura e interiores, en obra (v1_ext)
+
+![Arquitectura e interiores, en obra (v1_ext)](img/2026-12-28_0302_v1-ext.jpg)
+
+**03:03 UTC** — Arquitectura e interiores, en obra (a2_fach)
+
+![Arquitectura e interiores, en obra (a2_fach)](img/2026-12-28_0303_a2-fach.jpg)
+
+**03:03 UTC** — Arquitectura e interiores, en obra (a2_hab)
+
+![Arquitectura e interiores, en obra (a2_hab)](img/2026-12-28_0303_a2-hab.jpg)
+
+**03:03 UTC** — Arquitectura e interiores, en obra (v1_rec)
+
+![Arquitectura e interiores, en obra (v1_rec)](img/2026-12-28_0303_v1-rec.jpg)
+
+**03:03 UTC** — Arquitectura e interiores, en obra (v1_sala)
+
+![Arquitectura e interiores, en obra (v1_sala)](img/2026-12-28_0303_v1-sala.jpg)
+
+**03:04 UTC** — Arquitectura e interiores, en obra (v1_bano)
+
+![Arquitectura e interiores, en obra (v1_bano)](img/2026-12-28_0304_v1-bano.jpg)
+
+**03:04 UTC** — Arquitectura e interiores, en obra (v1_rec_sl)
+
+![Arquitectura e interiores, en obra (v1_rec_sl)](img/2026-12-28_0304_v1-rec-sl.jpg)
+
+### Interfaz
+
+**02:17 UTC** — Pantalla de entrada (escritorio)
+
+![Pantalla de entrada (escritorio)](img/2026-12-28_0217_ui1-1280.jpg)
+
+**02:17 UTC** — Recorrido con minimapa (escritorio)
+
+![Recorrido con minimapa (escritorio)](img/2026-12-28_0217_ui2-1280.jpg)
+
+**02:17 UTC** — Mapa de la isla (escritorio)
+
+![Mapa de la isla (escritorio)](img/2026-12-28_0217_ui3-1280.jpg)
+
+**02:18 UTC** — Pantalla de entrada (teléfono)
+
+![Pantalla de entrada (teléfono)](img/2026-12-28_0218_ui1-390.jpg)
+
+**02:18 UTC** — Recorrido (teléfono)
+
+![Recorrido (teléfono)](img/2026-12-28_0218_ui2-390.jpg)
+
+**02:18 UTC** — Mapa (teléfono)
+
+![Mapa (teléfono)](img/2026-12-28_0218_ui3-390.jpg)
+
+**02:18 UTC** — Control de la hora del día (escritorio)
+
+![Control de la hora del día (escritorio)](img/2026-12-28_0218_ui4-1280.jpg)
+
+**02:18 UTC** — Hora del día (teléfono)
+
+![Hora del día (teléfono)](img/2026-12-28_0218_ui4-390.jpg)
+
+### Portada
+
+**02:18 UTC** — Portada del sitio con la entrada al mundo
+
+![Portada del sitio con la entrada al mundo](img/2026-12-28_0218_portada1.jpg)
+
+**02:18 UTC** — Portada: galería de capturas reales
+
+![Portada: galería de capturas reales](img/2026-12-28_0218_portada2.jpg)
+
+### Pruebas y depuración
+
+**00:54 UTC** — Primera medición de rendimiento del mundo caminable
+
+![Primera medición de rendimiento del mundo caminable](img/2026-12-28_0054_bench.jpg)
+
+**01:40 UTC** — Revisión del ciclo de caminar
+
+![Revisión del ciclo de caminar](img/2026-12-28_0140_gente-ciclo-depura.jpg)
+
+**01:40 UTC** — Revisión de los personajes por detrás
+
+![Revisión de los personajes por detrás](img/2026-12-28_0140_gente-hoja-depura-atras.jpg)
+
+**01:40 UTC** — Revisión de los personajes de frente
+
+![Revisión de los personajes de frente](img/2026-12-28_0140_gente-hoja-depura.jpg)
+
+**02:45 UTC** — Prueba del mar a la altura de los ojos
+
+![Prueba del mar a la altura de los ojos](img/2026-12-28_0245_mar-dbg-h1-75.jpg)
+
+**02:46 UTC** — Prueba del mar desde 6 m
+
+![Prueba del mar desde 6 m](img/2026-12-28_0246_mar-dbg-h6.jpg)
+
+**02:46 UTC** — Primera prueba bajo el agua
+
+![Primera prueba bajo el agua](img/2026-12-28_0246_mar-dbg-sub.jpg)

@@ -66,8 +66,8 @@ export function posaRecostado(h, frente, peso = 1) {
   for (const [lado, s] of [['i', -1], ['d', 1]]) {
     apunta(h['muslo_' + lado], h['pierna_' + lado], _v.copy(_f).addScaledVector(_l, 0.10 * s).setY(s > 0 ? 0.20 : 0.04).normalize(), peso);
     apunta(h['pierna_' + lado], h['pie_' + lado], _v.copy(_f).addScaledVector(_l, 0.03 * s).setY(s > 0 ? -0.42 : -0.10).normalize(), peso);
-    apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_f).multiplyScalar(0.45).addScaledVector(_l, 0.30 * s).setY(-0.75).normalize(), peso);
-    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, -0.05 * s).setY(-0.12).normalize(), peso);
+    apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_f).multiplyScalar(0.80).addScaledVector(_l, 0.26 * s).setY(-0.50).normalize(), peso);
+    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, -0.22 * s).setY(0.02).normalize(), peso);
   }
   if (h.cuello && h.cabeza) apunta(h.cuello, h.cabeza, _v.copy(_f).multiplyScalar(0.10).setY(1).normalize(), peso);
 }

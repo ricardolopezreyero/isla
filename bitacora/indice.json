@@ -1,0 +1,1432 @@
+[
+ {
+  "archivo": "2026-12-28_0054_bench.jpg",
+  "fecha": "2026-12-28 00:54",
+  "frente": "pruebas",
+  "pie": "Primera medición de rendimiento del mundo caminable",
+  "origen": "bench.png",
+  "huella": "9ac3bf2a6c9c",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0117_s1.jpg",
+  "fecha": "2026-12-28 01:17",
+  "frente": "mundo",
+  "pie": "Primer cuadro del mundo web: la isla desde el aire",
+  "origen": "s1.png",
+  "huella": "ab5511e688f0",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0117_s2.jpg",
+  "fecha": "2026-12-28 01:17",
+  "frente": "mundo",
+  "pie": "Primer cuadro del mundo web: a nivel de calle",
+  "origen": "s2.png",
+  "huella": "e16e35543f17",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0126_gente-hoja-p01.jpg",
+  "fecha": "2026-12-28 01:26",
+  "frente": "gente",
+  "pie": "Primer personaje vestido listo para caminar",
+  "origen": "gente_hoja_p01.png",
+  "huella": "cff867552412",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_0127_gente-ciclo-p01.jpg",
+  "fecha": "2026-12-28 01:27",
+  "frente": "gente",
+  "pie": "Ciclo de caminar del primer personaje",
+  "origen": "gente_ciclo_p01.png",
+  "huella": "80e89d1375a0",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_0130_v1-villa.jpg",
+  "fecha": "2026-12-28 01:30",
+  "frente": "mundo",
+  "pie": "Villa, primera pasada de materiales",
+  "origen": "v1_villa.png",
+  "huella": "6bfef08d6be1",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0131_v1-aire.jpg",
+  "fecha": "2026-12-28 01:31",
+  "frente": "mundo",
+  "pie": "La isla desde el aire, primera pasada",
+  "origen": "v1_aire.png",
+  "huella": "9b57aefc733f",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0133_v2-aire.jpg",
+  "fecha": "2026-12-28 01:33",
+  "frente": "mundo",
+  "pie": "Vista aérea, segunda pasada",
+  "origen": "v2_aire.png",
+  "huella": "866198490fc7",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0133_v2-villa.jpg",
+  "fecha": "2026-12-28 01:33",
+  "frente": "mundo",
+  "pie": "Villa, segunda pasada: sombras y vegetación",
+  "origen": "v2_villa.png",
+  "huella": "abbaeeed38dd",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0137_v3-villa.jpg",
+  "fecha": "2026-12-28 01:37",
+  "frente": "mundo",
+  "pie": "Villa, tercera pasada: luz más cálida",
+  "origen": "v3_villa.png",
+  "huella": "64a859bb9d62",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0138_v3-aire.jpg",
+  "fecha": "2026-12-28 01:38",
+  "frente": "mundo",
+  "pie": "Vista aérea, tercera pasada",
+  "origen": "v3_aire.png",
+  "huella": "9900d615ddec",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0139_v4-aire.jpg",
+  "fecha": "2026-12-28 01:39",
+  "frente": "mundo",
+  "pie": "Vista aérea con el mar corregido",
+  "origen": "v4_aire.png",
+  "huella": "86ee83df432f",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0139_v4-alberca.jpg",
+  "fecha": "2026-12-28 01:39",
+  "frente": "mundo",
+  "pie": "Alberca principal con agua turquesa",
+  "origen": "v4_alberca.png",
+  "huella": "c5d9814b51de",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0140_gente-ciclo-depura.jpg",
+  "fecha": "2026-12-28 01:40",
+  "frente": "pruebas",
+  "pie": "Revisión del ciclo de caminar",
+  "origen": "gente_ciclo_depura.png",
+  "huella": "d14121e56cd6",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_0140_gente-hoja-depura-atras.jpg",
+  "fecha": "2026-12-28 01:40",
+  "frente": "pruebas",
+  "pie": "Revisión de los personajes por detrás",
+  "origen": "gente_hoja_depura_atras.png",
+  "huella": "a99eef5cf1ae",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_0140_gente-hoja-depura.jpg",
+  "fecha": "2026-12-28 01:40",
+  "frente": "pruebas",
+  "pie": "Revisión de los personajes de frente",
+  "origen": "gente_hoja_depura.png",
+  "huella": "d3cda9a27baf",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_0148_l-suite.jpg",
+  "fecha": "2026-12-28 01:48",
+  "frente": "mundo",
+  "pie": "Suite Retorno 100 por fuera",
+  "origen": "l_suite.png",
+  "huella": "4144763b0a14",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0149_d-hor.jpg",
+  "fecha": "2026-12-28 01:49",
+  "frente": "mundo",
+  "pie": "Villa Horizonte de día",
+  "origen": "d_hor.png",
+  "huella": "1bfdf017df3a",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0151_d-rest.jpg",
+  "fecha": "2026-12-28 01:51",
+  "frente": "mundo",
+  "pie": "Restaurante principal de día",
+  "origen": "d_rest.png",
+  "huella": "b35228e73759",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0151_l-restaurante.jpg",
+  "fecha": "2026-12-28 01:51",
+  "frente": "mundo",
+  "pie": "Terrazas del restaurante",
+  "origen": "l_restaurante.png",
+  "huella": "fa7420438183",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0152_gente-hoja.jpg",
+  "fecha": "2026-12-28 01:52",
+  "frente": "gente",
+  "pie": "Los 14 personajes base, vestidos",
+  "origen": "gente_hoja.png",
+  "huella": "38828da4904d",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_0152_l-horizonte.jpg",
+  "fecha": "2026-12-28 01:52",
+  "frente": "mundo",
+  "pie": "Villa Horizonte y su alberca",
+  "origen": "l_horizonte.png",
+  "huella": "6569bf4c367c",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0153_gente-ciclo.jpg",
+  "fecha": "2026-12-28 01:53",
+  "frente": "gente",
+  "pie": "Los personajes caminando",
+  "origen": "gente_ciclo.png",
+  "huella": "0b3b24cd3b28",
+  "ancho": 1600,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-28_0153_l-alberca.jpg",
+  "fecha": "2026-12-28 01:53",
+  "frente": "mundo",
+  "pie": "Alberca principal",
+  "origen": "l_alberca.png",
+  "huella": "19520017f1c7",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0153_l-playa.jpg",
+  "fecha": "2026-12-28 01:53",
+  "frente": "mundo",
+  "pie": "Playa principal y club de playa",
+  "origen": "l_playa.png",
+  "huella": "edb93ab017e8",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0154_l-villanoche.jpg",
+  "fecha": "2026-12-28 01:54",
+  "frente": "mundo",
+  "pie": "Villa de noche, primera iluminación",
+  "origen": "l_villanoche.png",
+  "huella": "be421c432570",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0156_g1.jpg",
+  "fecha": "2026-12-28 01:56",
+  "frente": "gente",
+  "pie": "Gente caminando por el paseo del hotel",
+  "origen": "g1.png",
+  "huella": "8231cee5b4b3",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0158_g2.jpg",
+  "fecha": "2026-12-28 01:58",
+  "frente": "gente",
+  "pie": "Parejas caminando hacia la playa",
+  "origen": "g2.png",
+  "huella": "110cdc5d6c13",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0200_n-villa.jpg",
+  "fecha": "2026-12-28 02:00",
+  "frente": "cielo",
+  "pie": "Villa de noche",
+  "origen": "n_villa.png",
+  "huella": "3f1a9d659a0e",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0201_n-paseo.jpg",
+  "fecha": "2026-12-28 02:01",
+  "frente": "cielo",
+  "pie": "Paseo iluminado de noche",
+  "origen": "n_paseo.png",
+  "huella": "d742adfbb968",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0201_n-playa.jpg",
+  "fecha": "2026-12-28 02:01",
+  "frente": "cielo",
+  "pie": "Playa de noche",
+  "origen": "n_playa.png",
+  "huella": "5db92c3116fd",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0202_r-lobby.jpg",
+  "fecha": "2026-12-28 02:02",
+  "frente": "mundo",
+  "pie": "Lobby: gran palapa abierta",
+  "origen": "r_lobby.png",
+  "huella": "f2e9506959ad",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0203_r-spa.jpg",
+  "fecha": "2026-12-28 02:03",
+  "frente": "mundo",
+  "pie": "Spa entre jardines",
+  "origen": "r_spa.png",
+  "huella": "27f99858022d",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0203_r-suiteint.jpg",
+  "fecha": "2026-12-28 02:03",
+  "frente": "arquitectura",
+  "pie": "Interior de la suite",
+  "origen": "r_suiteint.png",
+  "huella": "80515ffb340d",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0204_r-mirador.jpg",
+  "fecha": "2026-12-28 02:04",
+  "frente": "mundo",
+  "pie": "Mirador del cráter",
+  "origen": "r_mirador.png",
+  "huella": "c00896b8e07c",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0204_r-pista.jpg",
+  "fecha": "2026-12-28 02:04",
+  "frente": "mundo",
+  "pie": "Pista aérea sobre el mar",
+  "origen": "r_pista.png",
+  "huella": "1e48dc4436cc",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0205_r-ala.jpg",
+  "fecha": "2026-12-28 02:05",
+  "frente": "mundo",
+  "pie": "Ala del hotel con terrazas",
+  "origen": "r_ala.png",
+  "huella": "911f573cda2d",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0206_r-aire.jpg",
+  "fecha": "2026-12-28 02:06",
+  "frente": "mundo",
+  "pie": "La isla completa desde el aire",
+  "origen": "r_aire.png",
+  "huella": "592c4da7aa9c",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0207_r-marina.jpg",
+  "fecha": "2026-12-28 02:07",
+  "frente": "mundo",
+  "pie": "Marina y club náutico",
+  "origen": "r_marina.png",
+  "huella": "bde8b971282c",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0207_r-playa.jpg",
+  "fecha": "2026-12-28 02:07",
+  "frente": "mundo",
+  "pie": "Playa de la bahía sur",
+  "origen": "r_playa.png",
+  "huella": "c99177b6b684",
+  "ancho": 1100,
+  "alto": 620
+ },
+ {
+  "archivo": "2026-12-28_0217_ui1-1280.jpg",
+  "fecha": "2026-12-28 02:17",
+  "frente": "interfaz",
+  "pie": "Pantalla de entrada (escritorio)",
+  "origen": "ui1_1280.png",
+  "huella": "1896ced97716",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0217_ui2-1280.jpg",
+  "fecha": "2026-12-28 02:17",
+  "frente": "interfaz",
+  "pie": "Recorrido con minimapa (escritorio)",
+  "origen": "ui2_1280.png",
+  "huella": "ad05b282aef1",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0217_ui3-1280.jpg",
+  "fecha": "2026-12-28 02:17",
+  "frente": "interfaz",
+  "pie": "Mapa de la isla (escritorio)",
+  "origen": "ui3_1280.png",
+  "huella": "251e7fb687fb",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0218_portada1.jpg",
+  "fecha": "2026-12-28 02:18",
+  "frente": "portada",
+  "pie": "Portada del sitio con la entrada al mundo",
+  "origen": "portada1.png",
+  "huella": "5555fbc37efb",
+  "ancho": 1280,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0218_portada2.jpg",
+  "fecha": "2026-12-28 02:18",
+  "frente": "portada",
+  "pie": "Portada: galería de capturas reales",
+  "origen": "portada2.png",
+  "huella": "dd4d971bd442",
+  "ancho": 1280,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0218_ui1-390.jpg",
+  "fecha": "2026-12-28 02:18",
+  "frente": "interfaz",
+  "pie": "Pantalla de entrada (teléfono)",
+  "origen": "ui1_390.png",
+  "huella": "cfb8942886bd",
+  "ancho": 390,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0218_ui2-390.jpg",
+  "fecha": "2026-12-28 02:18",
+  "frente": "interfaz",
+  "pie": "Recorrido (teléfono)",
+  "origen": "ui2_390.png",
+  "huella": "41ecc697029f",
+  "ancho": 390,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0218_ui3-390.jpg",
+  "fecha": "2026-12-28 02:18",
+  "frente": "interfaz",
+  "pie": "Mapa (teléfono)",
+  "origen": "ui3_390.png",
+  "huella": "9847f97854a5",
+  "ancho": 390,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0218_ui4-1280.jpg",
+  "fecha": "2026-12-28 02:18",
+  "frente": "interfaz",
+  "pie": "Control de la hora del día (escritorio)",
+  "origen": "ui4_1280.png",
+  "huella": "2e18a88d3eb4",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0218_ui4-390.jpg",
+  "fecha": "2026-12-28 02:18",
+  "frente": "interfaz",
+  "pie": "Hora del día (teléfono)",
+  "origen": "ui4_390.png",
+  "huella": "8a54a71c2ec3",
+  "ancho": 390,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0232_nubes-zona.jpg",
+  "fecha": "2026-12-28 02:32",
+  "frente": "cielo",
+  "pie": "Recorte de las nubes reales sobre la zona de la isla (datos del proyecto Tierra)",
+  "origen": "nubes_zona.png",
+  "huella": "4709c21a6192",
+  "ancho": 480,
+  "alto": 480
+ },
+ {
+  "archivo": "2026-12-28_0233_base-a.jpg",
+  "fecha": "2026-12-28 02:33",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (base_A)",
+  "origen": "base_A.png",
+  "huella": "183404072f5a",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0233_base-b.jpg",
+  "fecha": "2026-12-28 02:33",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (base_B)",
+  "origen": "base_B.png",
+  "huella": "602ec0aa8ac3",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0233_base-c.jpg",
+  "fecha": "2026-12-28 02:33",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (base_C)",
+  "origen": "base_C.png",
+  "huella": "5d43ac593981",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0234_arq-base-ala.jpg",
+  "fecha": "2026-12-28 02:34",
+  "frente": "arquitectura",
+  "pie": "Ala del hotel antes del rediseño de arquitectura",
+  "origen": "ARQ_base_ala.png",
+  "huella": "8b88471c149b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0234_base-d.jpg",
+  "fecha": "2026-12-28 02:34",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (base_D)",
+  "origen": "base_D.png",
+  "huella": "199dba22811a",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0235_c-noche.jpg",
+  "fecha": "2026-12-28 02:35",
+  "frente": "cielo",
+  "pie": "Cielo nocturno real: Vía Láctea y 39,892 estrellas sobre el mar",
+  "origen": "c_noche.png",
+  "huella": "a5a9fec8d350",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0236_nada-a.jpg",
+  "fecha": "2026-12-28 02:36",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (nada_A)",
+  "origen": "nada_A.png",
+  "huella": "bceaaf73ae98",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0237_nada-b.jpg",
+  "fecha": "2026-12-28 02:37",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (nada_B)",
+  "origen": "nada_B.png",
+  "huella": "b2a1bb9ba1d6",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0237_nada-c.jpg",
+  "fecha": "2026-12-28 02:37",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (nada_C)",
+  "origen": "nada_C.png",
+  "huella": "906ed4c586c5",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0237_nada-d.jpg",
+  "fecha": "2026-12-28 02:37",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (nada_D)",
+  "origen": "nada_D.png",
+  "huella": "d4a22234a6b4",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0238_c-dia.jpg",
+  "fecha": "2026-12-28 02:38",
+  "frente": "cielo",
+  "pie": "Nubes reales a mediodía",
+  "origen": "c_dia.png",
+  "huella": "88d77f6b3cb5",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0238_mapa-c.jpg",
+  "fecha": "2026-12-28 02:38",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (mapa_c)",
+  "origen": "mapa_c.png",
+  "huella": "6c048927bdca",
+  "ancho": 800,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0238_mapa.jpg",
+  "fecha": "2026-12-28 02:38",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (mapa)",
+  "origen": "mapa.png",
+  "huella": "3244b9990ac7",
+  "ancho": 1301,
+  "alto": 1301
+ },
+ {
+  "archivo": "2026-12-28_0239_c-tarde.jpg",
+  "fecha": "2026-12-28 02:39",
+  "frente": "cielo",
+  "pie": "Atardecer: la hora con la que abre el mundo",
+  "origen": "c_tarde.png",
+  "huella": "fb8511ea1094",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0239_z-crater.jpg",
+  "fecha": "2026-12-28 02:39",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (z_crater)",
+  "origen": "z_crater.png",
+  "huella": "a78b07a6b771",
+  "ancho": 800,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0239_z-nw.jpg",
+  "fecha": "2026-12-28 02:39",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (z_nw)",
+  "origen": "z_nw.png",
+  "huella": "daef615e051c",
+  "ancho": 800,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0239_z-sur.jpg",
+  "fecha": "2026-12-28 02:39",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (z_sur)",
+  "origen": "z_sur.png",
+  "huella": "cdbf45d94a75",
+  "ancho": 800,
+  "alto": 800
+ },
+ {
+  "archivo": "2026-12-28_0240_mar-base-playa.jpg",
+  "fecha": "2026-12-28 02:40",
+  "frente": "mar",
+  "pie": "Mar antes de los arrecifes: playa",
+  "origen": "MAR_base_playa.png",
+  "huella": "a631051d47d5",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0241_mar-base-aire.jpg",
+  "fecha": "2026-12-28 02:41",
+  "frente": "mar",
+  "pie": "Mar antes de los arrecifes: desde el aire",
+  "origen": "MAR_base_aire.png",
+  "huella": "6131236aa799",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0241_mar-base-playa12.jpg",
+  "fecha": "2026-12-28 02:41",
+  "frente": "mar",
+  "pie": "Mar antes de los arrecifes: mediodía",
+  "origen": "MAR_base_playa12.png",
+  "huella": "fc193ea738c8",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0242_c-baliza.jpg",
+  "fecha": "2026-12-28 02:42",
+  "frente": "cielo",
+  "pie": "Andador de noche con balizas de luz hacia abajo",
+  "origen": "c_baliza.png",
+  "huella": "ccafba0c6985",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0245_fa-01.jpg",
+  "fecha": "2026-12-28 02:45",
+  "frente": "fauna",
+  "pie": "Fauna: primera prueba",
+  "origen": "fa_01.png",
+  "huella": "3f477af80adc",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0245_mar-dbg-h1-75.jpg",
+  "fecha": "2026-12-28 02:45",
+  "frente": "pruebas",
+  "pie": "Prueba del mar a la altura de los ojos",
+  "origen": "MAR_dbg_h1.75.png",
+  "huella": "aeaaca43cfd5",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_0246_fa-gav.jpg",
+  "fecha": "2026-12-28 02:46",
+  "frente": "fauna",
+  "pie": "Gaviotas sobre la playa",
+  "origen": "fa_gav.png",
+  "huella": "07ab4a471004",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0246_fa-mar.jpg",
+  "fecha": "2026-12-28 02:46",
+  "frente": "fauna",
+  "pie": "Mariposas de colores entre las flores",
+  "origen": "fa_mar.png",
+  "huella": "97f7bd52d073",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0246_fa-paj.jpg",
+  "fecha": "2026-12-28 02:46",
+  "frente": "fauna",
+  "pie": "Aves en el jardín",
+  "origen": "fa_paj.png",
+  "huella": "8c14c4efe1f0",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0246_mar-dbg-h6.jpg",
+  "fecha": "2026-12-28 02:46",
+  "frente": "pruebas",
+  "pie": "Prueba del mar desde 6 m",
+  "origen": "MAR_dbg_h6.png",
+  "huella": "6925869fe26f",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_0246_mar-dbg-sub.jpg",
+  "fecha": "2026-12-28 02:46",
+  "frente": "pruebas",
+  "pie": "Primera prueba bajo el agua",
+  "origen": "MAR_dbg_sub.png",
+  "huella": "9c58f5d9a6fd",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_0246_y-detras.jpg",
+  "fecha": "2026-12-28 02:46",
+  "frente": "yo",
+  "pie": "Cámara por detrás al atardecer",
+  "origen": "y_detras.png",
+  "huella": "caec3d043218",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0246_y-sentado.jpg",
+  "fecha": "2026-12-28 02:46",
+  "frente": "yo",
+  "pie": "Sentarse: el visitante sentado, visto desde atrás",
+  "origen": "y_sentado.png",
+  "huella": "2299bd592c46",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0247_c-t0.jpg",
+  "fecha": "2026-12-28 02:47",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (c_t0)",
+  "origen": "c_t0.png",
+  "huella": "7eb98fd7544b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0247_fa-mar1.jpg",
+  "fecha": "2026-12-28 02:47",
+  "frente": "fauna",
+  "pie": "Mariposa de cerca",
+  "origen": "fa_mar1.png",
+  "huella": "126cc31d7949",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0247_fa-mar2.jpg",
+  "fecha": "2026-12-28 02:47",
+  "frente": "fauna",
+  "pie": "Mariposas en vuelo",
+  "origen": "fa_mar2.png",
+  "huella": "938eec2b7a92",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0248_fa-fra1.jpg",
+  "fecha": "2026-12-28 02:48",
+  "frente": "fauna",
+  "pie": "Fragata planeando",
+  "origen": "fa_fra1.png",
+  "huella": "8e53a1a6ab33",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0248_fa-gar1.jpg",
+  "fecha": "2026-12-28 02:48",
+  "frente": "fauna",
+  "pie": "Garza en la orilla",
+  "origen": "fa_gar1.png",
+  "huella": "b5cdf0ff1bc3",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0248_fa-mar3.jpg",
+  "fecha": "2026-12-28 02:48",
+  "frente": "fauna",
+  "pie": "Mariposas sobre el jardín",
+  "origen": "fa_mar3.png",
+  "huella": "4c25c118e629",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0250_mar-a-playa.jpg",
+  "fecha": "2026-12-28 02:50",
+  "frente": "mar",
+  "pie": "Mar nuevo visto desde la playa",
+  "origen": "MAR_a_playa.png",
+  "huella": "075ae93172b1",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_0250_y-espejo.jpg",
+  "fecha": "2026-12-28 02:50",
+  "frente": "yo",
+  "pie": "Espejo de cuerpo completo con reflejo real",
+  "origen": "y_espejo.png",
+  "huella": "408ea4dbc492",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0252_fa-lor1.jpg",
+  "fecha": "2026-12-28 02:52",
+  "frente": "fauna",
+  "pie": "Loros en la selva",
+  "origen": "fa_lor1.png",
+  "huella": "2b1c16768035",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0252_l-villa.jpg",
+  "fecha": "2026-12-28 02:52",
+  "frente": "cielo",
+  "pie": "Villa de noche bajo las estrellas",
+  "origen": "l_villa.png",
+  "huella": "6dce1d7287e4",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0252_s1-bano.jpg",
+  "fecha": "2026-12-28 02:52",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (s1_bano)",
+  "origen": "s1_bano.png",
+  "huella": "70365ed1c21e",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0252_s1-ext.jpg",
+  "fecha": "2026-12-28 02:52",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (s1_ext)",
+  "origen": "s1_ext.png",
+  "huella": "86ae86a54b82",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0252_s1-rec.jpg",
+  "fecha": "2026-12-28 02:52",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (s1_rec)",
+  "origen": "s1_rec.png",
+  "huella": "60c71b26cba3",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0252_s1-sala.jpg",
+  "fecha": "2026-12-28 02:52",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (s1_sala)",
+  "origen": "s1_sala.png",
+  "huella": "0daea87e1f02",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0253_fa-gav1.jpg",
+  "fecha": "2026-12-28 02:53",
+  "frente": "fauna",
+  "pie": "Gaviotas, segunda pasada",
+  "origen": "fa_gav1.png",
+  "huella": "832f616965a4",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0253_fa-gav2.jpg",
+  "fecha": "2026-12-28 02:53",
+  "frente": "fauna",
+  "pie": "Gaviotas en bandada",
+  "origen": "fa_gav2.png",
+  "huella": "1ae6d159d034",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0253_mar-a-sub12.jpg",
+  "fecha": "2026-12-28 02:53",
+  "frente": "mar",
+  "pie": "Bajo el agua a mediodía",
+  "origen": "MAR_a_sub12.png",
+  "huella": "4de8e68b0767",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_0253_mar-a-sub19.jpg",
+  "fecha": "2026-12-28 02:53",
+  "frente": "mar",
+  "pie": "Bajo el agua al atardecer",
+  "origen": "MAR_a_sub19.png",
+  "huella": "1469c0b2b238",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_0255_fa-gua1.jpg",
+  "fecha": "2026-12-28 02:55",
+  "frente": "fauna",
+  "pie": "Guacamayas",
+  "origen": "fa_gua1.png",
+  "huella": "da84fbb5c21e",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0255_fa-gua2.jpg",
+  "fecha": "2026-12-28 02:55",
+  "frente": "fauna",
+  "pie": "Guacamayas volando sobre la selva",
+  "origen": "fa_gua2.png",
+  "huella": "9d8953ba02f2",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0255_fa-paj1.jpg",
+  "fecha": "2026-12-28 02:55",
+  "frente": "fauna",
+  "pie": "Pájaros de colores, primera pasada",
+  "origen": "fa_paj1.png",
+  "huella": "6b4474d00a6a",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0255_fa-paj2.jpg",
+  "fecha": "2026-12-28 02:55",
+  "frente": "fauna",
+  "pie": "Pájaros de colores, segunda pasada",
+  "origen": "fa_paj2.png",
+  "huella": "7c9af50dd3de",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0256_fa-gar2.jpg",
+  "fecha": "2026-12-28 02:56",
+  "frente": "fauna",
+  "pie": "Garzas en la laguna",
+  "origen": "fa_gar2.png",
+  "huella": "b43b94ddf379",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0256_fa-hoja.jpg",
+  "fecha": "2026-12-28 02:56",
+  "frente": "fauna",
+  "pie": "Hoja de especies de la fauna de la isla",
+  "origen": "fa_hoja.png",
+  "huella": "22652f6e0464",
+  "ancho": 1280,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-28_0256_fa-pel1.jpg",
+  "fecha": "2026-12-28 02:56",
+  "frente": "fauna",
+  "pie": "Pelícano",
+  "origen": "fa_pel1.png",
+  "huella": "d642f9753946",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0256_fa-pel2.jpg",
+  "fecha": "2026-12-28 02:56",
+  "frente": "fauna",
+  "pie": "Pelícanos sobre el mar",
+  "origen": "fa_pel2.png",
+  "huella": "dbef233e500d",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0257_a1-bano.jpg",
+  "fecha": "2026-12-28 02:57",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (a1_bano)",
+  "origen": "a1_bano.png",
+  "huella": "e0347200f353",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0257_a1-fach.jpg",
+  "fecha": "2026-12-28 02:57",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (a1_fach)",
+  "origen": "a1_fach.png",
+  "huella": "5950fb27655a",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0257_a1-fachn.jpg",
+  "fecha": "2026-12-28 02:57",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (a1_fachn)",
+  "origen": "a1_fachn.png",
+  "huella": "c1e6e024c24c",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0257_a1-hab.jpg",
+  "fecha": "2026-12-28 02:57",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (a1_hab)",
+  "origen": "a1_hab.png",
+  "huella": "3954a3db2e31",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0257_g-fiesta.jpg",
+  "fecha": "2026-12-28 02:57",
+  "frente": "gente",
+  "pie": "Fiesta de noche en la playa, con fogata",
+  "origen": "g_fiesta.png",
+  "huella": "489f2209209c",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0258_g-yoga.jpg",
+  "fecha": "2026-12-28 02:58",
+  "frente": "gente",
+  "pie": "Clase de yoga al amanecer junto al spa",
+  "origen": "g_yoga.png",
+  "huella": "8a5773ca7e6b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0259_y-recostado.jpg",
+  "fecha": "2026-12-28 02:59",
+  "frente": "yo",
+  "pie": "Recostado en un camastro",
+  "origen": "y_recostado.png",
+  "huella": "2f701a55f30d",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0300_a1.jpg",
+  "fecha": "2026-12-28 03:00",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (a1)",
+  "origen": "a1.png",
+  "huella": "5bccc93695e0",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0300_a2.jpg",
+  "fecha": "2026-12-28 03:00",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (a2)",
+  "origen": "a2.png",
+  "huella": "d46b82d66853",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0300_t1-vivero.jpg",
+  "fecha": "2026-12-28 03:00",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (t1_vivero)",
+  "origen": "t1_vivero.png",
+  "huella": "734a81ff170b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0301_a3.jpg",
+  "fecha": "2026-12-28 03:01",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (a3)",
+  "origen": "a3.png",
+  "huella": "1a6226183b5b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0301_a4.jpg",
+  "fecha": "2026-12-28 03:01",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (a4)",
+  "origen": "a4.png",
+  "huella": "1a3dd6c09626",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0301_a5.jpg",
+  "fecha": "2026-12-28 03:01",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (a5)",
+  "origen": "a5.png",
+  "huella": "49fa587141ca",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0301_v1.jpg",
+  "fecha": "2026-12-28 03:01",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (v1)",
+  "origen": "v1.png",
+  "huella": "4c2b9880d4cf",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0302_a6.jpg",
+  "fecha": "2026-12-28 03:02",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (a6)",
+  "origen": "a6.png",
+  "huella": "90ea12766963",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0302_a7.jpg",
+  "fecha": "2026-12-28 03:02",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (a7)",
+  "origen": "a7.png",
+  "huella": "3ebd43335672",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0302_v1-ext.jpg",
+  "fecha": "2026-12-28 03:02",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (v1_ext)",
+  "origen": "v1_ext.png",
+  "huella": "f7a5fd0fa50b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0302_v2.jpg",
+  "fecha": "2026-12-28 03:02",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (v2)",
+  "origen": "v2.png",
+  "huella": "d2ce1c779993",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0302_v3.jpg",
+  "fecha": "2026-12-28 03:02",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (v3)",
+  "origen": "v3.png",
+  "huella": "d80c11d579e1",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0303_a2-fach.jpg",
+  "fecha": "2026-12-28 03:03",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (a2_fach)",
+  "origen": "a2_fach.png",
+  "huella": "c61fa3df7dcb",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0303_a2-hab.jpg",
+  "fecha": "2026-12-28 03:03",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (a2_hab)",
+  "origen": "a2_hab.png",
+  "huella": "e7f17f469c86",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0303_v1-rec.jpg",
+  "fecha": "2026-12-28 03:03",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (v1_rec)",
+  "origen": "v1_rec.png",
+  "huella": "c523ab992918",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0303_v1-sala.jpg",
+  "fecha": "2026-12-28 03:03",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (v1_sala)",
+  "origen": "v1_sala.png",
+  "huella": "3202e5abfa56",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0303_v4.jpg",
+  "fecha": "2026-12-28 03:03",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (v4)",
+  "origen": "v4.png",
+  "huella": "f33bd9e79671",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0303_v5.jpg",
+  "fecha": "2026-12-28 03:03",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (v5)",
+  "origen": "v5.png",
+  "huella": "311593d77bee",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0303_v6.jpg",
+  "fecha": "2026-12-28 03:03",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (v6)",
+  "origen": "v6.png",
+  "huella": "dc2b8932ceaf",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0304_b1.jpg",
+  "fecha": "2026-12-28 03:04",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (b1)",
+  "origen": "b1.png",
+  "huella": "23fc6830f72b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0304_b2.jpg",
+  "fecha": "2026-12-28 03:04",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (b2)",
+  "origen": "b2.png",
+  "huella": "fca84da3f289",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0304_b3.jpg",
+  "fecha": "2026-12-28 03:04",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (b3)",
+  "origen": "b3.png",
+  "huella": "6a5f5ec5f39c",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0304_b4.jpg",
+  "fecha": "2026-12-28 03:04",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (b4)",
+  "origen": "b4.png",
+  "huella": "d8e396dfbef1",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0304_v1-bano.jpg",
+  "fecha": "2026-12-28 03:04",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (v1_bano)",
+  "origen": "v1_bano.png",
+  "huella": "a25ca9272026",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0304_v1-rec-sl.jpg",
+  "fecha": "2026-12-28 03:04",
+  "frente": "arquitectura",
+  "pie": "Arquitectura e interiores, en obra (v1_rec_sl)",
+  "origen": "v1_rec_sl.png",
+  "huella": "8a66cfa6fa2b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0305_b5.jpg",
+  "fecha": "2026-12-28 03:05",
+  "frente": "cuevas",
+  "pie": "Cuevas escondidas, en obra (b5)",
+  "origen": "b5.png",
+  "huella": "a65fb4397af4",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0305_w1.jpg",
+  "fecha": "2026-12-28 03:05",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (w1)",
+  "origen": "w1.png",
+  "huella": "d49e263ab05a",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0306_w2.jpg",
+  "fecha": "2026-12-28 03:06",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (w2)",
+  "origen": "w2.png",
+  "huella": "10d9aec39c53",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0306_w5.jpg",
+  "fecha": "2026-12-28 03:06",
+  "frente": "vegetacion",
+  "pie": "Vegetación y rincones, en obra (w5)",
+  "origen": "w5.png",
+  "huella": "24c9700d1f30",
+  "ancho": 1280,
+  "alto": 720
+ }
+]
