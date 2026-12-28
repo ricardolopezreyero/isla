@@ -81,7 +81,7 @@ export class Horneada {
       const { h, p, m } = e, [W, H, F] = this.tam, nivel = e.k === this.pieza ? this.propio : this.general; h.entra = this.t > 3 ? Math.min(1, h.entra + dt * 2 / this.cerca.length) : 1;     // al empezar, de una vez; la que llega después entra suave
       B.set([p.e, p.h, -p.n, e.s, ...h.lo, e.c, ...m, nivel, (h.en[0]) / W, h.en[1] / H, h.en[2] / F, h.n[1] / H, h.n[0] / W, h.n[1] / H, h.n[2] / F, h.entra], i * RENGLONES * 4); i++;
     }
-    HORNO.cuantas[0] = i;
+    HORNO.cuantas[0] = this.apagado ? 0 : i;
   }
 }
 const _l = {};
