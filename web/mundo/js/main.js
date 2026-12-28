@@ -95,6 +95,7 @@ async function inicia() {
 
   const revelado = conRevelado ? new Revelado(renderer, camara, q) : null;
   mundo.revelado = revelado;
+  let ojo = 1;
   const reloj = new THREE.Timer();
   let cuadros = 0, lento = 1 / 60;
   const capas = Object.values(mundo.capas).filter(c => c && c.actualiza);
@@ -110,7 +111,12 @@ async function inicia() {
       try { c.actualiza(dt, mundo.reloj.t); } catch (err) { c._rota = (c._rota || 0) + 1; console.error('[capa]', err); }
     }
     ui.actualiza(dt);
-    if (revelado) revelado.dibuja(escena, camara, amb, mundo.reloj.t, dt); else renderer.render(escena, camara);
+    if (revelado) revelado.dibuja(escena, camara, amb, mundo.reloj.t, dt);
+    else {                                                  // sin revelado (calidad baja): el ojo se abre bajo techo a partir de cuánto cielo llega
+      const meta = 1 + (Math.min(2.7, 1 / Math.sqrt(mundo.techos.claridad(camara.position) ** 1.6)) - 1) * (1 - 0.75 * (amb.noche ?? 0)), base = renderer.toneMappingExposure;
+      ojo += (meta - ojo) * (1 - Math.exp(-dt * 2.2)); renderer.toneMappingExposure = base * ojo;
+      renderer.render(escena, camara); renderer.toneMappingExposure = base;
+    }
     if (++cuadros === 3) { document.body.classList.add('listo'); window.__listo = true; }
     // Calidad adaptable: si el equipo no sostiene ~30 cuadros por segundo, baja la resolución poco a poco
     lento = lento * 0.97 + dt * 0.03;

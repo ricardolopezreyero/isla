@@ -122,6 +122,18 @@ export function techos(calidad = 'alta') {
   let espera = 0;
   return {
     lista, agrega,
+    /** Cuánto cielo llega a un punto (1 = a la intemperie). La misma cuenta del sombreador: sirve para abrir el «ojo» sin revelado. */
+    claridad(cam) {
+      let c = 1;
+      for (const t of lista) {
+        if (!t.v.luz) continue;
+        const dx = cam.x - t.x, dy = cam.y - t.y, dz = cam.z - t.z, x = dx * t.c + dz * t.s, z = dx * t.s - dz * t.c;
+        if (Math.abs(x) > t.hx || Math.abs(dy) > t.hy || Math.abs(z) > t.hz) continue;
+        const k = 1.25 * t.hy + 0.8, e = (f, d) => f * Math.exp(-Math.max(d, 0) / k), v = t.v;
+        c = Math.min(c, 0.20 + 0.80 * Math.min(1, 0.86 * (e(v.px, t.hx - x) + e(v.nx, t.hx + x) + e(v.fr, t.hz - z) + e(v.at, t.hz + z))));
+      }
+      return c;
+    },
     actualiza(dt, cam) {
       if ((espera -= dt) > 0) return;
       espera = 0.25;
