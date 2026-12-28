@@ -92,19 +92,24 @@ function materialesFlora(tex) {
         // Color: la hoja del atlas o, si el triángulo es tronco, su corteza repetida en metros
         .replace('#include <map_fragment>', `
         vec2 hx = dFdx(vMapUv), hy = dFdy(vMapUv); float nivel = max(0.0, 0.5 * log2(max(dot(hx, hx), dot(hy, hy)) * uLado * uLado + 1e-9));
-        float capaC = floor(vCorteza.z + 0.5); bool esCorteza = capaC > 0.5; float macizo = vCorteza.w;
+        float capaC = floor(vCorteza.z + 0.5); bool esCorteza = capaC > 0.5;
+        ${instancias ? 'float macizo = vCorteza.w;' : 'float macizo = vMapUv.y < 0.5 ? 1.0 : vMapUv.y < 0.93 ? 0.0 : 0.5;     // de lejos: ramas de copa en la mitad alta del atlas, frondas y hojas sueltas abajo, cortezas al fondo'}
         vec2 cx = dFdx(vCorteza.xy), cy = dFdy(vCorteza.xy); vec4 texel;
         if (esCorteza) texel = vec4(textureGrad(tCorteza, vec3(vCorteza.xy, capaC - 1.0), cx, cy).rgb, 1.0);
-        else { texel = textureGrad(map, vMapUv, hx, hy); texel.a = min(1.0, texel.a * (1.0 + nivel * 0.07)); }
-        diffuseColor *= texel;
-        float sinSol = 1.0 - smoothstep(0.7, 1.6, max(uSolC.r, max(uSolC.g, uSolC.b))); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.25, 0.65, 0.10))), 0.5 * sinSol);     // de noche el ojo casi no ve color`)
+        else { texel = textureGrad(map, vMapUv, hx, hy); texel.a = min(1.0, texel.a * (1.0 + nivel * (macizo < 0.25 ? 0.12 : 0.07))); }     // los folíolos, más delgados, pierden más cobertura en los niveles chicos
+        diffuseColor *= texel;`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+        float sinSol = 1.0 - smoothstep(0.7, 1.6, max(uSolC.r, max(uSolC.g, uSolC.b)));      // de noche el ojo casi no ve color, y el rojo es lo primero que se apaga
+        vec3 deNoche = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.06, 0.62, 0.32))), 0.55);
+        deNoche.r -= 0.65 * max(0.0, deNoche.r - max(deNoche.g, deNoche.b)); deNoche.b -= 0.45 * max(0.0, deNoche.b - max(deNoche.g, deNoche.r));
+        diffuseColor.rgb = mix(diffuseColor.rgb, deNoche, sinSol);`)       // va después del color por vértice: ahí vive el rojo de las flores
         .replace('#include <alphatest_fragment>', `
         {                                                   // orilla: nítida de cerca; de lejos, tantas muestras del píxel como hoja haya en él (no se engorda ni se deslava)
           vec3 plano = cross(dFdx(vViewPosition), dFdy(vViewPosition)); float canto = abs(dot(plano, normalize(vViewPosition))) / (length(plano) + 1e-12);
           float a = diffuseColor.a, duro = clamp((a - 0.5) / max(fwidth(a), 1e-4) + 0.5, 0.0, 1.0);
           float grano = fract(52.9829189 * fract(dot(gl_FragCoord.xy + floor(vViewPosition.z * 7.0) * 5.588, vec2(0.06711056, 0.00583715)))) - 0.5;
           diffuseColor.a = mix(duro, clamp(a * 1.12 + grano * 0.30 * smoothstep(0.2, 0.5, a), 0.0, 1.0), smoothstep(1.0, 2.6, nivel) * step(a, 0.985));
-          if (vCorteza.w > 0.75) diffuseColor.a *= smoothstep(0.11, 0.23, canto);                       // una rama vista de canto no se dibuja como raya
+          if (macizo > 0.75) diffuseColor.a *= smoothstep(0.11, 0.23, canto);                       // una rama vista de canto no se dibuja como raya
           if (diffuseColor.a < 0.2) discard;
         }`)
         .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
@@ -185,7 +190,9 @@ class Malla {
     return g;
   }
   /** Datos crudos para hornear la versión lejana en la malla de su bloque. */
-  datos() { return { p: new Float32Array(this.p), n: new Float32Array(this.n), u: new Float32Array(this.u), c: new Float32Array(this.c), i: new Uint16Array(this.i) }; }
+  datos() { return { p: new Float32Array(this.p), n: new Float32Array(this.n), u: new Float32Array(this.u), c: new Float32Array(this.c), i: new Uint16Array(this.i), ligera: this.ligera ? new Uint16Array(this.ligera) : null }; }
+  /** Segunda lista de triángulos, más barata, sobre los MISMOS vértices (palmas muy lejanas). */
+  cuadLigero(a, b, c, d) { (this.ligera ||= []).push(a, b, c, a, c, d); }
 }
 
 /**
@@ -220,11 +227,11 @@ function tubo(M, pts, lados, { vm = 1.3, col = 1, costillas = 5, fase = 0 } = {}
  * afuera de cada ala cae ese ángulo de más (folíolos de palma). `tuerce`: gira la hoja sobre su eje hacia la punta.
  */
 function hoja(M, o) {
-  const { x, y, z, rumbo, elev, largo, ancho, segs = 4, caida = 1, quilla = 0, col = 1, colPunta = null, viento = 1, vientoBase = 0, plano = false, rd = null, perfil = null, u0 = 0, u1 = 1, faldon = 0, tuerce = 0 } = o;
+  const { x, y, z, rumbo, elev, largo, ancho, segs = 4, caida = 1, quilla = 0, col = 1, colPunta = null, viento = 1, vientoBase = 0, plano = false, rd = null, perfil = null, u0 = 0, u1 = 1, faldon = 0, tuerce = 0, ladeo = 0 } = o;
   const cr = Math.cos(rumbo), sr = Math.sin(rumbo);
   let d = 0, h = 0, e = elev, ant = null;
   for (let k = 0; k <= segs; k++) {
-    const s = k / segs, w = ancho * (perfil ? perfil(s) : 1), ce = Math.cos(e), se = Math.sin(e), tw = tuerce * s * s, ct = Math.cos(tw), st = Math.sin(tw);
+    const s = k / segs, w = ancho * (perfil ? perfil(s) : 1), ce = Math.cos(e), se = Math.sin(e), tw = ladeo + tuerce * s * s, ct = Math.cos(tw), st = Math.sin(tw);
     const px = x + cr * d, py = y + h, pz = z + sr * d;
     let nx = -se * cr, ny = ce, nz = -se * sr, lx = -sr, ly = 0, lz = cr;
     if (tw) { const ax = lx * ct + nx * st, ay = ny * st, az = lz * ct + nz * st; nx = nx * ct - lx * st; ny = ny * ct; nz = nz * ct - lz * st; lx = ax; ly = ay; lz = az; }
@@ -348,7 +355,7 @@ function palma(semilla, o, det) {
   const r = azarDe(semilla), rd = azarDe(semilla * 31 + 7), M = new Malla();
   const alto = rango(r, o.alto), curva = rango(r, o.curva || [0, 0]), onda = (r() - 0.5) * (o.onda ?? 0.3), wT = o.vientoT ?? 0.45;
   const eje = t => ({ x: curva * Math.pow(t, 1.7) + Math.sin(t * 3.1) * onda, y: alto * t, z: Math.sin(t * 2.3 + 1) * onda * 0.6 });
-  const ns = det ? 7 : 2, pts = [];
+  const ns = det ? 7 : 4, pts = [];
   for (let k = 0; k <= ns; k++) {
     const t = k / ns, p = eje(t);
     let rr = o.rt * (o.panza ? 0.82 + o.panza * Math.sin(Math.PI * Math.min(1, t * 1.5)) : 1 - 0.35 * t);
@@ -357,41 +364,49 @@ function palma(semilla, o, det) {
     if (det && k === 0) { const q = eje(0.045); pts.push({ ...q, r: o.rt * 1.12, w: 0 }); }
   }
   tubo(M.tile(o.corteza || 'palma'), pts, det ? 8 : 3, { vm: 1.3, col: o.colTronco || [0.84, 0.82, 0.77] });
+  if (!det) for (const k of [0, 2]) for (let s = 0; s < 3; s++) M.cuadLigero(k * 4 + s, k * 4 + s + 8, k * 4 + s + 9, k * 4 + s + 1);      // versión ligera: se salta los anillos de en medio
+  const compartido = M.i.length;
   let c = eje(1);
   if (o.capitel) {                                                        // capitel verde y liso (palma real)
     const L = o.capitel;
-    tubo(M.tile('tallo'), [{ x: c.x, y: c.y - 0.05, z: c.z, r: o.rt * 0.80, w: wT }, { x: c.x, y: c.y + L * 0.55, z: c.z, r: o.rt * 0.72, w: wT }, { x: c.x, y: c.y + L, z: c.z, r: o.rt * 0.34, w: wT }], det ? 7 : 3, { vm: 4, col: [0.86, 1.0, 0.62] });
+    tubo(M.tile('tallo'), [{ x: c.x, y: c.y - 0.05, z: c.z, r: o.rt * 0.80, w: wT }, ...(det ? [{ x: c.x, y: c.y + L * 0.55, z: c.z, r: o.rt * 0.72, w: wT }] : []), { x: c.x, y: c.y + L, z: c.z, r: o.rt * 0.34, w: wT }], det ? 7 : 3, { vm: 4, col: [0.86, 1.0, 0.62] });
     c = { x: c.x, y: c.y + L, z: c.z };
   }
-  const n = det ? o.frondas : (o.frondasLejos || 7), ch = o.colHoja || [1, 1, 1];
-  for (let i = 0; i < n; i++) {
-    const t = n > 1 ? i / (n - 1) : 0, rumbo = i * 2.39996 + r() * 0.5, seca = det && i >= n - (o.secas || 0);
-    const elev = seca ? -1.0 - rd() * 0.3 : lerp(o.elev[0], o.elev[1], Math.pow(t, 0.85)) + (r() - 0.5) * 0.22;
-    const largo = o.largo * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.3))) * (0.92 + r() * 0.16);
-    const col = seca ? por([2.3, 1.18, 0.9], 0.75 + rd() * 0.4) : t < 0.18 ? [ch[0] * 1.18, ch[1] * 1.12, ch[2] * 0.9] : mez(por(ch, det ? 1 : 0.80), [ch[0] * 0.98, ch[1] * 0.72, ch[2] * 0.62], det ? t : t * 0.6);
-    hoja(M.tile(o.hoja || 'fronda'), { x: c.x + Math.cos(rumbo) * 0.12, y: c.y + 0.05 - t * 0.22, z: c.z + Math.sin(rumbo) * 0.12, rumbo, elev, largo, ancho: o.ancho * (det ? 1 : 1.22), segs: det ? (o.segs || 4) : 2, faldon: det ? (o.faldon ?? 0.55) : 0, tuerce: det ? (r() - 0.5) * 1.3 : 0, colPunta: det && !seca ? [col[0] * 1.16, col[1] * 1.04, col[2] * 0.9] : null, caida: seca ? 0.5 : o.caida * (0.65 + 0.7 * t), quilla: det ? o.quilla : 0, plano: !det, col, viento: 1.5, vientoBase: wT, rd: r });
+  if (!det) M.ligera.push(...M.i.slice(compartido));
+  // Corona: de lejos se dibujan menos frondas, pero son LAS MISMAS (rumbo, elevación, largo): la silueta no cambia al acercarse
+  const N = o.frondas, n = det ? N : Math.min(N, o.frondasLejos || 18), nl = o.frondasLigera || 14, ch = o.colHoja || [1, 1, 1], gorda = det ? 1 : o.gorda || 1.1;
+  for (let k = 0; k < n; k++) {
+    const i = det ? k : Math.round(k * (N - 1) / (n - 1)), rf = azarDe(semilla * 97 + i * 7 + 3), t = i / (N - 1), rumbo = i * 2.39996 + rf() * 0.5, seca = i >= N - (o.secas || 0);
+    const elev = seca ? -1.0 - rf() * 0.3 : lerp(o.elev[0], o.elev[1], Math.pow(t, 0.85)) + (rf() - 0.5) * 0.22;
+    const largo = o.largo * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.3))) * (0.92 + rf() * 0.16), tuerce = (rf() - 0.5) * 1.3, faldon = o.faldon ?? 0.55;
+    const col = seca ? por([2.3, 1.18, 0.9], 0.75 + rf() * 0.4) : t < 0.18 ? [ch[0] * 1.18, ch[1] * 1.12, ch[2] * 0.9] : mez(ch, [ch[0] * 0.98, ch[1] * 0.72, ch[2] * 0.62], t);
+    const v0 = M.p.length / 3, cae = seca ? 0.5 : o.caida * (0.65 + 0.7 * t);
+    hoja(M.tile(o.hoja || 'fronda'), { x: c.x + Math.cos(rumbo) * 0.12, y: c.y + 0.05 - t * 0.22, z: c.z + Math.sin(rumbo) * 0.12, rumbo, elev: det ? elev : elev - cae * 0.06, largo, ancho: o.ancho * gorda, segs: det ? (o.segs || 4) : 2, faldon: det ? faldon : 0, tuerce, ladeo: det ? 0 : (i % 2 ? 1 : -1) * (0.35 + 0.2 * t), plano: !det, colPunta: seca ? null : [col[0] * 1.16, col[1] * 1.04, col[2] * 0.9], caida: det ? cae : cae * 1.6, quilla: det ? o.quilla : 0, col, viento: 1.5, vientoBase: wT, rd: det ? rf : null });
+    if (!det && Math.floor((k + 1) * nl / n) > Math.floor(k * nl / n)) M.cuadLigero(v0, v0 + 4, v0 + 5, v0 + 1);                              // ligera: la fronda en un solo tramo, de la base a la punta
   }
   if (det && o.cocos) for (let i = 0; i < o.cocos; i++) {
     const a = (i % 2 ? 0.6 : 3.6) + (rd() - 0.5) * 1.7, d = 0.20 + rd() * 0.16;
     esfera(M, c.x + Math.cos(a) * d, c.y - 0.34 - rd() * 0.3, c.z + Math.sin(a) * d, 0.112, 0.14, 0.112, o.colCoco[i % o.colCoco.length], wT);
   }
+  const antes = M.i.length;
   if (o.datiles) for (let i = 0; i < (det ? o.datiles : 3); i++) {
     const a = i * 2.1 + r() * 0.8, d = 0.55 + rd() * 0.25, bx = c.x + Math.cos(a) * d, bz = c.z + Math.sin(a) * d;
     if (det) hoja(M.tile('liso'), { x: c.x, y: c.y - 0.1, z: c.z, rumbo: a, elev: 0.5, largo: d * 1.2, ancho: 0.022, segs: 3, caida: 1.7, plano: true, col: [0.95, 0.5, 0.1], viento: 0.3, vientoBase: wT });
     M.tile('racimoDatil');
     for (let q = 0; q < (det ? 2 : 1); q++) colgante(M, bx, c.y - 0.05, bz, a + 1.571 + q * 1.571, 0.62, 1.15, [1.1, 1.0, 0.9], wT + 0.3);
   }
+  if (!det) M.ligera.push(...M.i.slice(antes));
   return { M, alto: alto + (o.capitel || 0) + 1, copa: o.largo * 0.8, tronco: o.rt * 1.1 };
 }
 const COCOS_VERDES = [[0.16, 0.27, 0.05], [0.22, 0.30, 0.06], [0.42, 0.34, 0.09], [0.18, 0.27, 0.06]], COCOS_ORO = [[0.60, 0.36, 0.07], [0.52, 0.38, 0.09], [0.24, 0.30, 0.07], [0.20, 0.13, 0.07]];
 const COCO = { alto: [8.5, 11.5], curva: [0.6, 2.4], rt: 0.165, frondas: 22, largo: 4.6, ancho: 0.78, quilla: -0.22, caida: 1.35, elev: [1.35, -0.62], secas: 2, cocos: 8, colCoco: COCOS_VERDES };
 const PALMAS = {
   cocotero: [COCO, { ...COCO, alto: [10.5, 13.5], curva: [1.4, 3.6], rt: 0.155, frondas: 17, largo: 4.3, secas: 3, cocos: 6, colCoco: COCOS_ORO }, { ...COCO, alto: [6.5, 8.5], curva: [0.2, 1.4], frondas: 18, cocos: 7, colCoco: COCOS_ORO }],
-  cocoteroJoven: [{ ...COCO, alto: [2.6, 3.8], curva: [0.05, 0.5], rt: 0.18, frondas: 13, largo: 3.7, elev: [1.38, 0.05], secas: 0, cocos: 0, frondasLejos: 6 }, { ...COCO, alto: [4.2, 5.6], curva: [0.2, 1.0], rt: 0.17, frondas: 15, largo: 4.1, elev: [1.35, -0.1], secas: 1, cocos: 4, frondasLejos: 6 }],
+  cocoteroJoven: [{ ...COCO, alto: [2.6, 3.8], curva: [0.05, 0.5], rt: 0.18, frondas: 13, largo: 3.7, elev: [1.38, 0.05], secas: 0, cocos: 0, frondasLejos: 15, frondasLigera: 12 }, { ...COCO, alto: [4.2, 5.6], curva: [0.2, 1.0], rt: 0.17, frondas: 15, largo: 4.1, elev: [1.35, -0.1], secas: 1, cocos: 4, frondasLejos: 15, frondasLigera: 12 }],
   cocoteroPlaya: [{ ...COCO, alto: [7.5, 9.5], curva: [3.4, 4.8], onda: 0.5 }, { ...COCO, alto: [9.5, 12], curva: [4.6, 6.2], onda: 0.6, frondas: 18, colCoco: COCOS_ORO }],
-  datilera: [0, 1].map(k => ({ alto: [5.2 + k * 1.6, 6.6 + k * 1.8], curva: [0, 0.35], onda: 0.08, rt: 0.31, corteza: 'rugosa', colTronco: [1.12, 1.1, 1.14], pie: 1.35, hoja: 'frondaDatil', faldon: 0, frondas: 34, frondasLejos: 9, largo: 3.3, ancho: 0.42, segs: 5, quilla: 0.42, caida: 0.75, elev: [1.42, -0.62], colHoja: [0.98, 1.0, 1.06], secas: 0, datiles: 5, vientoT: 0.2 })),
-  palmaReal: [0, 1].map(k => ({ alto: [10.5 + k * 2, 12.5 + k * 2.2], curva: [0, 0.3], onda: 0.06, rt: 0.27, panza: 0.34, corteza: 'palma', colTronco: [0.98, 0.98, 0.95], pie: 1.5, capitel: 1.7, frondas: 15, frondasLejos: 7, largo: 4.3, ancho: 0.72, quilla: -0.22, caida: 1.5, elev: [1.3, -0.3], secas: 0, vientoT: 0.2 })),
-  palmita: [{ alto: [1.1, 1.9], curva: [0, 0.3], rt: 0.05, corteza: 'tallo', frondas: 9, frondasLejos: 5, largo: 1.6, ancho: 0.30, segs: 4, faldon: 0, quilla: -0.3, caida: 1.2, elev: [1.2, 0.1], secas: 0, vientoT: 0.2 }],
+  datilera: [0, 1].map(k => ({ alto: [5.2 + k * 1.6, 6.6 + k * 1.8], curva: [0, 0.35], onda: 0.08, rt: 0.31, corteza: 'rugosa', colTronco: [1.12, 1.1, 1.14], pie: 1.35, hoja: 'frondaDatil', faldon: 0, frondas: 34, frondasLejos: 24, frondasLigera: 17, gorda: 1.3, largo: 3.3, ancho: 0.42, segs: 5, quilla: 0.42, caida: 0.75, elev: [1.42, -0.62], colHoja: [0.98, 1.0, 1.06], secas: 0, datiles: 5, vientoT: 0.2 })),
+  palmaReal: [0, 1].map(k => ({ alto: [10.5 + k * 2, 12.5 + k * 2.2], curva: [0, 0.3], onda: 0.06, rt: 0.27, panza: 0.34, corteza: 'palma', colTronco: [0.98, 0.98, 0.95], pie: 1.5, capitel: 1.7, frondas: 15, largo: 4.3, ancho: 0.72, quilla: -0.22, caida: 1.5, elev: [1.3, -0.3], secas: 0, vientoT: 0.2 })),
+  palmita: [{ alto: [1.1, 1.9], curva: [0, 0.3], rt: 0.05, corteza: 'tallo', frondas: 9, frondasLigera: 9, largo: 1.6, ancho: 0.30, segs: 4, faldon: 0, quilla: -0.3, caida: 1.2, elev: [1.2, 0.1], secas: 0, vientoT: 0.2 }],
 };
 
 // ── Árboles de hoja ancha (selva, frutales, de flor) ────────────────────────────────────────
@@ -554,10 +569,11 @@ function platanera(semilla, racimo, det) {
     const k = q ? 0.5 + r() * 0.3 : 1, ox = q ? Math.cos(q * 2.6) * 0.5 : 0, oz = q ? Math.sin(q * 2.6) * 0.5 : 0, alto = (1.9 + r() * 0.7) * k;
     altoMax = Math.max(altoMax, alto);
     tubo(M.tile('tallo'), det ? [{ x: ox, y: -0.15, z: oz, r: 0.15 * k }, { x: ox, y: alto * 0.6, z: oz, r: 0.11 * k }, { x: ox, y: alto, z: oz, r: 0.07 * k, w: 0.1 }] : [{ x: ox, y: -0.15, z: oz, r: 0.17 * k }, { x: ox, y: alto, z: oz, r: 0.1 * k }], det ? 9 : 3, { vm: 2.4, col: [1.0, 0.98, 0.86] });
-    const n = det ? 8 : 5;
+    const n = 8;
     for (let i = 0; i < n; i++) {
-      const t = i / (n - 1), rumbo = i * 2.4 + r() * 0.8;
-      hoja(M.tile('platano'), { x: ox, y: alto - 0.15, z: oz, rumbo, elev: lerp(1.32, 0.25, t) + (r() - 0.5) * 0.2, largo: (2.0 + r() * 0.8) * k, ancho: (det ? 0.34 : 0.42) * k, segs: det ? 5 : 1, caida: 1.2 + t * 0.7, quilla: 0.16, tuerce: det ? (r() - 0.5) * 0.9 : 0, plano: !det, col: por([0.84, 0.94, 0.94], 1.05 - 0.22 * t), viento: 1.0, vientoBase: 0.1, rd: r });
+      if (!det && (i === 3 || i === 6)) continue;
+      const t = i / (n - 1), rf = azarDe(semilla * 53 + q * 11 + i), rumbo = i * 2.4 + rf() * 0.8;
+      hoja(M.tile('platano'), { x: ox, y: alto - 0.15, z: oz, rumbo, elev: lerp(1.32, 0.25, t) + (rf() - 0.5) * 0.2, largo: (2.0 + rf() * 0.8) * k, ancho: (det ? 0.34 : 0.38) * k, segs: det ? 5 : 2, caida: 1.2 + t * 0.7, quilla: 0.16, tuerce: (rf() - 0.5) * 0.9, plano: !det, col: por([0.84, 0.94, 0.94], 1.05 - 0.22 * t), viento: 1.0, vientoBase: 0.1, rd: det ? rf : null });
     }
     if (det && racimo && q === 0) {                                       // racimo: raquis que cuelga, manos de plátanos y la bellota morada
       const a = r() * 6.283, ca = Math.cos(a), sa = Math.sin(a), pt = [];
@@ -699,10 +715,12 @@ function orquidea(semilla, col) {
 /** Seto recortado: tramo de 1.5 m (se alinea con la calle). */
 function seto(semilla, det) {
   const rd = azarDe(semilla), M = new Malla(), cn = [0, -0.4, 0], n = det ? 40 : 7;
-  if (det) esfera(M, 0, 0.33, 0, 0.56, 0.32, 0.20, [0.16, 0.40, 0.12], 0, 0, det ? 6 : 4, det ? 3 : 2, 'oscura');           // corazón oscuro: el seto no se transparenta
   M.tile('ramaChica');
+  if (det) for (let i = 0; i < 12; i++) {                                 // capa de adentro, en penumbra: por los claros se ven hojas, no se transparenta
+    const lado = i % 2 ? 1 : -1, x = ((i >> 1) + 0.5) / 3 - 1; tarjeta(M, x * 0.72, 0.36 + (i % 4 < 2 ? 0.05 : -0.05), lado * 0.13, 0.12 * lado, 0.25, lado, 0.33, i * 1.9, [0.40, 0.46, 0.38], 0.03, cn);
+  }
   for (let i = 0; i < n; i++) {                                           // ramas al ras de la cara recortada: dos costados, el lomo y las puntas
-    const q = (i + 0.5) / n, m = i % 12, a = (m % 5 + rd()) / 2.5 - 1, b = ((m / 5 | 0) + rd()) / 2.5, k = 0.72 + rd() * 0.4, cara = q < 0.30 ? 1 : q < 0.60 ? -1 : 0, j = () => (rd() - 0.5) * 0.7, s = (det ? 0.20 : 0.44) * (0.85 + rd() * 0.35);
+    const q = (i + 0.5) / n, m = i % 12, a = (m % 5 + rd()) / 2.5 - 1, b = ((m / 5 | 0) + rd()) / 2.5, k = 0.72 + rd() * 0.4, cara = q < 0.30 ? 1 : q < 0.60 ? -1 : 0, j = () => (rd() - 0.5) * 0.7, s = (det ? 0.235 : 0.44) * (0.85 + rd() * 0.35);
     const [x, y, z, nx, ny, nz] = cara ? [a * 0.76, 0.10 + b * 0.70, cara * (0.30 - b * 0.04), j() * 0.6, 0.25 + j() * 0.5, cara] : q < 0.86 ? [a * 0.76, 0.72, ((i & 1) - 0.5) * 0.30 + j() * 0.2, j(), 1, j()] : [(i % 2 ? 1 : -1) * 0.70, 0.12 + (i % 8 >> 1) * 0.19, j() * 0.4, i % 2 ? 1 : -1, 0.25, j() * 0.6];
     tarjeta(M, x, y, z, nx, ny, nz, s, rd() * 6.283, mez([0.62, 0.68, 0.62], [0.94, 1.0, 0.90], Math.min(1, y) * k), 0.06, cn);
   }
