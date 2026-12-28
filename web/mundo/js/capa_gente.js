@@ -47,7 +47,7 @@ export async function monta(mundo) {
     const n = ruta.pts.length - 1, f = Math.max(0, Math.min(n - 1e-4, s / ruta.largo * n)), i = f | 0, t = f - i;
     const a = ruta.pts[i], b = ruta.pts[i + 1], tx = b[0] - a[0], tn = b[1] - a[1], l = Math.hypot(tx, tn) || 1;
     const e = a[0] + tx * t + (tn / l) * lado * dir, nn = a[1] + tn * t - (tx / l) * lado * dir;
-    o.pos.set(e, altura(e, nn) + 0.07, -nn);
+    o.pos.set(e, ruta.h ?? altura(e, nn) + 0.07, -nn);
     o.giro = Math.atan2(tx * dir, -tn * dir) + Math.PI;      // frente del modelo = +Z
   }
 
@@ -87,6 +87,20 @@ export async function monta(mundo) {
     const o = nueva(RECOSTADOS.has(a.tipo) ? 'recostado' : 'sentado');
     o.pos.copy(a.pos); mira(o, a.rumbo);
     o.staff = false;
+  }
+  // La llegada: lo primero que ve quien entra tiene que estar vivo. Se ocupan los camastros y sillas más
+  // cercanos al punto de llegada (aparte del cupo: son pocos y es la primera impresión).
+  const llegada = LUGARES.find(l => l.id === 'llegada')?.punto();
+  const pLlegada = llegada && new THREE.Vector3(llegada.e, altura(llegada.e, llegada.n), -llegada.n);
+  if (pLlegada) {
+    const cerca = asientos.filter(a => !a.ocupado && a.pos.distanceToSquared(pLlegada) < 34 * 34 && a.pos.distanceToSquared(pLlegada) > 16)
+      .sort((a, b) => a.pos.distanceToSquared(pLlegada) - b.pos.distanceToSquared(pLlegada));
+    const cuantos = mundo.calidad.nombre === 'baja' ? 4 : mundo.calidad.nombre === 'media' ? 8 : 12;
+    for (const a of cerca.filter((_, i) => i % 2 === 0).slice(0, cuantos)) {            // uno sí y uno no: quedan camastros libres para el visitante
+      a.ocupado = true;
+      const o = nueva(RECOSTADOS.has(a.tipo) ? 'recostado' : 'sentado', { staff: false, escena: true });
+      o.pos.copy(a.pos); mira(o, a.rumbo);
+    }
   }
   // Los asientos libres de los modelos se ofrecen al visitante; los del paisaje ya los ofrece su capa:
   // si alguien ocupó uno de esos, se retira el ofrecimiento
@@ -201,7 +215,7 @@ export async function monta(mundo) {
     for (const c of mundo.capas.casas?.sitios || []) if (Number.isFinite(c.e)) puesto(c.e + 1.4, c.n + 1.0, c.h ?? null, (c.rumbo || 0) + 180, 'villas', /mayordom/, { fijo: c.h != null });
   }
   // quien recibe: a tres pasos de donde aparece el visitante, de frente a él
-  { const ll = LUGARES.find(l => l.id === 'llegada')?.punto();
+  { const ll = llegada;
     if (ll) { const q = THREE.MathUtils.degToRad(ll.rumbo - 8), e = ll.e + Math.sin(q) * 3.8, n = ll.n + Math.cos(q) * 3.8; puesto(e, n, altura(e, n) + 0.6, ll.rumbo + 180 - 8, 'recepcion', /anfitri/, { anfitrion: true }); } }
   for (const s of puestos) {
     const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion });
@@ -230,6 +244,26 @@ export async function monta(mundo) {
     if (ant && ant.modo === 'camina' && i % 3 === 1) { o.ruta = ant.ruta; o.s = ant.s + 0.25; o.dir = ant.dir; o.lado = Math.max(0.3, ant.lado - 0.72); o.vel = ant.vel; o.pareja = ant; ant.pareja = o; }
     else if (i % 11 === 5) { o.staff = true; o.zona = 'ronda'; }                 // jardineros, guardias y botones también andan por las calles
     enRuta(o.ruta, o.s, o.lado, o.dir, o);
+  }
+
+  // Paseantes de la llegada: van y vienen por los pasillos libres de la terraza de la alberca (junto al agua,
+  // del lado del sol y frente al mar), a la vista de quien acaba de entrar. Medidas de `alberca()` en arquitectura.py.
+  const terraza = de('alberca');
+  if (llegada && terraza) {
+    const paseo = puntos => {                          // puntos locales → ruta con un punto por metro
+      const curva = new THREE.CatmullRomCurve3(puntos.map(([x, y]) => { const [e, n] = local(terraza, x, y); return new THREE.Vector3(e, 0, n); }), false, 'catmullrom', 0.12), largo = curva.getLength();
+      return { nombre: 'terraza', largo, ancho: 1.8, h: terraza.h + 0.5, pts: curva.getSpacedPoints(Math.max(4, Math.round(largo))).map(p => [p.x, p.z]) };
+    };
+    const paseos = [paseo([[-24, -10.2], [0, -10.2], [21.5, -10.2]]), paseo([[5, -16.2], [15, -16.2], [25.4, -15.6], [25.6, -4], [25.6, 12]]), paseo([[-25.5, 12.9], [0, 12.9], [22, 12.9]])];
+    // paseo, metros desde su inicio y sentido: las primeras parejas arrancan dentro del cuadro de quien entra
+    const SALIDA = [[0, 27, 1], [1, 14, -1], [0, 40, -1], [2, 30, 1], [1, 34, 1], [2, 10, 1]];
+    const nPaseo = mundo.calidad.nombre === 'baja' ? 4 : mundo.calidad.nombre === 'media' ? 8 : 12;
+    for (let i = 0; i < nPaseo; i++) {
+      const o = nueva('camina', { escena: true, staff: false }), ant = personas[personas.length - 2];
+      if (i % 2 === 1) { o.ruta = ant.ruta; o.s = ant.s + 0.25; o.dir = ant.dir; o.lado = ant.lado - 0.72; o.vel = ant.vel; o.pareja = ant; ant.pareja = o; }      // de dos en dos
+      else { const [cual, metros, dir] = SALIDA[i >> 1]; o.ruta = paseos[cual]; o.s = metros; o.dir = dir; o.lado = 0.62; o.vel = 0.86 + r() * 0.14; }
+      enRuta(o.ruta, o.s, o.lado, o.dir, o);
+    }
   }
 
   // ── Fiesta en la playa (de noche) y yoga (al amanecer) ───────────────────────────────────
