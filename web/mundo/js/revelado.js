@@ -2,7 +2,8 @@
 // Revelado: lo que hace una cámara de verdad después de que la luz entra. El mundo se dibuja en luz lineal de alto rango y aquí se le da
 //   1. oclusión: donde dos superficies se juntan llega menos cielo (rincones, bajo muebles, entre hojas, al pie de los muros),
 //   2. halo óptico: un velo suave alrededor de lo muy brillante (sol en el mar, velas, faroles),
-//   3. curva de película, balance de blancos, viñeta y grano finísimo.
+//   3. exposición automática: el ojo se abre al entrar a un cuarto y se cierra al salir al sol, poco a poco,
+//   4. curva de película, balance de blancos, viñeta y grano finísimo.
 // Todo cabe en ocho pasadas chicas. ?sinrevelado lo apaga; ?ver=oclusion muestra sólo la oclusión. En calidad baja no se usa.
 import * as THREE from 'three';
 
@@ -63,8 +64,15 @@ const CRECE = /* glsl */`uniform sampler2D tA, tB; uniform vec2 uPx;
   void main(){ vec3 c = vec3(0.); for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) c += textureLod(tB, v + vec2(i, j) * uPx, 0.).rgb * (i == 0 ? 2. : 1.) * (j == 0 ? 2. : 1.);
     sal = vec4(mix(textureLod(tA, v, 0.).rgb, c / 16., .62), 1.); }`;
 
+// Fotómetro: promedio logarítmico de la imagen (pesa más el centro), que persigue a su valor con calma
+const MIDE = /* glsl */`uniform sampler2D tA, tAntes; uniform float uBase, uPaso, uMax;
+  void main(){ float s = 0., w = 0.;
+    for (int j = 0; j < 9; j++) for (int i = 0; i < 12; i++) { vec2 q = (vec2(i, j) + .5) / vec2(12., 9.); float l = dot(textureLod(tA, q, 0.).rgb, vec3(.2126, .7152, .0722)) * uBase, k = 1.25 - length((q - vec2(.5, .42)) * vec2(1.2, 1.)); s += log2(clamp(l, .004, 1.6)) * k; w += k; }
+    float f = clamp(pow(.40 / exp2(s / w), .72), .8, uMax), a = texelFetch(tAntes, ivec2(0), 0).r;
+    sal = vec4(a > .01 ? mix(a, f, uPaso) : f, 0., 0., 1.); }`;
+
 const FINAL = /* glsl */`${FONDO}
-  uniform sampler2D tLuz, tAO, tHalo; uniform vec2 uPxAO; uniform float uAO, uHalo, uVer, uT, uSat, uPunch, uVivo; uniform vec3 uBalance;
+  uniform sampler2D tLuz, tAO, tHalo, tFoto; uniform vec2 uPxAO; uniform float uAO, uHalo, uVer, uT, uSat, uPunch, uVivo; uniform vec3 uBalance;
   #include <tonemapping_pars_fragment>
   vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
   float azar(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -73,13 +81,13 @@ const FINAL = /* glsl */`${FONDO}
     // la oclusión viene a media resolución: se toma del vecino que esté a la misma distancia
     float s = 0., w = 0.;
     for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) { vec2 q = textureLod(tAO, v + (vec2(i, j) - .5) * uPxAO, 0.).rg; float k = 1. / (.004 + abs(q.g - z) / max(z, .1)); s += q.r * k; w += k; }
-    float ao = mix(1., s / w, smoothstep(165., 60., z) * uAO);
+    float ao = mix(1., s / w, smoothstep(95., 22., z) * uAO);
     if (uVer > .5) { sal = vec4(vec3(ao), 1.); return; }
-    float brillo = dot(c, vec3(.2126, .7152, .0722)) * toneMappingExposure;
+    c *= texelFetch(tFoto, ivec2(0), 0).r; float brillo = dot(c, vec3(.2126, .7152, .0722)) * toneMappingExposure;
     ao = mix(ao, 1., smoothstep(.35, 1.6, brillo) * .75);                   // la luz directa casi no se ocluye
     vec3 rebote = clamp(c / max(brillo / toneMappingExposure, 1e-4), 0., 2.);  // en el rincón queda el color del rebote, no gris
     c *= mix(vec3(ao), pow(vec3(ao), 1.6 - .6 * rebote), .5);
-    c = mix(c, textureLod(tHalo, v, 0.).rgb, uHalo) * uBalance;
+    c = mix(c, textureLod(tHalo, v, 0.).rgb * texelFetch(tFoto, ivec2(0), 0).r, uHalo) * uBalance;
     vec2 o = v - .5; c *= 1. - dot(o, o) * .28;
     float l0 = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l0), c, uVivo), vec3(0.));     // la película satura antes de comprimir: turquesas y flores vivos
     c = AgXToneMapping(c);
@@ -100,7 +108,10 @@ export class Revelado {
     this.suaviza = pasada({ tAO: u(null), uPx: u(new THREE.Vector2()) }, SUAVIZA);
     this.reduce = pasada({ tA: u(null), uPx: u(new THREE.Vector2()), uPrimera: u(0) }, REDUCE);
     this.crece = pasada({ tA: u(null), tB: u(null), uPx: u(new THREE.Vector2()) }, CRECE);
-    this.final = pasada({ ...par(), tLuz: u(null), tAO: u(null), tHalo: u(null), uPxAO: u(new THREE.Vector2()), uAO: u(1), uHalo: u(0.045), uVer: u(q.get('ver') === 'oclusion' ? 1 : 0), uT: u(0), uSat: u(1.22), uPunch: u(1.18), uVivo: u(1.15), uBalance: u(new THREE.Vector3(1, 1, 1)), toneMappingExposure: u(1) }, FINAL);
+    this.foto = pasada({ tA: u(null), tAntes: u(null), uBase: u(1), uPaso: u(1), uMax: u(3) }, MIDE); this.rapido = q.has('captura');
+    const pto = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false });
+    this.f1 = pto(); this.f2 = pto();
+    this.final = pasada({ ...par(), tLuz: u(null), tAO: u(null), tHalo: u(null), tFoto: u(null), uPxAO: u(new THREE.Vector2()), uAO: u(1), uHalo: u(0.045), uVer: u(q.get('ver') === 'oclusion' ? 1 : 0), uT: u(0), uSat: u(1.22), uPunch: u(1.18), uVivo: u(1.15), uBalance: u(new THREE.Vector3(1, 1, 1)), toneMappingExposure: u(1) }, FINAL);
     this.tam = new THREE.Vector2(); this.mide();
   }
 
@@ -120,7 +131,7 @@ export class Revelado {
   pasa(mat, destino) { this.tri.material = mat; this.r.setRenderTarget(destino); this.r.render(this.escena, this.lente); }
 
   /** Dibuja el mundo y lo revela en pantalla. */
-  dibuja(escena, camara, amb, t) {
+  dibuja(escena, camara, amb, t, dt = 1 / 60) {
     const r = this.r; this.mide();
     const sombra = r.shadowMap.autoUpdate;
     r.setRenderTarget(this.luz); r.clear(); r.render(escena, camara);
@@ -132,9 +143,12 @@ export class Revelado {
     let previo = this.luz;
     this.baja.forEach((b, k) => { const U = this.reduce.uniforms; U.tA.value = previo.texture; U.uPx.value.set(1 / previo.width, 1 / previo.height); U.uPrimera.value = k === 0 ? 1 : 0; this.pasa(this.reduce, b); previo = b; });
     for (let k = this.baja.length - 2; k >= 0; k--) { const U = this.crece.uniforms; U.tA.value = this.baja[k].texture; U.tB.value = previo.texture; U.uPx.value.set(1 / previo.width, 1 / previo.height); this.pasa(this.crece, this.sube[k]); previo = this.sube[k]; }
-    const F = this.final.uniforms;
+    const base = r.toneMappingExposure * (amb.revelado?.exposicion ?? 1.5) * (amb.revelado?.agua ? 0.62 : 1), M = this.foto.uniforms;
+    M.tA.value = this.baja[Math.min(4, this.baja.length - 1)].texture; M.tAntes.value = this.f1.texture; M.uBase.value = base; M.uMax.value = THREE.MathUtils.lerp(amb.revelado?.abre ?? 2.5, 1, amb.revelado?.encierro || 0); M.uPaso.value = this.rapido ? 0.7 : 1 - Math.exp(-dt * 1.5);
+    this.pasa(this.foto, this.f2); [this.f1, this.f2] = [this.f2, this.f1];
+    const F = this.final.uniforms; F.tFoto.value = this.f1.texture;
     F.tLuz.value = this.luz.texture; F.tAO.value = this.a2.texture; F.uPxAO.value.set(1 / this.a2.width, 1 / this.a2.height); F.tHalo.value = previo.texture;
-    F.toneMappingExposure.value = r.toneMappingExposure * (amb.revelado?.exposicion ?? 1.5); F.uT.value = t;
+    F.toneMappingExposure.value = base; F.uT.value = t;
     if (amb.revelado) { F.uBalance.value.copy(amb.revelado.balance); F.uHalo.value = amb.revelado.halo; F.uSat.value = amb.revelado.sat; F.uPunch.value = amb.revelado.punch; F.uVivo.value = amb.revelado.vivo ?? 1.15; }
     this.pasa(this.final, null);
     r.shadowMap.autoUpdate = sombra;

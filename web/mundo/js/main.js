@@ -105,9 +105,12 @@ async function inicia() {
     jugador.actualiza(dt);
     amb.actualiza(camara.position, mundo.reloj.t);
     mundo.techos.actualiza(dt, camara.position);
-    for (const c of capas) c.actualiza(dt, mundo.reloj.t);
+    for (const c of capas) {                                // si una capa truena, se avisa y se detiene ella sola; el mundo sigue
+      if (c._rota > 5) continue;
+      try { c.actualiza(dt, mundo.reloj.t); } catch (err) { c._rota = (c._rota || 0) + 1; console.error('[capa]', err); }
+    }
     ui.actualiza(dt);
-    if (revelado) revelado.dibuja(escena, camara, amb, mundo.reloj.t); else renderer.render(escena, camara);
+    if (revelado) revelado.dibuja(escena, camara, amb, mundo.reloj.t, dt); else renderer.render(escena, camara);
     if (++cuadros === 3) { document.body.classList.add('listo'); window.__listo = true; }
     // Calidad adaptable: si el equipo no sostiene ~30 cuadros por segundo, baja la resolución poco a poco
     lento = lento * 0.97 + dt * 0.03;

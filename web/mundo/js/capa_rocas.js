@@ -304,6 +304,9 @@ export async function monta(mundo) {
           float n = fbm(vW.xz * 1.6 + vec2(uT * 0.07, -uT * 0.05)) + 0.5 * fbm(vW.xz * 4.5 - vec2(uT * 0.11, uT * 0.06));
           float a = (1.0 - smoothstep(alcance * 0.3, alcance, vUv.x)) * smoothstep(0.52, 0.86, n + (1.0 - vUv.x) * 0.5);
           gl_FragColor = vec4(vec3(0.95, 0.97, 0.97) * (uLuz * 0.9 + 0.1), a * 0.92);
+          gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.0), vec3(2.0));
+          #include <colorspace_fragment>
+
           #include <fog_fragment>
         }`,
     }));

@@ -574,7 +574,10 @@ export async function monta(mundo) {
         gl_Position = projectionMatrix * mv;
         gl_PointSize = clamp(uAlto * 0.24 / -mv.z, 3.0, 30.0) * (0.6 + 0.4 * vB);
       }`,
-    fragmentShader: `varying float vB; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - d); gl_FragColor = vec4(vec3(0.70, 1.0, 0.25) * (pow(a, 2.4) * 0.9 + pow(a, 9.0) * 2.2) * vB + vec3(1.0, 1.0, 0.75) * pow(a, 22.0) * 1.6 * vB, 1.0); }`,
+    fragmentShader: `varying float vB; void main() { float d = length(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - d); gl_FragColor = vec4(vec3(0.70, 1.0, 0.25) * (pow(a, 2.4) * 0.9 + pow(a, 9.0) * 2.2) * vB + vec3(1.0, 1.0, 0.75) * pow(a, 22.0) * 1.6 * vB, 1.0);
+          gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.0), vec3(2.0));
+          #include <colorspace_fragment>
+ }`,
   }));
   luciernagas.frustumCulled = false;
   luciernagas.renderOrder = 5;

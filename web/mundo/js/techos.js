@@ -57,7 +57,7 @@ export function instala() {
         float alcance = 1.25 * B.y + 0.8;
         vec4 e = C * exp( - max( vec4( a.x, b.x, a.z, b.z ), 0.0 ) / alcance );
         e *= 0.62 + 0.48 * vec4( n.x, - n.x, n.z, - n.z );                            // lo que mira al ventanal recibe más
-        techoLuz = min( techoLuz, ( 0.13 + 0.87 * min( 1.0, e.x + e.y + e.z + e.w ) ) * ( 0.94 + 0.10 * n.y ) );
+        techoLuz = min( techoLuz, ( 0.20 + 0.80 * min( 1.0, e.x + e.y + e.z + e.w ) ) * ( 0.94 + 0.10 * n.y ) );
       }
       if ( M.y > 0.5 ) {
         vec3 oa = exp( - max( a, 0.0 ) / 0.42 ) * ( 1.0 - smoothstep( 0.2, 0.9, - n ) );
@@ -79,10 +79,12 @@ export function instala() {
 ${m}
 #ifdef STANDARD
   #if defined( RE_IndirectDiffuse )
-    irradiance *= techoLuz * techoAO * mix( vec3( 1.42, 1.0, 0.70 ), vec3( 1.06, 1.0, 0.94 ), smoothstep( 0.12, 0.8, techoLuz ) );
+    { // adentro la luz ya rebotó en muros y pisos: pierde el azul del cielo y el pardo del suelo, y se reparte pareja
+      float tl = dot( irradiance, vec3( 0.2126, 0.7152, 0.0722 ) );
+      irradiance = mix( tl * vec3( 1.09, 1.0, 0.88 ), irradiance, smoothstep( 0.35, 1.0, techoLuz ) ) * techoLuz * techoAO; }
   #endif
   #if defined( RE_IndirectSpecular )
-    radiance *= mix( 0.10, 1.0, techoLuz * techoLuz ) * techoAO * mix( vec3( 1.5, 1.0, 0.62 ), vec3( 1.0 ), smoothstep( 0.2, 1.0, techoLuz ) );   // el piso refleja el plafón, no el cielo
+    radiance = mix( dot( radiance, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.12, 1.0, 0.86 ), radiance, smoothstep( 0.3, 1.0, techoLuz ) ) * mix( 0.12, 1.0, techoLuz * techoLuz ) * techoAO;   // el piso refleja el plafón, no el cielo
   #endif
   totalEmissiveRadiance *= mix( techoAO, 1.0, smoothstep( 0.45, 0.9, max( totalEmissiveRadiance.r, totalEmissiveRadiance.g ) ) );
 #endif

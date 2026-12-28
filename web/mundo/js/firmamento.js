@@ -73,7 +73,10 @@ export class Firmamento {
           }`,
         fragmentShader: /* glsl */`
           varying vec3 vCol; varying vec2 vUv; varying float vB;
-          void main(){ float d = dot(vUv, vUv); gl_FragColor = vec4(vCol * vB * exp(-d * 4.5) * 1.9, 1.0); }`,
+          void main(){ float d = dot(vUv, vUv); gl_FragColor = vec4(vCol * vB * exp(-d * 4.5) * 1.9, 1.0);
+          gl_FragColor.rgb = pow(max(gl_FragColor.rgb, 0.0), vec3(1.7)) * 0.9;
+          #include <colorspace_fragment>
+        }`,
       });
       const estrellas = new THREE.Mesh(g, m);
       estrellas.frustumCulled = false;
@@ -99,8 +102,10 @@ export class Firmamento {
           vec3 d = normalize(vEq);
           vec2 uv = vec2(0.5 - atan(d.y, d.x) / 6.2831853, 0.5 + asin(clamp(d.z, -1.0, 1.0)) / 3.1415927);
           vec3 c = texture2D(tVia, uv).rgb;
-          c = pow(c, vec3(0.85)) * 1.1;                                      // levanta las nubes débiles de la galaxia
-          gl_FragColor = vec4(c * uA * smoothstep(0.0, 0.3, vAlto), 1.0);
+          c = mix(vec3(dot(c, vec3(0.3333))), c, 0.7) * vec3(0.92, 0.97, 1.1); c = pow(c, vec3(1.9)) * 0.30;   // a simple vista: una bruma, no una foto de larga exposición
+          c = c * smoothstep(0.0, 0.3, vAlto) + mix(vec3(0.020, 0.034, 0.062), vec3(0.0042, 0.0082, 0.021), smoothstep(-0.02, 0.55, vAlto));   // resplandor del aire: la noche es azul, no negra
+          gl_FragColor = vec4(c * uA, 1.0);
+          #include <colorspace_fragment>
         }`,
     });
     const esfera = new THREE.Mesh(new THREE.SphereGeometry(RADIO * 1.04, 48, 24), m);
@@ -207,9 +212,9 @@ export class Firmamento {
           vec3 tarde = mix(fuego * (0.80 + 1.5 * pow(haciaSol, 4.0)), uCenit * 0.9 + vec3(0.16, 0.10, 0.18), grosor * (0.7 - 0.5 * haciaSol) * (1.0 - 0.5 * luzPropia)) * (0.35 + 0.65 * uLuz) * 1.15;
           vec3 col = mix(tarde, dia, uBajo);
           col += uColSol * pow(haciaSol, 14.0) * (1.0 - grosor) * mix(0.5, 1.3, uBajo) * uLuz;           // borde de plata hacia el sol
-          vec3 noche = vec3(0.012, 0.016, 0.028) + vec3(0.05, 0.065, 0.10) * (1.0 - grosor) * 0.6;
+          vec3 noche = vec3(0.0035, 0.005, 0.010) + vec3(0.020, 0.027, 0.045) * (1.0 - grosor) * (0.25 + 0.75 * luzPropia) * 0.7;
           col = mix(col, noche, uNoche);
-          col = mix(col, uHorizonte * (1.0 - 0.5 * uNoche), smoothstep(0.35, 1.0, lejos) * 0.45);   // se pierden en la bruma
+          col = mix(col, uHorizonte * (1.0 - 0.72 * uNoche), smoothstep(0.35, 1.0, lejos) * 0.45);   // se pierden en la bruma
           float a = borde * (0.55 + 0.45 * dens) * (1.0 - smoothstep(0.62, 0.98, lejos));
           gl_FragColor = vec4(col, a);
           #include <tonemapping_fragment>

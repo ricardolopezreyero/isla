@@ -363,7 +363,7 @@ const RECETAS = {
   estuco_arena: () => esc('estuco', 2.4, [0.55, 0.45, 0.33], { rel: 1.5 }),
   // Muros y plafón de interior: de noche «recogen» la luz cálida del cuarto (no hay luz rebotada real)
   interior: () => luz('interior', col(0.74, 0.70, 0.63), CALIDO, 0.09, 0.30, { roughness: 0.92 }, 'int', 0.28),
-  plafon: () => luz('plafon', col(0.84, 0.82, 0.78), CALIDO, 0.08, 0.36, { roughness: 0.95 }, 'int', 0.36),
+  plafon: () => luz('plafon', col(0.86, 0.84, 0.80), CALIDO, 0.015, 0.36, { roughness: 0.95 }, 'int', 0.36),
   piedra_muro: () => esc('coralina', 2, [0.50, 0.44, 0.35]),
   piedra_bola: () => piedra(col(0.78, 0.72, 0.64), 1.5, { roughness: 0.8 }),
   piedra_volcanica: () => esc('volcanica', 2, [0.17, 0.155, 0.145]),

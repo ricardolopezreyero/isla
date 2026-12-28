@@ -351,7 +351,7 @@ export class Submarino {
             float cono = smoothstep(0.05, 0.75, hacia) * smoothstep(0.02, 0.30, rho);
             float prof = -uCamY;
             float fuerza = haz * cono * exp(-prof * 0.055) * smoothstep(0.0, 0.5, prof) * uRayos;
-            rgb += min(uLuzCol, vec3(1.3)) * mix(vec3(1.0), uAgua * 1.5, 0.3) * fuerza * 0.42;
+            rgb += min(uLuzCol, vec3(1.3)) * mix(vec3(1.0), uAgua * 1.5, 0.45) * fuerza * 0.24;
           }
           // Lámina de agua en la careta al cruzar la superficie: tapa el cambio de mundo
           float yl = uCamY + 0.06 * d.y;
@@ -634,6 +634,7 @@ export class Submarino {
     AGUA.uAgita.value += (Math.min(1, vel / 2.2) - AGUA.uAgita.value) * Math.min(1, dt * 2.5);
 
     // Niebla: la del agua mientras la cámara esté abajo; al salir se devuelve la del aire
+    if (a.revelado) a.revelado.agua = dentro ? 1 : 0;
     if (dentro) this._nieblaAgua();
     else if (this.dentro) { this.niebla.color.copy(this.aire.color); this.niebla.density = this.aire.dens; }
     this.dentro = dentro;
@@ -641,12 +642,12 @@ export class Submarino {
     const px = renderer.getPixelRatio() * renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camara.fov) / 2));
     // Fondo y velo
     this.cupula.visible = dentro;
-    if (dentro) { this.cupula.position.copy(camara.position); this.uCup.uCol.value.copy(this.niebla.color).convertLinearToSRGB(); this.uCup.uProf.value = -cy; }
+    if (dentro) { this.cupula.position.copy(camara.position); this.uCup.uCol.value.copy(this.niebla.color); if (!this.mundo.revelado) this.uCup.uCol.value.convertLinearToSRGB(); this.uCup.uProf.value = -cy; }
     this.velo.visible = cy < 0.2;
     if (this.velo.visible) {
       const u = this.uVelo;
       u.uCamY.value = cy; u.uCamXZ.value.set(camara.position.x, camara.position.z);
-      u.uAgua.value.copy(dentro ? this.niebla.color : this._col.copy(this.colorAguaSuperficie())).convertLinearToSRGB();
+      u.uAgua.value.copy(dentro ? this.niebla.color : this._col.copy(this.colorAguaSuperficie())); if (!this.mundo.revelado) u.uAgua.value.convertLinearToSRGB();
       u.uLamina.value.copy(a.luzAgua).multiplyScalar(0.6).addScalar(0.04).convertLinearToSRGB();
       u.uRayos.value = 1 - 0.75 * a.noche;
     }

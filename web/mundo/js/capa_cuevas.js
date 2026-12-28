@@ -1505,7 +1505,8 @@ export async function monta(mundo) {
     comun.uDia.value = dia;
     // La vista se acostumbra a lo oscuro al entrar (y la cueva se ve negra desde afuera)
     adapt += ((cuevaActual ? 1 : 0) - adapt) * Math.min(1, dt * 0.9);
-    const exp = mundo.renderer.toneMappingExposure || 1;
+    const rev = mundo.revelado ? amb.revelado : null, exp = (mundo.renderer.toneMappingExposure || 1) * (rev ? rev.exposicion / 1.25 : 1);
+    if (rev) rev.encierro = adapt;                                     // adentro manda la penumbra: la exposición automática no la aclara
     comun.uLinterna.value = (0.10 + 0.62 * adapt) / exp;
     comun.uAmb.value = (0.012 + 0.055 * adapt) / exp;
     comun.uBio.value = (0.75 + 0.5 * amb.noche) / exp;
