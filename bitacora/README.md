@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **197 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **208 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -653,6 +653,50 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **18:21 UTC** — Tríptico al carbón en Villa Horizonte
 
 ![Tríptico al carbón en Villa Horizonte](img/2026-12-28_1821_arte-muro-5.jpg)
+
+**18:36 UTC** — Casa de la Ceiba por dentro, antes: muebles simples
+
+![Casa de la Ceiba por dentro, antes: muebles simples](img/2026-12-28_1836_arbol-antes-dentro.jpg)
+
+**18:36 UTC** — Casa de la Ceiba, antes de esta vuelta
+
+![Casa de la Ceiba, antes de esta vuelta](img/2026-12-28_1836_arbol-antes-fuera.jpg)
+
+**18:36 UTC** — Proa de la Ceiba, antes: dos hamacas y telescopio
+
+![Proa de la Ceiba, antes: dos hamacas y telescopio](img/2026-12-28_1836_arbol-antes-proa.jpg)
+
+**18:36 UTC** — Atalaya del Cráter: biblioteca de piso a techo junto a la barra
+
+![Atalaya del Cráter: biblioteca de piso a techo junto a la barra](img/2026-12-28_1836_arbol-atalaya-libros.jpg)
+
+**18:36 UTC** — Cama king vestida bajo el mosquitero, con cabecera de duelas
+
+![Cama king vestida bajo el mosquitero, con cabecera de duelas](img/2026-12-28_1836_arbol-ceiba-cama.jpg)
+
+**18:36 UTC** — Casa de la Ceiba, después: red sobre el vacío, servicio en la mesa y mantas en su canasta
+
+![Casa de la Ceiba, después: red sobre el vacío, servicio en la mesa y mantas en su canasta](img/2026-12-28_1836_arbol-ceiba-estancia.jpg)
+
+**18:36 UTC** — Las Gemelas: columpio para dos frente a la península
+
+![Las Gemelas: columpio para dos frente a la península](img/2026-12-28_1836_arbol-gemelas-columpio.jpg)
+
+**18:36 UTC** — Nido del Poniente: tina de cedro y brasero al anochecer
+
+![Nido del Poniente: tina de cedro y brasero al anochecer](img/2026-12-28_1836_arbol-nido-tina.jpg)
+
+**18:36 UTC** — Vigía de la Marina: tocadiscos y caja de discos junto a la baranda
+
+![Vigía de la Marina: tocadiscos y caja de discos junto a la baranda](img/2026-12-28_1836_arbol-vigia-musica.jpg)
+
+**18:36 UTC** — Balcón del Volcán al anochecer: barra servida, botellas y barandal de red tejida
+
+![Balcón del Volcán al anochecer: barra servida, botellas y barandal de red tejida](img/2026-12-28_1836_arbol-volcan-barra.jpg)
+
+**18:36 UTC** — Balcón del Volcán: la red de cuerda flota junto a la proa
+
+![Balcón del Volcán: la red de cuerda flota junto a la proa](img/2026-12-28_1836_arbol-volcan-red.jpg)
 
 ### Avatares
 

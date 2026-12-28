@@ -31,17 +31,17 @@ const TECA = [0.84, 0.77, 0.68], CLARA = [1.10, 1.02, 0.90], NOGAL = [0.47, 0.41
 // puerta (pasarelas de ladera): por qué lado del octágono sale la pasarela, en grados desde el frente (180 = atrás).
 // ventana: claros que se piden a la vegetación hacia la vista [distancia, radio].
 export const CASAS = [
-  { id: 'casa1', nombre: 'Casa de la Ceiba · acantilado del noreste', e: 964, n: 1279, mira: 26, alto: 9.0, acceso: 'caracol', techo: 'pagoda', hojas: 'ramA', semilla: 11, acento: TURQ, telescopio: true, aIni: 175, ficha: ["Casa de la Ceiba", "Una escalera de caracol abraza el tronco y, a nueve metros, el bosque se abre de golpe: mar abierto hacia el noreste, donde sale el sol. Techo de palma en dos aguas, tres camas dobles bajo mosquitero, dos sofás de lino, barra de teca y un telescopio en la proa. Para seis. Lo mejor: despertar antes que nadie y ver encenderse el agua."],
+  { id: 'casa1', nombre: 'Casa de la Ceiba · acantilado del noreste', e: 964, n: 1279, mira: 26, alto: 9.0, acceso: 'caracol', techo: 'pagoda', hojas: 'ramA', semilla: 11, acento: TURQ, telescopio: true, aIni: 175, firma: 'red', ficha: ["Casa de la Ceiba", "Una escalera de caracol abraza la ceiba y, a nueve metros, el bosque se abre de golpe: mar abierto hacia el noreste, donde sale el sol. Junto a la proa cuelga una red de cuerda tejida a mano, tensada sobre el vacío: ahí se desayuna acostado, con las olas quince metros más abajo. Palma en dos aguas, tres camas king con mosquitero y lino lavado, barra de teca con café recién molido y un telescopio apuntando al horizonte. Para seis. La hora buena: las seis de la mañana, antes que nadie."],
     ventana: [[16, 10], [28, 12], [40, 13]] },
-  { id: 'casa2', nombre: 'Las Gemelas · península norte', e: 345, n: 1705, mira: 310, alto: 9.4, acceso: 'gemelas', techo: 'teja', hojas: 'ramB', semilla: 23, acento: CORAL, rama: true, proa: 'daybed', ficha: ["Las Gemelas", "Dos árboles, una sola casa. Se sube por uno y se cruza al otro por un puente de cuerda que cruje lo justo. Una rama viva atraviesa el piso y la proa termina en una cama de día para dos, con la península norte y la puesta de sol enfrente. Techo de teja de madera, detalles coral. Para seis, o para dos parejas que saben perderse."],
+  { id: 'casa2', nombre: 'Las Gemelas · península norte', e: 345, n: 1705, mira: 310, alto: 9.4, acceso: 'gemelas', techo: 'teja', hojas: 'ramB', semilla: 23, acento: CORAL, rama: true, proa: 'daybed', firma: 'columpio', ficha: ["Las Gemelas", "Dos árboles, una sola casa. Se sube por uno y se cruza al otro por un puente de cuerda que cruje lo justo. Una rama viva atraviesa el piso, y de la viga del frente cuelga un columpio para dos que se mece hacia la península. En la proa, una cama de día redonda llena de cojines coral. Teja de madera, tres camas king bajo gasa. Para seis, o para dos parejas que saben perderse. La hora buena: cuando el sol toca el agua y nadie se baja del columpio."],
     ventana: [[16, 10], [28, 12], [42, 14], [58, 16], [76, 18]] },
-  { id: 'casa3', nombre: 'Nido del Poniente · acantilado del noroeste', e: -613, n: 1376, mira: 309, alto: 9.0, acceso: 'zigzag', techo: 'palapa', hojas: 'ramA', semilla: 37, acento: ARENA, rama: true, proa: 'tina', ficha: ["Nido del Poniente", "La torre de escaleras sube en zigzag entre las copas hasta una tina de madera asomada al acantilado. Aquí el día se acaba despacio: el sol baja justo frente a la proa y las linternas toman su lugar. Palma, lino color arena, tres camas con mosquitero. Para seis. Lo mejor: el agua caliente y el último rayo, al mismo tiempo."],
+  { id: 'casa3', nombre: 'Nido del Poniente · acantilado del noroeste', e: -613, n: 1376, mira: 309, alto: 9.0, acceso: 'zigzag', techo: 'palapa', hojas: 'ramA', semilla: 37, acento: ARENA, rama: true, proa: 'tina', firma: 'fuego', ficha: ["Nido del Poniente", "La torre de escaleras sube en zigzag entre las copas hasta una tina de cedro asomada al acantilado. El día se acaba despacio: el sol baja justo frente a la proa, el brasero de hierro se enciende y las linternas toman su lugar. Toallas enrolladas, champaña fría al alcance de la mano, palma, lino color arena y tres camas king con mosquitero. Para seis. La hora buena: agua caliente y último rayo, al mismo tiempo."],
     ventana: [[16, 10], [28, 12], [40, 13]] },
-  { id: 'casa4', nombre: 'Balcón del Volcán · ladera sur', e: 120, n: -150, mira: 150, alto: 10.5, acceso: 'caracol', techo: 'palapa', hojas: 'ramB', semilla: 41, acento: TURQ, telescopio: true, aIni: 180, ficha: ["Balcón del Volcán", "La más alta de las seis: diez metros y medio sobre la ladera sur, con la isla entera a los pies. Se ven la selva, los techos, la línea blanca de la playa y, con el telescopio, los barcos que llegan. Caracol alrededor del tronco, palapa y acentos turquesa. Para seis. De noche el volcán queda atrás, negro contra las estrellas."],
+  { id: 'casa4', nombre: 'Balcón del Volcán · ladera sur', e: 120, n: -150, mira: 150, alto: 10.5, acceso: 'caracol', techo: 'palapa', hojas: 'ramB', semilla: 41, acento: TURQ, telescopio: true, aIni: 180, firma: 'red', ficha: ["Balcón del Volcán", "La más alta de las seis: diez metros y medio sobre la ladera sur, con la isla entera a los pies. Se ven la selva, los techos, la línea blanca de la playa y, con el telescopio, los barcos que llegan. Una red de cuerda flota junto a la proa para tirarse a ver pasar las nubes por debajo de uno. Caracol alrededor del tronco, palapa y acentos turquesa. Para seis. La hora buena: de noche, con el volcán atrás, negro contra las estrellas."],
     ventana: [[16, 10], [28, 12], [42, 14]] },
-  { id: 'casa5', nombre: 'Atalaya del Cráter · bosque alto del poniente', e: -140, n: 250, mira: 258, alto: 9.0, acceso: 'ladera', puerta: 225, techo: 'pagoda', hojas: 'ramA', semilla: 59, acento: CORAL, rama: true, proa: 'tina', ficha: ["Atalaya del Cráter", "Escondida en el bosque alto, se llega a pie plano por una pasarela que sale de la ladera y de pronto deja el suelo muy abajo. La niebla de la mañana pasa por dentro de la casa. Tina de madera en la proa, hacia el poniente, y una rama que entra a la sala como si fuera dueña. Para seis. La más callada."],
+  { id: 'casa5', nombre: 'Atalaya del Cráter · bosque alto del poniente', e: -140, n: 250, mira: 258, alto: 9.0, acceso: 'ladera', puerta: 225, techo: 'pagoda', hojas: 'ramA', semilla: 59, acento: CORAL, rama: true, proa: 'tina', firma: 'libros', ficha: ["Atalaya del Cráter", "Escondida en el bosque alto. Se llega a pie plano por una pasarela que sale de la ladera y de pronto deja el suelo muy abajo; algunas mañanas la niebla pasa por dentro de la casa. Tiene biblioteca: un librero de piso a techo, una mesita de lectura y una rama que entra a la sala como si fuera dueña. En la proa, tina de cedro hacia el poniente. Para seis. La hora buena: lluvia en la palma, un libro y nadie que pregunte la hora. La más callada."],
     ventana: [[16, 10], [28, 12], [42, 14]] },
-  { id: 'casa6', nombre: 'Vigía de la Marina · selva del sureste', e: 820, n: -450, mira: 145, alto: 7.6, acceso: 'ladera', puerta: 180, techo: 'teja', hojas: 'ramB', semilla: 67, acento: OLIVA, rama: true, proa: 'daybed', ficha: ["Vigía de la Marina", "Entre la selva del sureste, con los mástiles asomando entre las hojas. La pasarela llega por atrás y la casa se guarda la vista hasta el final: una cama de día en la proa y la marina encendiéndose al anochecer. Teja de madera y verdes oliva. Para seis. Lo mejor: bajar descalzo a cenar y volver con linterna."],
+  { id: 'casa6', nombre: 'Vigía de la Marina · selva del sureste', e: 820, n: -450, mira: 145, alto: 7.6, acceso: 'ladera', puerta: 180, techo: 'teja', hojas: 'ramB', semilla: 67, acento: OLIVA, rama: true, proa: 'daybed', firma: 'musica', ficha: ["Vigía de la Marina", "Entre la selva del sureste, con los mástiles asomando entre las hojas. La pasarela llega por atrás y la casa se guarda la vista hasta el final: una cama de día en la proa y la marina encendiéndose al anochecer. Un tocadiscos, una caja de discos y la barra a tres pasos: aquí se viene a poner música bajito. Teja de madera y verdes oliva. Para seis. La hora buena: después de cenar, descalzos, con la aguja bajando al disco."],
     ventana: [[16, 10], [28, 12], [42, 14], [58, 16]] },
 ];
 const BAJO_TECHO = { x0: -5.6, x1: 5.6, y0: -5.6, y1: 5.6, z0: 0, z1: 4.6, px: 0.85, nx: 0.85, fr: 1, at: 0.7, ao: 0, luz: true };   // sin muros: entra luz por los cuatro lados y se apaga hacia el tronco
@@ -88,7 +88,7 @@ class Taller {
   constructor(casa, mundoM, h0, fino) {
     this.casa = casa; this.mundoM = mundoM; this.h0 = h0; this.fino = fino;
     this.cubos = {}; this.M = new THREE.Matrix4(); this.pila = []; this.giro = 0;
-    this.choque = []; this.asientos = []; this.brillos = []; this.charcos = []; this.luces = [];
+    this.choque = []; this.asientos = []; this.brillos = []; this.charcos = []; this.luces = []; this.conjuntos = [];
     this.azar = azarDe(casa.semilla * 977 + 3); this.du = 0;
   }
   cubo(n) { return this.cubos[n] ??= new Cubo(); }
@@ -256,6 +256,8 @@ class Taller {
 
   // ── Asientos y luces ──
   asiento(x, y, z, giro, tipo) { this.asientos.push({ pos: this.pt(x, y, z), rumbo: (((this.casa.mira + this.giro + giro) % 360) + 360) % 360, tipo, grupo: this.casa.id }); }
+  /** Un conjunto del catálogo de objetos (modelos/objetos): su frente queda hacia −Z del marco actual. */
+  conj(id, x, y, z, giro = 0, v) { this.conjuntos.push({ id, var: v ?? 'ABCD'[(this.casa.semilla + this.conjuntos.length) % 4], pos: this.pt(x, y, z), rumbo: (((this.casa.mira + this.giro + giro) % 360) + 360) % 360 }); }
   /** Resplandor de una linterna y, si se da `piso`, el charco de luz que deja ahí. */
   brillo(x, y, z, tam = 1, piso, radio = 1.7, fuerza = 1) { this.brillos.push(this.pt(x, y, z), tam); if (piso !== undefined) this.charcos.push(this.pt(x, piso + 0.035, z), radio, fuerza); }
 
@@ -517,13 +519,51 @@ function duela(T, pts, y, hueco = 0) {
     if (ha > 0 || hb > 0) { tabla(a0, -ha, b0, -hb); tabla(ha, a1, hb, b1); } else tabla(a0, a1, b0, b1);
   }
 }
+/** Amarre: vueltas de cuerda alrededor de un poste, entre y e y + alto. */
+function amarre(T, x, y, z, r, alto = 0.16) { const n = T.fino ? Math.round(alto / 0.026) : 1, h = alto / n; for (let k = 0; k < n; k++) { T.cil('madera', x, y + h * (k + 0.25), z, r + 0.012, r + 0.004, h / 2, 9, { col: CUERDA, aro: true }); T.cil('madera', x, y + h * (k + 0.75), z, r + 0.004, r + 0.012, h / 2, 9, { col: CUERDA, aro: true }); } }
+/** Cincho de hierro con sus pernos, alrededor del tronco. */
+function cincho(T, y, r) { T.cil('madera', 0, y, 0, r + 0.02, r + 0.02, 0.15, 28, { col: HIERRO, aro: true }); if (T.fino) for (let k = 0; k < 16; k++) { const a = k / 16 * TAU; T.bola('madera', Math.cos(a) * (r + 0.025), y + (k % 2 ? 0.035 : -0.035), Math.sin(a) * (r + 0.025), 0.022, HIERRO); } }
+/** Red de cuerda para recostarse sobre el vacío: tres esquinas [x, z] con marco de madera, tensada con un poco de comba. */
+function redVacio(T, A, B, C, y) {
+  const P = (u, v) => { const w = 1 - u - v; return V(A[0] * w + B[0] * u + C[0] * v, y - 27 * u * v * w * 0.20, A[1] * w + B[1] * u + C[1] * v); }, n = T.fino ? 13 : 7, m = T.fino ? 5 : 2;
+  for (const [p, q] of [[B, C], [A, B], [A, C]]) { T.tubo('madera', V(p[0], y - 0.03, p[1]), V(q[0], y - 0.03, q[1]), 0.075, 0.075, 10, { col: TECA }); T.tubo('madera', V(p[0], y + 0.05, p[1]), V(q[0], y + 0.05, q[1]), 0.018, 0.018, 5, { col: CUERDA }); }
+  for (let k = 1; k < n; k++) { const f = k / n; for (const g of [t => P(f * 1, t * (1 - f)), t => P(t * (1 - f), f), t => P(f * t, f * (1 - t))]) for (let j = 0; j < m; j++) T.tubo('madera', g(j / m), g((j + 1) / m), 0.0085, 0.0085, 3, { col: CUERDA }); }
+  for (let j = 0; j < 4; j++) for (let i = 0; i + j < 4; i++) { const a = P(i / 4, j / 4), b = P((i + 1) / 4, j / 4), c = P(i / 4, (j + 1) / 4); T._tri(a, b, c); if (i + j < 3) T._tri(b, P((i + 1) / 4, (j + 1) / 4), c); }
+  T.chocaPared(B[0], B[1], C[0], C[1], y - 0.4, y + 1.5);
+  const o = P(0.36, 0.36), gi = Math.atan2(C[0] - A[0] + B[0] - A[0], -(C[1] - A[1] + B[1] - A[1])) / RAD;
+  T.en(o.x, 0, o.z, gi, () => { T.cojin('tela', -0.32, y - 0.10, 0.62, 0.62, 0.2, 0.44, { r: 0.09, rx: -0.35, ry: 0.2, col: T.casa.acento, infla: 0.05, mullido: true }); T.cojin('tela', 0.40, y - 0.11, 0.55, 0.56, 0.18, 0.42, { r: 0.08, rx: -0.3, ry: -0.25, col: BLANCO, infla: 0.05, mullido: true }); T.asiento(-0.05, y - 0.02, 0.15, 0, 'hamaca'); });
+}
+/** Columpio para dos: tabla gruesa, cojín y cuatro cuerdas a la viga. Mira hacia −Z. */
+function columpio(T, yViga) {
+  T.caja('madera', 0, 0.50, 0, 1.35, 0.055, 0.52, { col: CLARA }); T.cojin('tela', 0, 0.565, 0, 1.24, 0.08, 0.47, { r: 0.035, col: BLANCO, infla: 0.015 });
+  T.caja('madera', 0, 0.98, 0.27, 1.35, 0.09, 0.03, { col: CLARA }); T.caja('madera', 0, 0.80, 0.27, 1.35, 0.09, 0.03, { col: CLARA });
+  for (const s of [-1, 1]) { const N = V(s * 0.60, 1.42, 0.02); for (const z of [-0.22, 0.24]) T.tubo('madera', V(s * 0.63, 0.48, z), N, 0.012, 0.012, 5, { col: CUERDA }); T.tubo('madera', N, V(s * 0.58, yViga, 0.02), 0.015, 0.015, 6, { col: CUERDA }); T.bola('madera', N.x, N.y, N.z, 0.034, CUERDA); T.asiento(s * 0.30, 0.62, -0.04, 0, 'banco'); }
+  T.cojin('tela', -0.44, 0.79, 0.12, 0.42, 0.4, 0.14, { r: 0.065, rx: 0.25, ry: 0.2, col: T.casa.acento, mullido: false });
+}
+/** Brasero de hierro sobre tres patas, con leños y fuego; alrededor, nada que se queme. */
+function brasero(T) {
+  T.cil('piedra', 0, 0.02, 0, 0.52, 0.52, 0.04, 20, { tapa: 1 }); for (let k = 0; k < 3; k++) { const a = k * TAU / 3; T.tubo('madera', V(Math.cos(a) * 0.30, 0.03, Math.sin(a) * 0.30), V(Math.cos(a) * 0.22, 0.40, Math.sin(a) * 0.22), 0.016, 0.016, 5, { col: HIERRO }); }
+  T.cil('madera', 0, 0.40, 0, 0.36, 0.17, 0.20, 20, { col: HIERRO }); T.cil('madera', 0, 0.45, 0, 0.31, 0.31, 0.01, 18, { col: [0.05, 0.045, 0.04], tapa: 1 }); T.cil('madera', 0, 0.505, 0, 0.385, 0.36, 0.02, 20, { col: HIERRO });
+  for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + 0.3; T.tubo('madera', V(Math.cos(a) * 0.25, 0.47, Math.sin(a) * 0.25), V(-Math.cos(a) * 0.04, 0.66, -Math.sin(a) * 0.04), 0.038, 0.030, 7, { col: k % 2 ? OSCURA : NOGAL }); }
+  T.cruz('fuego', 0, 0.48, 0, 0.42, 0.52, 3); T.brillo(0, 0.72, 0, 2.0, 0, 2.8, 1.7); T.chocaCil(0, 0, 0.42, 0, 1.0, 8);
+}
+/** Campanillas de bambú que cuelgan del alero. */
+function campanillas(T, x, y, z) {
+  T.tubo('madera', V(x, y, z), V(x, y - 0.22, z), 0.004, 0.004, 3, { col: CUERDA }); T.cil('madera', x, y - 0.23, z, 0.075, 0.075, 0.018, 12, { col: NOGAL, tapa: 3 });
+  for (let k = 0; k < 6; k++) { const a = k / 6 * TAU, px = x + Math.cos(a) * 0.055, pz = z + Math.sin(a) * 0.055, l = 0.2 + ((k * 5) % 6) * 0.035; T.tubo('madera', V(px, y - 0.24, pz), V(px, y - 0.3, pz), 0.002, 0.002, 3, { col: CUERDA }); T.tubo('madera', V(px, y - 0.3, pz), V(px, y - 0.3 - l, pz), 0.0105, 0.0105, 7, { col: CLARA }); }
+  T.tubo('madera', V(x, y - 0.24, z), V(x, y - 0.62, z), 0.002, 0.002, 3, { col: CUERDA }); T.cil('madera', x, y - 0.40, z, 0.028, 0.028, 0.012, 8, { col: OSCURA, tapa: 3 }); T.caja('madera', x, y - 0.67, z, 0.045, 0.10, 0.006, { col: NOGAL });
+}
 /** Barandal de (x1, z1) a (x2, z2) a la altura del piso y: pasamanos redondo, balaustres y cuerdas; con su muro de colisión. */
 function baranda(T, x1, z1, x2, z2, y, o = {}) {
   const L = Math.hypot(x2 - x1, z2 - z1); if (L < 0.15) return;
   const n = Math.max(1, Math.round(L / 1.45)), alto = o.alto ?? 1.05;
   for (let k = o.sinA ? 1 : 0; k <= n - (o.sinB ? 1 : 0); k++) { const f = k / n, x = lerp(x1, x2, f), z = lerp(z1, z2, f); T.tubo('madera', V(x, y - 0.1, z), V(x, y + alto, z), 0.035, 0.03, 5, { col: TECA }); }
   T.tubo('madera', V(x1, y + alto, z1), V(x2, y + alto, z2), 0.042, 0.042, 6, { col: CLARA });
-  for (const h of T.fino ? [0.27, 0.53, 0.79] : [0.35, 0.7]) T.tubo('madera', V(x1, y + h, z1), V(x2, y + h, z2), 0.012, 0.012, 3, { col: CUERDA });
+  if (o.red && T.fino) {                                             // red de cuerda en rombos, atada a dos relingas
+    const a = 0.09, b = alto - 0.09, H = b - a, paso = H / 5, P = (t, h) => V(lerp(x1, x2, t / L), y + h, lerp(z1, z2, t / L));
+    for (const h of [a, b]) T.tubo('madera', P(0, h), P(L, h), 0.013, 0.013, 4, { col: CUERDA });
+    for (const s of [1, -1]) for (let t = -H; t < L; t += paso) { const t0 = Math.max(0, t), t1 = Math.min(L, t + H); if (t1 - t0 < 0.03) continue; const h = q => s > 0 ? a + (q - t) : b - (q - t); T.tubo('madera', P(t0, h(t0)), P(t1, h(t1)), 0.0055, 0.0055, 3, { col: CUERDA }); }
+  } else for (const h of T.fino ? [0.27, 0.53, 0.79] : [0.35, 0.7]) T.tubo('madera', V(x1, y + h, z1), V(x2, y + h, z2), 0.012, 0.012, 3, { col: CUERDA });
   if (!o.sinChoque) T.chocaPared(x1, z1, x2, z2, y - 0.15, y + 1.7);
 }
 /** Cortina de lino recogida en un poste: cuelga plegada de la viga, se ciñe con una cuerda y cae. `lado` = ±1: hacia qué lado de la viga se abre. */
@@ -670,25 +710,22 @@ function tramo(T, A, B, ancho) {
 // ── Muebles (el frente de cada mueble es −Z de su marco; y = 0 es el piso) ────────────────
 /** Cama doble: tarima de teca, colchón, edredón, almohadas, pie de cama del color de la casa y mosquitero de gasa colgado del techo. */
 function cama(T, acento, yTecho) {
-  T.caja('madera', 0, 0.07, 0, 1.62, 0.14, 1.9, { col: OSCURA });
-  T.caja('madera', 0, 0.2, 0, 1.92, 0.12, 2.24, { col: TECA });
-  T.caja('madera', 0, 0.74, 1.14, 1.96, 1.2, 0.07, { col: NOGAL });                                 // cabecera
-  for (let k = -2; k <= 2; k++) T.caja('madera', k * 0.37, 0.82, 1.095, 0.3, 0.9, 0.03, { col: CLARA });
-  T.cojin('tela', 0, 0.39, 0, 1.74, 0.26, 2.06, { r: 0.05, col: BLANCO, plano: true });             // colchón
-  T.cojin('tela', 0, 0.535, -0.2, 1.8, 0.07, 1.55, { r: 0.035, col: [0.98, 0.97, 0.95], infla: 0.035, mullido: true });   // edredón
-  T.cojin('tela', 0, 0.58, -0.72, 1.82, 0.035, 0.52, { r: 0.017, col: acento, plano: true });   // pie de cama
-  for (const s of [-1, 1]) {
-    T.cojin('tela', s * 0.43, 0.74, 0.86, 0.72, 0.17, 0.46, { r: 0.08, rx: -1.0, col: BLANCO, infla: 0.05 });
-    T.cojin('tela', s * 0.4, 0.68, 0.62, 0.5, 0.13, 0.34, { r: 0.06, rx: -0.85, col: s > 0 ? acento : LINO, infla: 0.04, mullido: false });
-    T.asiento(s * 0.44, 0.62, 0.22, 0, 'cama');
-  }
+  T.caja('madera', 0, 0.07, 0, 1.76, 0.14, 1.9, { col: OSCURA });
+  T.caja('madera', 0, 0.22, -0.02, 2.18, 0.16, 2.2, { col: TECA });
+  T.caja('madera', 0, 0.76, 1.16, 2.24, 1.3, 0.07, { col: NOGAL });                                 // cabecera de duelas
+  for (let k = 0; k < 9; k++) T.caja('madera', (k - 4) * 0.243, 0.86, 1.115, 0.225, 1.02, 0.028, { col: tabla(0.9 + (k * 37 % 7) * 0.035) });
+  T.caja('madera', 0, 1.43, 1.15, 2.3, 0.05, 0.13, { col: CLARA });
+  T.cojin('tela', 0, 0.43, 0, 2.0, 0.26, 2.0, { r: 0.05, col: BLANCO, plano: true });               // colchón; la ropa de cama es la del catálogo
+  if (T.fino) { T.conj('cama_ropa', 0, 0, 0); T.conj('cama_detalle', 0, 0, 0); }
+  else { T.cojin('tela', 0, 0.6, -0.2, 2.06, 0.08, 1.6, { r: 0.035, col: LINO, plano: true }); for (const s of [-1, 1]) T.cojin('tela', s * 0.47, 0.76, 0.78, 0.78, 0.17, 0.46, { r: 0.08, rx: -1.0, col: BLANCO }); }
+  for (const s of [-1, 1]) T.asiento(s * 0.48, 0.66, 0.22, 0, 'cama');
   // mosquitero: aro, campana de gasa abierta a los pies y cuerda al techo
-  const ya = 2.72, seg = T.fino ? 16 : 10;
+  const ya = 2.86, seg = T.fino ? 16 : 10;
   T.cil('madera', 0, ya, 0, 0.42, 0.42, 0.03, 12, { col: CLARA });
-  T.sup('gasa', seg, 4, (u, v) => { const th = lerp(0.42, TAU - 0.42, u), sn = Math.sin(th), cs = Math.cos(th), f = 1 - Math.pow(1 - v, 2.3), bx = 1.04 * Math.sign(sn) * Math.sqrt(Math.abs(sn)), bz = -1.22 * Math.sign(cs) * Math.sqrt(Math.abs(cs)); return [lerp(0.42 * sn, bx, f), lerp(ya, 0.3, v), lerp(-0.42 * cs, bz, f)]; }, { centro: [0, 1.2, 0], su: 6, sv: 2.4, col: BLANCO });
+  T.sup('gasa', seg, 4, (u, v) => { const th = lerp(0.42, TAU - 0.42, u), sn = Math.sin(th), cs = Math.cos(th), f = 1 - Math.pow(1 - v, 2.3), bx = 1.22 * Math.sign(sn) * Math.sqrt(Math.abs(sn)), bz = (cs < 0 ? -1.05 : -1.3) * Math.sign(cs) * Math.sqrt(Math.abs(cs)); return [lerp(0.42 * sn, bx, f), lerp(ya, 0.3, v), lerp(-0.42 * cs, bz, f)]; }, { centro: [0, 1.2, 0], su: 6, sv: 2.4, col: BLANCO });
   T.sup('gasa', 8, 1, (u, v) => [0.42 * (1 - v) * Math.sin(u * TAU), ya + v * 0.42, -0.42 * (1 - v) * Math.cos(u * TAU)], { centro: [0, ya - 1, 0], col: BLANCO });
   T.tubo('madera', V(0, ya + 0.42, 0), V(0, yTecho, 0), 0.008, 0.008, 3, { col: CUERDA });
-  T.chocaCaja(0, 0, 1.96, 2.3, 0, 0, 1.15);
+  T.chocaCaja(0, 0, 2.2, 2.3, 0, 0, 1.15);
 }
 /** Sofá de tres plazas: base de teca, asientos y respaldos mullidos, brazos y cojines sueltos. */
 function sofa(T, acento) {
@@ -703,15 +740,16 @@ function sofa(T, acento) {
   }
   T.cojin('tela', -0.78, 0.63, 0.14, 0.4, 0.38, 0.13, { r: 0.06, rx: 0.3, ry: 0.35, col: acento, mullido: false });
   T.cojin('tela', 0.6, 0.61, 0.15, 0.36, 0.34, 0.12, { r: 0.055, rx: 0.3, ry: -0.3, col: ARENA, mullido: false });
+  T.conj('sofa_manta', 1.04, 0.648, -0.06); T.conj('villa_canasta', -1.52, 0, 0.12);
   T.chocaCaja(0, 0.02, 2.4, 1.0, 0, 0, 1.15);
 }
 /** Mesa baja: rodaja de tronco sobre un tocón, con linterna, charola y fruta. */
 function mesaBaja(T, y) {
   T.cil('madera', 0, 0.19, 0, 0.24, 0.3, 0.38, 10, { col: NOGAL });
   T.cil('madera', 0, 0.42, 0, 0.66, 0.62, 0.08, 18, { col: CLARA, tapa: 1 });
-  T.linterna(0.2, 0.46, 0.14, { tam: 0.15, piso: y, radio: 2.1 });
-  T.cil('madera', -0.2, 0.475, -0.1, 0.17, 0.11, 0.05, 10, { col: OSCURA, tapa: 1 });
-  for (const [x, z, c] of [[-0.25, -0.1, [1, 0.5, 0.08]], [-0.15, -0.06, [0.95, 0.75, 0.1]], [-0.2, -0.17, [0.55, 0.75, 0.12]]]) T.bola('tela', x, 0.53, z, 0.048, c);
+  T.linterna(0.06, 0.46, 0.36, { tam: 0.15, piso: y, radio: 2.1 }); if (T.fino) T.conj('mesa_salita', 0, 0.461, -0.08);
+  if (!T.fino) T.cil('madera', -0.2, 0.475, -0.1, 0.17, 0.11, 0.05, 10, { col: OSCURA, tapa: 1 });
+  if (!T.fino) for (const [x, z, c] of [[-0.25, -0.1, [1, 0.5, 0.08]], [-0.15, -0.06, [0.95, 0.75, 0.1]], [-0.2, -0.17, [0.55, 0.75, 0.12]]]) T.bola('tela', x, 0.53, z, 0.048, c);
   T.chocaCil(0, 0, 0.64, 0, 1.1, 8);
 }
 /** Bar y cafetera: barra contra el barandal, repisa, máquina de espresso, botellas, hielera y tres bancos. */
@@ -721,14 +759,7 @@ function bar(T, y) {
   T.caja('madera', 0, 0.99, 0.22, 2.66, 0.06, 0.74, { col: OSCURA });
   T.caja('madera', 0, 1.5, 0.52, 2.2, 0.035, 0.2, { col: NOGAL });                                  // repisa
   for (const s of [-1, 1]) T.caja('madera', s * 1.06, 1.26, 0.52, 0.04, 0.5, 0.18, { col: NOGAL });
-  // sólo de cerca: máquina, molino, hielera, botellas y copas
-  T.caja('metal', -0.8, 1.2, 0.3, 0.36, 0.34, 0.3); T.cil('metal', -0.8, 1.39, 0.3, 0.12, 0.14, 0.05, 10, { tapa: 1 }); T.cil('metal', -0.8, 1.1, 0.12, 0.03, 0.03, 0.09, 6);
-  T.cil('metal', -0.42, 1.14, 0.34, 0.06, 0.075, 0.24, 8, { tapa: 1 }); T.cil('metal', 0.92, 1.11, 0.28, 0.12, 0.095, 0.2, 10);
-  for (let k = 0; k < 4; k++) T.cil('tela', -0.9 + k * 0.1, 1.045, 0.02 + (k % 2) * 0.07, 0.036, 0.028, 0.055, 8, { col: BLANCO, tapa: 1 });
-  for (let k = 0; k < 6; k++) { const x = 0.05 + k * 0.13, h = 0.24 + (k % 3) * 0.035; T.cil('vidrio', x, 1.02 + h / 2, 0.36, 0.034, 0.036, h, 7); T.cil('vidrio', x, 1.02 + h + 0.04, 0.36, 0.012, 0.022, 0.09, 6); }
-  for (let k = 0; k < 5; k++) T.cil('vidrio', -0.6 + k * 0.3, 1.575, 0.52, 0.036, 0.026, 0.11, 7);
-  T.cil('madera', 0.5, 1.05, 0.08, 0.16, 0.1, 0.06, 10, { col: CLARA, tapa: 1 });
-  for (const [x, z, c] of [[0.46, 0.06, [0.6, 0.8, 0.12]], [0.55, 0.1, [0.6, 0.8, 0.12]], [0.5, 0.02, [0.98, 0.8, 0.1]]]) T.bola('tela', x, 1.11, z, 0.04, c);
+  T.conj('villa_bar', 0.38, 1.021, 0.2); T.conj('villa_cocina_cafe', -0.92, 1.021, 0.58); for (const x of [-0.52, 0.52]) T.conj('repisa_botellas', x, 1.519, 0.52, 0, 'ABCDEF'[(T.casa.semilla + (x > 0 ? 3 : 0)) % 6]);   // café, botellas y lo de servir: del catálogo
   for (const lx of [-0.55, 0.55]) T.linterna(lx, 1.9, 0.22, { tam: 0.15, cuelga: 0.5, piso: y, radio: 1.8 });
   for (let k = -1; k <= 1; k++) {                                    // bancos
     const x = k * 0.74, z = -0.5;
@@ -745,7 +776,11 @@ function hamaca(T, A, B, acento) {
   const eje = f => A.clone().lerp(B, f).addScaledVector(Y, -comba * 4 * f * (1 - f));
   T.sup('tela', T.fino ? 10 : 6, 4, (u, v) => { const p = eje(lerp(t0, t1, u)), w = 0.56 * Math.pow(Math.sin(Math.PI * u), 0.5), s = v * 2 - 1; return [p.x + lado.x * w * s, p.y + 0.24 * s * s * (0.35 + 0.65 * Math.sin(Math.PI * u)), p.z + lado.z * w * s]; },
     { centro: [(A.x + B.x) / 2, Math.min(A.y, B.y) - 3, (A.z + B.z) / 2], su: L, sv: 1.2, col: (u, v) => { const k = 0.84 + 0.16 * Math.cos(v * Math.PI * 4); return [LINO[0] * k, LINO[1] * k, LINO[2] * k]; } });
-  T.tubo('madera', A, eje(t0), 0.012, 0.012, 4, { col: CUERDA }); T.tubo('madera', B, eje(t1), 0.012, 0.012, 4, { col: CUERDA });
+  for (const [P, f, w0] of [[A, t0, t0 + 0.02], [B, t1, t1 - 0.02]]) {   // del gancho al anillo una cuerda; del anillo a la tela, el abanico de cordones
+    const an = eje(f < 0.5 ? f * 0.38 : 1 - (1 - f) * 0.38), n = T.fino ? 9 : 3, q = eje(w0), w = 0.56 * Math.pow(Math.sin(Math.PI * 0.03), 0.5) + 0.12;
+    T.tubo('madera', P, an, 0.011, 0.011, 5, { col: CUERDA }); T.bola('madera', an.x, an.y, an.z, 0.026, HIERRO);
+    for (let k = 0; k < n; k++) { const s = k / (n - 1) * 2 - 1; T.tubo('madera', an, V(q.x + lado.x * w * s, q.y + 0.09 * s * s, q.z + lado.z * w * s), 0.0045, 0.0045, 3, { col: CUERDA }); }
+  }
   const m = eje(0.5), c = eje(0.22), giro = Math.atan2(dh.x, -dh.z) / RAD;
   T.cojin('tela', c.x, c.y + 0.09, c.z, 0.5, 0.12, 0.32, { r: 0.055, ry: Math.atan2(dh.x, dh.z), col: acento });
   T.asiento(m.x - dh.x * 0.12, m.y + 0.07, m.z - dh.z * 0.12, giro, 'hamaca');
@@ -764,12 +799,12 @@ function daybed(T, acento) {
 }
 /** Tina de madera para dos: duelas, cinchos, agua tibia y un banquito para subir. */
 function tina(T, y) {
-  const n = 18, r = 0.92, h = 0.78;
+  const n = 32, r = 0.92, h = 0.78;
   for (let k = 0; k < n; k++) { const a = k / n * TAU, t = 0.85 + (k % 3) * 0.1; T.caja('madera', Math.cos(a) * r, h / 2, Math.sin(a) * r, 0.05, h, TAU * r / n * 0.97, { ry: -a, col: [t, t * 0.97, t * 0.93] }); }
-  for (const yy of [0.14, 0.62]) T.cil('madera', 0, yy, 0, r + 0.032, r + 0.032, 0.035, 20, { col: HIERRO });
+  for (const yy of [0.14, 0.62]) T.cil('madera', 0, yy, 0, r + 0.034, r + 0.034, 0.04, 36, { col: HIERRO, aro: true });
   T.cil('madera', 0, 0.1, 0, r, r, 0.04, 18, { col: NOGAL, tapa: 1 });
-  T.cil('madera', 0, 0.3, 0, r - 0.03, r - 0.03, 0.5, 18, { col: [0.7, 0.66, 0.6] });            // el interior, visto por encima del agua
-  T.cubo('agua'); T.cil('agua', 0, h - 0.13, 0, r - 0.03, r - 0.03, 0.005, 18, { tapa: 1 });
+  T.cil('madera', 0, 0.3, 0, r - 0.03, r - 0.03, 0.5, 32, { col: [0.7, 0.66, 0.6] });            // el interior, visto por encima del agua
+  T.cubo('agua'); T.cil('agua', 0, h - 0.13, 0, r - 0.03, r - 0.03, 0.005, 32, { tapa: 1 });
   T.caja('madera', 0, 0.2, r + 0.36, 1.1, 0.06, 0.4, { col: TECA }); for (const s of [-1, 1]) T.caja('madera', s * 0.48, 0.09, r + 0.36, 0.05, 0.18, 0.34, { col: NOGAL });   // banco para subir, del lado de la casa
   for (const dz of [-0.07, 0.07]) T.cil('tela', 0.3, 0.3, r + 0.36 + dz, 0.07, 0.07, 0.36, 8, { rz: Math.PI / 2, aro: true, col: BLANCO, tapa: 3 });   // toallas enrolladas
   T.linterna(-r - 0.22, 0, -0.5, { tam: 0.2, piso: y });
@@ -846,10 +881,10 @@ function construye(T, c) {
     T.tubo('madera', V(s * px0, H - 0.1, pz0), V(s * px0, H + 2.15, pz0), 0.07, 0.055, 8, { col: TECA });
     T.viga('madera', V(s * (px0 - 0.08), H + 2.05, pz0 + 0.08), V(s * (px0 + 0.36), H + 2.05, pz0 - 0.36), 0.05, 0.05, { col: NOGAL });   // el farol cuelga hacia afuera: no estorba la vista
     T.linterna(s * (px0 + 0.32), H + 1.55, pz0 - 0.32, { cuelga: 0.14 }); T.charcos.push(T.pt(s * (px0 - 0.5), H + 0.035, pz0 + 0.5), 1.6, 0.9);
-    baranda(T, s * q0x, q0z, s * px0, pz0, H, { sinA: true, sinB: true });
+    if (!(c.firma === 'red' && s === 1)) baranda(T, s * q0x, q0z, s * px0, pz0, H, { sinA: true, sinB: true });
   }
   baranda(T, -px0, pz0, px0, pz0, H, { sinA: true, sinB: true });
-  T.chocaPared(q7x, q7z, -xv, -ap, H - 0.15, H + 1.7); T.chocaPared(q0x, q0z, xv, -ap, H - 0.15, H + 1.7);
+  T.chocaPared(q7x, q7z, -xv, -ap, H - 0.15, H + 1.7); if (c.firma !== 'red') T.chocaPared(q0x, q0z, xv, -ap, H - 0.15, H + 1.7);
 
   // 3) Barandal del octágono (el frente queda abierto a la proa; la puerta, con dos postes y linternas)
   for (let k = 1; k < LADOS; k++) {
@@ -858,7 +893,7 @@ function construye(T, c) {
       const ux = (x2 - x) / Math.hypot(x2 - x, z2 - z), uz = (z2 - z) / Math.hypot(x2 - x, z2 - z), mx = (x + x2) / 2, mz = (z + z2) / 2, g = 0.66;
       baranda(T, x, z, mx - ux * g, mz - uz * g, H, { sinA: true }); baranda(T, mx + ux * g, mz + uz * g, x2, z2, H, { sinB: true });
       for (const s of [-1, 1]) { const gx = mx + s * ux * g, gz = mz + s * uz * g; T.tubo('madera', V(gx, H, gz), V(gx, H + 1.5, gz), 0.055, 0.045, 8, { col: TECA }); T.linterna(gx, H + 1.52, gz, { tam: 0.16, piso: H }); }
-    } else baranda(T, x, z, x2, z2, H, { sinA: true, sinB: true });
+    } else if (!(c.firma === 'red' && a === 45)) baranda(T, x, z, x2, z2, H, { sinA: true, sinB: true, red: true });
   }
 
   // 4) Techo, cortinas de gasa en los postes y linternas bajo el alero
@@ -870,6 +905,10 @@ function construye(T, c) {
     const [lx, lz] = pol(k * 45, ap - 0.42); T.linterna(lx, H + 1.99, lz, { cuelga: 0.12, tam: 0.19, piso: H, radio: 2.0 });   // del anillo, a media crujía, por encima de las cabezas
   }
   for (const [a, rr, cu] of [[20, 2.2, 1.5], [150, 2.5, 1.1], [265, 2.3, 1.8]]) { const [x, z] = pol(a, caracolCasa ? rPozo + 0.45 : rr); T.linterna(x, H + 4.3 - cu - 0.5, z, { cuelga: cu, tam: 0.24, piso: H, radio: 2.6, fuerza: 1.3 }); }
+
+  for (let k = 0; k < LADOS; k++) { const [x, z] = poste(k); amarre(T, x, H + 1.0, z, 0.075, 0.2); amarre(T, x, H + 2.14, z, 0.075, 0.26); }
+  if (!caracolCasa) cincho(T, H - 3.75, radio(H - 3.75));
+  for (const a of [22, 158]) { const [x, z] = pol(a, ap - 0.5); campanillas(T, x, H + 2.45, z); }
 
   // 5) Acceso
   let pie, llegada;
@@ -938,21 +977,30 @@ function construye(T, c) {
   // 6) Interior: estancia al frente, bar a la derecha, camas atrás
   const rSofa = caracolCasa ? rPozo + 0.85 : 3.0, rCama = caracolCasa ? rPozo + 1.52 : 3.75, yTecho = H + 3.4;
   for (const s of [-1, 1]) T.polar(s * (caracolCasa ? 40 : 50), rSofa, H, s * (caracolCasa ? 28 : 35), () => sofa(T, c.acento));
-  T.en(0, H, -(rSofa + (caracolCasa ? 1.2 : 1.4)), 0, () => { for (const [k, rr, cc] of [[0, 1.7, [0.4, 0.28, 0.16]], [1, 1.52, YUTE], [2, 1.0, [0.46, 0.33, 0.19]], [3, 0.86, YUTE]]) T.cil('tela', 0, 0.002 + k * 0.004, 0, rr, rr, 0.008, 20, { col: cc, tapa: 1, sinLado: true }); mesaBaja(T, 0); });
+  T.en(0, H, -(rSofa + (caracolCasa ? 1.2 : 1.4)), 0, () => { for (const [k, rr, cc] of [[0, 1.7, [0.4, 0.28, 0.16]], [1, 1.52, YUTE], [2, 1.0, [0.46, 0.33, 0.19]], [3, 0.86, YUTE]]) T.cil('tela', 0, 0.002 + k * 0.004, 0, rr, rr, 0.008, 56, { col: cc, tapa: 1, sinLado: true }); mesaBaja(T, 0); });
   T.polar(90, ap - 0.72, H, 90 + 180, () => bar(T, 0));
   for (const a of camas) T.polar(a, rCama, H, a, () => cama(T, c.acento, yTecho - 0.3 * Math.abs(Math.sin(a * RAD))));
-  for (const a of camas.slice(0, -1).map((a, k) => (a + camas[k + 1]) / 2)) if (Math.abs(a - (entra ?? -1)) > 30) T.polar(a, rCama + 1.25, H, a, () => { T.cil('madera', 0, 0.24, 0, 0.21, 0.24, 0.48, 10, { col: CLARA, tapa: 1 }); T.linterna(0, 0.49, 0, { tam: 0.16, piso: 0, radio: 1.9 }); });
+  for (const a of camas.slice(0, -1).map((a, k) => (a + camas[k + 1]) / 2)) if (Math.abs(a - (entra ?? -1)) > 30) T.polar(a, rCama + 1.25, H, a, () => { T.cil('madera', 0, 0.26, 0, 0.27, 0.23, 0.52, 14, { col: CLARA, tapa: 1 }); T.conj('buro_der', 0.03, 0.521, -0.03); T.linterna(-0.15, 0.52, 0.12, { tam: 0.16, piso: 0, radio: 1.9 }); });
   for (const [a, t] of c.proa ? [[115, 0.9], [337.5, 1.1]] : [[65, 1.0], [115, 0.9], [337.5, 1.1]]) { const [x, z] = pol(a, R - 0.95); maceta(T, x, H, z, t); }
   // 7) La proa: hamacas, tina o cama de día, telescopio
   const mirador = c.proa ? [0.72, pz0 + 0.95] : [0, pz0 + 1.15];      // dónde se para uno a mirar
   if (c.proa) {                                                     // tina o cama de día a la izquierda; la hamaca, bajo el alero entre dos postes
-    const [ax, az] = pol(67.5, R - 0.7), [bx, bz] = pol(22.5, R - 0.7);
+    const [ax, az] = pol(67.5, R - 0.29), [bx, bz] = pol(22.5, R - 0.29);
     hamaca(T, V(ax, H + 1.78, az), V(bx, H + 1.78, bz), c.acento);
     if (c.proa === 'daybed') T.en(-0.85, H, -ap - 1.9, -8, () => daybed(T, c.acento)); else T.en(-0.9, H, -ap - 2.1, 0, () => tina(T, 0));
   } else {                                                          // dos hamacas a lo largo de los barandales y, en la punta, el telescopio
-    for (const s of [1, -1]) hamaca(T, V(s * (q0x - 0.42), H + 1.72, q0z - 0.25), V(s * (px0 - 0.4), H + 1.72, pz0 + 0.12), c.acento);
-    if (c.telescopio) T.en(-0.8, H, pz0 + 0.5, -24, () => telescopio(T));
+    for (const s of c.firma === 'red' ? [-1] : [1, -1]) hamaca(T, V(s * (q0x - 0.42), H + 1.72, q0z - 0.25), V(s * (px0 - 0.4), H + 1.72, pz0 + 0.12), c.acento);
+    if (c.telescopio) T.en(-0.55, H, pz0 + 0.62, -14, () => { if (T.fino) { T.conj('villa_telescopio', 0, 0, 0); T.chocaCil(0, 0, 0.25, 0, 1.3, 6); } else telescopio(T); });
   }
+  // La firma de cada casa
+  if (c.firma === 'red') { const [vx, vz] = vert(1); redVacio(T, [xv + 0.02, -ap - 0.02], [vx, vz], [punta + 0.02, -ap - largoProa], H - 0.02); }
+  if (c.firma === 'columpio') T.en(1.35, H, -ap + 0.42, -10, () => { T.viga('madera', V(-1.5, 2.62, 0.02), V(1.5, 2.62, 0.02), 0.1, 0.12, { col: NOGAL }); columpio(T, 2.58); });
+  if (c.firma === 'fuego') T.en(0.95, H, -ap - 1.35, 0, () => brasero(T));
+  if (c.firma === 'libros') T.polar(112, ap - 0.95, H, 292, () => { T.caja('madera', 0, 1.0, 0.16, 0.94, 2.0, 0.03, { col: NOGAL }); for (const s of [-1, 1]) T.caja('madera', s * 0.46, 1.0, 0, 0.03, 2.0, 0.3, { col: NOGAL }); for (const y of [0.06, 0.45, 0.85, 1.25, 1.65, 1.98]) T.caja('madera', 0, y, 0, 0.9, 0.028, 0.3, { col: TECA }); T.conj('villa_librero', 0, 0, 0, 0, 'BDF'[c.semilla % 3]); T.chocaCaja(0, 0, 0.96, 0.34, 0, 0, 1.9); T.en(0.95, 0, -0.25, 0, () => { T.cil('madera', 0, 0.27, 0, 0.27, 0.2, 0.54, 14, { col: CLARA, tapa: 1 }); T.conj('villa_lectura', 0, 0.541, 0); }); });
+  if (c.firma === 'musica') T.polar(48, ap - 0.55, H, 228, () => { T.caja('madera', 0, 0.56, 0.2, 2.66, 0.07, 0.46, { col: NOGAL }); for (const s of [-1.2, 0, 1.2]) T.caja('madera', s, 0.27, 0.2, 0.05, 0.54, 0.4, { col: TECA }); T.caja('madera', 0, 0.2, 0.2, 2.6, 0.03, 0.4, { col: TECA }); T.conj('villa_musica', -0.03, 0.596, 0.42, 0, 'AB'[c.semilla % 2]); T.chocaCaja(0, 0.2, 2.7, 0.5, 0, 0, 1.0); });
+  if (c.proa === 'tina') T.en(-2.05, H, -ap - 1.15, 0, () => { T.cil('madera', 0, 0.27, 0, 0.25, 0.22, 0.54, 14, { col: CLARA, tapa: 1 }); T.conj('villa_jacuzzi', 0.04, 0.541, 0); });
+  if (caracolCasa) T.conj('villa_tapete', -4.9, H + 0.006, 0, 90); else T.polar(puerta, ap - 0.75, H + 0.006, puerta, () => T.conj('villa_tapete', 0, 0, 0));
+  for (const [a, rr, id] of [[158, ap - 0.55, 'rincon_planta'], [202, ap - 0.55, 'villa_jarron_piso']]) T.polar(a, rr, H, a + 180, () => T.conj(id, 0, 0, 0));
   if (A.rama) for (const [f, cu] of [[0.62, 0.9], [0.72, 1.5], [0.84, 1.1]]) { const k = f * 6, i = Math.floor(k), p = A.rama[i], q = A.rama[Math.min(6, i + 1)], t = k - i, x = lerp(p.x, q.x, t), y = lerp(p.y, q.y, t), z = lerp(p.z, q.z, t); T.linterna(x, y - 0.3 - cu - 0.3, z, { cuelga: cu, tam: 0.2, fuerza: 1.2 }); }
 
   // 8) Senderito discreto: lajas y un par de antorchas bajas que llegan al pie del acceso
@@ -1025,7 +1073,7 @@ export async function monta(mundo) {
   const SOMBRA = /^(arbol|madera|paja)$/;
 
   const grupo = new THREE.Group(); grupo.name = 'casas';
-  const casas = [], asientos = [], sitios = [], miradores = [], brillos = [], charcos = [], rutas = {};
+  const casas = [], asientos = [], conjuntos = [], sitios = [], miradores = [], brillos = [], charcos = [], rutas = {};
   let tris = 0;
   for (const c of CASAS) {
     const h0 = altura(c.e, c.n), g = new THREE.Group(); g.name = c.id;
@@ -1046,6 +1094,7 @@ export async function monta(mundo) {
     const gc = new THREE.BufferGeometry(); gc.setAttribute('position', new THREE.Float32BufferAttribute(T.choque, 3)); gc.applyMatrix4(g.matrixWorld);
     mundo.colisiones.agrega(gc); gc.dispose();
     const aMundo = p => p.clone().applyMatrix4(g.matrixWorld);
+    for (const q of T.conjuntos) conjuntos.push({ ...q, pos: aMundo(q.pos) });
     for (const a of T.asientos) asientos.push({ pos: aMundo(a.pos), rumbo: a.rumbo, tipo: a.tipo, grupo: a.grupo });
     for (let i = 0; i < T.brillos.length; i += 2) brillos.push(aMundo(T.brillos[i]), T.brillos[i + 1]);
     for (let i = 0; i < T.charcos.length; i += 3) charcos.push(aMundo(T.charcos[i]), T.charcos[i + 1], T.charcos[i + 2]);
@@ -1071,7 +1120,7 @@ export async function monta(mundo) {
   let espera = 0;
   const _sv = new THREE.Vector3();
   return {
-    casas: CASAS, fichas: CASAS.map(c => ({ e: c.e, n: c.n, radio: 30, nombre: c.ficha[0], texto: c.ficha[1] })), asientos, sitios, miradores, rutas, despejes: DESPEJES, triangulos: tris,   // rutas: por dónde se sube a cada casa, del pie a la proa
+    casas: CASAS, fichas: CASAS.map(c => ({ e: c.e, n: c.n, radio: 30, nombre: c.ficha[0], texto: c.ficha[1] })), asientos, conjuntos, sitios, miradores, rutas, despejes: DESPEJES, triangulos: tris,   // rutas: por dónde se sube a cada casa, del pie a la proa
     actualiza(dt, t) {
       const amb = mundo.amb, cam = mundo.camara.position;
       if (!mundo.capas.edificios) actualizaMateriales(amb, t);        // si se carga sola (pruebas), ella misma enciende sus linternas
