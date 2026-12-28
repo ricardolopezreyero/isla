@@ -19,7 +19,7 @@ const levanta = r => Math.min(1.1, r) ** HORNO.ajuste[0];
 
 export class Horneada {
   constructor(renderer, calidad) {
-    this.r = renderer; this.tope = { alta: 4, media: 3, baja: 2 }[calidad] ?? 3; this.lista = []; this.espera = 0; this.niveles = new Map(); this.general = 0; this.listo = this._carga();
+    this.r = renderer; this.tope = { alta: 4, media: 3, baja: 2 }[calidad] ?? 3; this.lista = []; this.espera = 0; this.t = 0; this.general = 0; this.listo = this._carga();
   }
 
   async _carga() {
@@ -68,6 +68,7 @@ export class Horneada {
 
   actualiza(dt, cam) {
     if (!this.tipos) return;
+    this.t += dt;
     if ((this.espera -= dt) <= 0) {
       this.espera = 0.2;
       for (const e of this.lista) { const l = this._local(e, cam, _l), { lo } = e.h; e.d = Math.hypot(Math.max(lo[0] - l.x, l.x - lo[0] - e.m[0], 0), Math.max(lo[1] - l.y, l.y - lo[1] - e.m[1], 0), Math.max(lo[2] - l.z, l.z - lo[2] - e.m[2], 0)); }
@@ -77,7 +78,7 @@ export class Horneada {
     }
     const B = HORNO.cajas; let i = 0;
     for (const e of this.cerca || []) {
-      const { h, p, m } = e, [W, H, F] = this.tam, nivel = e.k === this.pieza ? this.propio : this.general; h.entra = Math.min(1, h.entra + dt / Math.max(1, this.cerca.length));
+      const { h, p, m } = e, [W, H, F] = this.tam, nivel = e.k === this.pieza ? this.propio : this.general; h.entra = this.t > 3 ? Math.min(1, h.entra + dt * 2 / this.cerca.length) : 1;     // al empezar, de una vez; la que llega después entra suave
       B.set([p.e, p.h, -p.n, e.s, ...h.lo, e.c, ...m, nivel, (h.en[0]) / W, h.en[1] / H, h.en[2] / F, h.n[1] / H, h.n[0] / W, h.n[1] / H, h.n[2] / F, h.entra], i * RENGLONES * 4); i++;
     }
     HORNO.cuantas[0] = i;
