@@ -6,6 +6,7 @@
 //   4. curva de película, balance de blancos, viñeta y grano finísimo.
 // Todo cabe en ocho pasadas chicas. ?sinrevelado lo apaga; ?ver=oclusion muestra sólo la oclusión. En calidad baja no se usa.
 import * as THREE from 'three';
+import { instalaTono } from './tono.js';
 
 const VERT = 'in vec3 position; out vec2 v; void main(){ v = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const pasada = (uniforms, frag) => new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, uniforms, vertexShader: VERT, fragmentShader: 'precision highp float; precision highp int; in vec2 v; out vec4 sal;\n' + frag, depthTest: false, depthWrite: false, toneMapped: false });
@@ -87,18 +88,16 @@ const FINAL = /* glsl */`${FONDO}
     ao = mix(ao, 1., smoothstep(.35, 1.6, brillo) * .75);                   // la luz directa casi no se ocluye
     vec3 rebote = clamp(c / max(brillo / toneMappingExposure, 1e-4), 0., 2.);  // en el rincón queda el color del rebote, no gris
     c *= mix(vec3(ao), pow(vec3(ao), 1.6 - .6 * rebote), .5);
-    c = mix(c, textureLod(tHalo, v, 0.).rgb * texelFetch(tFoto, ivec2(0), 0).r, uHalo) * uBalance;
+    c = mix(c, textureLod(tHalo, v, 0.).rgb * texelFetch(tFoto, ivec2(0), 0).r, uHalo);
     vec2 o = v - .5; c *= 1. - dot(o, o) * .28;
-    float l0 = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l0), c, uVivo), vec3(0.));     // la película satura antes de comprimir: turquesas y flores vivos
-    c = AgXToneMapping(c);
-    // AgX deja un negativo plano: aquí se revela con contraste y color
-    c = pow(c, vec3(uPunch)); float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, uSat), vec3(0.));
+    c = tonoIsla(c, uBalance, uVivo, uPunch, uSat); float l = dot(c, vec3(.2126, .7152, .0722));
     c = srgb(c); float g = azar(gl_FragCoord.xy + fract(uT) * 61.) - .5; c += g * (.010 * (1. - l) + 1. / 255.);
     sal = vec4(c, 1.);
   }`;
 
 export class Revelado {
   constructor(renderer, camara, q) {
+    instalaTono();                                              // tonoIsla() vive en tono.js
     this.r = renderer; this.cam = camara;
     this.escena = new THREE.Scene(); this.lente = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));

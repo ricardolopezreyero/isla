@@ -16,6 +16,8 @@ import { LUGARES } from './nucleo/lugares.js';
 import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
+import { Horneada } from './luz/horneada.js';
+import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
 
 const q = new URLSearchParams(location.search), calidad = eligeCalidad(q);
 const estado = document.getElementById('estado'), barra = document.getElementById('barra');
@@ -26,7 +28,7 @@ function creaRenderer(conRevelado) {
   r.setPixelRatio(Math.min(devicePixelRatio, calidad.dpr));
   r.setSize(innerWidth, innerHeight);
   r.outputColorSpace = THREE.SRGBColorSpace;
-  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMapping = THREE.CustomToneMapping;                  // el tono de la isla (luz/tono.js), el mismo que aplica el revelado
   r.info.autoReset = false;                                 // un cuadro son varias pasadas: se cuentan juntas
   r.shadowMap.enabled = calidad.sombras > 0;
   r.shadowMap.type = THREE.PCFShadowMap;
@@ -64,7 +66,7 @@ function colocaCaminante({ capas, jugador, camara }) {
 async function inicia() {
   avance('Leyendo el plano de la isla…', 0.05);
   await cargaDatos();
-  if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
+  instalaTono(); if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const conRevelado = calidad.revelado && !q.has('sinrevelado'), renderer = creaRenderer(conRevelado), lienzo = renderer.domElement;
   const raiz = new THREE.Scene(), camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 60000);
@@ -73,6 +75,7 @@ async function inicia() {
   // interacciones: cosas que se accionan con E / toque cuando el caminante está cerca ({ pos:Vector3, radio, texto, accion() })
   const mundo = { THREE, raiz, escena: raiz, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [], revelado: null };
   mundo.techos = techos(calidad.nombre);                    // otra capa puede sumar los suyos: mundo.techos.agrega(volumen, e, n, h, mira)
+  if (!q.has('sinhorno')) mundo.horno = mundo.techos.horno = new Horneada(renderer, calidad.nombre);   // la luz ya calculada de cada edificio
   const montador = mundo.montador = new Montador(mundo, CAPAS);
   mundo.cuadro = 0; mundo.sombras = new Sombras(mundo);     // el mapa de sombras se redibuja por partes, sólo lo que cambió
   colisiones.recuerda = q.has('panel');
@@ -105,7 +108,7 @@ async function inicia() {
     if (revelado) revelado.dibuja(raiz, camara, amb, t, dt);
     else {                                                  // sin revelado (calidad baja): el ojo se abre bajo techo a partir de cuánto cielo llega
       const meta = 1 + (Math.min(2.7, 1 / Math.sqrt(mundo.techos.claridad(camara.position) ** 1.6)) - 1) * (1 - 0.75 * (amb.noche ?? 0)), base = renderer.toneMappingExposure;
-      ojo += (meta - ojo) * (1 - Math.exp(-dt * 2.2)); renderer.toneMappingExposure = base * ojo;
+      ojo += (meta - ojo) * (1 - Math.exp(-dt * 2.2)); renderer.toneMappingExposure = base * ojo * EXPOSICION_BAJA;
       renderer.render(raiz, camara); renderer.toneMappingExposure = base;
     }
     if (++cuadros === 3) { document.body.classList.add('listo'); window.__listo = true; }

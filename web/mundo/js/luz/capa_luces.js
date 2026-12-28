@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { D } from '../nucleo/datos.js';
 import { anclasMundo } from '../nucleo/anclas.js';
-import { ponRebote } from './techos.js';
+import { ponRebote, ponLampara } from './techos.js';
 
 // Puntos de luz de cada tipo de edificio, en su marco local (x derecha, y frente, z arriba)
 const ANCLAS = {
@@ -33,7 +33,8 @@ export const ESCENAS = [
 ];
 
 export async function monta(mundo) {
-  const n = { alta: 5, media: 4, baja: 0 }[mundo.calidad.nombre] ?? 4;
+  const n = { alta: 3, media: 2, baja: 0 }[mundo.calidad.nombre] ?? 2;      // luces en vivo: fogatas, terrazas y balizas. Las de interior vienen horneadas
+  await mundo.horno?.listo; const horneado = new Set(Object.keys(mundo.horno?.tipos || {}));
   const estado = new Map();                                  // lugar → índice de escena
   const escenaDe = lugar => ESCENAS[estado.get(lugar) || 0];
   const nivelDe = lugar => { const e = escenaDe(lugar); return e.nivel ?? mundo.amb.luces; };
@@ -50,7 +51,8 @@ export async function monta(mundo) {
     const fuera = AFUERA.test(a.zona || '') || a.tipo === 'fuego';
     a.pos.lugar = a.lugar; a.pos.fuerza = fuera ? (a.tipo === 'indirecta' ? 0.35 : a.tipo === 'fuego' ? 0.3 : 0.6) : FUERZA[a.tipo] ?? 0.16;
     a.pos.alcance = fuera ? 26 : 11; a.pos.fuego = a.tipo === 'fuego';
-    anclas.push(a.pos); conAnclas.add(a.modelo);
+    if (fuera || !horneado.has(a.modelo)) anclas.push(a.pos);
+    conAnclas.add(a.modelo);
   }
   D.piezas.forEach((p, k) => {                               // modelos que aún no declaran sus lámparas
     const modelo = p.tipo === 'villa' ? ['villa', 'villa_b', 'villa_c'][p.variante || 0] : p.tipo;
@@ -93,7 +95,7 @@ export async function monta(mundo) {
     actualiza(dt, t = 0) {
       const k = mundo.amb.luces;
       { // la luz de las lámparas rebota en el cuarto y rellena las sombras (también en calidad baja, que no lleva lámparas reales)
-        const e = aqui ? escenaDe(aqui) : ESCENAS[0], n1 = (aqui ? nivelDe(aqui) : k) * REBOTE; nivelR += (n1 - nivelR) * Math.min(1, dt * 6); _c.setHex(e.color); const d = 1.0 * (1 - k); ponRebote(_c.r * nivelR + d, _c.g * nivelR + d * 0.95, _c.b * nivelR + d * 0.87); }   // de día, lo que devuelven muros y plafones claros al fondo del cuarto
+        const e = aqui ? escenaDe(aqui) : ESCENAS[0], n1 = (aqui ? nivelDe(aqui) : k) * REBOTE; nivelR += (n1 - nivelR) * Math.min(1, dt * 6); _c.setHex(e.color); const d = 1.0 * (1 - k); ponLampara(_c); mundo.horno?.pon(k, aqui ? +aqui.split(':')[0] : -1, aqui ? nivelR / REBOTE : k); ponRebote(_c.r * nivelR + d, _c.g * nivelR + d * 0.95, _c.b * nivelR + d * 0.87); }   // de día, lo que devuelven muros y plafones claros al fondo del cuarto
       if (mundo.techos) mundo.amb.bajoTecho = Math.min(1, (1 - mundo.techos.claridad(mundo.camara.position)) * 1.6) * (1 - 0.75 * k);      // lo lee revelado.js: un cuarto blanco se expone más claro, como lo haría un fotógrafo
       espera -= dt;
       if (espera <= 0) {

@@ -3,12 +3,14 @@
 // x derecha, y frente, z arriba) y por dónde les entra luz. El sombreador de TODOS los materiales estándar:
 //   · apaga el cielo hacia el fondo del cuarto (entra por el ventanal y se va perdiendo) y lo entibia, como luz rebotada;
 //   · oscurece suavemente esquinas, zoclos y juntas con el plafón (oclusión de contacto), sin texturas ni geometría.
+// Es una aproximación: donde el edificio ya tiene su luz horneada (horneada.js), manda ésa y de aquí quedan las esquinas y los reflejos.
 // Sólo viajan a la tarjeta los volúmenes más cercanos. `instala()` va ANTES de crear cualquier material.
 import * as THREE from 'three';
 import { D } from '../nucleo/datos.js';
+import { HORNO, SOMBREADO } from './horneada.js';
 
 const TOPE = 8;                                              // volúmenes simultáneos en el sombreador
-const datos = new Float32Array(TOPE * 16), cuenta = new Float32Array(1), rebote = new Float32Array(3);     // compartidos por referencia con todos los materiales
+const datos = new Float32Array(TOPE * 16), cuenta = new Float32Array(1), rebote = new Float32Array(6).fill(1);     // compartidos por referencia con todos los materiales
 
 // [x0, x1, y0, y1, z0, z1, luz por: +x, −x, frente, atrás]  · `ao`: 1 cuarto cerrado, 0 sólo luz · `luz: false` sólo esquinas
 const V = (x0, x1, y0, y1, z0, z1, px = 0, nx = 0, fr = 0, at = 0, ao = 1, luz = true) => ({ x0, x1, y0, y1, z0, z1, px, nx, fr, at, ao, luz });
@@ -49,16 +51,17 @@ const VOLUMENES = {
 
 export function instala() {
   if (THREE.ShaderChunk.envmap_physical_pars_fragment.includes('uTechos')) return;
-  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta }, uRebote: { value: rebote } };
+  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta }, uRebote: { value: rebote }, uHorno: { value: HORNO.cajas }, uHornoN: { value: HORNO.cuantas }, uHornoA: { value: HORNO.ajuste }, uHornoT: { value: HORNO.textura } };
   for (const k of ['physical', 'standard']) if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, u);
   THREE.ShaderChunk.envmap_physical_pars_fragment += `
 #ifdef STANDARD
   uniform vec4 uTechos[ ${TOPE * 4} ];
   uniform float uTechosN[ 1 ];
-  uniform float uRebote[ 3 ];                     // luz de las lámparas que ya rebotó en muros y plafón (la pone capa_luces.js)
+  uniform float uRebote[ 6 ];                     // luz de las lámparas que ya rebotó en muros y plafón (la pone capa_luces.js)
   float techoLuz = 1.0, techoAO = 1.0, techoSol = 1.0; vec3 techoVentana = vec3( 0.0 );   // hacia dónde queda el ventanal (y qué tan abierto)
+${SOMBREADO}
   void bajoTecho( vec3 pVista, vec3 nVista, vec3 sVista ) {
-    if ( uTechosN[ 0 ] < 0.5 ) return;
+    if ( uTechosN[ 0 ] + uHornoN[ 0 ] < 0.5 ) return;
     mat3 aMundo = transpose( mat3( viewMatrix ) );
     vec3 P = aMundo * pVista + cameraPosition, N = aMundo * nVista, S = aMundo * sVista;
     for ( int i = 0; i < ${TOPE}; i ++ ) {
@@ -90,6 +93,7 @@ export function instala() {
         techoAO = min( techoAO, q.x * q.y * q.z );
       }
     }
+    luzHorneada( P, N, techoLuz );
   }
 #endif
 `;
@@ -118,7 +122,7 @@ ${m}
     { // adentro la luz ya rebotó en muros y pisos: pierde el azul del cielo y el pardo del suelo, y se reparte pareja
       float tl = dot( irradiance, vec3( 0.2126, 0.7152, 0.0722 ) );
       irradiance = mix( tl * vec3( 1.035, 1.0, 0.945 ), irradiance, smoothstep( 0.35, 1.0, techoLuz ) ) * techoLuz * techoAO;
-      irradiance += vec3( uRebote[ 0 ], uRebote[ 1 ], uRebote[ 2 ] ) * ( 1.0 - techoLuz ) * techoAO; }
+      irradiance += vec3( uRebote[ 0 ], uRebote[ 1 ], uRebote[ 2 ] ) * ( 1.0 - techoLuz ) * techoAO * ( 1.0 - hornoPeso ) + vec3( uRebote[ 3 ], uRebote[ 4 ], uRebote[ 5 ] ) * hornoLampara * techoAO; }
   #endif
   #if defined( RE_IndirectSpecular )
     { // el cuarto se refleja en lo pulido: plafón claro arriba, piso oscuro abajo y el ventanal como una mancha de luz al frente (no el cielo de afuera)
@@ -136,6 +140,8 @@ ${m}
 
 /** Luz rebotada bajo techo (color lineal × nivel): rellena las caras que ninguna lámpara mira, para que no se vayan a negro. */
 export function ponRebote(r, g, b) { rebote[0] = r; rebote[1] = g; rebote[2] = b; }
+/** Color de las lámparas horneadas (su nivel va por edificio). */
+export function ponLampara(c) { rebote[3] = c.r; rebote[4] = c.g; rebote[5] = c.b; }
 
 /** Lista de volúmenes en el mundo y refresco de los cercanos a la cámara. */
 export function techos(calidad = 'alta') {
@@ -150,6 +156,7 @@ export function techos(calidad = 'alta') {
     lista, agrega,
     /** Cuánto cielo llega a un punto (1 = a la intemperie). La misma cuenta del sombreador: sirve para abrir el «ojo» sin revelado. */
     claridad(cam) {
+      const h = this.horno?.claridad(cam); if (h != null) return h;
       let c = 1;
       for (const t of lista) {
         if (!t.v.luz) continue;
@@ -161,6 +168,7 @@ export function techos(calidad = 'alta') {
       return c;
     },
     actualiza(dt, cam) {
+      this.horno?.actualiza(dt, cam);
       if ((espera -= dt) > 0) return;
       espera = 0.25;
       const cerca = [];
