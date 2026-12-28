@@ -1400,6 +1400,16 @@
   "alto": 720
  },
  {
+  "archivo": "2026-12-28_0331_fin-mariposa-posada-atardecer.jpg",
+  "fecha": "2026-12-28 03:31",
+  "frente": "fauna",
+  "pie": "Mariposa monarca posada en un ave del paraíso",
+  "origen": "fin_mariposa_posada_atardecer.png",
+  "huella": "94b223239467",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
   "archivo": "2026-12-28_0331_fin-suite-12.jpg",
   "fecha": "2026-12-28 03:31",
   "frente": "arquitectura",
@@ -1420,6 +1430,26 @@
   "alto": 720
  },
  {
+  "archivo": "2026-12-28_0332_fin-garza-atardecer.jpg",
+  "fecha": "2026-12-28 03:32",
+  "frente": "fauna",
+  "pie": "Garza en la orilla",
+  "origen": "fin_garza_atardecer.png",
+  "huella": "aea15ea60d51",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0332_fin-pelicanos-atardecer.jpg",
+  "fecha": "2026-12-28 03:32",
+  "frente": "fauna",
+  "pie": "Pelícanos en fila sobre la costa al atardecer",
+  "origen": "fin_pelicanos_atardecer.png",
+  "huella": "cebc4eb88759",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
   "archivo": "2026-12-28_0333_7-mitad.jpg",
   "fecha": "2026-12-28 03:33",
   "frente": "charla",
@@ -1436,6 +1466,16 @@
   "pie": "«Insisto, yo pago» → «Te lo agradezco mucho»: la regla de la cuenta, palabra por palabra",
   "origen": "8_gracias.png",
   "huella": "68ae5a063bbe",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0335_fin-guacamayas-dia.jpg",
+  "fecha": "2026-12-28 03:35",
+  "frente": "fauna",
+  "pie": "Guacamayas cruzando la selva",
+  "origen": "fin_guacamayas_dia.png",
+  "huella": "80230503bd5c",
   "ancho": 1280,
   "alto": 720
  },
@@ -1526,6 +1566,66 @@
   "pie": "Habitación del hotel de noche: cama con cabecera iluminada, tele con el océano, luz cálida suave",
   "origen": "hab_22.png",
   "huella": "7f465e5c4d13",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0410_fin-luciernagas-noche.jpg",
+  "fecha": "2026-12-28 04:10",
+  "frente": "fauna",
+  "pie": "Luciérnagas de noche",
+  "origen": "fin_luciernagas_noche.png",
+  "huella": "a05ce1f7775b",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0418_m-3-elegido.jpg",
+  "fecha": "2026-12-28 04:18",
+  "frente": "portada",
+  "pie": "La puerta en celular: selector de avatar",
+  "origen": "m_3_elegido.png",
+  "huella": "0244de9087aa",
+  "ancho": 390,
+  "alto": 844
+ },
+ {
+  "archivo": "2026-12-28_0419_d-3-elegido.jpg",
+  "fecha": "2026-12-28 04:19",
+  "frente": "portada",
+  "pie": "La portada como puerta: eliges cómo te ves en la isla",
+  "origen": "d_3_elegido.png",
+  "huella": "aa93bc7b1d45",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0419_m-5-llegada.jpg",
+  "fecha": "2026-12-28 04:19",
+  "frente": "gente",
+  "pie": "Llegada en celular: el anfitrión saluda por nombre",
+  "origen": "m_5_llegada.png",
+  "huella": "1a0312fabdd3",
+  "ancho": 390,
+  "alto": 844
+ },
+ {
+  "archivo": "2026-12-28_0420_d-4-bienvenida.jpg",
+  "fecha": "2026-12-28 04:20",
+  "frente": "interfaz",
+  "pie": "Bienvenida por nombre al entrar al mundo",
+  "origen": "d_4_bienvenida.png",
+  "huella": "da28d082ceec",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0421_d-5-llegada.jpg",
+  "fecha": "2026-12-28 04:21",
+  "frente": "gente",
+  "pie": "Llegada: terraza de la alberca al atardecer y una anfitriona que recibe por nombre",
+  "origen": "d_5_llegada.png",
+  "huella": "b9590c00d471",
   "ancho": 1280,
   "alto": 720
  }

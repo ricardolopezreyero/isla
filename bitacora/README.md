@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **153 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **163 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -184,6 +184,14 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 
 ![Clase de yoga al amanecer junto al spa](img/2026-12-28_0258_g-yoga.jpg)
 
+**04:19 UTC** — Llegada en celular: el anfitrión saluda por nombre
+
+![Llegada en celular: el anfitrión saluda por nombre](img/2026-12-28_0419_m-5-llegada.jpg)
+
+**04:21 UTC** — Llegada: terraza de la alberca al atardecer y una anfitriona que recibe por nombre
+
+![Llegada: terraza de la alberca al atardecer y una anfitriona que recibe por nombre](img/2026-12-28_0421_d-5-llegada.jpg)
+
 ### Verse a uno mismo
 
 **02:46 UTC** — Cámara por detrás al atardecer
@@ -309,6 +317,26 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **02:56 UTC** — Pelícanos sobre el mar
 
 ![Pelícanos sobre el mar](img/2026-12-28_0256_fa-pel2.jpg)
+
+**03:31 UTC** — Mariposa monarca posada en un ave del paraíso
+
+![Mariposa monarca posada en un ave del paraíso](img/2026-12-28_0331_fin-mariposa-posada-atardecer.jpg)
+
+**03:32 UTC** — Garza en la orilla
+
+![Garza en la orilla](img/2026-12-28_0332_fin-garza-atardecer.jpg)
+
+**03:32 UTC** — Pelícanos en fila sobre la costa al atardecer
+
+![Pelícanos en fila sobre la costa al atardecer](img/2026-12-28_0332_fin-pelicanos-atardecer.jpg)
+
+**03:35 UTC** — Guacamayas cruzando la selva
+
+![Guacamayas cruzando la selva](img/2026-12-28_0335_fin-guacamayas-dia.jpg)
+
+**04:10 UTC** — Luciérnagas de noche
+
+![Luciérnagas de noche](img/2026-12-28_0410_fin-luciernagas-noche.jpg)
 
 ### Vegetación
 
@@ -602,6 +630,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 
 ![Hora del día (teléfono)](img/2026-12-28_0218_ui4-390.jpg)
 
+**04:20 UTC** — Bienvenida por nombre al entrar al mundo
+
+![Bienvenida por nombre al entrar al mundo](img/2026-12-28_0420_d-4-bienvenida.jpg)
+
 ### Portada
 
 **02:18 UTC** — Portada del sitio con la entrada al mundo
@@ -611,6 +643,14 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **02:18 UTC** — Portada: galería de capturas reales
 
 ![Portada: galería de capturas reales](img/2026-12-28_0218_portada2.jpg)
+
+**04:18 UTC** — La puerta en celular: selector de avatar
+
+![La puerta en celular: selector de avatar](img/2026-12-28_0418_m-3-elegido.jpg)
+
+**04:19 UTC** — La portada como puerta: eliges cómo te ves en la isla
+
+![La portada como puerta: eliges cómo te ves en la isla](img/2026-12-28_0419_d-3-elegido.jpg)
 
 ### Pruebas y depuración
 
