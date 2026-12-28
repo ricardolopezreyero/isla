@@ -15,7 +15,7 @@ from meshoptimizer import simplifier
 
 _RLR = "Ricardo López Reyero"
 DIR = Path(__file__).resolve().parents[2] / "web/mundo/modelos/gente"
-TRIS = (2600, 700)                                                       # triángulos de cada nivel
+TRIS = (3000, 1300)                                                      # triángulos de cada nivel
 ZONA = {"camisa": 1, "vestido": 1, "pantalon": 2, "falda": 2, "vivo": 3}    # quién se tiñe con el color de cada persona
 FUERA = {"armazon", "cristal", "placa", "bordado"}
 TIPO = {5126: "<f4", 5123: "<u2", 5121: "u1", 5125: "<u4"}
@@ -68,8 +68,8 @@ def cuerpo(f):
         else: c, al = np.ones((len(p), 3)), np.ones(len(p))
         if nom not in ZONA: c = c * (np.array(pbr.get("baseColorFactor", [1, 1, 1, 1])[:3]) ** (1 / 2.2))
         som = z[:, 2:3]
-        if nom == "pelo": i = i[(al[i].mean(1) > 0.38) & (z[i, 0].mean(1) < 0.5)]; som = 0.55 + 0.45 * som; c = c * 0.86
-        c = c * (0.45 + 0.55 * som)
+        if nom == "pelo": i = i[(al[i].mean(1) > 0.38) & (z[i, 0].mean(1) < 0.5)]; c = c * 0.92
+        c = c * (0.72 + 0.28 * som) ** (1 / 2.2)                                    # la sombra propia (pliegues, axilas), suave: es luz, no pintura
         for k, v in zip("pncbw", (p, n, c, lee(j, B, at["JOINTS_0"]), lee(j, B, at["WEIGHTS_0"]))): P[k].append(v)
         P["z"].append(np.full((len(p), 1), ZONA.get(nom, 0))); I.append(i + nv); nv += len(p)
     P = {k: np.concatenate(v) for k, v in P.items()}; I = np.concatenate(I)
@@ -80,6 +80,8 @@ def cuerpo(f):
     P = {k: v[uno] for k, v in P.items()}; P["n"] = nn; I = inv[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]
     niveles = []
     at = np.concatenate([P["n"], P["c"], P["z"]], 1).astype(np.float32).copy(order="C"); pos = P["p"].astype(np.float32).copy(order="C")
+    cuello = np.percentile(pos[:, 1], 99.9) - 0.30; alto = pos[:, 1] > cuello          # la cabeza pesa el doble al reducir: es lo que se reconoce de lejos
+    pos[alto, 1] = cuello + (pos[alto, 1] - cuello) * 2.0; k = 1 + np.clip((P["p"][:, 1] - cuello) / 0.10, 0, 1); pos[:, 0] *= k; pos[:, 2] *= k
     for meta in TRIS:
         sal = np.zeros(I.size, np.uint32); src = I.astype(np.uint32).ravel()
         k = reduce(sal, src, src.size, pos, len(pos), 12, at, at.strides[0], np.array([0.25] * 3 + [0.8] * 3 + [1.0], np.float32), 7, None, min(meta * 3, src.size), 0.06, 0, None)
