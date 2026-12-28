@@ -1,14 +1,14 @@
 <!-- RLR · Isla La Encantada — Ricardo López Reyero -->
-# 14 · Los 1,000 habitantes y cómo se platica con ellos
+# 14 · Los habitantes y cómo se platica con ellos
 
-En la isla viven y vacacionan **mil personas** —ni una más—. Cada una tiene nombre, oficio, historia, carácter, ánimo de hoy, gustos, forma de hablar y avatar. Si el visitante se acerca, puede platicar con cualquiera **por escrito o de viva voz**; la plática sale en un chat dentro del mundo.
+En la isla viven, trabajan y vacacionan **1,450 personas**: 870 visitantes y 580 del equipo. Cada una tiene nombre, oficio, historia, carácter, ánimo de hoy, gustos, forma de hablar y avatar. Si el visitante se acerca, puede platicar con cualquiera **por escrito o de viva voz**; la plática sale en un chat dentro del mundo.
 
 - Verlos a todos: **`/habitantes`** (búsqueda por nombre, oficio, ciudad o gusto; filtros por ánimo y carácter). «Ir a platicar» abre el mundo junto a esa persona (`/mundo/?habla=<id>`).
 - En el mundo: al acercarse aparece su nombre y **«Hablar con …»** (tecla E, clic o toque). `Enter` o `T` regresan al cuadro de texto; `Esc` termina.
 
 ## 1. El censo (`web/mundo/datos/personas.json`)
 
-Lo genera `python3 herramientas/estudio/personas.py` (determinista: misma semilla, mismas mil personas). **870 visitantes** y **130 del equipo de la isla** (recepción, cocina, bar, spa, marina, jardines, seguridad, médico…).
+Lo genera `python3 herramientas/estudio/personas.py` (determinista: misma semilla, mismas personas). **870 visitantes** y **580 del equipo de la isla**, un servicio de gran hotel: 3 personas fijas por villa (mayordomo o mayordoma, camarista y chef o jardinero: 240), pisos del hotel 73, comedor 55, recepción 46 (incluye a quienes reciben en la llegada), jardines 29, playa 28, cocina 26, bar 21, spa 19, náutico 18, seguridad 12, mantenimiento 8 y salud 5. El equipo viste uniforme de «Isla La Encantada»: ellas vestido, ellos camisa y pantalón. Los cuerpos disponibles se leen de `modelos/gente/gente.json`, así que al agregar cuerpos basta volver a correr el script.
 
 | Campo | Qué es |
 |---|---|
@@ -19,11 +19,13 @@ Lo genera `python3 herramientas/estudio/personas.py` (determinista: misma semill
 | `animo` | Cómo anda **hoy** y por qué: hay quien está radiante y quien perdió una maleta. |
 | `gustos`, `antojo` (un platillo de la carta), `bebida`, `rincon` | De qué habla y qué pide. |
 | `habla`, `muletillas`, `voz {tono, ritmo}` | Cómo suena. |
-| `avatar {modelo, camisa, abajo, talla}` | Su cuerpo: uno de los 14 personajes base con su ropa y su estatura. No hay dos visitantes con el mismo cuerpo y la misma ropa. |
+| `avatar {modelo, camisa, abajo, talla}` | Su cuerpo: uno de los cuerpos base de `gente.json` con su ropa y su estatura (el equipo lleva además `uniforme`, `vivo` y, si atiende una villa, `villa`). No hay dos visitantes con el mismo cuerpo y la misma ropa. |
 
-En el mundo andan a la vez unas **190 personas** (140 o 70 en calidad media o baja); quiénes de las mil salen cambia con el día y la hora. Los puestos de atención los ocupa gente del equipo de esa área.
+En el mundo andan a la vez unas **190 personas** (140 o 70 en calidad media o baja); quiénes de los visitantes salen cambia con el día y la hora. **El equipo no cuenta contra ese tope**: `capa_gente.js` reparte unos 460 puestos fijos (la puerta de cada villa, pasillos de las alas, lobby, restaurante, alberca, club de playa, spa, marina, jardines, miradores…) y cada puesto lo ocupa alguien del área que le toca. Los cuerpos se crean sólo cuando el visitante se acerca (hasta 3 por cuadro), así que 600 personas colocadas no pesan mientras no se ven.
 
-> Hoy los mil avatares se arman con los 14 cuerpos base + ropa y talla distintas. Cuando el Generador de Avatares V2 esté aprobado, cada quien tendrá además su propio rostro: basta cambiar `avatar` en el censo.
+**Llegada.** Quien entra por primera vez aparece en `LUGARES[0]` (`llegada`: la terraza de la alberca viendo al poniente) y a tres pasos lo espera un anfitrión o anfitriona de llegada que lo saluda por su nombre. El nombre de pila y el cuerpo elegido vienen de la portada (`web/index.html`: sesión de la casa → avatar → entrar) y viven sólo en el navegador (`isla-charla.v`, `isla-yo`). `/mundo/` manda a la portada a quien aún no eligió avatar.
+
+> Hoy los avatares se arman con los cuerpos base + ropa y talla distintas. Cuando el Generador de Avatares V2 esté aprobado, cada quien tendrá además su propio rostro: basta cambiar `avatar` en el censo.
 
 ## 2. El algoritmo de naturalidad (`web/mundo/js/naturalidad.js`)
 

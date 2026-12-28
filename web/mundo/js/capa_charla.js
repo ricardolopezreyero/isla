@@ -284,14 +284,16 @@ export async function monta(mundo) {
     v.applyMatrix4(mundo.camara.matrixWorldInverse);
     if (v.z > -0.3) return false;
     v.applyMatrix4(mundo.camara.projectionMatrix);
-    elem.style.transform = `translate(-50%, -100%) translate(${((v.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * innerHeight).toFixed(1)}px)`;
+    const medio = elem.offsetWidth / 2 + 8, x = Math.min(Math.max((v.x * 0.5 + 0.5) * innerWidth, Math.min(medio, innerWidth / 2)), Math.max(innerWidth - medio, innerWidth / 2));   // siempre entero dentro de la pantalla
+    elem.style.transform = `translate(-50%, -100%) translate(${x.toFixed(1)}px, ${Math.max((-v.y * 0.5 + 0.5) * innerHeight, elem.offsetHeight + 8).toFixed(1)}px)`;
     return true;
   }
   function saludoAlPaso(o, t) {
-    const p = o.persona, h = mundo.amb.hora, sh = h >= 5 && h < 12 ? 'Buenos días' : h < 20 && h >= 12 ? 'Buenas tardes' : 'Buenas noches';
-    const lista = p.rol === 'equipo' ? [`${sh}.`, `${sh}, bienvenido.`] : (p.entusiasmo ?? 0.6) > 0.72 ? ['¡Hola!', `¡${sh}!`, '¡Qué tal!'] : ['Hola.', `${sh}.`, 'Qué tal.'];
+    const p = o.persona, h = mundo.amb.hora, sh = h >= 5 && h < 12 ? 'Buenos días' : h < 20.5 && h >= 12 ? 'Buenas tardes' : 'Buenas noches';   // anochece a las 20:30
+    const recibe = o.anfitrion && !o.saludo, tu = (memoria.v || '').split(' ')[0];
+    const lista = recibe ? [`${sh}${tu ? ', ' + tu : ''}. Te damos la bienvenida a Isla La Encantada.`] : p.rol === 'equipo' ? [`${sh}.`, `${sh}, bienvenido.`] : (p.entusiasmo ?? 0.6) > 0.72 ? ['¡Hola!', `¡${sh}!`, '¡Qué tal!'] : ['Hola.', `${sh}.`, 'Qué tal.'];
     globo.textContent = lista[(p.id + (t | 0)) % lista.length]; globo.classList.remove('oculto');
-    duenoGlobo = o; tGlobo = 3.2; ultimoSaludo = t; o.saludo = t;
+    duenoGlobo = o; tGlobo = recibe ? 7 : 3.2; ultimoSaludo = t; o.saludo = t;
   }
 
   /** Pone al visitante frente a `o`, a distancia de plática. */
@@ -330,6 +332,7 @@ export async function monta(mundo) {
           if (dx > 5.5 || dx < -5.5 || dz > 5.5 || dz < -5.5 || Math.abs(o.pos.y - yo.y) > 2.4) continue;
           const d = Math.hypot(dx, dz), frente = d < 0.6 ? 1 : (dx * fx + dz * fz) / d;
           if (d < 4.6 && frente > 0.2 && !o.mira && (o.persona.sociable ?? 0.6) > 0.35) { o.mira = true; mirando.add(o); }      // voltea a ver a quien pasa
+          if (o.anfitrion && !o.saludo && !abierta && d < 5.2 && frente > 0.1 && (document.querySelector('.ayuda')?.classList.contains('oculto') ?? true)) saludoAlPaso(o, t);   // recibe a quien acaba de llegar
           if (d > RADIO || frente < 0.15) continue;
           const nota = d * (1.7 - frente);
           if (nota < nm) { nm = nota; mejor = o; }

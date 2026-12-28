@@ -7,6 +7,12 @@
 <meta name="description" content="Camina por Isla La Encantada: 800 habitaciones, 80 villas y Villa Horizonte en una isla volcánica privada.">
 <link rel="icon" href="../img/icono.svg">
 <link rel="stylesheet" href="./mundo.css">
+<script>
+/* RLR · quien llega sin haber pasado por la puerta (sin avatar elegido) va primero a la portada y regresa aquí mismo */
+(() => { const q = new URLSearchParams(location.search); let yo = null; try { yo = localStorage.getItem("isla-yo"); } catch (e) {}
+  const robot = navigator.webdriver && !q.has("puerta");            // las herramientas de captura entran directo
+  if (!yo && !robot && !q.has("captura") && !q.has("yo")) location.replace("/?sigue=" + encodeURIComponent(location.pathname + location.search)); })();
+</script>
 <script type="importmap">
 { "imports": { "three": "./lib/three/build/three.module.js", "three/addons/": "./lib/three/addons/" } }
 </script>

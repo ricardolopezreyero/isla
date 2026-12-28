@@ -2,7 +2,7 @@
 <!-- ============================================================
      RLR · Isla La Encantada — isla.capitaltorreon.com
      Autor: Ricardo López Reyero · Torreón, Coahuila, México
-     Portada del proyecto: da entrada al mundo caminable (/mundo/), hecho 100 % con código para el navegador.
+     Portada: la puerta de la isla. Entras con tu cuenta, eliges tu avatar y apareces en el mundo caminable (/mundo/).
      ============================================================ -->
 <html lang="es">
 <head>
@@ -69,6 +69,34 @@ h1{margin:22px 0 16px;text-shadow:0 2px 30px rgba(0,0,0,.35);line-height:1}
 h1 .isla{display:block;font:600 clamp(60px,12vw,150px)/.9 var(--sans);letter-spacing:.3em;margin-right:-.3em;color:var(--arena)}
 h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);color:var(--sol);margin-top:.12em}
 .lema{font-size:clamp(17px,2.1vw,22px);line-height:1.5;max-width:40ch;color:var(--suave)}
+
+/* RLR · la puerta de entrada */
+.oculto{display:none!important}
+.puerta{margin-top:24px;max-width:640px}
+.puerta .p{display:none}
+.puerta[data-paso=carga] .p-carga,.puerta[data-paso=entrar] .p-entrar,.puerta[data-paso=elige] .p-elige{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.puerta[data-paso=listo] .p-listo{display:flex;align-items:center;gap:18px}
+.puerta small{color:var(--tenue);font-size:13px}
+.puerta .hola{font:500 clamp(20px,2.6vw,26px)/1.2 var(--serif);color:var(--arena);margin:0 0 4px}
+.puerta .liga{background:none;border:0;padding:6px 0;color:var(--suave);font:500 14px var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.p-entrar [data-login-ct]{min-width:min(320px,100%)}
+.sexo{display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(11,26,36,.6);border:1px solid var(--linea);backdrop-filter:blur(6px)}
+.sexo button{border:0;border-radius:999px;padding:8px 20px;font:600 14px var(--sans);color:var(--suave);background:none;cursor:pointer}
+.sexo button[aria-selected=true]{background:var(--arena);color:#1b1408}
+.cuerpos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%;max-height:min(50vh,460px);overflow:auto;padding:4px;border-radius:16px;scrollbar-width:thin}
+.cuerpos button{position:relative;aspect-ratio:2/3;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75));transition:transform .15s ease,border-color .15s ease}
+.cuerpos button img{width:100%;height:100%;object-fit:cover;object-position:center top}
+.cuerpos button:hover{transform:translateY(-2px)}
+.cuerpos button[aria-selected=true]{border-color:var(--sol);box-shadow:0 0 0 3px rgba(242,179,91,.28)}
+.boton[aria-disabled=true]{opacity:.55;pointer-events:none}
+#miMini{width:96px;height:144px;object-fit:cover;object-position:center top;border-radius:14px;border:2px solid var(--sol);background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75))}
+.p-listo .boton{margin:6px 0 2px}
+
+body[data-paso=elige] .lema,body[data-paso=elige] .estado{display:none}
+body[data-paso=elige] h1{margin:0 0 10px}
+body[data-paso=elige] h1 .isla{font-size:clamp(40px,7vw,84px)}
+body[data-paso=elige] h1 .nombre{font-size:clamp(26px,4vw,46px)}
+body[data-paso=elige] .portada{align-items:center;padding-top:84px}
 
 /* números */
 .cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--linea);
@@ -156,8 +184,30 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
       <span class="estado"><span class="punto"></span>Primera versión · ya se puede caminar</span>
       <h1><span class="isla">ISLA</span><span class="nombre">La Encantada</span></h1>
       <p class="lema">Una isla volcánica privada, convertida en el resort virtual donde alguien pensó en absolutamente todo.</p>
-      <p class="entra"><a class="boton" href="/mundo/">Entrar a la isla</a><small>Se abre en tu navegador · computadora o celular · sin instalar nada</small></p>
-      <p class="entra" style="margin-top:14px"><a href="/habitantes/" style="color:inherit;text-underline-offset:5px">Conoce a los 1,000 habitantes</a> <small>— acércate a cualquiera y platica, escribiendo o hablando</small></p>
+      <!-- RLR · la puerta: entrar con tu cuenta → elegir cómo te ves → aparecer en la isla -->
+      <div class="puerta" id="puerta" data-paso="carga">
+        <div class="p p-carga"><small>Abriendo la isla…</small></div>
+        <div class="p p-entrar">
+          <div id="puertaLogin" data-login-ct="ancho" data-texto="Entrar a la isla"></div>
+          <small>Entra con tu cuenta · computadora o celular · sin instalar nada</small>
+          <button type="button" class="liga oculto" id="invitado">No carga el inicio de sesión: entrar como invitado</button>
+        </div>
+        <div class="p p-elige">
+          <p class="hola" id="hola">Elige cómo te ves en la isla</p>
+          <div class="sexo" role="tablist"><button type="button" data-s="f" role="tab">Mujer</button><button type="button" data-s="m" role="tab">Hombre</button></div>
+          <div class="cuerpos" id="cuerpos" role="listbox" aria-label="Avatares"></div>
+          <a class="boton" id="entrar" href="/mundo/" aria-disabled="true">Elige un avatar</a>
+        </div>
+        <div class="p p-listo">
+          <img id="miMini" alt="Tu avatar" width="96" height="144">
+          <div>
+            <p class="hola" id="hola2">Te esperan en la isla</p>
+            <a class="boton" id="entrar2" href="/mundo/">Entrar a la isla</a>
+            <button type="button" class="liga" id="cambia">Cambiar de avatar</button>
+          </div>
+        </div>
+      </div>
+      <p class="entra" style="margin-top:18px"><small><a href="/habitantes/" style="color:inherit;text-underline-offset:5px">Conoce a quienes viven y trabajan en la isla</a> — acércate a cualquiera y platica, escribiendo o hablando</small></p>
     </div>
   </div>
 
@@ -228,8 +278,8 @@ const FASES = [
   { f: "Fase A",  t: "Plan rápido",          d: "Mapa de zonas y alcance exacto de la primera versión.", e: "hecho" },
   { f: "Fase B",  t: "La isla completa",     d: "Volcán, playas, hotel de 800 habitaciones, 80 villas, Villa Horizonte, marina y pista.", e: "hecho" },
   { f: "Fase C",  t: "Detalle visual",       d: "Materiales, mar, vegetación, luz de día y de noche, interiores amueblados.", e: "hecho" },
-  { f: "Fase D",  t: "Se puede caminar",     d: "Recorres la isla a pie, con 100 huéspedes, mapa, hora del día y la carta del restaurante.", e: "hecho" },
-  { f: "Sigue",   t: "Pulir y dar vida",     d: "Más detalle por zona, puertas, sonido, fauna y experiencias.", e: "ahora" },
+  { f: "Fase D",  t: "Se puede caminar",     d: "Recorres la isla a pie entre 1,450 habitantes con los que puedes platicar; mapa, hora del día y la carta del restaurante.", e: "hecho" },
+  { f: "Sigue",   t: "Pulir y dar vida",     d: "Fauna, sonido, mar para bucear, objetos por cientos, rostros nuevos y experiencias.", e: "ahora" },
 ];
 const ETIQUETA = { hecho: "Listo", ahora: "En curso", "": "Sigue" };
 document.getElementById("fases").innerHTML = FASES.map(x =>
@@ -247,6 +297,77 @@ function aplicar() {
 document.getElementById("menos").onclick = () => { paso = Math.max(0, paso - 1); aplicar(); };
 document.getElementById("mas").onclick = () => { paso = Math.min(PASOS.length - 1, paso + 1); aplicar(); };
 aplicar();
+
+// RLR · la puerta: sesión de la casa → avatar → isla. El avatar y el nombre de pila se guardan sólo en este navegador.
+(() => {
+  const $ = id => document.getElementById(id), puerta = $("puerta");
+  const lee = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const pon = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const q = new URLSearchParams(location.search);
+  const sigue = /^\/mundo\/(\?[\w=&.,%-]*)?$/.test(q.get("sigue") || "") ? q.get("sigue") : "/mundo/";   // sólo de vuelta a la isla
+  let invitado = false, cambiando = false, cuerpos = [], sexo = lee("isla-sexo") === "m" ? "m" : "f", elegido = lee("isla-yo");
+  const MINI = id => `/mundo/modelos/gente/mini/${id}.webp`;
+
+  function nombre() {                                   // nombre de pila, del pase de la casa
+    let n = "";
+    try {
+      const u = window.LoginCT && LoginCT.quien && LoginCT.quien();
+      if (u && typeof u === "object") n = u.nombre || u.name || u.given_name || "";
+      if (!n && window.LoginCT && LoginCT.pase) {
+        const c = JSON.parse(decodeURIComponent(escape(atob(LoginCT.pase().split(".")[1].replace(/-/g, "+").replace(/_/g, "/")))));
+        n = c.nombre || c.name || c.given_name || "";
+      }
+    } catch (e) {}
+    return String(n).trim().split(/\s+/)[0].replace(/[^\p{L}'-]/gu, "").slice(0, 24);
+  }
+  function recuerdaNombre() {
+    const n = nombre(); if (!n) return;
+    let m = {}; try { m = JSON.parse(lee("isla-charla") || "{}"); } catch (e) {}
+    if (!m.v) { m.v = n; pon("isla-charla", JSON.stringify(m)); }
+  }
+  function pinta() {
+    const dentro = invitado || !!(window.LoginCT && LoginCT.quien && LoginCT.quien());
+    const paso = !dentro ? "entrar" : elegido && !cambiando ? "listo" : "elige";
+    puerta.dataset.paso = paso;
+    document.body.dataset.paso = paso;
+    const n = dentro ? nombre() : "";
+    $("hola").textContent = (n ? n + ", elige" : "Elige") + " cómo te ves en la isla";
+    $("hola2").textContent = n ? "Te esperan en la isla, " + n : "Te esperan en la isla";
+    if (paso === "listo") $("miMini").src = MINI(elegido);
+    if (paso === "elige") lista();
+    for (const a of [$("entrar"), $("entrar2")]) a.href = sigue;
+    if (dentro) recuerdaNombre();
+  }
+  async function lista() {
+    if (!cuerpos.length) {
+      try { cuerpos = (await (await fetch("/mundo/modelos/gente/gente.json")).json()).personas.filter(p => p.rol !== "staff").map(p => ({ id: p.archivo.split(".")[0], sexo: p.sexo })); } catch (e) { cuerpos = []; }
+    }
+    const el = cuerpos.find(c => c.id === elegido); if (el) sexo = el.sexo;
+    document.querySelectorAll(".sexo button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sexo));
+    $("cuerpos").innerHTML = cuerpos.filter(c => c.sexo === sexo).map(c =>
+      `<button type="button" role="option" data-id="${c.id}" aria-selected="${c.id === elegido}" aria-label="Avatar ${c.id.slice(1)}"><img src="${MINI(c.id)}" alt="" loading="lazy" width="168" height="252"></button>`).join("");
+    const ok = cuerpos.some(c => c.id === elegido && c.sexo === sexo);
+    $("entrar").setAttribute("aria-disabled", !ok); $("entrar").textContent = ok ? "Entrar a la isla" : "Elige un avatar";
+  }
+  $("cuerpos").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (!b) return; elegido = b.dataset.id; lista(); });
+  $("cuerpos").addEventListener("dblclick", e => { if (e.target.closest("button[data-id]")) $("entrar").click(); });
+  document.querySelector(".sexo").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; sexo = b.dataset.s; if (!cuerpos.some(c => c.id === elegido && c.sexo === sexo)) elegido = null; lista(); });
+  const guarda = () => { if (elegido) { pon("isla-yo", elegido); pon("isla-sexo", sexo); } recuerdaNombre(); };
+  $("entrar").addEventListener("click", guarda); $("entrar2").addEventListener("click", guarda);
+  $("cambia").onclick = () => { cambiando = true; pinta(); };
+  $("invitado").onclick = () => { invitado = true; pinta(); };
+
+  // arranca cuando el inicio de sesión de la casa esté listo; si no llega, se ofrece entrar como invitado
+  const listo = () => { try { LoginCT.al(() => pinta()); } catch (e) {} pinta(); };
+  function falla() { puerta.dataset.paso = "entrar"; $("invitado").classList.remove("oculto"); }
+  const arranca = () => {                                 // login.js va con defer: al llegar aquí ya corrió (o falló)
+    if (window.LoginCT) return listo();
+    const guion = document.querySelector('script[src*="login.js"]');
+    if (guion) { guion.addEventListener("load", () => window.LoginCT ? listo() : falla()); guion.addEventListener("error", falla); }
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arranca); else arranca();
+  setTimeout(() => { if (!window.LoginCT) falla(); }, 6000);
+})();
 </script>
 <script src="https://login.capitaltorreon.com/login.js" data-prefs="isla.tam" defer></script>
 <!-- RLR · fin · Ricardo López Reyero -->

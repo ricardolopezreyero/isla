@@ -148,9 +148,11 @@ export function montaUI(mundo) {
 
   // ── Ayuda / entrada ──────────────────────────────────────────────────────────────────────
   const ayuda = el('section', 'ayuda');
+  let tuNombre = ''; try { tuNombre = (JSON.parse(localStorage.getItem('isla-charla') || '{}').v || '').split(' ')[0]; } catch { /* sin memoria */ }
+  const hola = `<h1>${tuNombre ? 'Hola, ' + tuNombre.replace(/[<>&"]/g, '') : 'Isla La Encantada'}</h1><p class="pista">Enfrente te espera alguien del equipo de la isla: acércate y platica, escribiendo o hablando.</p>`;
   ayuda.innerHTML = tactil
-    ? `<div><h1>Recorre la isla</h1><p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.</p><button>Entrar</button></div>`
-    : `<div><h1>Recorre la isla</h1><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: sentarte, encender luces · <kbd>N</kbd> sonido · <kbd>Esc</kbd> soltar el ratón</p><button>Entrar</button></div>`;
+    ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien.</p><button>Empezar a caminar</button></div>`
+    : `<div>${hola}<p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> caminar · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>N</kbd> sonido · <kbd>Esc</kbd> soltar el ratón</p><button>Empezar a caminar</button></div>`;
   raiz.append(ayuda);
   const entra = () => { ayuda.classList.add('oculto'); if (!tactil) mundo.renderer.domElement.requestPointerLock?.(); };
   ayuda.querySelector('button').onclick = entra;

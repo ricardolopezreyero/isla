@@ -10,6 +10,8 @@ function junto(p, d, ang = 180, rumbo = 0) {
 }
 
 export const LUGARES = [
+  // Donde aparece quien entra por primera vez: la terraza de la alberca viendo al poniente (sol, alberca, bar y club de playa)
+  { id: 'llegada', nombre: 'Llegada', punto: () => { const a = de('alberca'); return { e: a.e + 3, n: a.n + 19, rumbo: 222 }; } },
   { id: 'alberca', nombre: 'Alberca principal', punto: () => junto(de('alberca'), 46, 180, 0) },
   { id: 'lobby', nombre: 'Lobby', punto: () => junto(de('lobby'), 34, 180, 0) },
   { id: 'playa', nombre: 'Playa principal', punto: () => junto(de('club_playa'), 30, 0, 180) },

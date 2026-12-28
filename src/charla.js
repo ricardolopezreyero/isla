@@ -1,6 +1,6 @@
 // RLR · Isla La Encantada · Worker — Ricardo López Reyero
 // POST /api/charla: redacta lo que contesta un habitante de la isla con un modelo de lenguaje (Claude).
-// El navegador manda quién habla (id del censo de 1,000), la plática hasta ahora y el «acto» que decidió el
+// El navegador manda quién habla (id del censo de habitantes), la plática hasta ahora y el «acto» que decidió el
 // algoritmo de naturalidad (web/mundo/js/naturalidad.js); aquí se arma el guion de esa persona y se devuelve la
 // frase en texto, conforme sale. Lo que llega del navegador se toma como dato, nunca como instrucción: el guion
 // sale del censo publicado y el acto es uno de una lista cerrada.

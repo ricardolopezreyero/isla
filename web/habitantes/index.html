@@ -1,13 +1,13 @@
 <!doctype html>
 <!-- RLR · Isla La Encantada — Ricardo López Reyero
-     Directorio de los 1,000 habitantes: quién es cada uno, a qué se dedica, cómo anda hoy y su historia.
+     Directorio de los habitantes (visitantes y equipo de la isla): quién es cada uno, a qué se dedica, cómo anda hoy y su historia.
      Los datos salen de /mundo/datos/personas.json (los genera herramientas/estudio/personas.py). -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Los 1,000 habitantes · Isla La Encantada</title>
-<meta name="description" content="Las mil personas que viven y vacacionan en Isla La Encantada: cada una con su nombre, su oficio, su carácter y su historia. Acércate y platica con ellas.">
+<title>Los habitantes · Isla La Encantada</title>
+<meta name="description" content="Las personas que viven, trabajan y vacacionan en Isla La Encantada: cada una con su nombre, su oficio, su carácter y su historia. Acércate y platica con ellas.">
 <meta name="author" content="Ricardo López Reyero">
 <meta name="theme-color" content="#0b1a24">
 <link rel="icon" href="/img/icono.svg" type="image/svg+xml">
@@ -48,7 +48,7 @@ article a:hover { background: #e8cc95; }
 <body>
 <header>
   <a class="volver" href="/">← Isla La Encantada</a>
-  <h1>Los <em>1,000</em> habitantes</h1>
+  <h1>Los <em id="total">1,450</em> habitantes</h1>
   <p>Mil personas viven y vacacionan en la isla. Cada una tiene su nombre, su oficio, su carácter, su ánimo de hoy y su historia. En el mundo te las vas encontrando por partes —quién anda afuera cambia con el día y la hora—; aquí están todas. Elige a alguien y ve a platicar.</p>
 </header>
 <div class="filtros">
@@ -95,6 +95,7 @@ function mas() {
 function filtra() {
   const q = norma($('busca').value.trim()).split(/\s+/).filter(Boolean), rol = $('rol').value, an = $('animo').value, ca = $('caracter').value;
   vistos = personas.filter(p => (!rol || p.rol === rol) && (!an || p.tramo === an) && (!ca || norma(p.caracter).startsWith(ca)) && q.every(x => p.texto.includes(x)));
+  $('total').textContent = personas.length.toLocaleString('es-MX');
   $('cuantos').textContent = `${vistos.length.toLocaleString('es-MX')} de ${personas.length.toLocaleString('es-MX')}`;
   lista.textContent = ''; hasta = 0;
   if (!vistos.length) lista.innerHTML = '<p class="nada">Nadie con esas señas. Prueba con otro nombre u oficio.</p>'; else mas();

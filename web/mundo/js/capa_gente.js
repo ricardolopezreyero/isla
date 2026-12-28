@@ -14,6 +14,7 @@ import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
 import { D, altura } from './datos.js';
 import { azarDe } from './flora.js';
 import { anclasMundo } from './anclas.js';
+import { LUGARES } from './lugares.js';
 import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaBaile, posaYoga, giraCabeza } from './pose.js';
 
 const RUTA = './modelos/gente/';
@@ -199,8 +200,11 @@ export async function monta(mundo) {
     }
     for (const c of mundo.capas.casas?.sitios || []) if (Number.isFinite(c.e)) puesto(c.e + 1.4, c.n + 1.0, c.h ?? null, (c.rumbo || 0) + 180, 'villas', /mayordom/, { fijo: c.h != null });
   }
+  // quien recibe: a tres pasos de donde aparece el visitante, de frente a él
+  { const ll = LUGARES.find(l => l.id === 'llegada')?.punto();
+    if (ll) { const q = THREE.MathUtils.degToRad(ll.rumbo - 8), e = ll.e + Math.sin(q) * 3.8, n = ll.n + Math.cos(q) * 3.8; puesto(e, n, altura(e, n) + 0.6, ll.rumbo + 180 - 8, 'recepcion', /anfitri/, { anfitrion: true }); } }
   for (const s of puestos) {
-    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo });
+    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion });
     o.pos.set(s.e, s.h ?? altura(s.e, s.n) + 0.05, -s.n); mira(o, s.rumbo);
     if (s.h == null) o.asentado = true;
   }
