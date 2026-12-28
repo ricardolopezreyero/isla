@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { D } from './datos.js';
 import { anclasMundo } from './anclas.js';
+import { ponRebote } from './techos.js';
 
 // Puntos de luz de cada tipo de edificio, en su marco local (x derecha, y frente, z arriba)
 const ANCLAS = {
@@ -25,10 +26,10 @@ const ANCLAS = {
 
 // Escenas de luz de un cuarto. `nivel`: cuánta luz (null = según la hora); `color` de las lámparas.
 export const ESCENAS = [
-  { nombre: 'Automática', nivel: null, color: 0xffb066 },
-  { nombre: 'Íntima', nivel: 0.32, color: 0xff8336 },
-  { nombre: 'Plena', nivel: 1.0, color: 0xffd2a0 },
-  { nombre: 'Apagada', nivel: 0.0, color: 0xffb066 },
+  { nombre: 'Automática', nivel: null, color: 0xffcf9e },
+  { nombre: 'Íntima', nivel: 0.32, color: 0xffb070 },
+  { nombre: 'Plena', nivel: 1.0, color: 0xffe0be },
+  { nombre: 'Apagada', nivel: 0.0, color: 0xffcf9e },
 ];
 
 export async function monta(mundo) {
@@ -78,7 +79,8 @@ export async function monta(mundo) {
     mundo.escena.add(l);
     luces.push(l);
   }
-  let espera = 0, cerca = [], aqui = null;
+  const REBOTE = n ? 0.62 : 1.5;
+  let espera = 0, cerca = [], aqui = null, nivelR = 0;
   const _c = new THREE.Color();
   return {
     anclas: anclas.length, apagadores: apagadores.length, ESCENAS,
@@ -87,9 +89,11 @@ export async function monta(mundo) {
     escena: lugar => escenaDe(lugar),
     pon(lugar, i) { estado.set(lugar, i % ESCENAS.length); espera = 0; },
     /** Otra capa declara una lámpara (p. ej. una fogata): pos (Vector3) y fuerza. Se enciende con la hora. */
-    agrega(pos, fuerza = 1) { const v = pos.clone(); v.lugar = ''; v.fuerza = fuerza; anclas.push(v); },
+    agrega(pos, fuerza = 1, baja = false) { const v = pos.clone(); v.lugar = ''; v.fuerza = fuerza; v.baja = baja; anclas.push(v); },
     actualiza(dt, t = 0) {
       const k = mundo.amb.luces;
+      { // la luz de las lámparas rebota en el cuarto y rellena las sombras (también en calidad baja, que no lleva lámparas reales)
+        const e = aqui ? escenaDe(aqui) : ESCENAS[0], n1 = (aqui ? nivelDe(aqui) : k) * REBOTE; nivelR += (n1 - nivelR) * Math.min(1, dt * 6); _c.setHex(e.color); const d = 0.62 * (1 - k); ponRebote(_c.r * nivelR + d, _c.g * nivelR + d * 0.95, _c.b * nivelR + d * 0.87); }   // de día, lo que devuelven muros y plafones claros al fondo del cuarto
       espera -= dt;
       if (espera <= 0) {
         espera = 0.35;

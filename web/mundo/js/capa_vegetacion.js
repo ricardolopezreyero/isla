@@ -158,6 +158,7 @@ export async function monta(mundo) {
   for (const s of senderos) for (let i = 0; i < s.length - 1; i++) { const [a, b] = [s[i], s[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let d = 0; d <= l; d += 1.2) despeja(lerp(a[0], b[0], d / l), lerp(a[1], b[1], d / l), 1.25); }
   for (const c of mundo.capas.rocas?.piedras || []) despeja(c.e, c.n, c.r * 0.85, true);
   for (const c of mundo.capas.playa?.despejes || []) despeja(c.e, c.n, c.r);
+  for (const c of mundo.capas.arte?.despejes || []) despeja(c.e, c.n, c.r);
   for (const c of DESPEJES_CASAS) despeja(c.e, c.n, c.r, !!c.duro);
 
   // ── Almacén de plantas ──────────────────────────────────────────────────────────────────

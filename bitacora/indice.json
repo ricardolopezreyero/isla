@@ -1898,5 +1898,75 @@
   "huella": "d1f2dae00909",
   "ancho": 1920,
   "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_1821_arte-coleccion-1.jpg",
+  "fecha": "2026-12-28 18:21",
+  "frente": "arquitectura",
+  "pie": "La colección, primera parte: marinas, isla, selva, flores, espátula, campos de color y tinta",
+  "origen": "arte_coleccion_1.png",
+  "huella": "28fc68a2f901",
+  "ancho": 1900,
+  "alto": 2850
+ },
+ {
+  "archivo": "2026-12-28_1821_arte-coleccion-2.jpg",
+  "fecha": "2026-12-28 18:21",
+  "frente": "arquitectura",
+  "pie": "La colección, segunda parte: botánica, cianotipo, mármol y oro, topografía de la isla, geometría, textil, acuarela y cosmos",
+  "origen": "arte_coleccion_2.png",
+  "huella": "0def804ada5a",
+  "ancho": 1900,
+  "alto": 3230
+ },
+ {
+  "archivo": "2026-12-28_1821_arte-cuadros-colgados.jpg",
+  "fecha": "2026-12-28 18:21",
+  "frente": "arquitectura",
+  "pie": "Primeros cuadros colgados: marco, paspartú, lámpara de latón y sombra en el muro",
+  "origen": "arte_cuadros_colgados.png",
+  "huella": "d819847d170e",
+  "ancho": 1800,
+  "alto": 840
+ },
+ {
+  "archivo": "2026-12-28_1821_arte-esculturas-1.jpg",
+  "fecha": "2026-12-28 18:21",
+  "frente": "arquitectura",
+  "pie": "Esculturas de la isla, 1 a 70: mármol, bronce, ónix, jade, vidrio y basalto",
+  "origen": "arte_esculturas_1.png",
+  "huella": "7a34bd3f6dbe",
+  "ancho": 1900,
+  "alto": 1330
+ },
+ {
+  "archivo": "2026-12-28_1821_arte-esculturas-2.jpg",
+  "fecha": "2026-12-28 18:21",
+  "frente": "arquitectura",
+  "pie": "Esculturas de la isla, el resto, antes de rehacer aves y mantarrayas",
+  "origen": "arte_esculturas_2.png",
+  "huella": "860204ad572a",
+  "ancho": 1900,
+  "alto": 1140
+ },
+ {
+  "archivo": "2026-12-28_1821_arte-muro-4.jpg",
+  "fecha": "2026-12-28 18:21",
+  "frente": "arquitectura",
+  "pie": "Óleo de hojas en el comedor de una villa, de noche",
+  "origen": "arte_muro_4.png",
+  "huella": "70103f4b9101",
+  "ancho": 800,
+  "alto": 560
+ },
+ {
+  "archivo": "2026-12-28_1821_arte-muro-5.jpg",
+  "fecha": "2026-12-28 18:21",
+  "frente": "arquitectura",
+  "pie": "Tríptico al carbón en Villa Horizonte",
+  "origen": "arte_muro_5.png",
+  "huella": "f6843dc15223",
+  "ancho": 800,
+  "alto": 560
  }
 ]

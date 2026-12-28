@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **190 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **197 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -625,6 +625,34 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **14:45 UTC** — Primera pasada con materiales escaneados (piedra coralina, cantera, teca, lino), antes del revelado: las sombras aún salen azules.
 
 ![Primera pasada con materiales escaneados (piedra coralina, cantera, teca, lino), antes del revelado: las sombras aún salen azules.](img/2026-12-28_1445_h1.jpg)
+
+**18:21 UTC** — La colección, primera parte: marinas, isla, selva, flores, espátula, campos de color y tinta
+
+![La colección, primera parte: marinas, isla, selva, flores, espátula, campos de color y tinta](img/2026-12-28_1821_arte-coleccion-1.jpg)
+
+**18:21 UTC** — La colección, segunda parte: botánica, cianotipo, mármol y oro, topografía de la isla, geometría, textil, acuarela y cosmos
+
+![La colección, segunda parte: botánica, cianotipo, mármol y oro, topografía de la isla, geometría, textil, acuarela y cosmos](img/2026-12-28_1821_arte-coleccion-2.jpg)
+
+**18:21 UTC** — Primeros cuadros colgados: marco, paspartú, lámpara de latón y sombra en el muro
+
+![Primeros cuadros colgados: marco, paspartú, lámpara de latón y sombra en el muro](img/2026-12-28_1821_arte-cuadros-colgados.jpg)
+
+**18:21 UTC** — Esculturas de la isla, 1 a 70: mármol, bronce, ónix, jade, vidrio y basalto
+
+![Esculturas de la isla, 1 a 70: mármol, bronce, ónix, jade, vidrio y basalto](img/2026-12-28_1821_arte-esculturas-1.jpg)
+
+**18:21 UTC** — Esculturas de la isla, el resto, antes de rehacer aves y mantarrayas
+
+![Esculturas de la isla, el resto, antes de rehacer aves y mantarrayas](img/2026-12-28_1821_arte-esculturas-2.jpg)
+
+**18:21 UTC** — Óleo de hojas en el comedor de una villa, de noche
+
+![Óleo de hojas en el comedor de una villa, de noche](img/2026-12-28_1821_arte-muro-4.jpg)
+
+**18:21 UTC** — Tríptico al carbón en Villa Horizonte
+
+![Tríptico al carbón en Villa Horizonte](img/2026-12-28_1821_arte-muro-5.jpg)
 
 ### Avatares
 
