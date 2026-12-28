@@ -11,7 +11,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { D } from '../nucleo/datos.js';
 import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { matrizDe } from '../nucleo/modelos.js';
-import { material } from '../materiales/materiales.js';
+import { material, deriva } from '../materiales/materiales.js';
 
 const RUTA = new URL('../../tex/arte/', import.meta.url).href, RUTA3D = new URL('../../modelos/arte/', import.meta.url).href;
 const NIVELES = {                         // cuantos: cuadros a la vez · cerca: obras en buena resolución y su lado en píxeles
@@ -173,7 +173,8 @@ const TECNICA = { marmol: 'Mármol tallado', marmol_negro: 'Mármol negro', trav
 const v3 = c => `vec3( ${c.map(x => x.toFixed(4)).join(', ')} )`, f1 = (x = 0) => (+x).toFixed(4);
 
 export function materiaDe(nombre, u) {
-  const d = MATERIAS[nombre] || MATERIAS.marmol;
+  const d = { ...(MATERIAS[nombre] || MATERIAS.marmol) };
+  if (nombre === 'teca' || nombre === 'travertino') { const v = deriva(nombre), x = c => c.map((y, i) => y * v[i]); d.a = x(d.a); d.b = x(d.b); d.k = [x(d.k[0]), d.k[1]]; d.e = [x(d.e[0]), d.e[1]]; }   // sigue a la paleta de la isla
   const m = new THREE.MeshStandardMaterial({ roughness: d.r, metalness: d.m || 0, envMapIntensity: d.m ? 1.15 : 1 });
   if (d.o) { m.transparent = true; m.opacity = d.o; }
   m.name = 'arte:' + nombre; m.customProgramCacheKey = () => m.name;                    // cada materia es su propio programa

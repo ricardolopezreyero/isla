@@ -543,37 +543,48 @@ function colgada(m, mece, pasa, capa) {
   return m;
 }
 
+/** LA PALETA: el color real (albedo, 0 a 1) de lo que más se repite en la isla. Cambiar «teca» aquí la cambia en los edificios,
+ *  las casas del árbol, los muebles, los utensilios de madera y las esculturas, sin tocar nada más. */
+export const PALETA = {
+  teca: [0.40, 0.235, 0.125], nogal: [0.155, 0.090, 0.055], roble: [0.58, 0.44, 0.29], deck: [0.33, 0.205, 0.120],
+  estuco: [0.80, 0.765, 0.70], estuco_arena: [0.55, 0.45, 0.33], coralina: [0.50, 0.44, 0.35], travertino: [0.60, 0.52, 0.41], caliza: [0.68, 0.63, 0.54],
+  volcanica: [0.17, 0.155, 0.145], concreto: [0.40, 0.39, 0.37], adoquin: [0.52, 0.47, 0.39], laja: [0.50, 0.43, 0.34], paja: [0.36, 0.265, 0.155],
+};
+const DE_FABRICA = structuredClone(PALETA);
+/** Cuánto se ha movido un color de la paleta respecto al original: lo usan las piezas que ya traen su tono pintado. */
+export const deriva = nombre => PALETA[nombre].map((v, i) => v / DE_FABRICA[nombre][i]);
+
 const RECETAS = {
   // Obra
-  estuco: () => esc('estuco', 2.4, [0.80, 0.765, 0.70], { rel: 1.5 }),
-  estuco_arena: () => esc('estuco', 2.4, [0.55, 0.45, 0.33], { rel: 1.5 }),
+  estuco: () => esc('estuco', 2.4, PALETA.estuco, { rel: 1.5 }),
+  estuco_arena: () => esc('estuco', 2.4, PALETA.estuco_arena, { rel: 1.5 }),
   // Muros y plafón de interior: de noche «recogen» la luz cálida del cuarto (no hay luz rebotada real)
   interior: () => luz('interior', col(0.82, 0.812, 0.79), MURO_LUZ, 0.035, 0.11, { roughness: 0.92 }, 'int', 0.14),
   plafon: () => luz('plafon', col(0.92, 0.915, 0.90), MURO_LUZ, 0.030, 0.13, { roughness: 0.95 }, 'int', 0.18),
-  piedra_muro: () => esc('coralina', 2, [0.50, 0.44, 0.35]),
+  piedra_muro: () => esc('coralina', 2, PALETA.coralina),
   piedra_bola: () => piedra(col(0.78, 0.72, 0.64), 1.5, { roughness: 0.8 }),
-  piedra_volcanica: () => esc('volcanica', 2, [0.17, 0.155, 0.145]),
+  piedra_volcanica: () => esc('volcanica', 2, PALETA.volcanica),
   piedra_oscura: () => S({ color: col(0.13, 0.13, 0.135), map: t('rocav2', () => tex('roca_volcanica.jpg', 1.6)), normalMap: t('rocav_n2', () => tex('roca_volcanica_n.jpg', 1.6, false)), normalScale: new THREE.Vector2(0.25, 0.25), roughness: 0.36 }),
   roca_obj: () => esc('roca', 2.7, [0.30, 0.27, 0.235]),
-  travertino: () => esc('losa', 2.4, [0.60, 0.52, 0.41], { rug: 0.85 }),
-  caliza: () => esc('losa', 3.2, [0.68, 0.63, 0.54], { rug: 0.75 }),
+  travertino: () => esc('losa', 2.4, PALETA.travertino, { rug: 0.85 }),
+  caliza: () => esc('losa', 3.2, PALETA.caliza, { rug: 0.75 }),
   marmol: () => S({ color: col(0.97, 0.96, 0.94), map: t('marmol', () => pinta(CHICO ? 512 : 1024, 3.0, marmol)), roughness: 0.14, metalness: 0.0, envMapIntensity: 1.2 }),
   marmol_piso: () => porPieza(S({ color: col(0.95, 0.94, 0.92), map: t('marmol', () => pinta(CHICO ? 512 : 1024, 3.0, marmol)), roughness: 0.15, envMapIntensity: 1.2 }), 3.0, { an: 1.2, al: 0.6, soga: 0.6, tinte: 0.022, ladeo: 0.0022, revuelve: true, junta: 0.0024 }),
-  concreto: () => esc('concreto', 2, [0.40, 0.39, 0.37], { rug: 1.4 }),
+  concreto: () => esc('concreto', 2, PALETA.concreto, { rug: 1.4 }),
   asfalto: () => esc('asfalto', 2, [0.085, 0.085, 0.09]),
   blanco_pintura: () => S({ color: col(0.86, 0.86, 0.84), roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   blanco_laca: () => S({ color: col(0.95, 0.95, 0.94), roughness: 0.22, envMapIntensity: 1.2 }),
-  adoquin: () => esc('adoquin', 2.4, [0.52, 0.47, 0.39], { rug: 1.15 }),
+  adoquin: () => esc('adoquin', 2.4, PALETA.adoquin, { rug: 1.15 }),
   mosaico: () => S({ color: col(0.80, 0.98, 1.0), map: t('mosaico', () => pinta(CHICO ? 512 : 1024, 1.6, mosaico)), roughness: 0.3 }),
   // Madera y techos
-  teca: () => esc('teca', 1, [0.40, 0.235, 0.125], { rug: 0.9 }),
-  nogal: () => esc('nogal', 1, [0.155, 0.090, 0.055], { rug: 0.62 }),
+  teca: () => esc('teca', 1, PALETA.teca, { rug: 0.9 }),
+  nogal: () => esc('nogal', 1, PALETA.nogal, { rug: 0.62 }),
   madera_oscura: () => esc('teca', 1, [0.062, 0.042, 0.030], { rug: 0.8 }),
-  madera_clara: () => esc('roble', 1, [0.58, 0.44, 0.29], { rug: 1.1 }),
-  deck: () => esc('deck', 1.8, [0.33, 0.205, 0.120], { rug: 1.05 }),
+  madera_clara: () => esc('roble', 1, PALETA.roble, { rug: 1.1 }),
+  deck: () => esc('deck', 1.8, PALETA.deck, { rug: 1.05 }),
   duela: () => hiladas(luz('duela', col(0.90, 0.665, 0.455), col(0.9, 0.6, 0.36), 0.0, 0.03, { ...mapas('duela', 2.4), roughnessMap: capaEsc('duela', 2.4, '_r', false), roughness: 0.55, envMapIntensity: 1.25 }, 'int'), 14),
   celosia: () => calada('celosia', celosia, 256, { roughness: 0.7 }),
-  paja: () => esc('paja', 2.5, [0.36, 0.265, 0.155], { side: THREE.DoubleSide }),
+  paja: () => esc('paja', 2.5, PALETA.paja, { side: THREE.DoubleSide }),
   paja_borde: () => esc('paja', 2.5, [0.24, 0.175, 0.10], { side: THREE.DoubleSide }),
   paja_bajo: () => S({ color: col(0.42, 0.32, 0.2), roughness: 1 }),
   ratan: () => luz('ratan', col(0.9, 0.8, 0.62), CALIDO, 0.0, 0.9, { map: t('ratan', () => pinta(256, 0.16, ratan)), side: THREE.DoubleSide, roughness: 0.9 }, 'int'),
@@ -602,7 +613,7 @@ const RECETAS = {
   lambrin: () => S({ color: col(0.50, 0.36, 0.25), map: t('lambrin', () => pinta(256, 0.48, lambrin)), bumpMap: t('lambrin', () => pinta(256, 0.48, lambrin)), bumpScale: 2.2, roughness: 0.55 }),
   azulejo: () => porPieza(S({ color: col(0.80, 0.86, 0.83), map: t('azulejo', () => pinta(CHICO ? 256 : 512, 0.6, azulejo)), bumpMap: t('azulejo', () => pinta(CHICO ? 256 : 512, 0.6, azulejo)), bumpScale: 1.1, roughness: 0.13, envMapIntensity: 1.0 }), 0.6, { an: 0.3, al: 0.1, soga: 0.15, par: 1, tinte: 0.075, ladeo: 0.016 }),
   // Villas y Villa Horizonte: laja, zellige, piedra verde, laca de piano, terciopelo y brasas
-  laja: () => esc('laja', 1.15, [0.50, 0.43, 0.34]),
+  laja: () => esc('laja', 1.15, PALETA.laja),
   laja_volcan: () => esc('laja', 1.15, [0.13, 0.125, 0.12]),
   zellige: () => porPieza(S({ color: col(0.34, 0.66, 0.62), map: t('zellige', () => pinta(CHICO ? 256 : 512, 0.8, zellige)), bumpMap: t('zellige', () => pinta(CHICO ? 256 : 512, 0.8, zellige)), bumpScale: 0.9, roughness: 0.14, envMapIntensity: 1.0 }), 0.8, { an: 0.1, al: 0.1, tinte: 0.05, ladeo: 0.018 }),
   zellige_crudo: () => porPieza(S({ color: col(0.95, 0.80, 0.70), map: t('zellige', () => pinta(CHICO ? 256 : 512, 0.8, zellige)), bumpMap: t('zellige', () => pinta(CHICO ? 256 : 512, 0.8, zellige)), bumpScale: 0.9, roughness: 0.16, envMapIntensity: 0.9 }), 0.8, { an: 0.1, al: 0.1, tinte: 0.07, ladeo: 0.018 }),
@@ -758,7 +769,7 @@ Object.assign(RECETAS, {
   rizo: () => vc({ roughness: 1, side: THREE.DoubleSide, map: fina('rizo', rizo, 0.06), bumpMap: fina('rizo', rizo, 0.06), bumpScale: 1.6 }),
   cuero: () => vc({ roughness: 0.48, map: fina('cuero', granoCuero, 0.07), bumpMap: fina('cuero', granoCuero, 0.07), bumpScale: 0.7, side: THREE.DoubleSide }),
   mimbre: () => vc({ roughness: 0.85, map: fina('mimbre', mimbre, 0.045, 128), bumpMap: fina('mimbre', mimbre, 0.045, 128), bumpScale: 1.4, side: THREE.DoubleSide }),
-  madera_obj: () => vc({ roughness: 0.5, map: fina('veta_clara', vetaClara, 0.22), bumpMap: fina('veta_clara', vetaClara, 0.22), bumpScale: 0.35 }),
+  madera_obj: () => vc({ color: col(...deriva('teca')), roughness: 0.5, map: fina('veta_clara', vetaClara, 0.22), bumpMap: fina('veta_clara', vetaClara, 0.22), bumpScale: 0.35 }),
   piedra_obj: () => vc({ roughness: 0.92, map: fina('poros', poros, 0.08), bumpMap: fina('poros', poros, 0.08), bumpScale: 1.8, side: THREE.DoubleSide }),
   papel: () => vc({ roughness: 0.9, side: THREE.DoubleSide }),
   mate: () => vc({ roughness: 0.85, side: THREE.DoubleSide }),
