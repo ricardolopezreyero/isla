@@ -44,9 +44,11 @@ export class Lotes {
     this.nuevas.get(clave).usos.push(uso); return uso;
   }
 
-  /** Arma las mallas de lo apuntado (lo llama el montador al terminar cada capa). Con la medida exacta: no sobra memoria. */
-  construye() {
-    for (const { mat, op, usos } of this.nuevas.values()) {
+  /** Arma las mallas de lo apuntado (lo llama el montador al terminar cada capa). Con la medida exacta: no sobra memoria. `respira`: pausa entre mallas. */
+  async construye(respira) {
+    const cola = [...this.nuevas.values()]; this.nuevas.clear();
+    for (const { mat, op, usos } of cola) {
+      await respira?.();
       let nv = 0, nk = 0, ni = 0; for (const u of usos) { nv += u.geo.attributes.position.count; nk += u.geo.index.count; ni += u.matrices.length; }
       const b = new THREE.BatchedMesh(Math.max(1, ni), nv, nk, mat);
       Object.assign(b, { name: (op.silueta ? 'silueta' : 'lote:' + mat.name), frustumCulled: false, sortObjects: !!mat.transparent, castShadow: !!(op.propia || op.silueta), receiveShadow: op.recibe !== false && !op.silueta });
@@ -58,7 +60,7 @@ export class Lotes {
       }
       b.visible = !op.silueta && b.userData.van > 0; this.grupo.add(b); this.mallas.push(b);
     }
-    this.nuevas.clear(); this.cambio++;
+    this.cambio++;
   }
 }
 

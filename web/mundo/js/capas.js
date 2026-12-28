@@ -3,6 +3,7 @@
 // para cambiar algo de la isla se edita sólo su capa (y, si aplica, su modelo en modelos/). El contrato está en nucleo/capa.js.
 // `sombra` dice cómo se mueve lo que da sombra (fija, mece, viva o no): de eso depende cada cuánto se redibuja (luz/sombras.js).
 // `afuera` = nunca está dentro de un edificio con luz horneada, así que sus materiales no la calculan (se nota en la velocidad).
+// `despues` = llega cuando ya se está caminando (segunda tanda): se arma y se compila escondida y aparece completa.
 // El orden importa: una capa puede leer lo que ofrecen las de arriba (mundo.capas.<nombre>).
 const lee = ruta => import(`./${ruta}`);
 export const CAPAS = [
@@ -24,9 +25,10 @@ export const CAPAS = [
   { nombre: 'objetos', sombra: 'no', texto: 'Poniendo las mesas y tendiendo las toallas…', ruta: 'objetos/capa_objetos.js' },
   { nombre: 'brisa', sombra: 'no', texto: 'Abriendo las celosías a la brisa…', ruta: 'edificios/capa_brisa.js' },
   { nombre: 'agua', sombra: 'no', texto: 'Abriendo las llaves del agua…', ruta: 'edificios/capa_agua.js' },
-  { nombre: 'gente', sombra: 'viva', texto: 'Invitando a los huéspedes…', ruta: 'gente/capa_gente.js' },
-  { nombre: 'fauna', sombra: 'viva', texto: 'Soltando mariposas y pájaros…', ruta: 'naturaleza/capa_fauna.js' },
-  { nombre: 'yo', sombra: 'viva', texto: 'Preparando tu personaje…', ruta: 'gente/capa_yo.js' },
-  { nombre: 'charla', sombra: 'no', texto: 'Presentándote a los habitantes…', ruta: 'gente/capa_charla.js' },
-  { nombre: 'sonido', sombra: 'no', texto: 'Afinando el sonido de la isla…', ruta: 'sonido/capa_sonido.js' },
+  { nombre: 'lejos', sombra: 'fija', despues: true, texto: '', ruta: 'edificios/capa_lejos.js' },
+  { nombre: 'gente', sombra: 'viva', despues: true, texto: 'Invitando a los huéspedes…', ruta: 'gente/capa_gente.js' },
+  { nombre: 'fauna', sombra: 'viva', despues: true, texto: 'Soltando mariposas y pájaros…', ruta: 'naturaleza/capa_fauna.js' },
+  { nombre: 'yo', sombra: 'viva', despues: true, texto: 'Preparando tu personaje…', ruta: 'gente/capa_yo.js' },
+  { nombre: 'charla', sombra: 'no', despues: true, texto: 'Presentándote a los habitantes…', ruta: 'gente/capa_charla.js' },
+  { nombre: 'sonido', sombra: 'no', despues: true, texto: 'Afinando el sonido de la isla…', ruta: 'sonido/capa_sonido.js' },
 ].map(c => ({ ...c, carga: () => lee(c.ruta) }));

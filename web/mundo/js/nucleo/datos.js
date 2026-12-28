@@ -8,13 +8,13 @@ export const D = { meta: null, H: null, k: 0, piezas: [], caminos: [], texAltura
 export async function cargaDatos(base = './datos/') {
   const [plano, buf] = await Promise.all([
     fetch(base + 'plano.json').then(r => r.json()),
-    fetch(base + 'alturas.bin').then(r => r.arrayBuffer()),
+    fetch(base + 'alturas.bin').then(r => new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()),
   ]);
   D.meta = plano.meta;
   D.piezas = plano.piezas;
   D.caminos = plano.caminos;
   D.k = plano.meta.k;
-  const u16 = new Uint16Array(buf);
+  const u16 = despliega(new Uint8Array(buf), D.k);
   const H = new Float32Array(u16.length);
   const { hmin, hrango } = plano.meta;
   for (let i = 0; i < u16.length; i++) H[i] = hmin + (u16[i] / 65535) * hrango;
@@ -28,6 +28,13 @@ export async function cargaDatos(base = './datos/') {
   t.needsUpdate = true;
   D.texAlturas = t;
   return D;
+}
+
+/** Deshace la compresión de alturas.bin (la hace herramientas/estudio/alturas.py): bytes bajos y altos por separado, y cada altura como diferencia con sus vecinas. */
+function despliega(b, k) {
+  const n = k * k, a = new Uint16Array(n);
+  for (let i = 0, p = 0; i < k; i++) for (let j = 0, izq = 0; j < k; j++, p++) { const z = b[p] | b[p + n] << 8; izq += (z >>> 1) ^ -(z & 1); a[p] = izq + (i ? a[p - k] : 0); }
+  return a;
 }
 
 /** Altura del terreno (m) en coordenadas de mapa, bilineal. */

@@ -10,6 +10,10 @@ import { esDeLaBiblioteca } from '../materiales/materiales.js';
 import { Lotes } from './lotes.js';
 import { sinHorno } from '../luz/horneada.js';
 
+let desde = 0;
+/** Cede el hilo si ya se usaron 6 ms seguidos: armar cosas grandes no detiene el cuadro. */
+export async function respira() { if (performance.now() - desde > 6) { await new Promise(r => setTimeout(r, 0)); desde = performance.now(); } }
+
 const TEXTURAS = ['map', 'normalMap', 'roughnessMap', 'aoMap', 'bumpMap', 'emissiveMap', 'alphaMap', 'metalnessMap'];
 
 export class Montador {
@@ -17,7 +21,7 @@ export class Montador {
 
   async monta(ficha, version = '') {
     const { mundo } = this, { nombre } = ficha, grupo = new THREE.Group();
-    grupo.name = 'capa:' + nombre; mundo.raiz.add(grupo);
+    grupo.name = 'capa:' + nombre; if (ficha.despues) grupo.visible = false; mundo.raiz.add(grupo);
     const suyo = Object.create(mundo, { escena: { value: grupo } });       // ve todo lo del mundo; lo que agregue cae en su grupo
     const listas = [mundo.interacciones, mundo.amb.alCambiar, mundo.jugador.suelos], antes = listas.map(l => new Set(l)), oyentes = [], real = window.addEventListener;
     mundo.colisiones.de = nombre;
@@ -26,9 +30,10 @@ export class Montador {
     try {
       const mod = await (version ? import(new URL('../' + ficha.ruta, import.meta.url).href + version) : ficha.carga());
       viva.capa = mundo.capas[nombre] = await mod.monta(suyo);
-      Lotes.tiene(grupo)?.construye(); if (ficha.afuera) sinHorno(grupo, esDeLaBiblioteca);
+      await Lotes.tiene(grupo)?.construye(respira); if (ficha.afuera) sinHorno(grupo, esDeLaBiblioteca);
+      if (ficha.despues) await mundo.prepara?.(grupo);
     } catch (err) { console.error(`[capa ${nombre}]`, err); } finally { window.addEventListener = real; mundo.colisiones.de = null; }
-    viva.ms = performance.now() - t0; viva.puso = listas.map((l, i) => l.filter(x => !antes[i].has(x)));
+    grupo.visible = true; viva.ms = performance.now() - t0; viva.puso = listas.map((l, i) => l.filter(x => !antes[i].has(x)));
     this.vivas.set(nombre, viva); mundo.sombras?.marca(); return viva;
   }
 

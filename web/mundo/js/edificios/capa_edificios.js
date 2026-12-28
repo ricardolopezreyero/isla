@@ -1,7 +1,8 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Capa de arquitectura: coloca cada pieza del plano (datos/plano.json) con su modelo (modelos/<tipo>.glb).
 // Para cambiar un edificio se edita su función en herramientas/estudio/arquitectura.py y se corre
-// `fabrica.py <nombre>`; para moverlo, plano.py. Esta capa no necesita tocarse.
+// `fabrica.py <nombre>`; para moverlo, `mundo.py mueve <id> …` (data/mundo.json). Esta capa no necesita tocarse.
+// Aquí van los que quedan cerca de donde se aparece (mundo.cerca); los demás los pone capa_lejos.js con este mismo código.
 import { D } from '../nucleo/datos.js';
 import * as THREE from 'three';
 import { cargaModelo, siembra, matrizDe } from '../nucleo/modelos.js';
@@ -21,10 +22,10 @@ function local(p, x, y) {
  * `modulo` (dónde va cada cuarto y con qué modelo) y aquí se dibujan por instancias sólo los que se alcanzan a ver.
  * Desde adentro de un cuarto se dibuja ése nada más; en la terraza, también los vecinos inmediatos.
  */
-async function siembraCuartos(mundo) {
+async function siembraCuartos(mundo, piezas) {
   const idx = await indiceModelos(), alcance = { alta: 48, media: 34, baja: 22 }[mundo.calidad?.nombre] || 48;
   const grupos = new Map(), alas = [], uno = new THREE.Vector3(1, 1, 1), y = new THREE.Vector3(0, 1, 0);
-  for (const p of D.piezas) {
+  for (const p of piezas) {
     const an = idx[modeloDe(p)]?.anclas;
     if (!an?.modulo?.length) continue;
     const m = matrizDe(p.e, p.n, p.h, p.mira);
@@ -71,12 +72,16 @@ async function siembraCuartos(mundo) {
   };
 }
 
-export async function monta(mundo) {
+export const monta = mundo => montaPiezas(mundo, p => mundo.cerca(p.e, p.n), true);
+
+/** Pone las piezas que cumplan `cuales`. `reloj`: además lleva el pulso de los materiales (agua que corre, luces de noche). */
+export async function montaPiezas(mundo, cuales, reloj = false) {
+  const piezas = D.piezas.filter(cuales);
   preparaMateriales(mundo.renderer);
   const porModelo = new Map();
   const pon = (modelo, m) => { if (!porModelo.has(modelo)) porModelo.set(modelo, []); porModelo.get(modelo).push(m); };
 
-  for (const p of D.piezas) {
+  for (const p of piezas) {
     const modelo = modeloDe(p);
     pon(modelo, matrizDe(p.e, p.n, p.h, p.mira));
     if (p.tipo === 'marina') {                       // yates atracados en los dedos del muelle
@@ -94,13 +99,13 @@ export async function monta(mundo) {
     catch (err) { console.error(`[edificios] ${modelo}`, err); }
   }
 
-  try { const c = await siembraCuartos(mundo); if (c) sembrados.push(c); } catch (err) { console.error('[edificios] cuartos', err); }
+  try { const c = await siembraCuartos(mundo, piezas); if (c) sembrados.push(c); } catch (err) { console.error('[edificios] cuartos', err); }
 
   let espera = 0;
   return {
     sembrados,
     actualiza(dt, t) {
-      actualizaMateriales(mundo.amb, t);
+      if (reloj) actualizaMateriales(mundo.amb, t);
       espera -= dt;
       if (espera <= 0) { espera = 0.3; for (const s of sembrados) s.actualiza(mundo.camara.position); }
     },

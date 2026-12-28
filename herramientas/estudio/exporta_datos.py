@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import alturas
 import geo
 from plano import plano
 
@@ -30,7 +31,7 @@ def main(hecho=None):
     SAL.mkdir(parents=True, exist_ok=True)
     T, P, C = hecho or mundo()
     h16 = np.clip(np.round((T.H - HMIN) / HRANGO * 65535.0), 0, 65535).astype("<u2")
-    (SAL / "alturas.bin").write_bytes(h16.tobytes())
+    alturas.guarda(h16, SAL / "alturas.bin")
     mk = T.mascaras()
     rgb = np.stack([mk["arena"], mk["roca"], mk["jardin"]], axis=-1)
     Image.fromarray((np.clip(rgb, 0, 1) * 255).astype(np.uint8)[::-1]).save(SAL / "mascaras.png", optimize=True)

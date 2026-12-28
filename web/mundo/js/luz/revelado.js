@@ -127,6 +127,9 @@ export class Revelado {
   }
   suelta() { if (!this.luz) return; this.luz.depthTexture.dispose(); for (const x of [this.luz, this.a1, this.a2, ...this.baja, ...this.sube]) x.dispose(); }
 
+  /** Compila los programas de `que` (sin detener el cuadro) tal como los pedirá dibuja(): con el mismo destino. */
+  compila(que, camara, escena) { const r = this.r, antes = r.getRenderTarget(); r.setRenderTarget(this.luz); const p = r.compileAsync(que, camara, escena); r.setRenderTarget(antes); return p; }
+
   pasa(mat, destino) { this.tri.material = mat; this.r.setRenderTarget(destino); this.r.render(this.escena, this.lente); }
 
   /** Dibuja el mundo y lo revela en pantalla. */

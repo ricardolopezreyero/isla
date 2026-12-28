@@ -1,74 +1,89 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Colisiones contra la arquitectura: un solo árbol BVH con los pisos, escalones y muros de todos los edificios.
+// Colisiones contra la arquitectura, los pisos y las rocas. Hay dos caminos:
+//   agregaModelo(geos, matrices)  un modelo que se repite (80 villas, 20 alas): su árbol BVH se arma UNA vez y se consulta en cada copia
+//   agrega(geo)                   geometría suelta ya en coordenadas de mundo: toda cae en un árbol común que arma construye()
 // piso(x, y, z): la superficie caminable más alta que quede a la altura de un paso; empuja(): saca al caminante de los muros.
 import * as THREE from 'three';
 import { MeshBVH } from '../../lib/three-mesh-bvh.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+const _v = new THREE.Vector3(), _d = new THREE.Vector3(), IGUAL = new THREE.Matrix4();
+const limpia = geo => { const g = new THREE.BufferGeometry(); g.setAttribute('position', geo.getAttribute('position').clone()); if (geo.index) g.setIndex(geo.index.clone()); return g.index ? g.toNonIndexed() : g; };
+
 export class Colisiones {
   constructor() {
-    this.partes = [];                                      // [{ geo, de }] de = la capa que lo puso
+    this.partes = [];                                      // sueltas, por armar: [{ geo, de }] de = la capa que lo puso
+    this.copias = [];                                      // [{ bvh, m, inv, k, x, z, r, de }] k = escala; (x, z, r) = círculo que la encierra
     this.de = null;
     this.recuerda = false;                                 // el panel de desarrollo lo prende: así se puede quitar una capa y rehacer el árbol
-    this.bvh = null;
     this._rayo = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
     this._caja = new THREE.Box3();
-    this._tri = new THREE.Triangle();
     this._p = new THREE.Vector3();
     this._q = new THREE.Vector3();
     this._seg = new THREE.Line3();
   }
 
-  /** Agrega una geometría (ya en coordenadas de mundo). */
-  agrega(geo) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', geo.getAttribute('position').clone());
-    if (geo.index) g.setIndex(geo.index.clone());
-    this.partes.push({ geo: g.index ? g.toNonIndexed() : g, de: this.de });
+  /** Agrega una geometría (ya en coordenadas de mundo). Se nota hasta llamar construye(). */
+  agrega(geo) { this.partes.push({ geo: limpia(geo), de: this.de }); }
+
+  /** Un modelo y dónde están sus copias (giradas sobre Y y con escala pareja). Sirve de inmediato. */
+  agregaModelo(geos, matrices, de = this.de) {
+    if (!geos.length || !matrices.length) return;
+    const g = geos.length > 1 ? mergeGeometries(geos.map(limpia), false) : limpia(geos[0]), bvh = new MeshBVH(g, { maxLeafSize: 12 });
+    g.computeBoundingSphere(); const e = g.boundingSphere;
+    for (const m of matrices) { const k = m.getMaxScaleOnAxis(); _v.copy(e.center).applyMatrix4(m); this.copias.push({ bvh, m, inv: m.clone().invert(), k, x: _v.x, z: _v.z, r: e.radius * k + 1, de }); }
   }
 
   /** Quita lo que puso una capa (hay que llamar construye() después). */
-  quita(de) { this.partes = this.partes.filter(p => p.de !== de); }
+  quita(de) { this.partes = this.partes.filter(p => p.de !== de); this.copias = this.copias.filter(c => c.de !== de); }
 
   construye() {
     if (!this.partes.length) return;
-    const g = mergeGeometries(this.partes.map(p => p.geo), false);
+    if (this.recuerda) this.copias = this.copias.filter(c => c.de !== '*');
+    this.agregaModelo([mergeGeometries(this.partes.map(p => p.geo), false)], [IGUAL], '*');
     if (!this.recuerda) this.partes = [];
-    this.bvh = new MeshBVH(g, { maxLeafSize: 12 });
-    this.geo = g;
   }
 
   piso(x, y, z) {
-    if (!this.bvh) return null;
-    this._rayo.origin.set(x, y + 0.6, z);
-    const h = this.bvh.raycastFirst(this._rayo, THREE.DoubleSide, 0, 60);
-    return h ? h.point.y : null;
+    let alto = null;
+    for (const c of this.copias) {
+      if ((x - c.x) ** 2 + (z - c.z) ** 2 > c.r * c.r) continue;
+      this._rayo.origin.set(x, y + 0.6, z).applyMatrix4(c.inv);
+      const h = c.bvh.raycastFirst(this._rayo, THREE.DoubleSide, 0, 60 / c.k);
+      if (h) { const a = h.point.applyMatrix4(c.m).y; if (alto === null || a > alto) alto = a; }
+    }
+    return alto;
   }
 
   /** Empuja un cilindro (pies en y, radio r, alto) fuera de los muros. Devuelve {x, z}. */
   empuja(x, y, z, r, alto) {
-    const res = { x, z };
-    if (!this.bvh) return res;
-    const seg = this._seg;
+    const res = { x, z }, seg = this._seg;
     for (let it = 0; it < 3; it++) {
-      seg.start.set(res.x, y + r + 0.55, res.z);
-      seg.end.set(res.x, y + alto - r, res.z);
-      this._caja.makeEmpty();
-      this._caja.expandByPoint(seg.start); this._caja.expandByPoint(seg.end);
-      this._caja.min.addScalar(-r); this._caja.max.addScalar(r);
       let tocado = false;
-      this.bvh.shapecast({
-        intersectsBounds: caja => caja.intersectsBox(this._caja),
-        intersectsTriangle: tri => {
-          const d = tri.closestPointToSegment(seg, this._p, this._q);
-          if (d < r) {
-            const dir = this._q.sub(this._p);
-            dir.y = 0;
-            const l = dir.length();
-            if (l > 1e-5) { dir.multiplyScalar((r - d) / l); res.x += dir.x; res.z += dir.z; seg.start.x = seg.end.x = res.x; seg.start.z = seg.end.z = res.z; tocado = true; }
-          }
-        },
-      });
+      for (const c of this.copias) {
+        if ((res.x - c.x) ** 2 + (res.z - c.z) ** 2 > c.r * c.r) continue;
+        const rl = r / c.k;
+        seg.start.set(res.x, y + r + 0.55, res.z).applyMatrix4(c.inv);
+        seg.end.set(res.x, y + alto - r, res.z).applyMatrix4(c.inv);
+        this._caja.makeEmpty();
+        this._caja.expandByPoint(seg.start); this._caja.expandByPoint(seg.end);
+        this._caja.min.addScalar(-rl); this._caja.max.addScalar(rl);
+        const x0 = seg.start.x, z0 = seg.start.z;
+        c.bvh.shapecast({
+          intersectsBounds: caja => caja.intersectsBox(this._caja),
+          intersectsTriangle: tri => {
+            const d = tri.closestPointToSegment(seg, this._p, this._q);
+            if (d < rl) {
+              const dir = this._q.sub(this._p);
+              dir.y = 0;
+              const l = dir.length();
+              if (l > 1e-5) { dir.multiplyScalar((rl - d) / l); seg.start.x += dir.x; seg.start.z += dir.z; seg.end.x = seg.start.x; seg.end.z = seg.start.z; tocado = true; }
+            }
+          },
+        });
+        const dx = seg.start.x - x0, dz = seg.start.z - z0;                 // lo empujado, de vuelta a coordenadas de mundo
+        if (dx || dz) { const e = c.m.elements; res.x += e[0] * dx + e[8] * dz; res.z += e[2] * dx + e[10] * dz; }
+      }
       if (!tocado) break;
     }
     return res;

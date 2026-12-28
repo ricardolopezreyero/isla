@@ -47,10 +47,7 @@ export async function siembra(mundo, nombre, matrices, { sombra = true, recibe =
   if (!n) return { actualiza() {} };
   lotes.agrega(partes.base, matrices, { sombra, recibe });
   if (choca && mundo.colisiones) {
-    for (const { geo, nombreMat } of partes.base) {
-      if (NO_CHOCA.test(nombreMat)) continue;
-      for (let i = 0; i < n; i++) mundo.colisiones.agrega(geo.clone().applyMatrix4(matrices[i]));
-    }
+    mundo.colisiones.agregaModelo(partes.base.filter(p => !NO_CHOCA.test(p.nombreMat)).map(p => p.geo), matrices);
   }
   if (!det || !(partes.det.length || partes.fino.length)) return { actualiza() {} };
   // Detalle: cada copia se enciende al acercarse (la sombra del detalle, sólo en modelos que casi no se repiten)

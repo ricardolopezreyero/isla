@@ -14,6 +14,7 @@ import numpy as np
 from embreex import rtcore_scene as rs
 from embreex.mesh_construction import TriangleMesh
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "estudio"))
+import alturas as relieve  # noqa: E402
 import glb as modelos  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
@@ -187,7 +188,7 @@ def acomoda(lib, piso, nombre, marco, r):
 
 def jardin(plano):
     """Los sitios al aire libre: junto a las calles y andadores, mirando al paso, lejos de casas, cruces, playa y pendientes."""
-    m = plano["meta"]; k = m["k"]; A = np.frombuffer((WEB / "datos/alturas.bin").read_bytes(), "<u2").astype(np.float32).reshape(k, k) / 65535 * m["hrango"] + m["hmin"]; idx = json.loads((MOD / "indice.json").read_text())
+    m = plano["meta"]; k = m["k"]; A = relieve.lee().astype(np.float32).reshape(k, k) / 65535 * m["hrango"] + m["hmin"]; idx = json.loads((MOD / "indice.json").read_text())
     def alt(e, n): x, y = (e + m["media"]) / m["paso"], (n + m["media"]) / m["paso"]; i, j = int(y), int(x); a, b = y - i, x - j; return float((A[i, j] * (1 - b) + A[i, j + 1] * b) * (1 - a) + (A[i + 1, j] * (1 - b) + A[i + 1, j + 1] * b) * a)
     vias = [(np.array(c["pts"], float), c["ancho"], c["nombre"]) for c in plano["caminos"]]; dens = [(np.concatenate([np.linspace(a, b, 12, endpoint=False) for a, b in zip(p[:-1], p[1:])]), w) for p, w, _ in vias]
     def libre(q, r):

@@ -7,6 +7,9 @@ import pathlib
 import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "estudio"))
+import alturas as relieve  # noqa: E402
 import pincel as P
 from pincel import hx, malla, mezcla, oleo, paleta, papel, paso, rampa, ruido, difumina
 
@@ -33,7 +36,7 @@ def hoja(n):
 
 def alturas():
     m = json.loads((WEB / "datos/plano.json").read_text())["meta"]
-    a = np.frombuffer((WEB / "datos/alturas.bin").read_bytes(), "<u2").astype(np.float32).reshape(m["k"], m["k"])
+    a = relieve.lee().astype(np.float32).reshape(m["k"], m["k"])
     return a / 65535 * m["hrango"] + m["hmin"]
 
 
