@@ -8,6 +8,7 @@
 //   AGUA / GLSL_AGUA  luz submarina compartida (dirección ya refractada, color, cáusticas) para las capas que
 //              pintan cosas bajo el agua (arrecife, peces).
 import * as THREE from 'three';
+import { textura } from '../nucleo/carga.js';
 import { D, alturaXZ } from '../nucleo/datos.js';
 
 const TAU = Math.PI * 2;
@@ -80,7 +81,7 @@ float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int i=0;i<4;i++){ s += a*vnoise(p
 // ── La superficie ───────────────────────────────────────────────────────────────────────────
 export class Mar {
   constructor(escena, amb) {
-    const n = new THREE.TextureLoader().load('./tex/agua_n.jpg');
+    const n = textura('./tex/agua_n.jpg', { color: false });
     n.wrapS = n.wrapT = THREE.RepeatWrapping;
     n.anisotropy = 8;
     const sinArrecife = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
@@ -507,7 +508,7 @@ export class Submarino {
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setIndex(idx);
     const { media, paso } = D.meta;
-    const tex = (ruta, srgb) => { const t = new THREE.TextureLoader().load(ruta); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+    const tex = (ruta, srgb) => textura(ruta, { color: !!srgb });
     this.uCau = {
       tAlt: { value: D.texAlturas }, tArr: { value: null }, tArena: { value: tex('./tex/arena.jpg', true) }, tArenaN: { value: tex('./tex/arena_n.jpg', false) },
       uCelda: { value: new THREE.Vector2() }, uMedia: { value: media }, uPaso: { value: paso }, uLado: { value: 2 * media + paso },

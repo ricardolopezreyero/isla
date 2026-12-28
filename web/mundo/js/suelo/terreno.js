@@ -2,6 +2,7 @@
 // Terreno por bloques de 200 m con 4 niveles de detalle (4, 8, 20 y 40 m) y faldones para tapar uniones.
 // El color sale de una máscara (arena, roca, jardín) que mezcla texturas fotográficas en mosaico.
 import * as THREE from 'three';
+import { textura } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
 
 const CELDAS = 50;                 // celdas de 4 m por bloque
@@ -9,11 +10,7 @@ const PASOS = [1, 2, 5, 10];       // salto de vértices por nivel
 const DIST = [420, 900, 1900];     // hasta qué distancia vale cada nivel
 
 function tex(ruta, srgb = true) {
-  const t = new THREE.TextureLoader().load(ruta);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
-  if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return textura(ruta, { color: srgb });
 }
 
 function texturaSinHuecos() {
@@ -43,7 +40,7 @@ const GLSL_HUECOS = `
 
 function material() {
   const u = {
-    uMask: { value: (() => { const t = new THREE.TextureLoader().load('./datos/mascaras.png'); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; })() },
+    uMask: { value: (() => { const t = textura('./datos/mascaras.png', { color: false, repite: false }); t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; return t; })() },
     tArena: { value: tex('./tex/arena.jpg') }, tPasto: { value: tex('./tex/pasto.jpg') },
     tRoca: { value: tex('./tex/roca.jpg') }, tVolc: { value: tex('./tex/roca_volcanica.jpg') },
     nArena: { value: tex('./tex/arena_n.jpg', false) }, nPasto: { value: tex('./tex/pasto_n.jpg', false) }, nRoca: { value: tex('./tex/roca_n.jpg', false) },

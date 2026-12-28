@@ -9,6 +9,7 @@
 // abre en el terreno (terreno.js descarta los fragmentos de las bocas con la textura que se arma aquí).
 // Para mover o rediseñar una cueva: sólo `defineCuevas()`.
 import * as THREE from 'three';
+import { textura } from '../nucleo/carga.js';
 import { D, altura } from '../nucleo/datos.js';
 import { cargaFlora, AZULEJOS } from '../naturaleza/flora.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -709,7 +710,7 @@ export async function monta(mundo) {
   grupo.name = 'cuevas';
   mundo.escena.add(grupo);
 
-  const tex = (ruta, srgb = true) => { const t = new THREE.TextureLoader().load(ruta); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const tex = (ruta, srgb = true) => { return textura(ruta, { color: srgb, anisotropia: 4 }); };
   const tu = terreno?.u;
   const comun = {
     tCaliza: { value: tu?.tPena.value || tex('./tex/escaneo/roca.webp') }, // roca escaneada, neutra: el color lo pone `tinte`

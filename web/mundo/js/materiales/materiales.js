@@ -3,20 +3,15 @@
 // cómo se ve cada uno. Cambiar el aspecto de «teca» o «travertino» en toda la isla = editar una línea aquí.
 // Las UV de los modelos vienen en metros: `m` = cuántos metros cubre una repetición de la textura.
 import * as THREE from 'three';
+import { textura } from '../nucleo/carga.js';
 
-const cargador = new THREE.TextureLoader();
 const cache = new Map();
 const vivos = [];          // materiales que reaccionan a la hora (luces) o al tiempo (agua, fuego)
 let aniso = 8;
 const CHICO = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false;      // teléfonos y tabletas: texturas pintadas a la mitad
 
 function tex(archivo, m, color = true) {
-  const t = cargador.load(new URL('../../tex/' + archivo, import.meta.url).href);   // relativo a este módulo: sirve igual desde /mundo/ y /catalogo/
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.setScalar(1 / m);
-  t.anisotropy = aniso;
-  if (color) t.colorSpace = THREE.SRGBColorSpace;
-  return t;
+  return textura(new URL('../../tex/' + archivo, import.meta.url).href, { color, m });   // relativo a este módulo: sirve igual desde /mundo/ y /catalogo/
 }
 
 /** Textura pintada en un lienzo (para lo que no hay foto: duela, mosaico, paja, mármol, cuadros, pantallas…).
@@ -761,8 +756,7 @@ function conCanto(m, fuerza = 0.85, potencia = 2.4) {
 const vc = (o) => S({ vertexColors: true, ...o });
 const fina = (k, f, m, lado = 256) => t(k, () => pinta(lado, m, f, false));
 function impreso(nombre) {                                         // atlas de etiquetas, cartas y letreros de una familia
-  const tx = cargador.load(new URL(`../../modelos/objetos/${nombre}.webp`, import.meta.url).href);
-  tx.flipY = false; tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = aniso;
+  const tx = textura(new URL(`../../modelos/objetos/${nombre}.webp`, import.meta.url).href, { volteada: false, repite: false });
   return S({ map: tx, roughness: 0.62, side: THREE.DoubleSide });
 }
 Object.assign(RECETAS, {
