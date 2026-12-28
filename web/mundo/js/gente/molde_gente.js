@@ -70,7 +70,7 @@ const TIPO_TELA = { lino: 0, algodon: 1, punto: 2 };
 const TIPOS = { cuerpo: 'piel', cabeza: 'piel', pelo: 'pelo', camisa: 'tela', pantalon: 'tela', falda: 'tela', vestido: 'tela', vivo: 'tela', bordado: 'bordado', placa: 'placa', armazon: 'armazon', cristal: 'cristal' };
 const SIN_SOMBRA = new Set(['bordado', 'placa', 'armazon', 'cristal', 'vivo']);
 const ROPA_ARRIBA = new Set(['camisa', 'vestido']), ROPA_ABAJO = new Set(['pantalon', 'falda']), DEL_VIVO = new Set(['vivo', 'bordado']);
-const OSCUROS = ['#f3f0e8', '#e6dcc8', '#d2bc98', '#2b3a55', '#26262b', '#2f5f6c'];
+export const OSCUROS = ['#f3f0e8', '#e6dcc8', '#d2bc98', '#2b3a55', '#26262b', '#2f5f6c'];
 
 // ─────────────────────────────────────────── Texturas de detalle (por código) ───────────────────────────────────────────
 let _detalle = null;
@@ -601,7 +601,7 @@ export function ponNombre(obj, nombre) {
   obj.traverse(o => {
     if (!o.isMesh || o.material.name !== 'placa') return;
     const tex = texturaPlaca(nombre); if (!tex) return;
-    o.material = clonaMaterial(o.material); o.material.map = tex; o.material.needsUpdate = true; hecho = true;
+    o.material = clonaMaterial(o.material); o.material.map = tex; o.material.needsUpdate = true; o.material.userData.suya = true; hecho = true;
   });
   return hecho;
 }
@@ -707,7 +707,7 @@ export function vistePersona(obj, op = {}) {
       const lista = ROPA_ABAJO.has(n) ? OSCUROS : (op.paleta || OSCUROS);
       color = lista[Math.floor(op.azar() * lista.length)];
     }
-    if (color != null) { o.material = clonaMaterial(o.material); o.material.color.set(color); }
+    if (color != null) { o.material = clonaMaterial(o.material); o.material.color.set(color); o.material.userData.suya = true; }
   });
   if (op.nombre) ponNombre(obj, op.nombre);
   if (lentes) ponLentes(obj, op.lentes === undefined ? (lentes.userData.lentes ?? ficha.lentes ?? false) : op.lentes, op.mundo);

@@ -142,11 +142,14 @@ export class Ambiente {
   /** El mapa de sombras sigue al visitante a saltos de PASO metros medidos en el propio mapa y en un número entero de puntos:
    *  así la orilla de las sombras no tiembla al caminar y lo fijo sólo se redibuja en cada salto (luz/sombras.js). */
   _centraSombra(p) {
-    const tex = (2 * this.radioSombra) / this.sol.shadow.mapSize.x, paso = Math.round(PASO / tex) * tex, z = _z.copy(this.dirSol).normalize();
-    const x = _x.set(0, 1, 0).cross(z).normalize(), y = _yy.crossVectors(z, x), a = v => Math.round(v / paso) * paso;
-    const px = p.x * x.x + p.y * x.y + p.z * x.z, py = p.x * y.x + p.y * y.y + p.z * y.z, pz = p.x * z.x + p.y * z.y + p.z * z.z;
-    if (this._c && this._c.dir.equals(this.dirSol) && Math.abs(px - this._c.x) < paso * 0.75 && Math.abs(py - this._c.y) < paso * 0.75 && Math.abs(pz - this._c.z) < paso) return;   // con holgura: parado en la raya no va y viene
-    this._c = { x: a(px), y: a(py), z: a(pz), dir: this.dirSol.clone() };
+    const s = this.sol.shadow, c = s.camera, R = this.radioSombra, z = _z.copy(this.dirSol).normalize(), nueva = !this._c || !this._c.dir.equals(this.dirSol);
+    if (nueva) {                                              // con el sol bajo el suelo se ve casi de canto: el mapa se encuadra más angosto y las sombras largas salen más nítidas
+      const V = Math.min(R, R * Math.abs(z.y) + 42); Object.assign(c, { left: -R, right: R, top: V, bottom: -V }); c.updateProjectionMatrix(); this._tex = [2 * R / s.mapSize.x, 2 * V / s.mapSize.y];
+    }
+    const [tx, ty] = this._tex, sx = Math.round(PASO / tx) * tx, sy = Math.round(PASO / 2 / ty) * ty;
+    const x = _x.set(0, 1, 0).cross(z).normalize(), y = _yy.crossVectors(z, x), px = p.dot(x), py = p.dot(y), pz = p.dot(z), k = this._c;
+    if (!nueva && Math.abs(px - k.x) < sx * 0.75 && Math.abs(py - k.y) < sy * 0.75 && Math.abs(pz - k.z) < 60) return;   // con holgura: parado en la raya no va y viene
+    this._c = { x: Math.round(px / sx) * sx, y: Math.round(py / sy) * sy, z: Math.round(pz / 40) * 40, dir: this.dirSol.clone() };
     this.sol.target.position.set(0, 0, 0).addScaledVector(x, this._c.x).addScaledVector(y, this._c.y).addScaledVector(z, this._c.z);
     this.sol.position.copy(this.sol.target.position).addScaledVector(this.dirSol, 420);
   }

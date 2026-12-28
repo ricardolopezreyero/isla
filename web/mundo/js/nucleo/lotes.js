@@ -25,15 +25,15 @@ export class Lotes {
       if (da && !propia) sombras[mat.side === THREE.DoubleSide ? 2 : 0].push(geo);
     }
     for (const lado of [0, 2]) if (sombras[lado].length) usos.push(this._apunta(SILUETA[lado], { silueta: true }, junta(sombras[lado]), matrices, visible));
-    return { ve: (i, si) => { for (const u of usos) if (u.malla.getVisibleAt(u.ids[i]) !== si) { u.malla.setVisibleAt(u.ids[i], si); if (u.sombra) this.cambio++; } } };
+    return { ve: (i, si) => { for (const u of usos) if (prende(u.malla, u.ids[i], si) && u.sombra) this.cambio++; } };
   }
 
   /** Lugares libres dentro del lote de un material, para lo que aparece y desaparece (cuartos): { pon(k, cual, matriz), hasta(n) }. */
   ranuras(mat, geos, cupo, { recibe = true } = {}) {
     const usos = geos.map((g, i) => this._apunta(mat, { recibe }, g, i ? [] : Array.from({ length: cupo }, () => CERO), false)), u = usos[0]; let antes = 0;
     return {
-      pon(k, cual, m) { u.malla.setGeometryIdAt(u.ids[k], usos[cual].gid); u.malla.setMatrixAt(u.ids[k], m); u.malla.setVisibleAt(u.ids[k], true); },
-      hasta(n) { for (let k = n; k < antes; k++) u.malla.setVisibleAt(u.ids[k], false); antes = n; },
+      pon(k, cual, m) { u.malla.setGeometryIdAt(u.ids[k], usos[cual].gid); u.malla.setMatrixAt(u.ids[k], m); prende(u.malla, u.ids[k], true); },
+      hasta(n) { for (let k = n; k < antes; k++) prende(u.malla, u.ids[k], false); antes = n; },
     };
   }
 
@@ -50,18 +50,22 @@ export class Lotes {
       let nv = 0, nk = 0, ni = 0; for (const u of usos) { nv += u.geo.attributes.position.count; nk += u.geo.index.count; ni += u.matrices.length; }
       const b = new THREE.BatchedMesh(Math.max(1, ni), nv, nk, mat);
       Object.assign(b, { name: (op.silueta ? 'silueta' : 'lote:' + mat.name), frustumCulled: false, sortObjects: !!mat.transparent, castShadow: !!(op.propia || op.silueta), receiveShadow: op.recibe !== false && !op.silueta });
-      if (op.silueta) { b.visible = false; b.userData.soloSombra = true; }
+      b.userData = { van: 0, soloSombra: !!op.silueta };      // `van`: cuántas copias encendidas; sin ninguna, el lote ni se toca
       for (const u of usos) {
         u.malla = b; u.gid = b.addGeometry(u.geo);
-        for (const m of u.matrices) { const i = b.addInstance(u.gid); b.setMatrixAt(i, m); if (!u.visible) b.setVisibleAt(i, false); u.ids.push(i); }
+        for (const m of u.matrices) { const i = b.addInstance(u.gid); b.setMatrixAt(i, m); if (u.visible) b.userData.van++; else b.setVisibleAt(i, false); u.ids.push(i); }
         u.geo = null; u.matrices = null;
       }
-      this.grupo.add(b); this.mallas.push(b);
+      b.visible = !op.silueta && b.userData.van > 0; this.grupo.add(b); this.mallas.push(b);
     }
     this.nuevas.clear(); this.cambio++;
   }
 }
 
+function prende(b, i, si) {
+  if (b.getVisibleAt(i) === si) return false;
+  b.setVisibleAt(i, si); b.userData.van += si ? 1 : -1; if (!b.userData.soloSombra) b.visible = b.userData.van > 0; return true;
+}
 const CERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const SILUETA = { 0: new THREE.MeshBasicMaterial({ name: 'silueta' }), 2: new THREE.MeshBasicMaterial({ name: 'silueta', side: THREE.DoubleSide }) };
 

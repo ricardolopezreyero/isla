@@ -1,0 +1,23 @@
+// RLR · Isla La Encantada — Ricardo López Reyero
+// La misma persona con sus tres cuerpos, desde el mismo punto: completo, ligero de cerca y ligero de lejos (gente/multitud.js).
+//   node herramientas/pruebas/gente.cjs <carpeta> [calidad] [cuántas personas] [metros]
+const fs = require('fs'), path = require('path'), { abre } = require('./navegador.cjs');
+const _RLR = 'Ricardo López Reyero';
+(async () => {
+  const [, , dir = 'gente', calidad = 'alta', cuantas = '3', metros = '2.6'] = process.argv; fs.mkdirSync(dir, { recursive: true });
+  const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&gente=7&solo=terreno,edificios,caminos,gente`, ancho: 450, alto: 640, escala: 2 });
+  for (let k = 0; k < +cuantas; k++) for (const cuerpo of ['completo', 'cerca', 'lejos']) {
+    const r = await pagina.evaluate(async ([k, cuerpo, metros]) => {
+      mundo.corre(false); const g = mundo.capas.gente, m = g.multitud, ya = t => new Promise(r => setTimeout(r, t));
+      for (let i = 0; i < 100 && !m.lista; i++) await ya(100);
+      const o = g.personas.filter(o => o.modo === 'pie' && o.staff === !(k % 2) && !o.horario)[k * 3], a = o.giro0 ?? o.giro, j = mundo.jugador;
+      j.libre = true; j.pos.set(o.pos.x + Math.sin(a) * metros, o.pos.y + 1.35, o.pos.z + Math.cos(a) * metros); j.rumbo = Math.atan2(o.pos.x - j.pos.x, -(o.pos.z - j.pos.z)); j.incl = -0.1; mundo.camara.fov = 48; mundo.camara.updateProjectionMatrix();
+      m.de = m.de || m.nivel; m.nivel = { ...m.de, completos: cuerpo === 'completo' ? m.de.completos : 0, fina: cuerpo === 'lejos' ? 0 : 20 };
+      for (let i = 0; i < 60; i++) { m.espera = 0; mundo.paso(1 / 60); if (i > 4 && (cuerpo !== 'completo' || o.completo)) break; await ya(100); }
+      return { png: mundo.renderer.domElement.toDataURL('image/png'), quien: o.cuerpo, completo: !!o.completo };
+    }, [k, cuerpo, +metros]);
+    fs.writeFileSync(path.join(dir, `${k}_${cuerpo}.png`), Buffer.from(r.png.split(',')[1], 'base64'));
+    if ((cuerpo === 'completo') !== r.completo) console.log('OJO:', k, r.quien, 'debía salir', cuerpo);
+  }
+  await cierra(); console.log('listas en', dir, errores.length ? errores.slice(0, 5) : 'sin errores');
+})().catch(e => { console.error(String(e).slice(0, 600)); process.exit(1); });
