@@ -16,6 +16,7 @@ const VISTAS = {                                                     // e, n, al
   const [, , dir = 'fotos', calidad = 'alta', cuales = 'alberca,selva,aerea'] = process.argv; fs.mkdirSync(dir, { recursive: true });
   const lista = cuales === 'todas' ? Object.entries(VISTAS) : cuales.split(/,(?=[a-z_]+(?:=|,|$))/).map(s => s.includes('=') ? [s.split('=')[0], s.split('=')[1].split(/[:,]/).map(v => v === '' ? null : isNaN(v) ? v : +v)] : [s, VISTAS[s]]);
   const { pagina, cierra, errores, carga } = await abre({ consulta: `calidad=${calidad}&captura=1&gente=7${process.env.HORA ? '&hora=' + process.env.HORA : ''}${process.env.GENTE === '0' ? '&sin=gente,fauna,yo,charla,sonido' : ''}${process.env.EXTRA ? '&' + process.env.EXTRA.replace(/^&/, '') : ''}`, ancho: +process.env.ANCHO || 1280, alto: +process.env.ALTO || 800 });
+  let vuelo = 0; pagina.on('request', () => vuelo++); for (const f of ['requestfinished', 'requestfailed']) pagina.on(f, () => vuelo--);
   const inicio = await pagina.evaluate(() => ({ p: mundo.jugador.pos.toArray(), r: mundo.jugador.rumbo, i: mundo.jugador.incl, f: mundo.camara.fov }));
   await pagina.evaluate(() => { mundo.corre(false); mundo.renderer.setPixelRatio(devicePixelRatio); });
   for (const [n, v] of lista) {
@@ -26,6 +27,8 @@ const VISTAS = {                                                     // e, n, al
       else { j.libre = false; j.pos.set(...a.p); j.rumbo = a.r; j.incl = a.i; mundo.camara.fov = a.f; }
       mundo.camara.updateProjectionMatrix();
     }, [v, inicio]);
+    // primero que baje lo de este lugar (hasta 12 s), con el tiempo detenido
+    for (let i = 0, quieto = 0; i < 80 && quieto < 4; i++) { await pagina.evaluate(async () => { mundo.paso(0.001); await new Promise(r => setTimeout(r, 120)); }); quieto = vuelo > 0 ? 0 : quieto + 1; }
     // cuadros contados y con el mismo paso de tiempo: la captura sale igual cada vez, sin importar lo rápido del equipo
     const png = await pagina.evaluate(async cuantos => {
       for (let i = 0; i < cuantos; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, i < cuantos - 3 ? 60 : 0)); }

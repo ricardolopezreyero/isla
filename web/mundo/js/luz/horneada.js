@@ -102,8 +102,8 @@ export const SOMBREADO = /* glsl */`
     float peso = 0.0; int k = 0;
     for ( int i = 0; i < ${TOPE_HORNO}; i ++ ) {
       vec4 A = uHorno[ i * 2 ], B = uHorno[ i * 2 + 1 ]; vec3 d = P - A.xyz;
-      vec3 o = B.xyz - abs( vec3( d.x * B.w + d.z * A.w, d.y, - d.x * A.w + d.z * B.w ) );
-      float w = min( min( o.x, o.z ) / 1.1, 1.0 + o.y * 2.0 );
+      vec2 o = B.xz - abs( vec2( d.x * B.w + d.z * A.w, - d.x * A.w + d.z * B.w ) );
+      float w = min( min( o.x, o.y ) / 1.1, min( 1.0 + ( B.y + d.y ) * 2.0, ( B.y - d.y - 0.55 ) * 1.5 ) );   // arriba termina antes: la última capa ya es el ático
       if ( w > peso ) { peso = w; k = i; }
     }
     if ( peso <= 0.0 ) return;
