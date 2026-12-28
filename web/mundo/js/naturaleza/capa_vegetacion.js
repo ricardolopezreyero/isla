@@ -343,8 +343,8 @@ export async function monta(mundo) {
   }
   // b) A lo largo de las calles con luz: rincones de jardín cada ~260 m, retirados de la calle con un caminito de lajas
   const TIPOS_JARDIN = ['sillones', 'banca', 'cojines', 'hamaca', 'sillones', 'banca'];
-  let turno = 0;
-  for (const ruta of rutas) {
+  for (const [cual, ruta] of rutas.entries()) {
+    let turno = cual;                                    // cada calle lleva su propia cuenta: cambiar una no mueve los rincones de las demás
     if (ruta.puente || /Camino norte|Llegada|Eje del lobby/.test(ruta.nombre)) continue;
     for (let i = 40 + (turno * 17) % 30; i < ruta.pts.length - 12; i += 104) {
       for (const paso of [0, 6, -6, 12, -12, 18]) {

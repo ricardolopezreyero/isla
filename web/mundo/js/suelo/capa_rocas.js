@@ -239,12 +239,12 @@ export async function monta(mundo) {
   }
 
   // ── 4) Jardín: grupos de tres cantos rodados junto a las calles, como acento ────────────────
-  let turno = 0;
-  for (const ru of rutas) {
+  for (const [cual, ru] of rutas.entries()) {
     if (ru.puente) continue;
+    let turno = cual;
     for (let i = 19 + (turno * 7) % 11; i < ru.pts.length - 6; i += 31) {
       const [e0, n0] = ru.pts[i], [ea, na] = ru.pts[i - 1], [eb, nb] = ru.pts[i + 1], l = Math.hypot(eb - ea, nb - na) || 1, nx = -(nb - na) / l, ny = (eb - ea) / l;
-      const s = turno++ % 2 ? 1 : -1, d = ru.ancho / 2 + 2.6 + r() * 1.2, e = e0 + nx * s * d, n = n0 + ny * s * d;
+      r.en(e0, n0); const s = turno++ % 2 ? 1 : -1, d = ru.ancho / 2 + 2.6 + r() * 1.2, e = e0 + nx * s * d, n = n0 + ny * s * d;
       if (jardin(e, n) < 0.4 || altura(e, n) < 1.5 || enPieza(e, n, 2) || distCalle(e, n) < 1.6 || enVedado(e, n, 2)) continue;
       const g = r() * 6.283;
       [[0, 0, 0.5 + r() * 0.3], [0.95, 0.25, 0.3 + r() * 0.2], [-0.35, 0.85, 0.22 + r() * 0.16]].forEach(([x, y, rad]) => { const pe = e + Math.cos(g) * x - Math.sin(g) * y, pn = n + Math.sin(g) * x + Math.cos(g) * y; peña('canto', pe, pn, rad, { tono: CLARA(), achata: 0.6 + r() * 0.2, sale: 0.5, vuelco: 0.12 }); });
