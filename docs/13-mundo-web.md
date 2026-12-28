@@ -29,12 +29,17 @@ los catálogos de este repo se pueden llevar allá sin rehacerlos. Lo de Unreal 
 - **Arquitectura:** 20 alas de hotel (800 habitaciones), lobby, alberca principal, club de playa, 3 tiendas,
   suite modelo, spa con 8 cabinas, restaurante La Encantada en terrazas, 80 villas (3 variantes),
   **Villa Horizonte**, club náutico, marina con yates, pista con jets, casas de staff y mirador del cráter.
-- **Vida:** 100 personas vestidas caminando por las calles o de pie en lobby, alberca, bar y restaurante;
-  ≈ 49,000 plantas con viento; mar con oleaje y espuma; cielo con sol, nubes, luna y estrellas.
+- **Vida:** 1,450 habitantes con nombre e historia (870 visitantes y 580 del equipo) con los que se puede platicar
+  ([14](14-habitantes-y-charla.md)); mariposas, colibríes, guacamayas, pelícanos, garzas y luciérnagas.
+- **Naturaleza:** ≈ 80,000 plantas de 35 especies con viento (palmas con cocos y dátiles, frutales, flores), 2,676 rocas,
+  39 rincones con asientos; mar con oleaje; arrecife en el que se nada y se bucea; cielo con nubes, luna y estrellas.
+- **Sonido espacial:** olas, viento, cantos de aves por hora, grillos, agua, fuego y murmullo, cada uno desde su lugar.
+- **Llegada:** portada → sesión → avatar → terraza de la alberca al atardecer, con alguien que recibe por nombre.
 - **Interfaz:** caminar/correr/volar, mapa con teletransporte (M), hora del día (H), fichas de cada lugar,
   la carta del restaurante (E), minimapa y selector de calidad.
 
-Controles: **W A S D** caminar · **ratón** mirar · **Shift** correr · **F** volar · **M** mapa · **H** hora.
+Controles: **W A S D** caminar · **ratón** mirar · **Shift** correr · **F** volar · **M** mapa · **H** hora ·
+**V** verte desde otro ángulo · **E** o clic platicar, sentarse, encender luces · **N** sonido · en el mar **C** baja y **Espacio** sube.
 En celular: un dedo a la izquierda camina, a la derecha mira.
 
 ## 3. Cómo está armado (para iterar por partes)
@@ -53,8 +58,12 @@ web/mundo/                   ← EL MUNDO (JavaScript sin compilar; three.js inc
   js/capas.js                  la lista de capas, en orden. Cada capa es un archivo independiente:
   js/capa_terreno.js             relieve            js/capa_playa.js       palapas y camastros
   js/capa_mar.js                 mar                js/capa_luces.js       luces de noche
-  js/capa_edificios.js           edificios          js/capa_gente.js       las 100 personas
+  js/capa_edificios.js           edificios          js/capa_gente.js       los habitantes
   js/capa_caminos.js             calles y faroles   js/capa_vegetacion.js  plantas
+  js/capa_yo.js                  tu avatar          js/capa_charla.js      platicar con la gente
+  js/capa_arrecife.js            corales y peces    js/capa_rocas.js       rocas y riscos
+  js/capa_fauna.js               animales           js/capa_sonido.js      sonido espacial
+  js/capa_espejos.js             espejos            js/pose.js · naturalidad.js   posturas · cómo platican
   js/materiales.js             todos los materiales, por nombre (un cambio aquí repinta toda la isla)
   js/cielo.js · mar.js · terreno.js · flora.js    sol y clima · agua · suelo · especies de plantas
   js/lugares.js · ui.js        puntos de llegada y fichas · interfaz
@@ -76,7 +85,11 @@ Regla de oro: **cada cosa vive en un solo archivo**. Si una capa falla, las dem�
 | Luz, hora, color del cielo, niebla | `cielo.js` | nada |
 | El color o el oleaje del mar | `mar.js` | nada |
 | Textos de las fichas, puntos de llegada | `ui.js` / `lugares.js` | nada |
-| Agregar algo nuevo (p. ej. fauna) | un archivo `capa_fauna.js` + una línea en `capas.js` | nada |
+| Dónde aparece quien entra | `lugares.js` → `llegada` (la gente y los paseos de esa escena: `capa_gente.js`) | nada |
+| Quién trabaja en la isla y dónde | `personas.py` → `EQUIPOS`; puestos en `capa_gente.js` | `python3 herramientas/estudio/personas.py` |
+| Los retratos del selector de avatar | — | `node herramientas/estudio/minis.cjs` (con un servidor en la raíz, puerto 8767) |
+| Animales / sonidos | `capa_fauna.js` / `capa_sonido.js` | nada |
+| Agregar algo nuevo | un archivo `capa_<nombre>.js` + una línea en `capas.js` | nada |
 
 La fábrica necesita Python 3.11+ con `bpy` (Blender como módulo), `numpy` y `pillow`:
 `python -m venv .venv && .venv/bin/pip install bpy numpy pillow`.
@@ -89,7 +102,9 @@ cd ~/Code/isla && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx -y wr
 ```
 
 Parámetros útiles del link: `?lugar=villa` (alberca, lobby, playa, suite, restaurante, horizonte, spa,
-marina, pista, mirador) · `&hora=18.5` · `&calidad=alta|media|baja` · `&pos=e,n,rumbo` · `&ui=0` (sin interfaz).
+marina, pista, mirador) · `&hora=18.5` · `&calidad=alta|media|baja` · `&pos=e,n,rumbo` · `&ui=0` (sin interfaz) ·
+`&solo=terreno,mar` o `&sin=gente` (cargar sólo unas capas) · `&vivero=1` (todas las plantas en fila) · `&habla=<id>` (ir directo con alguien) ·
+`&yo=p05` (avatar, sin pasar por la portada).
 
 ## 4. Qué tan realista es, sin adornos
 
@@ -98,7 +113,7 @@ y profundidad, noche con luces cálidas— pero **no es fotorrealismo de cine**.
 versión de una foto:
 
 1. Sin luz rebotada (iluminación global): los interiores de día se ven planos.
-2. Vegetación procedural: de cerca se notan las hojas pintadas.
+2. Vegetación procedural: de cerca se notan las hojas pintadas; los animales aguantan a media distancia.
 3. Personas: 14 personajes base (repetidos con ropa de distinto color); caras de calidad media de cerca.
 4. Pasto y arena sin relieve fino; edificios sin desgaste ni detalle pequeño (lámparas, cuadros, vajilla).
 
