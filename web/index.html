@@ -346,8 +346,8 @@ aplicar();
   async function precarga() {
     if (bajando || (navigator.connection && navigator.connection.saveData)) return; bajando = true;
     try {
-      const l = await (await fetch("/mundo/datos/precarga.json")).json(), { total, archivos } = l[localStorage.getItem("isla-calidad") || (matchMedia("(pointer: coarse)").matches ? "baja" : "alta")] || l.alta, cola   // la misma regla que js/nucleo/ajustes.js
-       = archivos.slice(); let van = 0;
+      // una lista por calidad, con la misma regla que js/nucleo/ajustes.js
+      const l = await (await fetch("/mundo/datos/precarga.json")).json(), { total, archivos } = l[localStorage.getItem("isla-calidad") || (matchMedia("(pointer: coarse)").matches ? "baja" : "alta")] || l.alta, cola = archivos.slice(); let van = 0;
       const obrero = async () => { while (cola.length) { const [u, n] = cola.shift(); try { await (await fetch(u, { priority: "low" })).arrayBuffer(); } catch (e) {} van += n; avance(van / total); } };
       await Promise.all(Array.from({ length: 6 }, obrero)); avance(1);
     } catch (e) { avance(1); }

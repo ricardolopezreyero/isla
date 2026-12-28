@@ -15,7 +15,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { D, altura } from '../nucleo/datos.js';
 import { tabla } from '../nucleo/carga.js';
-import { especies, cargaFlora, uViento, azarDe } from './flora.js';
+import { especies, cargaFlora, uViento } from './flora.js';
+import { sorteo } from '../nucleo/sorteo.js';
 import { material } from '../materiales/materiales.js';
 
 const BLOQUE = 200, CELDA = 32;
@@ -172,7 +173,7 @@ export async function monta(mundo) {
     return true;
   };
   const ocupa = (e, n, r) => { const k = Math.floor(e / CO) * 4096 + Math.floor(n / CO); let l = ocupado.get(k); if (!l) ocupado.set(k, l = []); l.push(e, n, r); };
-  const r = azarDe(20260);
+  const r = sorteo(20260);                                // antes de cada grupo se llama r.en(lugar): ver nucleo/sorteo.js
   const flores = [], frutales = [], claros = [];
   const verdeAzar = () => { const k = 0.84 + r() * 0.3; return [k * (0.93 + r() * 0.14), k, k * (0.86 + r() * 0.2)]; };
   const RADIO_OCUPA = { arbol: 1.5, mata: 0.55, chica: 0 };
@@ -203,8 +204,9 @@ export async function monta(mundo) {
   const BLANCO = [1, 1, 1];
 
   /** Macizo de flor: un ejemplar al centro, un anillo de arbustos en flor y una orla de flores bajas. */
-  function macizo(e, n, radio = 2.2, estilo = Math.floor(r() * 4)) {
+  function macizo(e, n, radio = 2.2, estilo = 0) {
     if (!buenSuelo(e, n, { margen: 1.2, calle: 0.8 }) || despejado(e, n) || !libre(e, n, 1.2)) return false;
+    r.en('macizo', e, n);
     const centro = ['ave', 'heliconia', 'jengibre', 'croton'][estilo % 4], anillo = ['hibisco' + (estilo % 4), 'jengibre', 'croton', 'buganvilia' + (estilo % 4)][(estilo >> 1) % 4], orla = 'flores' + (estilo % 4);
     for (let i = 0; i < 3; i++) { const a = i * 2.094 + r(); pon(centro, e + Math.cos(a) * 0.45, n + Math.sin(a) * 0.45, { s: 0.9 + r() * 0.3, libre: false, tinte: BLANCO }); }
     const k = Math.round(radio * 2.6);
@@ -313,6 +315,7 @@ export async function monta(mundo) {
 
   /** Matorral que abriga un rincón por detrás y a los lados; el frente (la vista) y el caminito quedan abiertos. */
   function abriga(o, rad) {
+    r.en('abrigo', o.e, o.n);
     const ABRIGO = ['hibisco' + o.k % 4, 'arbusto', 'heliconia', 'croton', 'ave', 'buganvilia' + (o.k + 1) % 4, 'jengibre', 'arbusto'];
     for (let a = 55; a <= 305; a += 13 + r() * 6) {
       const an = (o.mira + a) * Math.PI / 180, d = rad + r() * 1.3, pe = o.e + Math.sin(an) * d, pn = o.n + Math.cos(an) * d;
@@ -353,6 +356,7 @@ export async function monta(mundo) {
         const o = rincon(tipo, e, n, tipo === 'hamaca' ? haciaElMar(e, n) + 90 : haciaElMar(e, n));
         if (!o) break;
         // caminito de lajas desde la calle
+        r.en('lajas', e, n);
         for (let q = ruta.ancho / 2 + 0.6; q < d - (tipo === 'hamaca' ? 1.2 : 2.6); q += 0.78) { const le = e0 + nx * ladoR * q + (r() - 0.5) * 0.16, ln = n0 + nn * ladoR * q + (r() - 0.5) * 0.16; obra.marco(le, ln, altura(le, ln), r() * 360); obra.cil('caliza', 0, 0.02, 0, 0.27 + r() * 0.06, 0.3, 0.07, 7); despeja(le, ln, 0.45, true); }
         abriga(o, tipo === 'hamaca' ? 3.4 : 3.5);
         turno++;
@@ -362,8 +366,9 @@ export async function monta(mundo) {
   }
   // c) Claros de la selva (algunos con asientos: hay que salirse del camino para hallarlos)
   {
-    const rc = azarDe(4107);
+    const rc = sorteo(4107);
     for (let k = 0, intentos = 0; k < 34 && intentos < 6000; intentos++) {
+      rc.en(intentos);
       const e = (rc() * 2 - 1) * (media - 300), n = (rc() * 2 - 1) * (media - 300), h = altura(e, n);
       if (h < 6 || h > 240 || selva(e, n) < 0.45 || jardin(e, n) > 0.2 || pend(e, n) > 0.2 || enEdificio(e, n, 14) || enCalle(e, n, 9)) continue;
       if (claros.some(c => (c.e - e) ** 2 + (c.n - n) ** 2 < 130 * 130) || bocas.some(b => (b.e - e) ** 2 + (b.n - n) ** 2 < 60 * 60)) continue;
@@ -402,6 +407,7 @@ export async function monta(mundo) {
     if (est.hilera) {
       const cada = Math.max(2, Math.round(est.cada / 2.5));
       for (let i = 3, k = 0; i < N - 3; i += cada, k++) for (const lado2 of est.ambos ? [-1, 1] : [k % 2 ? 1 : -1]) {
+        r.en('hilera', pts[i][0], pts[i][1], lado2);
         const m = marco(i), esAcento = est.acento && k % 5 === 3, d = hw + (esAcento ? 4.6 : 2.7) + r() * 0.5, pe = m.e + m.nx * lado2 * d, pn = m.n + m.nn * lado2 * d;
         if (!buenSuelo(pe, pn, { arenaMax: 0.6, calle: 1.5 }) || farolCerca(pe, pn)) continue;
         const nombre = esAcento ? est.acento[(k / 5 | 0) % est.acento.length] : est.hilera;
@@ -413,6 +419,7 @@ export async function monta(mundo) {
     for (const lado2 of [-1, 1]) {
       let resto = 0, cama = null, k = nRuta * 3 + (lado2 > 0 ? 1 : 0), color = 0;
       for (let i = 4; i < N - 4; i++) {
+        r.en('arriate', pts[i][0], pts[i][1], lado2);
         if (resto <= 0) {
           if (cama) { cama = null; resto = (5 + r() * 9) / (est.lleno ?? dens) / 2.5; }          // respiro de césped
           else { cama = est.camas[k++ % est.camas.length]; color = k; resto = (9 + r() * 9) / 2.5; }
@@ -434,7 +441,7 @@ export async function monta(mundo) {
       }
     }
     // Macizos en los extremos de la calle (entradas y esquinas)
-    for (const i of [3, N - 4]) { const m = marco(i); for (const lado2 of [-1, 1]) macizo(m.e + m.nx * lado2 * (hw + 3.6), m.n + m.nn * lado2 * (hw + 3.6), 2.0 + r() * 0.8, nRuta + i + (lado2 > 0 ? 1 : 0)); }
+    for (const i of [3, N - 4]) { const m = marco(i); r.en('esquina', m.e, m.n); for (const lado2 of [-1, 1]) macizo(m.e + m.nx * lado2 * (hw + 3.6), m.n + m.nn * lado2 * (hw + 3.6), 2.0 + r() * 0.8, nRuta + i + (lado2 > 0 ? 1 : 0)); }
   }
 
   // ── 2) Jardín de cada edificio ───────────────────────────────────────────────────────────
@@ -442,6 +449,7 @@ export async function monta(mundo) {
   const siBien = (nombre, q, o = {}, s = {}) => (buenSuelo(q[0], q[1], { margen: 0.9, calle: 0.8, arenaMax: 0.45, ...s }) ? pon(nombre, q[0], q[1], o) : -1);
   for (const p of D.piezas) {
     const c = cajaDe(p), [x0, y0, , x1, y1] = c, k = nVilla;
+    r.en(p.id);                                          // el jardín es del edificio: si se mueve, se lo lleva
     if (p.tipo === 'villa') {
       nVilla++;
       const col = k % 4, lado2 = k % 2 ? 1 : -1;
@@ -490,6 +498,7 @@ export async function monta(mundo) {
     const a = mira * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), w = (cols - 1) * paso / 2, l = (filas - 1) * paso / 2;
     for (const [x, y] of [[0, 0], [-w - 2, -l - 2], [w + 2, -l - 2], [w + 2, l + 2], [-w - 2, l + 2], [0, l + 2], [0, -l - 2], [w + 2, 0], [-w - 2, 0]]) { const pe = e + x * c + y * s, pn = n - x * s + y * c; if (altura(pe, pn) < 2.2 || arena(pe, pn) > 0.2 || roca(pe, pn) > 0.3 || selva(pe, pn) > 0.75 || enEdificio(pe, pn, 3) || enCalle(pe, pn, 1.5) || despejado(pe, pn, 2)) return false; }
     if (Math.abs(altura(e + w * c, n - w * s) - altura(e - w * c, n + w * s)) > 2.8 || huertos.some(h => (h.e - e) ** 2 + (h.n - n) ** 2 < 60 * 60)) return false;
+    r.en('huerto', e, n);
     for (let i = 0; i < filas; i++) for (let j = 0; j < cols; j++) {
       const x = j * paso - w + (r() - 0.5) * 0.5, y = i * paso - l + (r() - 0.5) * 0.5, pe = e + x * c + y * s, pn = n - x * s + y * c;
       pon(tipos[(i * cols + j) % tipos.length], pe, pn, { s: 0.9 + r() * 0.25, tinte: BLANCO, libre: 1.2, fijo: true });
@@ -510,12 +519,14 @@ export async function monta(mundo) {
 
   // ── 4) Los gigantes de la selva: ceibas e higueras con raíces (antes que el resto, para que les dejen sitio) ──
   for (let n = -media + 100; n < media - 100; n += 78) for (let e = -media + 100; e < media - 100; e += 78) {
+    r.en('gigante', e, n);
     const pe = e + (r() - 0.5) * 60, pn = n + (r() - 0.5) * 60, h = altura(pe, pn);
     if (h < 5 || h > 250 || selva(pe, pn) < 0.5 || jardin(pe, pn) > 0.2 || pend(pe, pn) > 0.42 || enEdificio(pe, pn, 14) || enCalle(pe, pn, 6) || despejado(pe, pn, 6)) continue;
     pon(r() < 0.6 ? 'ceiba' : 'higuera', pe, pn, { s: 0.9 + r() * 0.3, libre: 5, ocupa: 3.2 });
   }
   // Bocas de cueva: quedan libres, pero la selva se cierra alrededor para esconderlas
   for (const b of bocas) for (let k = 0; k < 44; k++) {
+    r.en('orla', b.e, b.n, k);
     const a = r() * 6.283, d = b.r + 1.2 + r() * 6, pe = b.e + Math.cos(a) * d, pn = b.n + Math.sin(a) * d;
     if (despejado(pe, pn) || altura(pe, pn) < 1.3) continue;
     pon(['platanera', 'monstera', 'helecho', 'arbusto', 'heliconia', 'palmita', 'platanera', 'monstera'][k % 8], pe, pn, { s: 1.0 + r() * 0.5, libre: false, fijo: true });
@@ -523,6 +534,7 @@ export async function monta(mundo) {
   // Orla de los claros: flor y hoja grande en el borde, flores bajas adentro
   for (const c of claros) {
     if (selva(c.e, c.n) < 0.3) continue;
+    r.en('claro', c.e, c.n);
     for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283 + r() * 0.3, d = c.r * (0.82 + r() * 0.3), pe = c.e + Math.cos(a) * d, pn = c.n + Math.sin(a) * d; if (despejado(pe, pn) < 2 && altura(pe, pn) > 1.4) pon(['heliconia', 'jengibre', 'monstera', 'helecho', 'hibisco0', 'platanera', 'helecho', 'ave'][k % 8], pe, pn, { s: 0.9 + r() * 0.4, libre: false, fijo: true, tinte: BLANCO }); }
     for (let k = 0; k < 10; k++) { const a = r() * 6.283, d = c.r * 0.75 * Math.sqrt(r()), pe = c.e + Math.cos(a) * d, pn = c.n + Math.sin(a) * d; if (despejado(pe, pn) < 2) pon('flores' + (k + (c.e | 0)) % 4, pe, pn, { s: 0.8 + r() * 0.5, tinte: BLANCO }); }
   }
@@ -531,6 +543,7 @@ export async function monta(mundo) {
   const P = 6.6;
   const DOSEL_FLOR = ['primavera', 'jacaranda', 'flamboyan'], SUELTOS = ['mango', 'aguacate', 'guayabo', 'papaya', 'naranjo'], MEDIO = ['platanera', 'palmita', 'heliconia', 'arbusto', 'platanera', 'jengibre'];
   for (let n = -media + 60; n < media - 60; n += P) for (let e = -media + 60; e < media - 60; e += P) {
+    r.en(e, n);
     const pe = e + (r() - 0.5) * P, pn = n + (r() - 0.5) * P, k = r();
     const h = altura(pe, pn);
     if (h < 1.3 || h > 335) continue;
@@ -802,7 +815,7 @@ export async function monta(mundo) {
   return {
     // Dónde crece qué: lo usa capa_pasto para sembrar hoja por hoja
     suelo: { arena, roca, jardin, selva, distCalle, despejado, enHuellas, huellasCerca: (e, n, r) => huellas.filter(h => (h.e - e) ** 2 + (h.n - n) ** 2 < (h.r + r + 4) ** 2) },
-    total: NP, cuenta, asientos, rincones, huertos,
+    total: NP, cuenta, siembra: { x: PX, z: PZ, cual: PV }, asientos, rincones, huertos,
     puntos: { flores, frutales, claros },
     get cerca() { return nCerca; },
     actualiza(dt, t) {

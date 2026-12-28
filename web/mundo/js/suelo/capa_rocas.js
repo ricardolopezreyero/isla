@@ -9,6 +9,7 @@
 // rocas de una zona se hornean en UNA malla. Las grandes estorban el paso y se pueden pisar.
 // Para la vegetación: `piedras` = [{ e, n, r }] (ahí no se siembra).
 import * as THREE from 'three';
+import { sorteo } from '../nucleo/sorteo.js';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { D, altura, pol } from '../nucleo/datos.js';
 import { material } from '../materiales/materiales.js';
@@ -67,7 +68,7 @@ export async function monta(mundo) {
     return im.d[(y * im.w + x) * 4 + canal] / 255;
   };
   const arena = (e, n) => px(mk, e, n, 0), roca = (e, n) => px(mk, e, n, 1), jardin = (e, n) => px(mk, e, n, 2), selva = (e, n) => px(sv, e, n, 0);
-  const r = azarDe(7741);
+  const r = sorteo(7741);                                 // antes de cada roca: r.en(su lugar)
 
   // Formas: riscos (grandes, estriados), bloques (angulosos), cantos (rodados) y guijarros
   const FORMAS = {
@@ -157,6 +158,7 @@ export async function monta(mundo) {
   const PASO = 0.25;
   let puntaHasta = -1, proxPunta = 58 + r() * 4;
   for (let th = 0; th < 360; th += PASO) {
+    r.en('costa', th);
     const rc = costa(th); if (!rc) continue;
     const [e0, n0] = pol(th, rc - 5), ro = roca(e0, n0), ar = arena(e0, n0);
     const en = (dth, d) => pol(th + dth, rc + d);
@@ -202,6 +204,7 @@ export async function monta(mundo) {
   // ── 2) Frente a las villas: peñas oscuras donde su jardín toca el mar ───────────────────────
   D.piezas.filter(p => p.tipo === 'villa').forEach((p, k) => {
     if (k % 2) return;
+    r.en(p.id);
     const a = p.mira * Math.PI / 180, s = Math.sin(a), c = Math.cos(a);
     let d = 14; for (; d < 150; d += 1.5) if (altura(p.e + s * d, p.n + c * d) < 0.05) break;
     if (d >= 150) return;
@@ -220,6 +223,7 @@ export async function monta(mundo) {
   // ── 3) Tierra adentro: afloramientos con musgo en la selva y bloques en la ladera del volcán ──
   const PASO_S = 72;
   for (let n = -media + 120; n < media - 120; n += PASO_S) for (let e = -media + 120; e < media - 120; e += PASO_S) {
+    r.en(e, n);
     const ce = e + (r() - 0.5) * PASO_S, cn = n + (r() - 0.5) * PASO_S, h = altura(ce, cn);
     if (h < 7) continue;
     const ro = roca(ce, cn), se = selva(ce, cn), alto = h > 170;
