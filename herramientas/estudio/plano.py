@@ -87,7 +87,8 @@ def esquiva(pts, ancho, piezas, suyas):
         i, j = np.flatnonzero(toca)[[0, -1]]; a, b = F[max(0, i - 8)], F[min(len(F) - 1, j + 8)]; d = (b - a) / (np.linalg.norm(b - a) + 1e-9); nr = np.array([-d[1], d[0]])
         mejor = None
         for lado in (1, -1):                                                      # cuánto hay que correrse, punto por punto, para librar los muros por ese lado
-            x, y = (O - a) @ d, (O - a) @ nr * lado; u, w = (F - a) @ d, (F - a) @ nr * lado; h = np.zeros(len(F))
+            with np.errstate(all="ignore"):                                       # en Mac, numpy avisa de más al multiplicar; las cuentas están bien
+                x, y = (O - a) @ d, (O - a) @ nr * lado; u, w = (F - a) @ d, (F - a) @ nr * lado; h = np.zeros(len(F))
             for k in range(len(F)):
                 c = np.abs(x - u[k]) < r + 1.5
                 if -r < u[k] < np.linalg.norm(b - a) + r and c.any() and y[c].max() + r + 1.5 > w[k] and y[c].min() < w[k] + r:
