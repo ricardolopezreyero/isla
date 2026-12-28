@@ -49,7 +49,7 @@ export async function monta(mundo) {
   const ctx = () => ({ hora: mundo.amb.hora, sitio: sitio() });
   function sitio() {
     const yo = jugador.mapa; let mejor = null, dm = 140;
-    for (const l of LUGARES) { let p; try { p = l.punto(); } catch { continue; } const d = Math.hypot(p.e - yo.e, p.n - yo.n); if (d < dm) { dm = d; mejor = l; } }
+    for (const l of LUGARES) { if (l.secreto) continue; let p; try { p = l.punto(); } catch { continue; } const d = Math.hypot(p.e - yo.e, p.n - yo.n); if (d < dm) { dm = d; mejor = l; } }
     return mejor ? mejor.nombre.toLowerCase() : null;
   }
 

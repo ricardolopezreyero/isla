@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **153 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **171 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -528,6 +528,58 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 
 ![Arquitectura e interiores, en obra (v1_rec_sl)](img/2026-12-28_0304_v1-rec-sl.jpg)
 
+**03:07 UTC** — Alberca principal de noche
+
+![Alberca principal de noche](img/2026-12-28_0307_p1-n.jpg)
+
+**03:09 UTC** — Llegada al lobby
+
+![Llegada al lobby](img/2026-12-28_0309_l1-lleg.jpg)
+
+**03:09 UTC** — Lobby de noche
+
+![Lobby de noche](img/2026-12-28_0309_l1-n.jpg)
+
+**03:12 UTC** — Restaurante de noche
+
+![Restaurante de noche](img/2026-12-28_0312_r1-n.jpg)
+
+**03:18 UTC** — Llegada monumental de Villa Horizonte
+
+![Llegada monumental de Villa Horizonte](img/2026-12-28_0318_h1-lleg.jpg)
+
+**03:18 UTC** — Villa Horizonte desde el mar
+
+![Villa Horizonte desde el mar](img/2026-12-28_0318_h1-mar.jpg)
+
+**03:18 UTC** — Villa Horizonte de noche
+
+![Villa Horizonte de noche](img/2026-12-28_0318_h1-n.jpg)
+
+**03:27 UTC** — Alberca al atardecer
+
+![Alberca al atardecer](img/2026-12-28_0327_fin-alberca-19.jpg)
+
+**03:27 UTC** — Fachada nueva del ala del hotel: 40 habitaciones amuebladas, terrazas con buganvilia
+
+![Fachada nueva del ala del hotel: 40 habitaciones amuebladas, terrazas con buganvilia](img/2026-12-28_0327_fin-fachada-19.jpg)
+
+**03:27 UTC** — El ala del hotel de noche
+
+![El ala del hotel de noche](img/2026-12-28_0327_fin-fachada-22.jpg)
+
+**03:31 UTC** — Suite de día
+
+![Suite de día](img/2026-12-28_0331_fin-suite-12.jpg)
+
+**03:35 UTC** — Recámara de la villa de noche
+
+![Recámara de la villa de noche](img/2026-12-28_0335_fin-villa-rec-22.jpg)
+
+**03:43 UTC** — Habitación del hotel de noche: cama con cabecera iluminada, tele con el océano, luz cálida suave
+
+![Habitación del hotel de noche: cama con cabecera iluminada, tele con el océano, luz cálida suave](img/2026-12-28_0343_hab-22.jpg)
+
 ### Conversación con los habitantes
 
 **03:28 UTC** — Los habitantes ya tienen nombre y oficio: Ashley, pediatra, saluda al pasar junto a la alberca
@@ -569,6 +621,26 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **03:38 UTC** — El directorio en teléfono, buscando «enfermera»
 
 ![El directorio en teléfono, buscando «enfermera»](img/2026-12-28_0338_9b-enfermeras.jpg)
+
+**03:39 UTC** — Desde el directorio: llegar directo con Ximena, enfermera (vista de teléfono)
+
+![Desde el directorio: llegar directo con Ximena, enfermera (vista de teléfono)](img/2026-12-28_0339_m1-llega.jpg)
+
+**03:39 UTC** — Ximena invita a cenar por su cuenta
+
+![Ximena invita a cenar por su cuenta](img/2026-12-28_0339_m2-invita.jpg)
+
+**03:40 UTC** — En la mesa (teléfono)
+
+![En la mesa (teléfono)](img/2026-12-28_0340_m4-mesa.jpg)
+
+**03:40 UTC** — Como ella invitó, ofrece pagar: «Yo invité, yo pago»
+
+![Como ella invitó, ofrece pagar: «Yo invité, yo pago»](img/2026-12-28_0340_m5-ofrece.jpg)
+
+**03:40 UTC** — «Gracias, acepto» → «Con mucho gusto, fue un placer»
+
+![«Gracias, acepto» → «Con mucho gusto, fue un placer»](img/2026-12-28_0340_m6-invito.jpg)
 
 ### Interfaz
 

@@ -58,7 +58,7 @@ export async function monta(mundo) {
   // ── Asientos: los que declaran los modelos y los rincones del paisaje ─────────────────────
   const asientos = [];
   for (const a of await anclasMundo('asiento')) asientos.push({ pos: a.pos, rumbo: a.rumbo, tipo: a.tipo || 'silla', lugar: a.modelo, grupo: a.lugar });
-  for (const capa of ['vegetacion', 'playa', 'rocas', 'cuevas']) {
+  for (const capa of ['vegetacion', 'playa', 'rocas', 'cuevas', 'casas']) {
     for (const a of mundo.capas[capa]?.asientos || []) asientos.push({ pos: a.pos, rumbo: a.rumbo || 0, tipo: a.tipo || 'banco', lugar: capa, grupo: `${capa}:${a.grupo ?? asientos.length}`, propio: true });
   }
   // Se ocupan por grupos (una mesa completa, una sala): así la gente queda platicando y no regada

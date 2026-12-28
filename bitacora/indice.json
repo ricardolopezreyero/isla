@@ -1430,6 +1430,106 @@
   "alto": 720
  },
  {
+  "archivo": "2026-12-28_0307_p1-n.jpg",
+  "fecha": "2026-12-28 03:07",
+  "frente": "arquitectura",
+  "pie": "Alberca principal de noche",
+  "origen": "p1_n.png",
+  "huella": "e41b16da6d23",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0309_l1-lleg.jpg",
+  "fecha": "2026-12-28 03:09",
+  "frente": "arquitectura",
+  "pie": "Llegada al lobby",
+  "origen": "l1_lleg.png",
+  "huella": "881cedae43c3",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0309_l1-n.jpg",
+  "fecha": "2026-12-28 03:09",
+  "frente": "arquitectura",
+  "pie": "Lobby de noche",
+  "origen": "l1_n.png",
+  "huella": "1a918c34d7e6",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0312_r1-n.jpg",
+  "fecha": "2026-12-28 03:12",
+  "frente": "arquitectura",
+  "pie": "Restaurante de noche",
+  "origen": "r1_n.png",
+  "huella": "bf1e6267e245",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0318_h1-lleg.jpg",
+  "fecha": "2026-12-28 03:18",
+  "frente": "arquitectura",
+  "pie": "Llegada monumental de Villa Horizonte",
+  "origen": "h1_lleg.png",
+  "huella": "2654b2c301ee",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0318_h1-mar.jpg",
+  "fecha": "2026-12-28 03:18",
+  "frente": "arquitectura",
+  "pie": "Villa Horizonte desde el mar",
+  "origen": "h1_mar.png",
+  "huella": "507e35b43d60",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0318_h1-n.jpg",
+  "fecha": "2026-12-28 03:18",
+  "frente": "arquitectura",
+  "pie": "Villa Horizonte de noche",
+  "origen": "h1_n.png",
+  "huella": "f5e41081f863",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0327_fin-alberca-19.jpg",
+  "fecha": "2026-12-28 03:27",
+  "frente": "arquitectura",
+  "pie": "Alberca al atardecer",
+  "origen": "fin_alberca_19.png",
+  "huella": "7734340755da",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0327_fin-fachada-19.jpg",
+  "fecha": "2026-12-28 03:27",
+  "frente": "arquitectura",
+  "pie": "Fachada nueva del ala del hotel: 40 habitaciones amuebladas, terrazas con buganvilia",
+  "origen": "fin_fachada_19.png",
+  "huella": "6ba96ea05234",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_0327_fin-fachada-22.jpg",
+  "fecha": "2026-12-28 03:27",
+  "frente": "arquitectura",
+  "pie": "El ala del hotel de noche",
+  "origen": "fin_fachada_22.png",
+  "huella": "b28adc5aef30",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
   "archivo": "2026-12-28_0328_1-cerca.jpg",
   "fecha": "2026-12-28 03:28",
   "frente": "charla",
@@ -1480,6 +1580,16 @@
   "alto": 720
  },
  {
+  "archivo": "2026-12-28_0331_fin-suite-12.jpg",
+  "fecha": "2026-12-28 03:31",
+  "frente": "arquitectura",
+  "pie": "Suite de día",
+  "origen": "fin_suite_12.png",
+  "huella": "f9c29f82a9b7",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
   "archivo": "2026-12-28_0332_6-cuenta.jpg",
   "fecha": "2026-12-28 03:32",
   "frente": "charla",
@@ -1510,6 +1620,16 @@
   "alto": 720
  },
  {
+  "archivo": "2026-12-28_0335_fin-villa-rec-22.jpg",
+  "fecha": "2026-12-28 03:35",
+  "frente": "arquitectura",
+  "pie": "Recámara de la villa de noche",
+  "origen": "fin_villa_rec_22.png",
+  "huella": "8158b91fe7d1",
+  "ancho": 1280,
+  "alto": 720
+ },
+ {
   "archivo": "2026-12-28_0338_9-habitantes.jpg",
   "fecha": "2026-12-28 03:38",
   "frente": "charla",
@@ -1528,5 +1648,65 @@
   "huella": "0f50ded7b6ed",
   "ancho": 840,
   "alto": 1720
+ },
+ {
+  "archivo": "2026-12-28_0339_m1-llega.jpg",
+  "fecha": "2026-12-28 03:39",
+  "frente": "charla",
+  "pie": "Desde el directorio: llegar directo con Ximena, enfermera (vista de teléfono)",
+  "origen": "m1_llega.png",
+  "huella": "0f1d90e7d685",
+  "ancho": 390,
+  "alto": 844
+ },
+ {
+  "archivo": "2026-12-28_0339_m2-invita.jpg",
+  "fecha": "2026-12-28 03:39",
+  "frente": "charla",
+  "pie": "Ximena invita a cenar por su cuenta",
+  "origen": "m2_invita.png",
+  "huella": "4ed3ffec53c0",
+  "ancho": 390,
+  "alto": 844
+ },
+ {
+  "archivo": "2026-12-28_0340_m4-mesa.jpg",
+  "fecha": "2026-12-28 03:40",
+  "frente": "charla",
+  "pie": "En la mesa (teléfono)",
+  "origen": "m4_mesa.png",
+  "huella": "bf62a7800f4a",
+  "ancho": 390,
+  "alto": 844
+ },
+ {
+  "archivo": "2026-12-28_0340_m5-ofrece.jpg",
+  "fecha": "2026-12-28 03:40",
+  "frente": "charla",
+  "pie": "Como ella invitó, ofrece pagar: «Yo invité, yo pago»",
+  "origen": "m5_ofrece.png",
+  "huella": "521ee1bd2f28",
+  "ancho": 390,
+  "alto": 844
+ },
+ {
+  "archivo": "2026-12-28_0340_m6-invito.jpg",
+  "fecha": "2026-12-28 03:40",
+  "frente": "charla",
+  "pie": "«Gracias, acepto» → «Con mucho gusto, fue un placer»",
+  "origen": "m6_invito.png",
+  "huella": "e49b682e633c",
+  "ancho": 390,
+  "alto": 844
+ },
+ {
+  "archivo": "2026-12-28_0343_hab-22.jpg",
+  "fecha": "2026-12-28 03:43",
+  "frente": "arquitectura",
+  "pie": "Habitación del hotel de noche: cama con cabecera iluminada, tele con el océano, luz cálida suave",
+  "origen": "hab_22.png",
+  "huella": "7f465e5c4d13",
+  "ancho": 1280,
+  "alto": 720
  }
 ]

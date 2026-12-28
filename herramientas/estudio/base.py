@@ -70,6 +70,10 @@ class Pieza:
         self.mats = []
         self.recalcula = True
         self._grupos = []          # grupos abiertos con inicio(): cada primitiva nueva se anota en todos
+        self._fija = self.bm.faces.layers.int.new("orientada")   # 1 = cara con orientación de autor (no recalcular)
+        self._uvf = self.bm.faces.layers.int.new("uvfija")       # 1 = cara con UV propias 0..1 (cuadros, pantallas, tapetes)
+        self._uv = self.bm.loops.layers.uv.new("UVMap")
+        self._anclas = []          # (tipo, vértice de posición, vértice de frente, datos): viajan con los grupos
 
     def _anota(self, verts):
         for g in self._grupos:
@@ -81,13 +85,29 @@ class Pieza:
             self.mats.append(mat)
         return self.mats.index(mat)
 
-    def caja(self, x0, x1, y0, y1, z0, z1, mat, rz=0.0, rx=0.0, ry=0.0, pivote=None):
-        """Caja entre dos esquinas. Giros (radianes) alrededor de `pivote` (por omisión, su centro)."""
+    def caja(self, x0, x1, y0, y1, z0, z1, mat, rz=0.0, rx=0.0, ry=0.0, pivote=None, sin="", suave=False):
+        """Caja entre dos esquinas. Giros (radianes) alrededor de `pivote` (por omisión, su centro).
+        `sin`: caras que NO se hacen porque nadie las ve — letras x X y Y z Z (minúscula = lado menor)."""
         mi = self._mi(mat)
         x0, x1 = min(x0, x1), max(x0, x1)
         y0, y1 = min(y0, y1), max(y0, y1)
         z0, z1 = min(z0, z1), max(z0, z1)
         cx, cy, cz = (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2
+        if sin:
+            giro = None
+            if rz or rx or ry:
+                p = Vector(pivote if pivote else (cx, cy, cz))
+                giro = Matrix.Translation(p) @ Matrix.Rotation(rz, 4, 'Z') @ Matrix.Rotation(ry, 4, 'Y') @ Matrix.Rotation(rx, 4, 'X') @ Matrix.Translation(-p)
+            v = [self.bm.verts.new((x, y, z)) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]   # índice = x + 2y + 4z
+            for letra, idx in (("x", (0, 4, 6, 2)), ("X", (1, 3, 7, 5)), ("y", (0, 1, 5, 4)), ("Y", (2, 6, 7, 3)), ("z", (0, 2, 3, 1)), ("Z", (4, 5, 7, 6))):
+                if letra not in sin:
+                    f = self.bm.faces.new([v[i] for i in idx])
+                    f.material_index = mi
+                    f.smooth = suave
+                    f[self._fija] = 1
+            if giro is not None:
+                bmesh.ops.transform(self.bm, matrix=giro, verts=v)
+            return self._anota(v)
         m = Matrix.Translation((cx, cy, cz)) @ Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1))
         if rz or rx or ry:
             p = Vector(pivote if pivote else (cx, cy, cz))
@@ -96,14 +116,73 @@ class Pieza:
         r = bmesh.ops.create_cube(self.bm, size=1.0, matrix=m)
         for f in {f for v in r["verts"] for f in v.link_faces}:
             f.material_index = mi
+            f.smooth = suave
         return self._anota(r["verts"])
 
     def transforma(self, verts, m):
         bmesh.ops.transform(self.bm, matrix=m, verts=verts)
 
-    def espejo_x(self):
-        bmesh.ops.scale(self.bm, vec=(-1, 1, 1), verts=self.bm.verts)
-        bmesh.ops.reverse_faces(self.bm, faces=self.bm.faces)
+    def espejo_x(self, grupo=None):
+        """Refleja en X toda la pieza (o sólo un grupo). Las anclas se reflejan con ella."""
+        vs = list(self.bm.verts) if grupo is None else self.cierra(grupo)
+        bmesh.ops.scale(self.bm, vec=(-1, 1, 1), verts=vs)
+        bmesh.ops.reverse_faces(self.bm, faces=list({f for v in vs for f in v.link_faces}))
+
+    def quad(self, p0, p1, p2, p3, mat, uv=False, suave=False):
+        """Cara suelta de 4 puntos, antihoraria vista desde su frente (2 triángulos: cuadros, espejos, tapetes).
+        uv=True le da UV propias 0..1 (p0 = abajo-izquierda, p1 = abajo-derecha) en vez de la proyección en metros."""
+        mi = self._mi(mat)
+        f = self.bm.faces.new(self._anota([self.bm.verts.new(p) for p in (p0, p1, p2, p3)]))
+        f.material_index = mi
+        f.smooth = suave
+        f[self._fija] = 1
+        if uv:
+            f[self._uvf] = 1
+            for lazo, c in zip(f.loops, uv if isinstance(uv, (list, tuple)) else ((0, 0), (1, 0), (1, 1), (0, 1))):
+                lazo[self._uv].uv = c
+        return f
+
+    def panel(self, x, y, z0, z1, ancho, mat, rz=0.0, uv=False, sep=0.0):
+        """Rectángulo vertical colgado en un muro: centro (x, y), de z0 a z1; rz = hacia dónde ve (0 = +Y)."""
+        dx, dy = math.cos(rz) * ancho / 2, math.sin(rz) * ancho / 2
+        nx, ny = -math.sin(rz) * sep, math.cos(rz) * sep
+        a, b = (x - dx + nx, y - dy + ny), (x + dx + nx, y + dy + ny)
+        return self.quad((b[0], b[1], z0), (a[0], a[1], z0), (a[0], a[1], z1), (b[0], b[1], z1), mat, uv=uv)
+
+    def piso(self, x0, x1, y0, y1, z, mat, uv=False, abajo=False):
+        """Rectángulo horizontal (viendo hacia arriba, o hacia abajo con abajo=True): tapetes, plafones, espejos de agua."""
+        if abajo:
+            return self.quad((x0, y1, z), (x1, y1, z), (x1, y0, z), (x0, y0, z), mat, uv=uv)
+        return self.quad((x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z), mat, uv=uv)
+
+    def disco(self, x, y, z, r, mat, seg=10, sy=1.0):
+        """Disco horizontal viendo hacia arriba (platos, espejos de agua redondos)."""
+        mi = self._mi(mat)
+        f = self.bm.faces.new(self._anota([self.bm.verts.new((x + r * math.cos(2 * math.pi * i / seg), y + sy * r * math.sin(2 * math.pi * i / seg), z)) for i in range(seg)]))
+        f.material_index = mi
+        f[self._fija] = 1
+        return f
+
+    def ancla(self, clase, x, y, z, rz=0.0, **datos):
+        """Declara un punto útil para otras capas (espejo, apagador, asiento, luz…). rz en radianes: hacia dónde ve
+        (0 = +Y local). Viaja con los grupos y los espejos porque se guarda como dos vértices sueltos."""
+        a = self.bm.verts.new((x, y, z))
+        b = self.bm.verts.new((x - math.sin(rz), y + math.cos(rz), z))
+        self._anota([a, b])
+        self._anclas.append((clase, a, b, datos))
+
+    def _saca_anclas(self):
+        res = {}
+        for clase, a, b, datos in self._anclas:
+            d = b.co - a.co
+            r = dict(x=round(a.co.x, 2), y=round(a.co.y, 2), z=round(a.co.z, 2))
+            if clase != "luz":
+                r["rz"] = round(math.degrees(math.atan2(-d.x, d.y)), 1)
+            r.update({k: v for k, v in datos.items() if v is not None})
+            res.setdefault(clase, []).append(r)
+        bmesh.ops.delete(self.bm, geom=[v for _, a, b, _ in self._anclas for v in (a, b)], context='VERTS')
+        self._anclas = []
+        return res
 
     def inicio(self):
         """Abre un grupo: los vértices creados después se pueden mover juntos con `mueve_desde(grupo, …)`.
@@ -111,6 +190,11 @@ class Pieza:
         g = []
         self._grupos.append(g)
         return g
+
+    def cierra(self, grupo):
+        """Cierra un grupo sin moverlo."""
+        self._grupos = [g for g in self._grupos if g is not grupo]
+        return grupo
 
     def mueve_desde(self, grupo, loc=(0, 0, 0), rz=0.0, escala=1.0):
         self._grupos = [g for g in self._grupos if g is not grupo]
@@ -172,7 +256,9 @@ class Pieza:
     def termina(self, col=None, bisel=0.0, seg=1):
         """Crea el objeto con UV en caja (metros). bisel > 0 mata las aristas vivas."""
         me = bpy.data.meshes.new(self.nombre)
-        bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces) if self.recalcula else None
+        self.anclas = self._saca_anclas()
+        if self.recalcula:
+            bmesh.ops.recalc_face_normals(self.bm, faces=[f for f in self.bm.faces if not f[self._fija]])
         self.bm.to_mesh(me)
         self.bm.free()
         for m in self.mats:
@@ -182,6 +268,10 @@ class Pieza:
         if bisel > 0:
             aplica_bisel(ob, bisel, seg)
         uv_caja(ob.data)
+        for n in ("orientada", "uvfija"):
+            a = ob.data.attributes.get(n)
+            if a is not None:
+                ob.data.attributes.remove(a)
         return ob
 
 
@@ -214,6 +304,15 @@ def uv_caja(me):
     uv[:, 0] = np.where(eje == 0, p[:, 1], p[:, 0])
     uv[:, 1] = np.where(eje == 2, p[:, 1], p[:, 2])
     capa = me.uv_layers.new(name="UVMap") if not me.uv_layers else me.uv_layers[0]
+    fija = me.attributes.get("uvfija")
+    if fija is not None and fija.domain == 'FACE':              # caras con UV propias (cuadros, pantallas): se respetan
+        f = np.empty(len(me.polygons), dtype=np.int32)
+        fija.data.foreach_get("value", f)
+        if f.any():
+            previa = np.empty(n * 2, dtype=np.float32)
+            capa.data.foreach_get("uv", previa)
+            m = np.repeat(f.astype(bool), tot)
+            uv[m] = previa.reshape(-1, 2)[m]
     capa.data.foreach_set("uv", uv.ravel())
 
 

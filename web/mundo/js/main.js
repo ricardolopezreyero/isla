@@ -65,6 +65,8 @@ async function inicia() {
 
   // Dónde aparece el caminante
   if (q.has('hora')) amb.fijaHora(parseFloat(q.get('hora')));
+  // Lugares secretos que aportan las capas (casas del árbol…): no salen en el mapa, pero se llega con ?lugar=<id>
+  for (const capa of Object.values(mundo.capas)) for (const s of capa?.sitios || []) if (s?.id && Number.isFinite(s.e) && !LUGARES.some(l => l.id === s.id)) LUGARES.push({ id: s.id, nombre: s.nombre || s.id, secreto: true, punto: () => s });
   const lugar = LUGARES.find(l => l.id === q.get('lugar')) || LUGARES[0];
   const pos = q.get('pos')?.split(',').map(Number);
   if (pos) jugador.coloca(pos[0], pos[1], pos[2] || 0);

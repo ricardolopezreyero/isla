@@ -244,7 +244,7 @@ export function local(e, d, p, I, ctx = {}) {
   const R = [];
   if (I.nombre && d.acto !== 'saluda') R.push(`Mucho gusto, ${I.nombre}.` + (e.dijo.includes('nombre') ? '' : ` Yo soy ${p.nombre}.`)), e.dijo.includes('nombre') || e.dijo.push('nombre');
   if (I.preguntaNombre) { R.push(`Me llamo ${p.nombre}.` + (e.visitante || I.nombre ? '' : ' ¿Y tú?')); e.dijo.includes('nombre') || e.dijo.push('nombre'); if (!e.visitante) e.pregunto.push('nombre'); }
-  if (I.preguntaAnimo && d.acto !== 'saluda') { const [est, porque] = animo1(p).split(':'); R.push((bajo ? 'La verdad, ' : alto ? '¡Muy bien! ' : 'Bien, ') + est.trim() + (porque ? ':' + porque : '') + '.' + (e.pregunto.includes('animo') ? '' : ' ¿Y tú?')); e.pregunto.push('animo'); e.dijo.push('animo'); }
+  if (I.preguntaAnimo && d.acto !== 'saluda') { const [est, porque] = animo1(p).split(':'); R.push((bajo ? 'La verdad, ' : alto ? '¡Muy bien! ' : 'Bien, ') + (alto && !bajo ? est.trim()[0].toUpperCase() + est.trim().slice(1) : est.trim()) + (porque ? ':' + porque : '') + '.' + (e.pregunto.includes('animo') ? '' : ' ¿Y tú?')); e.pregunto.push('animo'); e.dijo.push('animo'); }
   if (I.preguntaOficio) { R.push(equipo ? `Soy ${p.oficio} aquí en la isla. ${p.dato}.` : `Soy ${p.oficio}, en ${p.ciudad}.`); e.dijo.push('oficio', 'dato'); }
   if (I.preguntaOrigen) { R.push(`Soy de ${p.ciudad}${p.pais !== 'México' ? ', ' + p.pais : ''}.` + (equipo ? ` Llevo ${p.anios} año${p.anios > 1 ? 's' : ''} viviendo aquí.` : '')); e.dijo.push('origen'); }
   if (I.preguntaEdad) R.push((p.humor ?? 0.5) > 0.7 ? `${p.edad}… pero no le digas a nadie.` : `Tengo ${p.edad}.`);

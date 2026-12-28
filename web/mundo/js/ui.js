@@ -102,7 +102,7 @@ export function montaUI(mundo) {
     M = pintaMapa(640);
     const caja = mapa.querySelector('.lienzo');
     caja.append(M.cv, flecha);
-    LUGARES.forEach(l => {
+    LUGARES.filter(l => !l.secreto).forEach(l => {
       const p = l.punto(), d = el('b', 'pin', `<span>${l.nombre}</span>`);
       d.style.left = M.X(p.e) / 6.4 + '%'; d.style.top = M.Y(p.n) / 6.4 + '%';
       d.onclick = e => { e.stopPropagation(); ir(p.e, p.n, p.rumbo, p.alto); };

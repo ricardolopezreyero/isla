@@ -39,20 +39,32 @@ def catalogo():
 def construye(nombre, f, bisel):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     piezas = f()
-    obs, info = [], {}
+    obs, info, anclas = [], {}, {}
     for P in piezas:
         if len(P.bm.verts) == 0:
             P.bm.free()
             continue
+        # «__base» lleva bisel; «__base_lisa» (obra menuda, forros, escaleras) y «__det» no
         ob = P.termina(bisel=bisel if P.nombre.endswith("__base") else 0.0)
         ob.data.calc_loop_triangles()
+        for tipo, lista in P.anclas.items():
+            anclas.setdefault(tipo, []).extend(lista)
+        if len(ob.data.loop_triangles) == 0:
+            bpy.data.objects.remove(ob)
+            continue
         obs.append(ob)
-        info[P.nombre.split("__")[-1]] = len(ob.data.loop_triangles)
+        clave = "det" if "__det" in P.nombre else "base"
+        info[clave] = info.get(clave, 0) + len(ob.data.loop_triangles)
     co = [ob.matrix_world @ v.co for ob in obs for v in ob.data.vertices]
     caja = [round(min(c[i] for c in co), 2) for i in range(3)] + [round(max(c[i] for c in co), 2) for i in range(3)]
     ruta = SAL / f"{nombre}.glb"
     base.exporta_glb(ruta, obs)
-    return dict(tris=info, caja=caja, kb=round(ruta.stat().st_size / 1024))
+    res = dict(tris=info, caja=caja, kb=round(ruta.stat().st_size / 1024))
+    if anclas:
+        # Puntos útiles para otras capas, en el marco local del modelo (x derecha, y frente, z arriba; rz en grados,
+        # 0 = viendo hacia +Y, antihorario visto desde arriba): espejo, apagador, asiento, luz.
+        res["anclas"] = anclas
+    return res
 
 
 def main(args):
@@ -69,8 +81,10 @@ def main(args):
             print(f"✗ no existe el modelo «{nombre}»"); continue
         t = time.time()
         indice[nombre] = construye(nombre, *cat[nombre])
-        print(f"✓ {nombre:14s} {indice[nombre]['tris']}  {indice[nombre]['kb']} KB  {time.time() - t:.1f}s")
-    indice_ruta.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=1))
+        na = {k: len(v) for k, v in indice[nombre].get("anclas", {}).items()}
+        print(f"✓ {nombre:14s} {indice[nombre]['tris']}  {indice[nombre]['kb']} KB  anclas {na}  {time.time() - t:.1f}s")
+    texto = json.dumps(dict(sorted(indice.items())), ensure_ascii=False, separators=(",", ":"))
+    indice_ruta.write_text(texto.replace('},"', '},\n"'))
 
 
 if __name__ == "__main__":

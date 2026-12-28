@@ -41,7 +41,16 @@ export async function monta(mundo) {
   // ── Dónde hay lámparas ──
   const anclas = [];
   const conAnclas = new Set();
-  for (const a of await anclasMundo('luz')) { a.pos.lugar = a.lugar; a.pos.fuerza = a.tipo === 'indirecta' ? 0.6 : 1; anclas.push(a.pos); conAnclas.add(a.modelo); }
+  // Bajo techo la misma lámpara rebota en muros claros: va mucho más suave y alcanza menos (no cruza al cuarto vecino).
+  // Al aire libre (terrazas, azoteas, llegada, fuego) conserva su fuerza.
+  const AFUERA = /terraza|azotea|llegada|gala|fuego|bar_agua|jardin|muelle|alberca/;
+  const FUERZA = { indirecta: 0.07, lampara: 0.16, colgante: 0.2, fuego: 0.3 };
+  for (const a of await anclasMundo('luz')) {
+    const fuera = AFUERA.test(a.zona || '') || a.tipo === 'fuego';
+    a.pos.lugar = a.lugar; a.pos.fuerza = fuera ? (a.tipo === 'indirecta' ? 0.35 : a.tipo === 'fuego' ? 0.3 : 0.6) : FUERZA[a.tipo] ?? 0.16;
+    a.pos.alcance = fuera ? 26 : 11; a.pos.fuego = a.tipo === 'fuego';
+    anclas.push(a.pos); conAnclas.add(a.modelo);
+  }
   D.piezas.forEach((p, k) => {                               // modelos que aún no declaran sus lámparas
     const modelo = p.tipo === 'villa' ? ['villa', 'villa_b', 'villa_c'][p.variante || 0] : p.tipo;
     if (conAnclas.has(modelo)) return;
@@ -79,7 +88,7 @@ export async function monta(mundo) {
     pon(lugar, i) { estado.set(lugar, i % ESCENAS.length); espera = 0; },
     /** Otra capa declara una lámpara (p. ej. una fogata): pos (Vector3) y fuerza. Se enciende con la hora. */
     agrega(pos, fuerza = 1) { const v = pos.clone(); v.lugar = ''; v.fuerza = fuerza; anclas.push(v); },
-    actualiza(dt) {
+    actualiza(dt, t = 0) {
       const k = mundo.amb.luces;
       espera -= dt;
       if (espera <= 0) {
@@ -109,7 +118,8 @@ export async function monta(mundo) {
         const e = escenaDe(a.lugar), objetivo = 95 * nivelDe(a.lugar) * (a.fuerza || 1) * l.userData.sube;
         l.intensity += (objetivo - l.intensity) * Math.min(1, dt * 6);          // las escenas cambian con suavidad
         l.color.lerp(_c.setHex(e.color), Math.min(1, dt * 6));
-        l.distance = 30;
+        l.distance = a.alcance || 30;
+        if (a.fuego) { l.color.setHex(0xff8a3c); l.intensity *= 0.86 + 0.14 * Math.sin(t * 9 + a.x) * Math.sin(t * 5.3 + a.z); }
       }
     },
   };

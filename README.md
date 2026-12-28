@@ -4,7 +4,7 @@
 
 Un mundo 3D persistente, calidad AAA, ambientado en una isla volcánica privada convertida en el mega-resort de lujo más cuidado que exista. La meta es que cualquiera que entre diga: *«esto es mucho mejor que cualquier resort real; pensaron en absolutamente todo»*.
 
-> **Estado (28-dic-2026):** primera versión **caminable en el navegador**, hecha 100 % con código (sin Unreal): la isla completa con hotel de 800 habitaciones, 80 villas, Villa Horizonte, 100 personas en las calles, mapa, hora del día y carta del restaurante. Cómo está hecha y cómo cambiar una sola parte: [docs/13-mundo-web.md](docs/13-mundo-web.md).
+> **Estado (28-dic-2026):** primera versión **caminable en el navegador**, hecha 100 % con código (sin Unreal): la isla completa con hotel de 800 habitaciones, 80 villas, Villa Horizonte, 100 personas en las calles, mapa, hora del día y carta del restaurante. Cómo está hecha y cómo cambiar una sola parte: [docs/13-mundo-web.md](docs/13-mundo-web.md). Los **1,000 habitantes** con los que se puede platicar (por escrito o de voz) y el algoritmo de naturalidad: [docs/14-habitantes-y-charla.md](docs/14-habitantes-y-charla.md).
 >
 > **Estado anterior (26-oct-2026):** base lista, página «en construcción» publicada, proyecciones privadas con login y bitácora funcionando, plan de personajes y revisión de números hechos. Siguiente: **Fase A · Plan rápido** y montar Unreal Engine 5 (ver [roadmap](docs/01-roadmap.md)).
 
