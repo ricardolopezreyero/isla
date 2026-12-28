@@ -26,8 +26,9 @@ export class Jugador {
     this._eventos();
   }
 
-  coloca(e, n, rumboGrados = 0, h) {
-    this.pos.set(e, h ?? this._suelo(e, -n, 1e4), -n);
+  /** Aparece en (e, n). `alto`: hasta cuántos metros sobre el terreno se busca piso (terrazas elevadas). */
+  coloca(e, n, rumboGrados = 0, h, alto = 1.2) {
+    this.pos.set(e, h ?? this._suelo(e, -n, alturaXZ(e, -n) + alto), -n);
     this.rumbo = THREE.MathUtils.degToRad(rumboGrados);
     this.incl = 0;
     this.velY = 0;

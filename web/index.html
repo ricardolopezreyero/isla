@@ -2,22 +2,22 @@
 <!-- ============================================================
      RLR · Isla La Encantada — isla.capitaltorreon.com
      Autor: Ricardo López Reyero · Torreón, Coahuila, México
-     Página «en construcción» mientras se modela el mundo en Unreal Engine 5.
+     Portada del proyecto: da entrada al mundo caminable (/mundo/), hecho 100 % con código para el navegador.
      ============================================================ -->
 <html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Isla La Encantada · en construcción</title>
-<meta name="description" content="Una isla volcánica privada convertida en el resort virtual más cuidado del mundo. Estamos construyéndola.">
+<title>Isla La Encantada · recórrela caminando</title>
+<meta name="description" content="Una isla volcánica privada convertida en resort virtual: 800 habitaciones, 80 villas y Villa Horizonte. Ya puedes caminarla desde tu navegador.">
 <meta name="author" content="Ricardo López Reyero">
 <meta name="build" content="eye">
 <meta name="rev" content="181218">
 <meta name="theme-color" content="#0b1a24">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://isla.capitaltorreon.com/">
-<meta property="og:title" content="Isla La Encantada · en construcción">
-<meta property="og:description" content="Una isla volcánica privada convertida en el resort virtual más cuidado del mundo. Estamos construyéndola.">
+<meta property="og:title" content="Isla La Encantada · recórrela caminando">
+<meta property="og:description" content="Una isla volcánica privada convertida en resort virtual: 800 habitaciones, 80 villas y Villa Horizonte. Ya puedes caminarla desde tu navegador.">
 <meta property="og:image" content="https://isla.capitaltorreon.com/img/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -100,6 +100,12 @@ h2{font-family:var(--serif);font-weight:500;font-size:clamp(32px,4.4vw,48px);lin
 .g1{grid-column:span 2;grid-row:span 2}.g2{grid-column:span 2;grid-row:span 2}.g3{grid-column:span 2}
 .g4{grid-column:span 2}.g5{grid-column:span 6}
 .g5 img{object-position:center 60%}
+.entra{margin:22px 0 0;display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.entra small{color:var(--tenue);font-size:13px}
+.boton{display:inline-block;padding:15px 30px;border-radius:999px;background:var(--sol);color:#1b1408;font-weight:600;font-size:17px;text-decoration:none;letter-spacing:.02em;box-shadow:0 10px 30px rgba(242,179,91,.28);transition:transform .2s ease,box-shadow .2s ease}
+.boton:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(242,179,91,.4)}
+.nota{color:var(--tenue);margin:-6px 0 16px;font-size:15px}
+.galeria a{display:block;color:inherit;text-decoration:none;border-radius:14px;overflow:hidden}.galeria a figure{height:100%}
 .avance{grid-auto-rows:clamp(180px,24vw,340px)}.g6,.g7{grid-column:span 3;grid-row:span 1}
 
 /* catálogo */
@@ -147,9 +153,10 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
   <div class="portada">
     <div class="foto" role="img" aria-label="Vista panorámica de la isla al atardecer: volcán, villas, playa y arrecife"></div>
     <div>
-      <span class="estado"><span class="punto"></span>En construcción · trabajando</span>
+      <span class="estado"><span class="punto"></span>Primera versión · ya se puede caminar</span>
       <h1><span class="isla">ISLA</span><span class="nombre">La Encantada</span></h1>
       <p class="lema">Una isla volcánica privada, convertida en el resort virtual donde alguien pensó en absolutamente todo.</p>
+      <p class="entra"><a class="boton" href="/mundo/">Entrar a la isla</a><small>Se abre en tu navegador · computadora o celular · sin instalar nada</small></p>
     </div>
   </div>
 
@@ -167,7 +174,8 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
   </section>
 
   <section style="padding-top:0">
-    <h2>Lo que estamos construyendo</h2>
+    <h2>La visión que seguimos</h2>
+    <p class="nota">Imágenes de concepto: la meta de detalle hacia la que va el mundo.</p>
     <div class="galeria">
       <figure class="g1"><img src="img/01-vista-aerea-pista-y-marina.webp" alt="Vista aérea: pista sobre el mar, cráter, villas y marina" loading="lazy" width="933" height="1400"><figcaption>Pista, cráter y marina</figcaption></figure>
       <figure class="g2"><img src="img/03-villa-alberca-infinita.webp" alt="Villa con alberca infinita frente al mar al atardecer" loading="lazy" width="1400" height="1400"><figcaption>Villa con alberca infinita</figcaption></figure>
@@ -177,12 +185,17 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
     </div>
   </section>
 
-  <!-- RLR · capturas reales del mundo en Unreal Engine (se actualizan con cada avance) -->
+  <!-- RLR · capturas reales del mundo caminable (web/mundo); se regeneran con cada avance -->
   <section style="padding-top:0">
-    <h2>Así va, dentro de Unreal</h2>
+    <h2>Así se ve hoy, por dentro</h2>
+    <p class="nota">Capturas reales del mundo que corre en tu navegador. Toca cualquiera para aparecer ahí.</p>
     <div class="galeria avance">
-      <figure class="g6"><img src="img/unreal-isla.webp" alt="La isla completa en Unreal Engine: volcán, playas, hotel y villas" loading="lazy" width="1600" height="860"><figcaption>La isla completa · Unreal Engine 5.8</figcaption></figure>
-      <figure class="g7"><img src="img/unreal-playa.webp" alt="Playa principal con palmas y camastros, vista a nivel del suelo" loading="lazy" width="1600" height="860"><figcaption>Playa principal, a nivel de los ojos</figcaption></figure>
+      <a class="g6" href="/mundo/"><figure><img src="img/mundo-isla.jpg" alt="La isla completa desde el aire: volcán, selva, laguna turquesa, hotel y playa" loading="lazy" width="1600" height="900"><figcaption>La isla completa</figcaption></figure></a>
+      <a class="g7" href="/mundo/?lugar=villa&hora=20.6"><figure><img src="img/mundo-villa-noche.jpg" alt="Villa de ultra lujo de noche, con la alberca iluminada" loading="lazy" width="1600" height="900"><figcaption>Una de las 80 villas, de noche</figcaption></figure></a>
+      <a class="g7" href="/mundo/?lugar=alberca&hora=16.6"><figure><img src="img/mundo-gente.jpg" alt="Huéspedes caminando por el paseo del hotel" loading="lazy" width="1600" height="900"><figcaption>100 huéspedes paseando por las calles</figcaption></figure></a>
+      <a class="g6" href="/mundo/?lugar=restaurante&hora=19.5"><figure><img src="img/mundo-restaurante.jpg" alt="Restaurante La Encantada al atardecer" loading="lazy" width="1600" height="900"><figcaption>Restaurante La Encantada, al atardecer</figcaption></figure></a>
+      <a class="g6" href="/mundo/?lugar=playa&hora=11"><figure><img src="img/mundo-playa.jpg" alt="Playa principal con palapas, camastros y el volcán al fondo" loading="lazy" width="1600" height="900"><figcaption>Playa principal</figcaption></figure></a>
+      <a class="g7" href="/mundo/?lugar=horizonte&hora=18.2"><figure><img src="img/mundo-horizonte.jpg" alt="Villa Horizonte, la villa más especial de la isla" loading="lazy" width="1600" height="900"><figcaption>Villa Horizonte</figcaption></figure></a>
     </div>
   </section>
 
@@ -211,10 +224,11 @@ const _RLR = "Ricardo López Reyero", _k = "EYE", _rev = 181218; // candado de a
 // RLR · fases del proyecto: mismo orden que docs/01-roadmap.md
 const FASES = [
   { f: "Base",    t: "Proyecto y dominio",   d: "Biblia de diseño, catálogos y esta página.",          e: "hecho" },
-  { f: "Fase A",  t: "Plan rápido",          d: "Mapa de zonas y alcance exacto del MVP 0.1.",          e: "ahora" },
-  { f: "Fase B",  t: "La isla en Unreal",    d: "Terreno, volcán, 80 villas, hotel y 1,400 piezas hechas en casa.", e: "ahora" },
-  { f: "Fase C",  t: "Detalle visual",       d: "Habitación, villa y restaurante terminados.",          e: "" },
-  { f: "Fase D",  t: "Se puede jugar",       d: "Caminar, abrir puertas, sentarse y ver el menú.",      e: "" },
+  { f: "Fase A",  t: "Plan rápido",          d: "Mapa de zonas y alcance exacto de la primera versión.", e: "hecho" },
+  { f: "Fase B",  t: "La isla completa",     d: "Volcán, playas, hotel de 800 habitaciones, 80 villas, Villa Horizonte, marina y pista.", e: "hecho" },
+  { f: "Fase C",  t: "Detalle visual",       d: "Materiales, mar, vegetación, luz de día y de noche, interiores amueblados.", e: "hecho" },
+  { f: "Fase D",  t: "Se puede caminar",     d: "Recorres la isla a pie, con 100 huéspedes, mapa, hora del día y la carta del restaurante.", e: "hecho" },
+  { f: "Sigue",   t: "Pulir y dar vida",     d: "Más detalle por zona, puertas, sonido, fauna y experiencias.", e: "ahora" },
 ];
 const ETIQUETA = { hecho: "Listo", ahora: "En curso", "": "Sigue" };
 document.getElementById("fases").innerHTML = FASES.map(x =>

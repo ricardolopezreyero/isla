@@ -105,9 +105,9 @@ export function montaUI(mundo) {
     LUGARES.forEach(l => {
       const p = l.punto(), d = el('b', 'pin', `<span>${l.nombre}</span>`);
       d.style.left = M.X(p.e) / 6.4 + '%'; d.style.top = M.Y(p.n) / 6.4 + '%';
-      d.onclick = e => { e.stopPropagation(); ir(p.e, p.n, p.rumbo); };
+      d.onclick = e => { e.stopPropagation(); ir(p.e, p.n, p.rumbo, p.alto); };
       caja.append(d);
-      const b = el('button', '', l.nombre); b.onclick = () => ir(p.e, p.n, p.rumbo);
+      const b = el('button', '', l.nombre); b.onclick = () => ir(p.e, p.n, p.rumbo, p.alto);
       mapa.querySelector('.lista').append(b);
     });
     caja.onclick = e => {
@@ -119,7 +119,7 @@ export function montaUI(mundo) {
     mm.append(mini, el('i', 'yo'));
     mm.onclick = () => abre(mapa);
   };
-  function ir(e, n, rumbo) { jugador.libre = false; bVuelo.classList.remove('on'); jugador.coloca(e, n, rumbo); cierra(); }
+  function ir(e, n, rumbo, alto) { jugador.libre = false; bVuelo.classList.remove('on'); jugador.coloca(e, n, rumbo, undefined, alto); cierra(); }
 
   // ── Menú del restaurante ─────────────────────────────────────────────────────────────────
   const carta = el('section', 'mapa carta oculto');

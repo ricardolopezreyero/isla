@@ -206,7 +206,7 @@ const cristales = [];
 
 export function actualizaMateriales(amb, t) {
   const k = amb.luces;
-  for (const m of cristales) m.opacity = 0.55 - 0.27 * k;          // de día el cristal refleja; de noche deja ver el interior encendido
+  for (const m of cristales) m.opacity = 0.44 - 0.16 * k;          // de día el cristal refleja; de noche deja ver el interior encendido
   for (const m of vivos) {
     const l = m.userData.luz;
     let e = l.dia + (l.noche - l.dia) * k;

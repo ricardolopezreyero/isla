@@ -6,14 +6,17 @@ Basado en el [Plan de acción MVP](biblia/05-plan-de-accion-mvp.md). La regla de
 
 ## Dónde estamos
 
+> **28-dic-2026 · cambio de rumbo:** la isla dejó Unreal y ahora es un **mundo caminable en el navegador, hecho con código** ([13 · El mundo web](13-mundo-web.md)). Las fases B, C y D quedaron cubiertas en esa versión: [isla.capitaltorreon.com/mundo](https://isla.capitaltorreon.com/mundo/). Las secciones de abajo conservan el plan original como referencia.
+
 | Etapa | Duración estimada | Estado |
 |---|---|---|
 | Base · proyecto y dominio | — | ✅ Listo (25-oct-2026) |
-| Fase A · Plan rápido | ≈ 1 semana | 🟡 En curso |
-| Fase B · Greybox en Unreal | ≈ 2–3 semanas | 🟡 Arrancó el 26-oct-2026: isla completa en bloques ([11](11-greybox-fase-b.md)) |
-| Fase C · Detalle visual con asset packs | ≈ 4–6 semanas | ⚪ Sigue |
-| Fase D · Interactividad mínima | ≈ 2–4 semanas | ⚪ Sigue |
-| **MVP 0.1 jugable** | **≈ 9–14 semanas** desde la Fase A | |
+| Fase A · Plan rápido | ≈ 1 semana | ✅ Plano completo de la isla en `herramientas/estudio/plano.py` |
+| Fase B · La isla completa | ≈ 2–3 semanas | ✅ 28-dic-2026: volcán, playas, hotel (800 hab.), 80 villas, Villa Horizonte, marina y pista, en el mundo web |
+| Fase C · Detalle visual | ≈ 4–6 semanas | ✅ Primera versión: materiales, mar, vegetación, día/noche, interiores amueblados. Se sigue puliendo por zonas |
+| Fase D · Interactividad mínima | ≈ 2–4 semanas | ✅ Primera versión: caminar/volar, 100 personas, mapa, hora, fichas y carta. Faltan puertas, sentarse y sonido |
+| **Versión 0.1 caminable** | | ✅ **Publicada el 28-dic-2026** |
+| Pulir y dar vida (0.2) | continuo | 🟡 Sigue: más detalle por zona, puertas, sonido, fauna, experiencias |
 
 Cuando cambie el estado, actualizar esta tabla **y** el arreglo `FASES` de [`web/index.html`](../web/index.html) (la sección «Cómo vamos» de la página), y desplegar.
 

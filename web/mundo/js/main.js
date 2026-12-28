@@ -64,7 +64,7 @@ async function inicia() {
   const lugar = LUGARES.find(l => l.id === q.get('lugar')) || LUGARES[0];
   const pos = q.get('pos')?.split(',').map(Number);
   if (pos) jugador.coloca(pos[0], pos[1], pos[2] || 0);
-  else { const p = lugar.punto(); jugador.coloca(p.e, p.n, p.rumbo); }
+  else { const p = lugar.punto(); jugador.coloca(p.e, p.n, p.rumbo, undefined, p.alto); }
   const cam = q.get('cam')?.split(',').map(Number);
   if (cam) {
     jugador.libre = true;
