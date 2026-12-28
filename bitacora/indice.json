@@ -1878,5 +1878,25 @@
   "huella": "4c104f37b740",
   "ancho": 1920,
   "alto": 720
+ },
+ {
+  "archivo": "2026-12-28_1513_vb.jpg",
+  "fecha": "2026-12-28 15:13",
+  "frente": "mar",
+  "pie": "Mar y arena con el revelado nuevo, 17 y 19.7 h. Se ve un error de rayas en la arena, ya corregido.",
+  "origen": "vb.png",
+  "huella": "ccadf583b6e5",
+  "ancho": 1920,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-28_1517_vc.jpg",
+  "fecha": "2026-12-28 15:17",
+  "frente": "mundo",
+  "pie": "El relieve del suelo por fin se aplica: arena, pasto y roca volcánica escaneados, 17 y 19.7 h.",
+  "origen": "vc.png",
+  "huella": "d1f2dae00909",
+  "ancho": 1920,
+  "alto": 540
  }
 ]

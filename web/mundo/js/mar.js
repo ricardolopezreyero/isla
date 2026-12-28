@@ -186,7 +186,7 @@ export class Mar {
           // El agua conserva su color aunque la luz venga cálida (atardecer): sólo toma una parte del tinte
           vec3 luzC = mix(vec3(dot(uLuz, vec3(0.30, 0.50, 0.20))), uLuz, 0.5);
           cuerpo *= luzC * difusa;
-          float opaco = 1.0 - exp(-prof * 1.9);
+          float opaco = 1.0 - exp(-prof * 3.4);
 
           // Espuma: encaje que entra y sale en el filo de la orilla + líneas de rompiente que avanzan
           float ne = fbm(p * 0.9 + vec2(uT * 0.05, 0.0));

@@ -38,6 +38,7 @@ async function inicia() {
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.info.autoReset = false;                          // un cuadro son varias pasadas: se cuentan juntas
   renderer.shadowMap.enabled = calidad.sombras > 0;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
@@ -98,7 +99,7 @@ async function inicia() {
   let cuadros = 0, lento = 1 / 60;
   const capas = Object.values(mundo.capas).filter(c => c && c.actualiza);
   function cuadro() {
-    reloj.update();
+    reloj.update(); renderer.info.reset();
     const dt = Math.min(reloj.getDelta(), 0.1);
     mundo.reloj.dt = dt; mundo.reloj.t += dt;
     jugador.actualiza(dt);

@@ -190,6 +190,7 @@ TODO = {
     'estuco': directa('white_plaster_02', .38, .92, .5), 'coralina': directa('coral_stone_wall', .95, .5), 'volcanica': directa('rock_wall_13', .8, .4), 'laja': laja(), 'roca': directa('rock_face_03', 1.05, .4, .6),
     # pisos
     'losa': directa('marble_01', .8, .6, .8), 'adoquin': sillares(['rock_2', 'rock_surface'], 2.4, 8, 16, .006, .006, .07, .62, .32), 'concreto': directa('concrete_floor_02', .45, .7), 'asfalto': directa('asphalt_07', .9, .6),
+    'hojarasca': directa('forest_leaves_03', 1.0, .5, .9), 'arena': directa('sand_01', .5, .7, .5),
     # maderas
     'teca': directa('teak_veneer', 1.1, .3), 'nogal': directa('smoked_walnut_veneer', .9, .3), 'roble': directa('oak_veneer_03', 1.2, .3),
     'deck': tablas(['teak_veneer', 'walnut_veneer_02'], 1.8, 13, .006, .004, .13, 1, 1.4), 'duela': tablas(['oak_veneer_03', 'teak_veneer'], 2.4, 14, .0016, .0015, .09, 2, 1.0),

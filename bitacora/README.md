@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **188 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **190 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -115,6 +115,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **14:55 UTC** — Revelado fotográfico: oclusión de contacto, rebote del suelo, curva de película y halo. Lobby y villa a las 11, 17, 19.7, 19.9 y 22 h.
 
 ![Revelado fotográfico: oclusión de contacto, rebote del suelo, curva de película y halo. Lobby y villa a las 11, 17, 19.7, 19.9 y 22 h.](img/2026-12-28_1455_h4.jpg)
+
+**15:17 UTC** — El relieve del suelo por fin se aplica: arena, pasto y roca volcánica escaneados, 17 y 19.7 h.
+
+![El relieve del suelo por fin se aplica: arena, pasto y roca volcánica escaneados, 17 y 19.7 h.](img/2026-12-28_1517_vc.jpg)
 
 ### Cielo, nubes y luz
 
@@ -239,6 +243,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **02:53 UTC** — Bajo el agua al atardecer
 
 ![Bajo el agua al atardecer](img/2026-12-28_0253_mar-a-sub19.jpg)
+
+**15:13 UTC** — Mar y arena con el revelado nuevo, 17 y 19.7 h. Se ve un error de rayas en la arena, ya corregido.
+
+![Mar y arena con el revelado nuevo, 17 y 19.7 h. Se ve un error de rayas en la arena, ya corregido.](img/2026-12-28_1513_vb.jpg)
 
 ### Fauna
 

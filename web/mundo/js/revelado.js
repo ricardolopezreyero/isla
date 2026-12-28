@@ -64,7 +64,7 @@ const CRECE = /* glsl */`uniform sampler2D tA, tB; uniform vec2 uPx;
     sal = vec4(mix(textureLod(tA, v, 0.).rgb, c / 16., .62), 1.); }`;
 
 const FINAL = /* glsl */`${FONDO}
-  uniform sampler2D tLuz, tAO, tHalo; uniform vec2 uPxAO; uniform float uAO, uHalo, uVer, uT, uSat, uPunch; uniform vec3 uBalance;
+  uniform sampler2D tLuz, tAO, tHalo; uniform vec2 uPxAO; uniform float uAO, uHalo, uVer, uT, uSat, uPunch, uVivo; uniform vec3 uBalance;
   #include <tonemapping_pars_fragment>
   vec3 srgb(vec3 c){ return mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)); }
   float azar(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -81,7 +81,8 @@ const FINAL = /* glsl */`${FONDO}
     c *= mix(vec3(ao), pow(vec3(ao), 1.6 - .6 * rebote), .5);
     c = mix(c, textureLod(tHalo, v, 0.).rgb, uHalo) * uBalance;
     vec2 o = v - .5; c *= 1. - dot(o, o) * .28;
-    c = AgXToneMapping(max(c, vec3(0.)));
+    float l0 = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l0), c, uVivo), vec3(0.));     // la película satura antes de comprimir: turquesas y flores vivos
+    c = AgXToneMapping(c);
     // AgX deja un negativo plano: aquí se revela con contraste y color
     c = pow(c, vec3(uPunch)); float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, uSat), vec3(0.));
     c = srgb(c); float g = azar(gl_FragCoord.xy + fract(uT) * 61.) - .5; c += g * (.010 * (1. - l) + 1. / 255.);
@@ -99,7 +100,7 @@ export class Revelado {
     this.suaviza = pasada({ tAO: u(null), uPx: u(new THREE.Vector2()) }, SUAVIZA);
     this.reduce = pasada({ tA: u(null), uPx: u(new THREE.Vector2()), uPrimera: u(0) }, REDUCE);
     this.crece = pasada({ tA: u(null), tB: u(null), uPx: u(new THREE.Vector2()) }, CRECE);
-    this.final = pasada({ ...par(), tLuz: u(null), tAO: u(null), tHalo: u(null), uPxAO: u(new THREE.Vector2()), uAO: u(1), uHalo: u(0.045), uVer: u(q.get('ver') === 'oclusion' ? 1 : 0), uT: u(0), uSat: u(1.22), uPunch: u(1.18), uBalance: u(new THREE.Vector3(1, 1, 1)), toneMappingExposure: u(1) }, FINAL);
+    this.final = pasada({ ...par(), tLuz: u(null), tAO: u(null), tHalo: u(null), uPxAO: u(new THREE.Vector2()), uAO: u(1), uHalo: u(0.045), uVer: u(q.get('ver') === 'oclusion' ? 1 : 0), uT: u(0), uSat: u(1.22), uPunch: u(1.18), uVivo: u(1.15), uBalance: u(new THREE.Vector3(1, 1, 1)), toneMappingExposure: u(1) }, FINAL);
     this.tam = new THREE.Vector2(); this.mide();
   }
 
@@ -134,7 +135,7 @@ export class Revelado {
     const F = this.final.uniforms;
     F.tLuz.value = this.luz.texture; F.tAO.value = this.a2.texture; F.uPxAO.value.set(1 / this.a2.width, 1 / this.a2.height); F.tHalo.value = previo.texture;
     F.toneMappingExposure.value = r.toneMappingExposure * (amb.revelado?.exposicion ?? 1.5); F.uT.value = t;
-    if (amb.revelado) { F.uBalance.value.copy(amb.revelado.balance); F.uHalo.value = amb.revelado.halo; F.uSat.value = amb.revelado.sat; F.uPunch.value = amb.revelado.punch; }
+    if (amb.revelado) { F.uBalance.value.copy(amb.revelado.balance); F.uHalo.value = amb.revelado.halo; F.uSat.value = amb.revelado.sat; F.uPunch.value = amb.revelado.punch; F.uVivo.value = amb.revelado.vivo ?? 1.15; }
     this.pasa(this.final, null);
     r.shadowMap.autoUpdate = sombra;
   }

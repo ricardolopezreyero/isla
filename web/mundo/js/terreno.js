@@ -47,6 +47,9 @@ function material() {
     tArena: { value: tex('./tex/arena.jpg') }, tPasto: { value: tex('./tex/pasto.jpg') },
     tRoca: { value: tex('./tex/roca.jpg') }, tVolc: { value: tex('./tex/roca_volcanica.jpg') },
     nArena: { value: tex('./tex/arena_n.jpg', false) }, nPasto: { value: tex('./tex/pasto_n.jpg', false) }, nRoca: { value: tex('./tex/roca_n.jpg', false) },
+    // Escaneados neutros (promedio 0.5): roca viva y hojarasca. tRoca, tVolc y nRoca quedan para quien los pide desde aquí
+    tPena: { value: tex('./tex/escaneo/roca.webp') }, nPena: { value: tex('./tex/escaneo/roca_n.webp', false) },
+    tHoja: { value: tex('./tex/escaneo/hojarasca.webp') }, nHoja: { value: tex('./tex/escaneo/hojarasca_n.webp', false) },
     uPasto: { value: new THREE.Vector4(0, 0, 0, 0) },      // zona con pasto hoja por hoja (e, n, radio): ahí el suelo es tierra y penumbra
     uLado: { value: 2 * D.meta.media + D.meta.paso },
     // Huecos del terreno (bocas y tragaluces de las cuevas): un atlas de hasta 3 mosaicos lado a lado con la
@@ -54,7 +57,7 @@ function material() {
     uHuecos: { value: texturaSinHuecos() },
     uHuecoCaja: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   };
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0, normalMap: u.nArena.value });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
@@ -66,14 +69,20 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec3 vPosM;
-        uniform sampler2D uMask, tArena, tPasto, tRoca, tVolc, nArena, nPasto, nRoca;
+        uniform sampler2D uMask, tArena, tPasto, nArena, nPasto, tPena, nPena, tHoja, nHoja;
         uniform float uLado; uniform vec4 uPasto;
-        float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+        float h21(vec2 p){ uvec2 q = uvec2(ivec2(floor(p))) * uvec2(1597334673u, 3812015801u); return float((q.x ^ q.y) * 1597334673u) * (1.0 / 4294967295.0); }
         float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
         float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }
         vec3 dosEscalas(sampler2D t, vec2 uv, float a, float b){ return mix(texture2D(t, uv / a).rgb, texture2D(t, uv / b).rgb, 0.45); }
-        vec3 gMk; vec2 gUv;
+        // Repetir sin que se note: dos lecturas corridas al azar por zonas, mezcladas donde el detalle ayuda a esconder la costura
+        vec3 suelto(sampler2D t, vec2 p, float m){
+          vec2 uv = p / m, dx = dFdx(uv), dy = dFdy(uv); float k = vnoise(p * 0.47 / m) * 8.0, i = floor(k), f = k - i;
+          vec2 a = sin(vec2(3.0, 7.0) * i), b = sin(vec2(3.0, 7.0) * (i + 1.0));
+          vec3 ca = textureGrad(t, uv + a, dx, dy).rgb, cb = textureGrad(t, uv + b, dx, dy).rgb;
+          return mix(ca, cb, smoothstep(0.2, 0.8, f - 0.1 * dot(ca - cb, vec3(1.0)))); }
+        vec3 gMk; vec2 gUv; float gSeco, gLejos;
         ${GLSL_HUECOS}`)
       .replace('#include <map_fragment>', `
         gUv = vec2(vPosM.x, -vPosM.z);
@@ -86,40 +95,63 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         gMk.g = max(gMk.g, gLabio); gMk.r *= 1.0 - gLabio;
         // Arena blanca de coral; mojada junto al agua; arrecife y pasto marino en el fondo
         vec3 ar = dosEscalas(tArena, gUv, 3.1, 19.0);
-        ar = (0.55 + 0.9 * dot(ar, vec3(0.3333))) * vec3(0.66, 0.535, 0.37);      // arena dorada clara (albedo real ≈ 0.5: no se quema al sol)
+        ar = (0.55 + 0.9 * dot(ar, vec3(0.3333))) * vec3(0.70, 0.555, 0.37);      // arena dorada clara (albedo real ≈ 0.5: no se quema al sol)
         ar = mix(ar, ar * vec3(0.90, 0.84, 0.74), g1 * 0.5);
+        // De cerca: granos claros y oscuros, pedacitos de concha y ondas de viento sobre la arena seca
+        float cerca = 1.0 - smoothstep(2.0, 14.0, distance(cameraPosition, vPosM));
+        float gr = h21(floor(gUv * 420.0)), co = h21(floor(gUv * 61.0) + 9.0);
+        ar *= 1.0 + cerca * ((gr - 0.5) * 0.34 + step(0.9965, co) * 0.75 - step(co, 0.0025) * 0.45);
         float moj = 1.0 - smoothstep(0.08, 0.7, alt);
         ar = mix(ar, ar * vec3(0.62, 0.56, 0.48), moj * 0.8);
         float arrecife = smoothstep(0.52, 0.62, fbm(gUv * 0.016 + 3.0)) * smoothstep(-1.2, -2.6, alt);
         ar = mix(ar, mix(vec3(0.05, 0.11, 0.08), vec3(0.20, 0.22, 0.12), g2), arrecife * 0.85);
-        // Césped de resort y suelo de selva
+        gLejos = smoothstep(60.0, 420.0, distance(cameraPosition, vPosM));
+        // Césped de resort
         vec3 ce = dosEscalas(tPasto, gUv, 4.3, 27.0) * vec3(0.62, 1.05, 0.50) * 1.35;
         ce = mix(ce, ce * vec3(0.72, 0.86, 0.6), g2);
-        vec3 su = mix(vec3(0.05, 0.11, 0.03), vec3(0.14, 0.20, 0.07), g2);
-        su = mix(su, texture2D(tPasto, gUv / 6.0).rgb * vec3(0.45, 0.7, 0.35), 0.5);
-        // Roca clara en la costa, volcánica oscura arriba
-        vec3 ro = dosEscalas(tRoca, gUv, 9.0, 47.0) * vec3(0.95, 0.88, 0.80);
-        vec3 vo = dosEscalas(tVolc, gUv, 7.0, 41.0) * vec3(0.36, 0.31, 0.30);
+        // Suelo de selva: hojarasca escaneada, tierra oscura y musgo; de lejos se vuelve sotobosque (el hueco entre copas nunca es liso)
+        vec3 ho = suelto(tHoja, gUv, 2.3);
+        vec3 su = ho * mix(vec3(0.165, 0.112, 0.062), vec3(0.085, 0.064, 0.040), g2) * 2.0;
+        float musgo = smoothstep(0.42, 0.72, fbm(gUv * 0.21 + 11.0));
+        su = mix(su, ho * vec3(0.060, 0.098, 0.028) * 2.0, musgo * 0.75);
+        float mata = fbm(gUv * 0.16), mata2 = fbm(gUv * 0.55 + 5.0);
+        vec3 sotobosque = mix(vec3(0.012, 0.026, 0.008), vec3(0.075, 0.125, 0.034), smoothstep(0.25, 0.75, mata * 0.55 + mata2 * 0.45)) * (0.75 + 0.5 * g1);
+        su = mix(su, sotobosque, gLejos);
+        // Roca: caliza clara en la costa, basalto con óxido arriba
+        vec3 pe = suelto(tPena, gUv, 5.2), pg = texture2D(tPena, gUv / 43.0).rgb; pe *= 0.45 + 1.1 * pg;
+        float oxido = smoothstep(0.45, 0.7, fbm(gUv * 0.012 + 2.0) + (pg.r - 0.5) * 0.3);
+        vec3 ro = pe * vec3(0.34, 0.30, 0.245) * 2.0;
+        vec3 vo = pe * mix(vec3(0.105, 0.092, 0.088), vec3(0.215, 0.105, 0.068), oxido * 0.8) * 2.0;
         ro = mix(ro, vo, smoothstep(120.0, 300.0, alt));
         ro = mix(ro, ro * 0.6, g1 * 0.5);
         vec3 col = mix(su, ce, gMk.b);
-        // Bajo el pasto vivo: tierra húmeda y hojarasca en sombra; a lo lejos vuelve el color de las hojas
+        // Bajo el pasto vivo: tierra y hojarasca; en el césped, verde hondo entre las hojas. A lo lejos vuelve el color de las hojas
         float bajoPasto = uPasto.z > 0.0 ? 1.0 - smoothstep(uPasto.z * 0.45, uPasto.z * 0.95, distance(gUv, uPasto.xy)) : 0.0;
+        gSeco = bajoPasto;
         if (bajoPasto > 0.0) {
-          vec3 tierra = texture2D(tRoca, gUv / 0.9).rgb * vec3(0.20, 0.155, 0.10) + texture2D(tPasto, gUv / 0.7).rgb * vec3(0.10, 0.12, 0.05);
           float prado = smoothstep(0.25, 0.5, gMk.b);
-          vec3 tapete = texture2D(tPasto, gUv / 0.55).rgb * vec3(0.40, 0.86, 0.24);                 // césped tupido: verde hondo entre las hojas
-          col = mix(col, mix(mix(col * 0.45, tierra, 0.6), tapete, 0.18 + 0.72 * prado), bajoPasto * smoothstep(1.1, 1.5, alt));
+          vec3 tapete = texture2D(tPasto, gUv / 0.55).rgb * vec3(0.40, 0.86, 0.24);
+          col = mix(col, mix(mix(col, su, 0.7), tapete, 0.10 + 0.80 * prado), bajoPasto * smoothstep(1.1, 1.5, alt));
         }
-        col = mix(col, ro, gMk.g);
+        float dRoca = clamp((gMk.g - 0.5) * 2.2 + (pe.g - 0.5) * 1.3 + 0.5, 0.0, 1.0); dRoca = mix(gMk.g, dRoca, step(0.02, gMk.g));
+        col = mix(col, ro, dRoca);
         col = mix(col, ar, gMk.r);
         col *= 1.0 - 0.5 * gHueco * gHueco;
         diffuseColor.rgb = col;`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness - 0.6 * gMk.r * (1.0 - smoothstep(0.08, 0.7, vPosM.y));`)
-      .replace('vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', `
-        vec3 nA = texture2D(nArena, gUv / 3.1).xyz, nP = texture2D(nPasto, gUv / 4.3).xyz, nR = texture2D(nRoca, gUv / 9.0).xyz;
+      .replace('#include <normal_fragment_maps>', `
+        vec3 nA = texture2D(nArena, gUv / 3.1).xyz, nP = texture2D(nPasto, gUv / 4.3).xyz, nR = suelto(nPena, gUv, 5.2), nH = suelto(nHoja, gUv, 2.3);
+        nP = mix(mix(nH, vec3(0.5, 0.5, 1.0), gLejos), nP, gMk.b);
         vec3 mapN = mix(mix(nP, nR, gMk.g), nA, gMk.r) * 2.0 - 1.0;
-        mapN.xy *= mix(0.8, 1.6, gMk.g);`);
+        { // ondas de viento (6–9 cm), quebradas y a manchones; no llegan a la arena mojada
+          float d = distance(cameraPosition, vPosM), k = gMk.r * (1.0 - smoothstep(9.0, 38.0, d)) * smoothstep(0.55, 1.1, vPosM.y);
+          if (k > 0.01) { float w = fbm(gUv * 0.33); vec2 r = normalize(vec2(0.82, 0.57) + (w - 0.5) * 0.9); float f = dot(gUv, r) * 52.0 + fbm(gUv * 1.3) * 11.0;
+            mapN.xy += r * (cos(f) + 0.35 * cos(2.0 * f + 0.7)) * 0.13 * k * smoothstep(0.35, 0.62, fbm(gUv * 0.19 + 4.0)) + (vec2(h21(floor(gUv * 420.0)), h21(floor(gUv * 420.0) + 3.0)) - 0.5) * 0.30 * k * (1.0 - smoothstep(1.5, 6.0, d));
+            vec2 hu = vec2(fbm(gUv * 2.1), fbm(gUv * 2.1 + 17.0)) - 0.5; mapN.xy += hu * 0.35 * k; }
+        }
+        mapN.xy *= mix(mix(1.15, 0.8, gMk.b), 1.7, gMk.g);
+        { vec3 nW = inverseTransformDirection(normal, viewMatrix), tE = normalize(vec3(1.0, 0.0, 0.0) - nW * nW.x), tN = normalize(vec3(0.0, 0.0, -1.0) + nW * nW.z);
+          normal = normalize((viewMatrix * vec4(normalize(tE * mapN.x + tN * mapN.y + nW * mapN.z), 0.0)).xyz); }`);
   };
   m.customProgramCacheKey = () => 'terreno-isla';
   m.userData.u = u;

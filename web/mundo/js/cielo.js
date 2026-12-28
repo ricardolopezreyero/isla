@@ -127,9 +127,10 @@ export class Ambiente {
     this.renderer.toneMappingExposure = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.84, 0.50, bajo), 1.15, noche);
     // Revelado: de día balance cálido de película; al ocaso se respeta el dorado; de noche, sombras frías y luces con más halo
     const v = this.revelado;
-    v.exposicion = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.75, 2.15, bajo), 1.6, noche);
+    v.exposicion = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.8, 3.1, bajo), 1.6, noche);
     v.balance.set(THREE.MathUtils.lerp(1.0, 1.05, bajo), 1, THREE.MathUtils.lerp(1.0, 0.93, bajo)).lerp(new THREE.Vector3(1, 1, 1), noche);
-    v.halo = THREE.MathUtils.lerp(0.045, 0.075, noche); v.sat = 1.25; v.punch = THREE.MathUtils.lerp(1.25, 1.36, bajo * (1 - noche));
+    v.halo = THREE.MathUtils.lerp(0.045, 0.075, noche); const d = bajo * (1 - noche);
+    v.sat = 1.24 - 0.12 * d; v.punch = 1.25 + 0.24 * d; v.vivo = 1.04 + 0.26 * d;
     this.firmamento.fija(this);
     this._sucio = true;
     for (const f of this.alCambiar) f(this);
