@@ -132,7 +132,7 @@ export class Multitud {
     if (this.moldes.has(archivo)) return this.moldes.get(archivo).lista;
     const molde = { archivo, gltf: null, uso: 0 }; this.moldes.set(archivo, molde);
     molde.lista = new Promise(listo => this.cola.push(async () => {
-      try { const g = await cargaGLB(RUTA + archivo); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.renderer.compileAsync?.(g.scene, this.mundo.camara, this.mundo.raiz).catch(() => {}); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
+      try { const g = await cargaGLB(RUTA + archivo); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
       listo(molde); this.bajando--; this._sigue();
     }));
     this._sigue(); return molde.lista;

@@ -329,16 +329,16 @@ export async function monta(mundo) {
   }
   const bases = [...grupos.values()].map(({ mat, g, l }) => { const x = new THREE.InstancedMesh(g, dameMateria(mat), l.length); l.forEach((m, i) => x.setMatrixAt(i, m)); Object.assign(x, { receiveShadow: true, castShadow: true, name: 'arte:base' }); x.computeBoundingSphere(); mundo.escena.add(x); return x; });
   const tallada = new Map();
-  function trae(id) {
+  function trae(id, mat) {
     let q = tallada.get(id); if (q) return q; q = { cerca: null, lejos: null }; tallada.set(id, q);
-    cargaGLB(`${RUTA3D}${id}.glb`).then(g => { g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!o.isMesh) return; const src = o.geometry, geo = new THREE.BufferGeometry(); const P = src.attributes.position, pos = new Float32Array(P.count * 3), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(pos, i * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', src.attributes.normal); geo.setAttribute('aMat', src.attributes.color); geo.setIndex(src.index); q[/lejos/.test(o.name) ? 'lejos' : 'cerca'] = geo; }); sucio = true; }).catch(e => { console.error('[arte]', id, e); });
+    cargaGLB(`${RUTA3D}${id}.glb`).then(async g => { const nuevas = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!o.isMesh) return; const src = o.geometry, geo = new THREE.BufferGeometry(); const P = src.attributes.position, pos = new Float32Array(P.count * 3), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(pos, i * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', src.attributes.normal); geo.setAttribute('aMat', src.attributes.color); geo.setIndex(src.index); nuevas[/lejos/.test(o.name) ? 'lejos' : 'cerca'] = geo; }); const muestra = new THREE.Mesh(nuevas.cerca, dameMateria(mat)); muestra.receiveShadow = true; await mundo.estrena(muestra); Object.assign(q, nuevas); sucio = true; }).catch(e => { console.error('[arte]', id, e); });
     return q;
   }
   function esculturas(cam) {
     const l = []; for (const s of sitios) { const d = s.centro.distanceTo(cam), R = (s.fuera ? (s.t.talla === 'G' ? 260 : 90) : 24) * nivel.alcance; s.d = d / s.t.alto; if (d < R) l.push(s); else if (s.malla) { mundo.escena.remove(s.malla); s.malla = null; } }
     l.sort((a, b) => a.d - b.d); l.forEach((s, i) => {
       if (i >= nivel.esculturas) { if (s.malla) { mundo.escena.remove(s.malla); s.malla = null; } return; }
-      const q = trae(s.t.id); if (!q.cerca) return; const g = s.d > 16 && q.lejos ? q.lejos : q.cerca;
+      const q = trae(s.t.id, s.t.m); if (!q.cerca) return; const g = s.d > 16 && q.lejos ? q.lejos : q.cerca;
       if (!s.malla) { s.malla = new THREE.Mesh(g, dameMateria(s.t.m)); s.malla.matrixAutoUpdate = false; s.malla.matrix.copy(s.m); s.malla.matrixWorldNeedsUpdate = true; Object.assign(s.malla, { castShadow: s.fuera, receiveShadow: true, name: 'arte:' + s.t.id }); mundo.escena.add(s.malla); } else if (s.malla.geometry !== g) s.malla.geometry = g;
     });
   }

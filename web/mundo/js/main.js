@@ -16,7 +16,7 @@ import { LUGARES } from './nucleo/lugares.js';
 import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
-import { preparaCarga } from './nucleo/carga.js';
+import { preparaCarga, estrena, texturasListas, abreTelon } from './nucleo/carga.js';
 import { Horneada } from './luz/horneada.js';
 import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
 
@@ -84,7 +84,8 @@ async function inicia() {
   const mundo = { THREE, raiz, escena: raiz, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [], revelado: null, cerca: zonaDeLlegada() };
   mundo.techos = techos(calidad.nombre);                    // otra capa puede sumar los suyos: mundo.techos.agrega(volumen, e, n, h, mira)
   if (!q.has('sinhorno')) mundo.horno = mundo.techos.horno = new Horneada(renderer, calidad.nombre);   // la luz ya calculada de cada edificio
-  await preparaCarga(renderer, calidad);
+  mundo.revelado = conRevelado ? new Revelado(renderer, camara, q) : null; mundo.estrena = estrena;
+  await preparaCarga(mundo);
   const montador = mundo.montador = new Montador(mundo, CAPAS);
   mundo.cuadro = 0; mundo.sombras = new Sombras(mundo);     // el mapa de sombras se redibuja por partes, sólo lo que cambió
   colisiones.recuerda = q.has('panel');
@@ -101,7 +102,7 @@ async function inicia() {
     renderer.setSize(innerWidth, innerHeight);
   });
 
-  const revelado = mundo.revelado = conRevelado ? new Revelado(renderer, camara, q) : null;
+  const { revelado } = mundo;
   let ojo = 1, cuadros = 0, lento = 1 / 60;
   const reloj = new THREE.Timer();
 
@@ -138,16 +139,14 @@ async function inicia() {
   // Antes de abrir el telón: compilar todo lo que ya está puesto (en paralelo, en la tarjeta) y dar una vuelta completa a escondidas,
   // para que la gráfica reciba ahora los modelos y texturas de alrededor y no cuando el visitante voltee a verlos.
   avance('Encendiendo el atardecer…', 0.9);
-  const compila = grupo => revelado ? revelado.compila(grupo, camara, raiz) : renderer.compileAsync(grupo, camara, raiz);
-  paso(0); await compila(raiz);
+  paso(0); await Promise.all([estrena(raiz), texturasListas(8)]);
   const rumbo = jugador.rumbo;
   for (let k = 1; k <= 8; k++) { jugador.rumbo = rumbo + k * Math.PI / 4; paso(1 / 60); avance('Encendiendo el atardecer…', 0.9 + k / 80); await new Promise(r => setTimeout(r, 0)); }
   jugador.rumbo = rumbo; paso(1 / 60);
-  mundo.corre(true);
+  abreTelon(); mundo.corre(true);
   avance('Listo', 1); document.body.classList.add('listo'); window.__listo = true;
 
   // Segunda tanda, ya caminando: cada capa se arma escondida, compila y aparece
-  mundo.prepara = compila;
   await montaCapas(montador, true); colisiones.construye(); window.__completo = true;
   if (q.has('panel')) import('./desarrollo/panel.js').then(m => m.montaPanel(mundo)).catch(err => console.error('[panel]', err));
 }

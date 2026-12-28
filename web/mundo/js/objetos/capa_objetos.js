@@ -35,13 +35,13 @@ const _y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _e = new THR
 
 /** Todas las instancias de un material en una sola llamada de dibujo. */
 class LoteUnido {
-  constructor(escena, nombreMat) { this.escena = escena; this.nombre = nombreMat; this.mat = material(nombreMat); this.malla = null; this.vivas = 0; this.v = 0; this.k = 0; }
+  constructor(mundo, nombreMat) { this.mundo = mundo; this.escena = mundo.escena; this.nombre = nombreMat; this.mat = material(nombreMat); this.malla = null; this.vivas = 0; this.v = 0; this.k = 0; }
   geometria(geo) {
     const nv = geo.attributes.position.count, nk = geo.index.count;
     if (!this.malla) {
       this.malla = new THREE.BatchedMesh(256, Math.max(8192, nv * 2), Math.max(24576, nk * 2), this.mat);
       Object.assign(this.malla, { name: 'objetos:' + this.nombre, frustumCulled: false, perObjectFrustumCulled: true, sortObjects: false, castShadow: false, receiveShadow: true });
-      this.escena.add(this.malla);
+      const m = this.malla; m.visible = false; this.escena.add(m); this.mundo.estrena(m).then(() => { m.visible = true; });
     } else if (this.v + nv > this.malla._maxVertexCount || this.k + nk > this.malla._maxIndexCount) {
       this.malla.setGeometrySize(Math.max(this.malla._maxVertexCount * 2, this.v + nv), Math.max(this.malla._maxIndexCount * 2, this.k + nk));
     }
@@ -60,7 +60,7 @@ class LoteUnido {
 
 /** Respaldo sin multi_draw: un InstancedMesh por geometría (conjunto × material). */
 class LotePorPieza {
-  constructor(escena, nombreMat) { this.escena = escena; this.nombre = nombreMat; this.mat = material(nombreMat); this.piezas = []; }
+  constructor(mundo, nombreMat) { this.mundo = mundo; this.escena = mundo.escena; this.nombre = nombreMat; this.mat = material(nombreMat); this.piezas = []; }
   geometria(geo) { this.piezas.push({ geo, im: null, manijas: [] }); return this.piezas.length - 1; }
   pon(gid, m) {
     const p = this.piezas[gid];
@@ -171,7 +171,7 @@ export async function monta(mundo) {
         gltf.scene.traverse(o => {
           if (!o.isMesh) return;
           const nm = o.material.name, geo = o.geometry;
-          if (!lotes.has(nm)) lotes.set(nm, new Lote(mundo.escena, nm));
+          if (!lotes.has(nm)) lotes.set(nm, new Lote(mundo, nm));
           const lote = lotes.get(nm);
           mo.partes.push({ lote, gid: lote.geometria(geo) });
         });

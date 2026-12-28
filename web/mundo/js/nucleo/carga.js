@@ -3,6 +3,8 @@
 //   await modelo(url)            → glTF. Vienen comprimidos (herramientas/estudio/glb.py) y salen con números normales.
 //   textura(url, { color, … })   → THREE.Texture, de inmediato; la imagen entra cuando llega. En calidad baja usa la versión .ktx2 (herramientas/materiales/ktx2.mjs).
 //   await tabla(url)             → JSON compartido: quien lo pida recibe el mismo objeto (no modificarlo)
+//   await estrena(objeto)        → compila sus materiales y sube sus texturas ANTES de enseñarlo. Todo lo que entre a la escena con el mundo ya
+//                                  abierto debe pasar por aquí (mundo.estrena): si no, el cuadro se detiene a compilar justo cuando aparece.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -10,7 +12,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 MeshoptDecoder.useWorkers?.(Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)));   // se descomprime fuera del hilo que dibuja
 const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tablas = new Map(), imagenes = new Map();
 const CON_KTX2 = /tex\/(escaneo\/[^/]+\.webp|(?!via_lactea|agua_n)[^/]+\.jpg)$|impreso_[^/]+\.webp$/;   // la misma regla que en ktx2.mjs
-let ktx2 = null, aniso = 8;
+let ktx2 = null, aniso = 8, tarjeta = null, mundo = null, abierto = false, fila = Promise.resolve();
 
 export const modelo = url => cargador.loadAsync(url);
 
@@ -20,10 +22,25 @@ export function tabla(url) {
 }
 
 /** Se llama una vez, antes de montar capas: qué sabe hacer la gráfica y si se usan texturas comprimidas. */
-export async function preparaCarga(renderer, calidad) {
+export async function preparaCarga(m) {
+  const { renderer, calidad } = mundo = m; tarjeta = renderer;
   aniso = Math.min(calidad?.nombre === 'baja' ? 4 : 8, renderer.capabilities.getMaxAnisotropy());
   if (calidad?.nombre !== 'baja') return;
   const { KTX2Loader } = await import('three/addons/loaders/KTX2Loader.js'); ktx2 = new KTX2Loader().detectSupport(renderer);
+}
+
+/** Trabajo para la gráfica, de uno en uno. Con el mundo ya abierto, uno por cuadro: subir diez texturas de golpe se nota. */
+function enTurno(f) { return fila = fila.then(async () => { try { f(); } catch (err) { console.error('[carga]', err); } if (abierto) await new Promise(r => requestAnimationFrame(r)); }); }
+export const abreTelon = () => { abierto = true; };
+/** Espera a que estén en la gráfica las texturas ya pedidas, a lo más `tope` segundos (con internet lento se entra y van llegando). */
+export const texturasListas = tope => Promise.race([Promise.all([...imagenes.values()].map(f => f.llega)).then(() => new Promise(r => setTimeout(r, 0))).then(() => fila), new Promise(r => setTimeout(r, tope * 1000))]);
+
+const subidas = new WeakSet();
+export async function estrena(objeto) {
+  const { revelado, camara, raiz } = mundo, tx = new Set();
+  await (revelado ? revelado.compila(objeto, camara, raiz) : tarjeta.compileAsync(objeto, camara, raiz)).catch(err => console.error('[estrena]', err));
+  objeto.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k in m) { const t = m[k]; if (t?.isTexture && t.version > 0 && t.image && !t.isRenderTargetTexture && !subidas.has(t)) tx.add(t); } });
+  for (const t of tx) { subidas.add(t); await enTurno(() => tarjeta.initTexture(t)); }
 }
 
 /** color: false en relieves y rugosidades · m: metros que cubre una repetición · volteada: false si el modelo cuenta la V de arriba abajo · repite: false para láminas */
@@ -36,12 +53,11 @@ export function textura(url, { color = true, m = 1, volteada = true, repite = tr
   t.name = url.split('/').pop(); t.flipY = false; t.generateMipmaps = !prensada; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = anisotropia;
   if (repite) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.setScalar(1 / m); if (color) t.colorSpace = THREE.SRGBColorSpace;
-  t.userData.llega = f.llega.then(x => {
-    if (!x) return t;
+  t.userData.llega = f.llega.then(x => x && enTurno(() => {
     if (prensada) { t.mipmaps = x.mipmaps; t.format = x.format; t.type = x.type; }
     if (!f.puesta) { f.puesta = true; f.fuente.data = prensada ? { width: x.image.width, height: x.image.height } : x; f.fuente.needsUpdate = true; }
-    t.version++; return t;
-  });
+    t.version++; tarjeta?.initTexture(t);
+  })).then(() => t);
   return t;
 }
 /** La imagen se abre fuera del hilo que dibuja (ImageBitmap): al llegar no detiene el cuadro. */

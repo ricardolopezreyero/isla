@@ -31,7 +31,7 @@ export class Montador {
       const mod = await (version ? import(new URL('../' + ficha.ruta, import.meta.url).href + version) : ficha.carga());
       viva.capa = mundo.capas[nombre] = await mod.monta(suyo);
       await Lotes.tiene(grupo)?.construye(respira); if (ficha.afuera) sinHorno(grupo, esDeLaBiblioteca);
-      if (ficha.despues) await mundo.prepara?.(grupo);
+      if (ficha.despues) await mundo.estrena(grupo);
     } catch (err) { console.error(`[capa ${nombre}]`, err); } finally { window.addEventListener = real; mundo.colisiones.de = null; }
     grupo.visible = true; viva.ms = performance.now() - t0; viva.puso = listas.map((l, i) => l.filter(x => !antes[i].has(x)));
     this.vivas.set(nombre, viva); mundo.sombras?.marca(); return viva;

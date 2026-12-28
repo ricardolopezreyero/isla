@@ -27,7 +27,7 @@ export async function monta(mundo) {
   let distancia = 3.2, aviso = null, tAviso = 0;
 
   // El cuerpo se carga sin detener la entrada al mundo
-  cargaGLB(url).then(gltf => {
+  cargaGLB(url).then(async gltf => {
     const obj = gltf.scene;
     moldea(gltf, {}, { mundo, anisotropia: 8 });
     obj.traverse(m => {
@@ -37,7 +37,7 @@ export async function monta(mundo) {
     });
     obj.rotation.order = 'YXZ';
     obj.name = 'Yo';
-    yo.obj = obj; yo.huesos = huesosDe(obj);
+    yo.huesos = huesosDe(obj);
     yo.mezcla = new THREE.AnimationMixer(obj);
     const clip = n => gltf.animations.find(c => c.name === n) || gltf.animations[0];
     if (gltf.animations.length) {
@@ -46,7 +46,7 @@ export async function monta(mundo) {
       yo.mezcla.update(0);
     }
     yo.pelvis = altoPelvis(obj, yo.huesos);
-    mundo.escena.add(obj);
+    await mundo.estrena(obj); mundo.escena.add(obj); yo.obj = obj;
   }).catch(err => console.error('[yo] no pude cargar el cuerpo', url, err));
 
   // Rótulo breve al cambiar de vista
