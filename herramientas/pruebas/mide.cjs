@@ -5,7 +5,7 @@
 //   MB y tirones se miden contra lo que sirve el equipo; ISLA_URL=https://… mide el sitio publicado.
 const fs = require('fs'), { abre } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero', [, , cal = 'alta', eq = 'pc', sal] = process.argv, movil = eq === 'movil';
-const VISTAS = { alberca: null, playa: [60, -1312, 1.7, 250, -8, 62], selva: [1226, -571, 1.7, 20, -3, 62], aerea: [0, -2100, 420, 0, -14, 55], lobby: [0, -1008, 1.7, 180, -3, 62] };
+const VISTAS = { alberca: null, playa: [60, -1312, 1.7, 250, -8, 62], selva: [1226, -571, 1.7, 20, -3, 62], aerea: [0, -2100, 420, 0, -14, 55], lobby: [0, -1008, 1.7, 180, -3, 62], arrecife: [40, -1452, 1.3, 180, -4, 62] };
 (async () => {
   let bytes = 0; const tipo = {}, urls = {};
   const { pagina: p, ctx, cierra, errores, carga } = await abre({ consulta: `calidad=${cal}&gente=7`, ancho: movil ? 390 : 1440, alto: movil ? 844 : 900, escala: movil ? 3 : 2, movil, pronto: true, antes: async (pg, cx) => {

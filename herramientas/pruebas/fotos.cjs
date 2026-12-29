@@ -11,6 +11,7 @@ const VISTAS = {                                                     // e, n, al
   lobby: [0, -968, null, 180, -2, 62], lobby_dentro: [0, -1012, null, 180, -4, 70], playa: [18, -1312, null, 340, -2, 62],
   villa: [-1410, 40, 60, 235, -18, 60], villa_sala: ['villa', 4, -6.6, 2.0, -35, -6, 72], restaurante_dentro: ['restaurante', 9, -17, 4.1, -40, -4, 72], concierge: ['lobby', -21, 2, 2.3, 215, -4, 70],
   calle: [60, -985, null, 262, -4, 65],
+  arrecife: [40, -1452, null, 180, -4, 62],
 };
 (async () => {
   const [, , dir = 'fotos', calidad = 'alta', cuales = 'alberca,selva,aerea'] = process.argv; fs.mkdirSync(dir, { recursive: true });
