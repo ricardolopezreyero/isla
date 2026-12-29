@@ -169,22 +169,57 @@ const MATERIAS = {
   ceramica_celadon: { a: [0.36, 0.52, 0.45], b: [0.49, 0.63, 0.54], f: 5, k: [[0.11, 0.24, 0.20], 0.75], e: [[0.76, 0.80, 0.68], 0.65], r: 0.13 },
   vidrio_mar: { a: [0.055, 0.36, 0.40], b: [0.11, 0.52, 0.52], f: 1.6, k: [[0.015, 0.15, 0.21], 0.6], e: [[0.60, 0.92, 0.90], 0.7], r: 0.045, t: 0.6, l: [0.16, 0.85, 0.85], o: 0.80 },
   vidrio_ambar: { a: [0.62, 0.23, 0.035], b: [0.80, 0.38, 0.075], f: 1.6, k: [[0.27, 0.06, 0.01], 0.6], e: [[1.0, 0.78, 0.42], 0.7], r: 0.045, t: 0.7, l: [1.0, 0.42, 0.08], o: 0.84 },
+  vidrio_cobalto: { a: [0.020, 0.075, 0.42], b: [0.045, 0.17, 0.62], f: 1.6, k: [[0.006, 0.018, 0.15], 0.6], e: [[0.45, 0.68, 1.0], 0.7], r: 0.045, t: 0.6, l: [0.14, 0.36, 1.0], o: 0.84 },
+  barro_negro: { a: [0.026, 0.025, 0.027], b: [0.046, 0.044, 0.045], f: 6, k: [[0.10, 0.095, 0.09], 0.55], e: [[0.075, 0.073, 0.075], 0.5], r: 0.30, g: 0.12 },      // bruñido: brilla lo que tocó la piedra; lo hondo queda mate y cenizo
+  barro_claro: { a: [0.60, 0.42, 0.27], b: [0.70, 0.53, 0.36], f: 6, k: [[0.30, 0.16, 0.08], 0.6], e: [[0.80, 0.66, 0.49], 0.5], r: 0.86, g: 0.5 },
+  cantera_rosa: { a: [0.60, 0.40, 0.33], b: [0.50, 0.315, 0.255], f: 9, v: [[0.70, 0.58, 0.50], 0.35, 5], k: [[0.24, 0.125, 0.095], 0.65], e: [[0.74, 0.56, 0.47], 0.5], r: 0.88, g: 0.9 },
+  cedro: { a: [0.36, 0.135, 0.062], b: [0.52, 0.235, 0.115], f: 2, madera: 1, k: [[0.10, 0.030, 0.014], 0.65], e: [[0.66, 0.35, 0.19], 0.45], r: 0.46, g: 0.12 },
+  parota: { a: [0.235, 0.135, 0.070], b: [0.48, 0.315, 0.170], f: 2.6, madera: 1, v: [[0.085, 0.045, 0.024], 0.5, 2.2], k: [[0.070, 0.035, 0.018], 0.6], e: [[0.60, 0.42, 0.25], 0.4], r: 0.40, g: 0.12 },
+  laton: { a: [0.76, 0.56, 0.26], b: [0.64, 0.44, 0.18], f: 4, m: 1, k: [[0.14, 0.085, 0.030], 0.75], e: [[0.96, 0.80, 0.50], 0.6], r: 0.27 },
+  aluminio: { a: [0.62, 0.63, 0.64], b: [0.52, 0.53, 0.545], f: 7, m: 1, k: [[0.12, 0.125, 0.135], 0.7], e: [[0.82, 0.83, 0.84], 0.6], r: 0.44, g: 0.2 },
+  hierro: { a: [0.040, 0.038, 0.037], b: [0.070, 0.064, 0.060], f: 8, k: [[0.085, 0.040, 0.022], 0.5], e: [[0.17, 0.16, 0.155], 0.6], r: 0.52, g: 0.35 },
+  esmalte_azul: { a: [0.018, 0.080, 0.255], b: [0.035, 0.180, 0.400], f: 5, k: [[0.006, 0.022, 0.100], 0.65], e: [[0.50, 0.62, 0.66], 0.55], r: 0.12 },
 };
-const TECNICA = { marmol: 'Mármol tallado', marmol_negro: 'Mármol negro', travertino: 'Travertino', alabastro: 'Alabastro', onix: 'Ónix miel', jade: 'Jade', obsidiana: 'Obsidiana pulida', basalto: 'Basalto de la isla', yeso: 'Yeso directo', terracota: 'Terracota', teca: 'Teca tallada', bronce: 'Bronce', bronce_patina: 'Bronce con pátina de mar', corten: 'Acero corten', cobre: 'Cobre', oro: 'Bronce dorado', acero_espejo: 'Acero pulido a espejo', laca_coral: 'Laca coral', ceramica: 'Cerámica de alta temperatura', ceramica_celadon: 'Cerámica celadón', vidrio_mar: 'Vidrio soplado', vidrio_ambar: 'Vidrio soplado' };
+// El acento: una segunda materia dentro de la misma pieza («basalto+agua»). Va en el mismo dibujo: dónde sí y dónde no lo dice cada vértice.
+const ACENTOS = {
+  oro: { c: [0.90, 0.61, 0.24], m: 1, r: 0.22 }, laton: { c: [0.78, 0.57, 0.27], m: 1, r: 0.28 }, plata: { c: [0.80, 0.81, 0.82], m: 1, r: 0.16 }, hierro: { c: [0.045, 0.042, 0.040], m: 0.4, r: 0.45 },
+  coral: { c: [0.66, 0.085, 0.050], m: 0, r: 0.14 }, negro: { c: [0.014, 0.014, 0.016], m: 0, r: 0.12 }, blanco: { c: [0.82, 0.79, 0.73], m: 0, r: 0.45 }, azul: { c: [0.022, 0.110, 0.310], m: 0, r: 0.12 }, verde: { c: [0.085, 0.255, 0.150], m: 0, r: 0.30 }, barro: { c: [0.52, 0.225, 0.12], m: 0, r: 0.8 },
+  cuerda: { c: [0.58, 0.47, 0.32], m: 0, r: 0.9 }, madera: { c: [0.30, 0.155, 0.072], m: 0, r: 0.45 }, luz: { c: [1.0, 0.70, 0.34], m: 0, r: 0.3, luz: 1 }, agua: { c: [0.050, 0.130, 0.135], m: 0, r: 0.05, agua: 1 },
+};
+const TECNICA = { marmol: 'Mármol tallado', marmol_negro: 'Mármol negro', travertino: 'Travertino', alabastro: 'Alabastro', onix: 'Ónix miel', jade: 'Jade', obsidiana: 'Obsidiana pulida', basalto: 'Basalto de la isla', yeso: 'Yeso directo', terracota: 'Terracota', teca: 'Teca tallada', bronce: 'Bronce', bronce_patina: 'Bronce con pátina de mar', corten: 'Acero corten', cobre: 'Cobre', oro: 'Bronce dorado', acero_espejo: 'Acero pulido a espejo', laca_coral: 'Laca coral', ceramica: 'Cerámica de alta temperatura', ceramica_celadon: 'Cerámica celadón', vidrio_mar: 'Vidrio soplado', vidrio_ambar: 'Vidrio soplado',
+  vidrio_cobalto: 'Vidrio soplado cobalto', barro_negro: 'Barro negro bruñido', barro_claro: 'Barro claro sin esmalte', cantera_rosa: 'Cantera rosa', cedro: 'Cedro rojo tallado', parota: 'Parota tallada', laton: 'Latón', aluminio: 'Aluminio fundido', hierro: 'Hierro forjado', esmalte_azul: 'Cerámica con esmalte azul',
+  '+oro': 'hoja de oro', '+laton': 'latón', '+plata': 'plata', '+hierro': 'hierro', '+coral': 'laca coral', '+negro': 'laca negra', '+blanco': 'esmalte blanco', '+azul': 'esmalte azul', '+verde': 'esmalte verde', '+barro': 'barro', '+cuerda': 'henequén', '+madera': 'madera', '+luz': 'luz', '+agua': 'agua' };
+/** «Basalto de la isla y agua»: la técnica que se lee en la cédula. */
+export const tecnicaDe = m => { const [a, b] = m.split('+'); return (TECNICA[a] || '') + (b ? ` y ${TECNICA['+' + b]}` : ''); };
+// Lo que se mueve con la brisa. Cada parte de una pieza trae en su color el número de su movimiento (los nombres están en herramientas/arte/taller.py):
+// 0–5 giran sobre su eje a su propio paso · 6–8 buscan el viento, como veleta · 9–11 cuelgan y se mecen · 12–13 flexionan como junco · 15 quieto.
+const MUEVE = `
+vec3 _eje = vec3( 0.0, 1.0, 0.0 ); float _an = 0.0, _al = 0.0;
+void mueveArte( inout vec3 p, float k ) {
+  if ( k > 14.5 ) return; float t = uBrisa + dot( modelMatrix[ 3 ].xz, vec2( 0.37, 0.53 ) ), racha = 1.8 * sin( t * 0.23 ) + 0.7 * sin( t * 0.61 );
+  if ( k < 5.5 ) _an = ( mod( k, 2.0 ) < 0.5 ? 1.0 : - 1.0 ) * ( 0.22 + 0.17 * mod( floor( k * 0.5 ) + 1.0, 3.0 ) ) * ( t + racha );
+  else if ( k < 8.5 ) _an = ( 0.62 - 0.16 * ( k - 6.0 ) ) * ( sin( t * 0.31 + k ) * 0.7 + sin( t * 0.83 + k * 2.1 ) * 0.3 );
+  else if ( k < 11.5 ) { _eje = vec3( 0.0, 0.0, 1.0 ); _al = 0.9; _an = 0.085 * sin( t * 1.45 + k * 2.4 ) * ( 0.7 + 0.3 * sin( t * 0.27 + k ) ); }
+  else { p.x += 0.035 * p.y * p.y * ( sin( t * 0.9 + k * 2.0 ) + 0.4 * sin( t * 2.3 + k ) ); return; }
+  float c = cos( _an ), s = sin( _an ); p.y -= _al; p = _eje.y > 0.5 ? vec3( p.x * c + p.z * s, p.y, p.z * c - p.x * s ) : vec3( p.x * c - p.y * s, p.x * s + p.y * c, p.z ); p.y += _al;
+}
+vec3 giraArte( vec3 n ) { float c = cos( _an ), s = sin( _an ); return _eje.y > 0.5 ? vec3( n.x * c + n.z * s, n.y, n.z * c - n.x * s ) : vec3( n.x * c - n.y * s, n.x * s + n.y * c, n.z ); }
+`;
 const v3 = c => `vec3( ${c.map(x => x.toFixed(4)).join(', ')} )`, f1 = (x = 0) => (+x).toFixed(4);
 
 export function materiaDe(nombre, u) {
-  const d = { ...(MATERIAS[nombre] || MATERIAS.marmol) };
+  const [base, segunda] = nombre.split('+'), d = { ...(MATERIAS[base] || MATERIAS.marmol) }, ac = ACENTOS[segunda];
   if (nombre === 'teca' || nombre === 'travertino') { const v = deriva(nombre), x = c => c.map((y, i) => y * v[i]); d.a = x(d.a); d.b = x(d.b); d.k = [x(d.k[0]), d.k[1]]; d.e = [x(d.e[0]), d.e[1]]; }   // sigue a la paleta de la isla
   const m = new THREE.MeshStandardMaterial({ roughness: d.r, metalness: d.m || 0, envMapIntensity: d.m ? 1.15 : 1 });
   if (d.o) { m.transparent = true; m.opacity = d.o; }
   m.name = 'arte:' + nombre; m.customProgramCacheKey = () => m.name;                    // cada materia es su propio programa
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, u);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; varying vec4 vMat; varying vec3 vOb; varying vec3 vNo; varying float vAl;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMat = aMat; float _k = length( modelMatrix[ 1 ].xyz ); vec4 _o = vec4( position, 1.0 ); vOb = position; vNo = normalize( mat3( modelMatrix ) * normal ); vAl = _k;');
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; uniform float uBrisa; varying vec4 vMat; varying vec3 vOb; varying vec3 vNo; varying float vAl;' + MUEVE)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 _pm = position; float _cl = floor( aMat.a * 255.0 + 0.5 ); mueveArte( _pm, floor( _cl / 16.0 ) ); objectNormal = giraArte( objectNormal );')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = _pm; vMat = vec4( aMat.rgb, 1.0 - mod( _cl, 16.0 ) / 15.0 ); float _k = length( modelMatrix[ 1 ].xyz ); vec4 _o = vec4( position, 1.0 ); vOb = position; vNo = normalize( mat3( modelMatrix ) * objectNormal ); vAl = _k;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vMat; varying vec3 vOb; varying vec3 vNo; varying float vAl; uniform float uNoche, uLuz; float _ao = 1.0, _g = 0.0, _r = 0.0; vec3 _sss = vec3( 0.0 );
+varying vec4 vMat; varying vec3 vOb; varying vec3 vNo; varying float vAl; uniform float uNoche, uLuz, uBrisa; float _ao = 1.0, _g = 0.0, _r = 0.0; vec3 _sss = vec3( 0.0 ); float _onda = 0.0;
 ${RUIDO}`)
       .replace('#include <map_fragment>', `{
   vec3 q = vOb * vEsc; _ao = vMat.r; float ca = vMat.g * 2.0 - 1.0, fino = 1.0 - vMat.b;
@@ -198,9 +233,15 @@ ${RUIDO}`)
   c = mix( c, ${v3(d.e[0])}, ${f1(d.e[1])} * smoothstep( 0.16, 0.62, ca + 0.25 * ( n - 0.5 ) ) );
   _r += 0.10 * ( n - 0.5 ) - ${d.m ? '0.10' : '0.04'} * smoothstep( 0.2, 0.7, ca );
   diffuseColor.rgb = c; _sss = ${d.t ? `${v3(d.l || [1, 0.9, 0.8])} * c * ${f1(d.t)} * ( 0.25 + 0.75 * fino * fino )` : 'vec3( 0.0 )'};
+  ${ac ? `{ vec3 a = ${v3(ac.c)};${ac.agua ? `
+    float cae = smoothstep( 0.75, 0.35, abs( vNo.y ) ), t = uBrisa, hilo = fbm( vec3( q.x * 26.0, q.y * 2.2 + t * 2.6, q.z * 26.0 ) ), onda = fbm( vec3( q.x * 7.0 + t * 0.35, t * 0.5, q.z * 7.0 - t * 0.27 ) );
+    if ( vMat.a > 0.5 && cae * smoothstep( 0.46, 0.36, hilo ) > 0.5 ) discard;                    // el chorro se deshebra al caer
+    a = mix( a, vec3( 0.62, 0.72, 0.72 ), cae * smoothstep( 0.42, 0.72, hilo ) * 0.85 + ( 1.0 - cae ) * 0.22 * smoothstep( 0.60, 0.78, onda ) ); _onda = onda * ( 1.0 - cae ) + hilo * cae * 0.4;` : ''}
+    diffuseColor.rgb = mix( diffuseColor.rgb, a * mix( 0.45, 1.0, _ao ), vMat.a ); _sss = mix( _sss, ${ac.luz ? 'a * ( 0.55 + 1.6 * uNoche )' : ac.agua ? 'a * 0.10' : 'vec3( 0.0 )'}, vMat.a ); }` : ''}
 }`.replace('vEsc', 'max( vAl, 0.35 )'))
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( roughness + _r, 0.03, 1.0 );').replace('#include <metalnessmap_fragment>', `float metalnessFactor = metalness${d.patina ? ' * ( 1.0 - 0.85 * _g )' : ''};`)
-      .replace('#include <normal_fragment_maps>', d.g ? `{ float lod = length( fwidth( vOb ) ) * vAl; float k = ${f1(d.g)} * 0.0022 * smoothstep( 0.012, 0.0015, lod ); if ( k > 0.0 ) { vec3 q = vOb * vAl; float b = fbm( q * 62.0 ) + 0.5 * n3( q * 260.0 ); normal = relieveDe( - vViewPosition, normal, dFdx( b ) * k, dFdy( b ) * k ); } }` : '')
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( ${ac ? `mix( roughness + _r, ${f1(ac.r)}, vMat.a )` : 'roughness + _r'}, 0.03, 1.0 );`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = metalness${d.patina ? ' * ( 1.0 - 0.85 * _g )' : ''};${ac ? ` metalnessFactor = mix( metalnessFactor, ${f1(ac.m)}, vMat.a );` : ''}`)
+      .replace('#include <normal_fragment_maps>', (d.g ? `{ float lod = length( fwidth( vOb ) ) * vAl; float k = ${f1(d.g)} * 0.0022 * smoothstep( 0.012, 0.0015, lod ); if ( k > 0.0 ) { vec3 q = vOb * vAl; float b = fbm( q * 62.0 ) + 0.5 * n3( q * 260.0 ); normal = relieveDe( - vViewPosition, normal, dFdx( b ) * k, dFdy( b ) * k ); } }` : '')
+        + (ac?.agua ? `if ( vMat.a > 0.5 ) { float k = 0.03 * smoothstep( 0.03, 0.004, length( fwidth( vOb ) ) * vAl ); normal = relieveDe( - vViewPosition, normalize( vNormal ), dFdx( _onda ) * k, dFdy( _onda ) * k ); }` : ''))
       .replace('#include <emissivemap_fragment>', `{ float y = vOb.y * vAl, foco = exp( - y / ( 0.55 * vAl + 0.25 ) ) * ( 0.35 + 0.65 * max( 0.0, 0.55 - 0.45 * vNo.y ) );
   totalEmissiveRadiance += _ao * ( diffuseColor.rgb * vec3( 1.0, 0.74, 0.46 ) * uNoche * foco * ${d.m ? '0.75' : '0.85'} + _sss * ( 0.10 + 1.1 * uNoche * ( 0.35 + foco ) ) ); }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= _ao; reflectedLight.indirectSpecular *= mix( _ao, 1.0, 0.25 );');
@@ -214,7 +255,7 @@ export async function monta(mundo) {
   const nivel = NIVELES[mundo.calidad?.nombre] || NIVELES.alta, pide = r => tabla(r).catch(() => null);
   const [datos, col, tallas, idx] = await Promise.all([pide('./datos/arte.json'), pide(RUTA + 'coleccion.json'), pide(RUTA3D + 'indice.json'), indiceModelos()]);
   if (!datos) return { actualiza() {} };
-  const obras = col?.obras || [], tope = mundo.renderer.capabilities.maxArrayTextureLayers || mundo.renderer.getContext().getParameter(0x88FF), u = { uLuz: { value: 0.3 }, uNoche: { value: 0 } };
+  const obras = col?.obras || [], tope = mundo.renderer.capabilities.maxArrayTextureLayers || mundo.renderer.getContext().getParameter(0x88FF), u = { uLuz: { value: 0.3 }, uNoche: { value: 0 }, uBrisa: { value: 0 } };
   const lienzo = (l, a = l) => { const c = document.createElement('canvas'); c.width = l; c.height = a; return c.getContext('2d', { willReadFrequently: true }); };
   const capas = (lado, n) => { const t = new THREE.DataArrayTexture(new Uint8Array(lado * lado * 4 * n), lado, lado, n); Object.assign(t, { colorSpace: THREE.SRGBColorSpace, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: Math.min(8, mundo.renderer.capabilities.getMaxAnisotropy()) }); return t; };
 
@@ -363,7 +404,8 @@ export async function monta(mundo) {
   const ultima = new THREE.Vector3(1e9, 0, 0); let espera = 0, luz = 0.3;
   return {
     despejes, sitiosArte: sitios,
-    actualiza(dt) {
+    actualiza(dt, t) {
+      u.uBrisa.value = t;
       const amb = mundo.amb, k = amb.luces, el = amb.elev ?? 40, tarde = THREE.MathUtils.smoothstep(26 - el, 0, 19), quiere = amb.interior?.nivel ?? (0.22 + 0.24 * tarde + 0.36 * k);
       luz += (quiere - luz) * Math.min(1, dt * 5); u.uLuz.value = luz; u.uNoche.value = k * 0.55; if (tubo) tubo.material.color.setRGB(1.0, 0.80, 0.55).multiplyScalar(0.9 + 2.2 * luz);
       if ((espera -= dt) > 0) return; espera = 0.25; const cam = mundo.camara.position;
