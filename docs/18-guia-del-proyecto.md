@@ -144,6 +144,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se puede ir a pie de cualquier lugar a cualquier otro? | `paseos.cjs` (1 segundo, sin abrir el mundo) |
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
+| Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
 | ¿Cómo quedó una cara, antes de instalarla? | `retratos.cjs <carpeta> p03 cara,torso,cuerpo` |
 | ¿Se abre la ropa al sentarse? (de pie no se nota) | `retratos.cjs <carpeta> p03 sentado,cintura` |

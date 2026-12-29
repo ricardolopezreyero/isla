@@ -6,7 +6,7 @@ const { abre } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero', cal = process.argv[2] || 'baja', TOPE = 45;
 (async () => {
   let s = 77, mudas = 0, rotas = 0; const az = () => (s = (s * 16807) % 2147483647) / 2147483647, vistas = new Set();
-  const { cierra, carga, errores, pagina } = await abre({ consulta: `captura=1&gente=7&calidad=${cal}`, ancho: 640, alto: 400, tope: 150000, antes: p => p.route(u => /\/mundo\/(modelos|datos|tex)\//.test(u.pathname), async r => {
+  const { cierra, carga, errores, pagina } = await abre({ consulta: `captura=1&gente=7&calidad=${cal}`, ancho: 640, alto: 400, tope: +process.env.TOPE || 150000, antes: p => p.route(u => /\/mundo\/(modelos|datos|tex)\//.test(u.pathname), async r => {
     const u = r.request().url(), nueva = !vistas.has(u), x = az(); vistas.add(u); await new Promise(f => setTimeout(f, 60));
     if (nueva && x < 1 / 12) { mudas++; return; }                                   // nunca contesta
     if (nueva && x < 1 / 12 + 1 / 15) { rotas++; return r.fulfill({ status: 503, body: '' }); }
