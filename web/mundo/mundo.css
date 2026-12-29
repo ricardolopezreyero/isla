@@ -95,11 +95,12 @@ button kbd { margin-left: 8px; }
 @media (pointer: coarse) { .pide { bottom: max(17%, 118px); min-height: 48px; padding: 0 24px; font-size: 16px; } }
 /* Puntito dorado sobre lo que se puede usar; el botón es más grande que lo que se ve, para el dedo */
 .punto { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; background: none; cursor: pointer; transition: opacity .18s; }
-.punto::before { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px #d9b77acc, 0 0 10px 2px #0006; }
+.punto::before { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--oro), 0 0 0 3.5px #0005; }
 #ui > .punto.oculto { opacity: 0; pointer-events: none; }
 /* Lo que contestan al llamar (recepción, la cocina) y el ojo en el telescopio */
 #ui > .dicho, #ui > .lente { pointer-events: none; }
-.dicho { position: absolute; left: 50%; bottom: max(calc(15% + 58px), 160px); transform: translateX(-50%) translateY(6px); max-width: min(440px, 88vw); padding: 0 8px; text-align: center; color: #fff; font: 400 16px/1.4 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 3px #000c, 0 0 14px #0009; opacity: 0; transition: opacity .35s, transform .35s; }
+.dicho { position: absolute; left: 50%; bottom: max(calc(15% + 58px), 160px); transform: translateX(-50%) translateY(6px); width: max-content; max-width: min(440px, 88vw); padding: 0 8px; text-align: center; color: #fff; font: 400 16px/1.4 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 3px #000c, 0 0 14px #0009; opacity: 0; transition: opacity .35s, transform .35s; }
+@media (pointer: coarse) { .dicho { bottom: max(calc(17% + 62px), 180px); } }
 .dicho.ve { opacity: 1; transform: translateX(-50%); }
 .lente { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, transparent min(39vw, 39vh), #000000d9 calc(min(39vw, 39vh) + 14px), #000 calc(min(39vw, 39vh) + 44px)); }
 .pin.mar { background: #39c6d6; }

@@ -138,6 +138,7 @@ export async function monta(mundo) {
   async function usa(c) {
     if (c.ocupada) return false;
     const o = c.obra, f = c.fila;
+    if (!c.tocada && o.nivel) c.uso = c.k = c.meta = o.nivel(c);
     if (o.arma && !c.armada) { c.ocupada = true; try { await (c.armada = o.arma(c)); } catch (err) { c.armada = null; console.error(`[usos] ${f.id}`, err); return false; } finally { c.ocupada = false; } }
     const que = o.usa ? o.usa(c) : undefined; if (que === false) return false;
     c.tocada = true; c.lejos = false; usadas[f.id] = (usadas[f.id] || 0) + 1;
@@ -171,7 +172,7 @@ export async function monta(mundo) {
     for (const c of cerca) {
       if (!c.tocada && c.obra.nivel) c.uso = c.k = c.meta = c.obra.nivel(c);      // mientras nadie la toque, manda la hora
       if (!c.preparada) { c.preparada = true; for (const s of c.fila.suena || VACIO) capas.sonido?.prepara?.(s); for (const p of c.fila.piezas || VACIO) for (const v of objetos.indice[p.que]?.variantes || VACIO) if (v === 'A') conjuntoDe(`${p.que}.A`); }
-      if (textoDe(c)) general.push(c.it);
+      if (textoDe(c) && !(mundo.colisiones?.tapado(cam, c.pos, c.fila.tras || 0.5))) general.push(c.it);          // a través de un muro no se ofrece nada
     }
     sillasCerca = 0;
     if (!mundo.jugador.libre) { const cx = Math.floor(yo.x / CELDA), cz = Math.floor(yo.z / CELDA); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = rejilla.get(`${cx + i},${cz + j}`); if (l) for (const s of l) if (!s.ficha?.ocupado && Math.abs(s.pos.x - yo.x) < 2 && Math.abs(s.pos.z - yo.z) < 2 && Math.abs(s.pos.y - yo.y) < 2) { general.push(s.it); sillasCerca++; } } }

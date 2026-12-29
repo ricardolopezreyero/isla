@@ -95,10 +95,10 @@ export async function monta(mundo) {
     /** Otra capa declara una lámpara (p. ej. una fogata): pos (Vector3) y fuerza. Se enciende con la hora. */
     agrega(pos, fuerza = 1, baja = false) { const v = pos.clone(); v.lugar = ''; v.fuerza = fuerza; v.baja = baja; anclas.push(v); },
     /** Prende (1), apaga (0) o devuelve a la hora (null) la luz que da UNA lámpara o fogata: la que ya hubiera en ese punto o, si no hay, una nueva.
-     *  No agrega luces a la escena: compite por las pocas que hay, como todas. Devuelve su ficha: `ficha.fijo` se puede animar. */
+     *  No agrega luces a la escena: compite por las pocas que hay, como todas. Devuelve su ficha: `ficha.fijo` se puede animar; `ficha.nueva` = ahí no había luz. */
     fija(pos, nivel, { fuerza = 0.075, alcance = 6 } = {}) {
       let a = null; for (const x of anclas) if (x.distanceToSquared(pos) < 0.8) { a = x; break; }
-      if (!a) { if (nivel == null) return null; a = pos.clone(); a.lugar = ''; a.fuerza = fuerza; a.alcance = alcance; a.diurna = true; anclas.push(a); }
+      if (!a) { if (nivel == null) return null; a = pos.clone(); a.lugar = ''; a.fuerza = fuerza; a.alcance = alcance; a.diurna = a.nueva = true; anclas.push(a); }
       a.fijo = nivel; espera = 0; return a;
     },
     actualiza(dt, t = 0) {

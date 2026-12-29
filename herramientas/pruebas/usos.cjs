@@ -13,7 +13,7 @@ const _RLR = 'Ricardo López Reyero';
     const U = mundo.capas.usos, j = mundo.jugador, V = mundo.THREE.Vector3, ya = t => new Promise(r => setTimeout(r, t)), mal = [], n = U.cuenta(), dt = 1 / 30;
     const pasa = async seg => { for (let i = 0, l = Math.ceil(seg / dt); i < l; i++) mundo.paso(dt); await ya(2); };
     // Se para enfrente; si ahí hay muro (o es otro cuarto), prueba de los otros lados
-    const ve = async c => { for (const g of [0, 180, 90, -90]) { const f = new V(0, 0, -1).applyQuaternion(c.giro).applyAxisAngle(new V(0, 1, 0), g * Math.PI / 180); j.velY = 0; j.pos.set(c.pos.x + f.x * 0.7, 0, c.pos.z + f.z * 0.7); j.pos.y = j._suelo(j.pos.x, j.pos.z, c.pos.y - (c.nombre === 'ventilador' ? 1.2 : 0.3)); U.busca(); if (U.cerca.includes(c)) break; } };
+    const ve = async c => { for (const g of [0, 180, 90, -90]) { const f = new V(0, 0, -1).applyQuaternion(c.giro).applyAxisAngle(new V(0, 1, 0), g * Math.PI / 180); j.velY = 0; j.pos.set(c.pos.x + f.x * 0.7, 0, c.pos.z + f.z * 0.7); j.pos.y = j._suelo(j.pos.x, j.pos.z, c.pos.y - (c.nombre === 'ventilador' ? 1.2 : 0.3)); mundo.camara.position.set(j.pos.x, j.pos.y + 1.6, j.pos.z); U.busca(); if (mundo.interacciones.includes(c.it)) break; } };
     const piezas = () => { let k = 0; mundo.montador.vivas.get('usos').grupo.traverseVisible(o => { if (o.isMesh || o.isPoints) k++; }); return k; };
     const VACIAS = piezas(), memoria = () => { const g = new Set(); mundo.montador.vivas.get('usos').grupo.traverse(o => { if (o.geometry) g.add(o.geometry); g.add(o); }); return g.size; }; if (VACIAS) mal.push(`sin usar nada ya hay ${VACIAS} piezas a la vista`);
     // Lo que tarda cada uso en acabar solo, con margen
@@ -40,7 +40,7 @@ const _RLR = 'Ricardo López Reyero';
       const c = U.una('cajon_buro'); await ve(c); await U.usa(c); await pasa(1); const p = j.pos.clone(); j.pos.x += 300; await pasa(0.6); const escondida = !c.grupo.visible; j.pos.copy(p); await pasa(0.6);
       if (!escondida) mal.push('el cajón abierto se sigue dibujando desde lejos'); if (!c.uso || !c.grupo.visible) mal.push('el cajón no se quedó abierto al regresar'); await U.usa(c); await pasa(1);
       // Asientos: uno ocupado no se ofrece; uno libre te sienta y te levanta
-      const s = U.sillas.find(s => s.rumbo !== undefined); s.ficha ??= { ocupado: null }; const era = s.ficha.ocupado; j.pos.copy(s.pos); s.ficha.ocupado = true; U.busca(); if (mundo.interacciones.includes(s.it) || U.sienta(s)) mal.push('ofrece un asiento ocupado');
+      const s = U.sillas.find(s => s.rumbo !== undefined); s.ficha ??= { ocupado: null }; const era = s.ficha.ocupado; j.pos.copy(s.pos); mundo.camara.position.copy(s.pos); s.ficha.ocupado = true; U.busca(); if (mundo.interacciones.includes(s.it) || U.sienta(s)) mal.push('ofrece un asiento ocupado');
       s.ficha.ocupado = era || null; U.busca(); if (!mundo.interacciones.includes(s.it)) mal.push('no ofrece un asiento libre');
       s.it.accion(); await pasa(1); if (!mundo.capas.yo.sentado) mal.push('no te sientas'); if (!s.ficha.ocupado) mal.push('tu asiento no queda apartado'); mundo.capas.yo.levanta(); await pasa(1); if (mundo.capas.yo.sentado || s.ficha.ocupado) mal.push('no te levantas');
       // Memoria: abrir y cerrar lo mismo 40 veces no deja nada

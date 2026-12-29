@@ -19,31 +19,41 @@ const suave = u => u * u * (3 - 2 * u), rebasa = u => { const v = 1 - u; return 
 /** (x, y, z) del marco de la fábrica (z arriba) → punto local de la escena. */
 const aqui = (v, p) => v.set(p[0], p[2], -p[1]);
 
+/** Cuántas veces toca en este cuadro algo que pasa cada `cada` segundos (igual a 20 que a 120 cuadros por segundo). */
+const tocan = (d, dt, cada) => { d.falta = Math.min(0.25, (d.falta || 0) + dt); const n = Math.floor(d.falta / cada); d.falta -= n * cada; return n; };
+
 export function creaObras(U) {
   const { mundo } = U, capas = mundo.capas;
 
   // ── Luz, fuego y humo ──
   const luz = {
-    /** Mientras nadie la toca, la luz va con la hora; las `siempre` (tele, fogata) están prendidas todo el día. */
-    nivel: c => c.fila.siempre || mundo.amb.luces > 0.3 ? 1 : 0,
+    /** Mientras nadie la toca, la luz va con la hora; las `siempre` (tele, fogata) están prendidas todo el día y las `apagada` (la de leer) esperan a que alguien las prenda. */
+    nivel: c => c.fila.apagada ? 0 : c.fila.siempre || mundo.amb.luces > 0.3 ? 1 : 0,
     arma(c) {
       const f = c.fila, k0 = c.uso ? (f.siempre ? 1 : mundo.amb.luces) : 0;
       c.d.tope = k0 || 1; c.d.ficha = mando.pon(c.id, c.centro || c.pos, f.alcance + (c.ancho || 0), k0); U.reparte();
-      if (f.alumbra || c.ancla) c.d.luz = capas.luces?.fija?.(c.pos, k0, { fuerza: f.alumbra || 0.1, alcance: c.ancla ? 26 : 6 });
+      // Un fuego que estaba prendido de día casi no alumbraba: se apaga desde ahí, sin dar un destello
+      c.d.brillo = f.siempre ? Math.max(0.12, mundo.amb.luces) : 1;
+      if (f.alumbra || c.ancla) c.d.luz = capas.luces?.fija?.(c.pos, k0 * c.d.brillo, { fuerza: f.alumbra || 0.1, alcance: c.ancla ? 26 : 6 });
+      if (c.uso && c.d.luz?.nueva) c.d.luz.fijo = c.d.brillo = 0;     // brillaba sin alumbrar (una vela de noche): al apagarla no debe estrenar una luz sólo para quitarla
     },
     usa(c) {
-      const f = c.fila; if (!c.uso) c.d.tope = 1;
+      const f = c.fila; if (!c.uso) { c.d.tope = f.viva || 1; c.d.brillo = (f.siempre ? Math.max(0.12, mundo.amb.luces) : 1) / c.d.tope; }
       if (f.humo && c.uso) for (let i = 0; i < 9; i++) U.sopla('humo', c.pos.x, c.pos.y + 0.02, c.pos.z, 0, 0.16 + 0.03 * i, 0, 1.3 + 0.16 * i, f.chispas ? 0.16 : 0.045, i * 0.07);
       if (f.chispas && !c.uso) for (let i = 0; i < 14; i++) U.sopla('chispa', c.pos.x, c.pos.y, c.pos.z, (U.r() - 0.5) * 0.7, 0.8 + U.r() * 1.1, (U.r() - 0.5) * 0.7, 0.5 + U.r() * 0.7, 0.014, i * 0.05);
     },
-    cuadro(c, u) { const n = c.d.tope * u; c.d.ficha.nivel = n; if (c.d.luz) c.d.luz.fijo = n; },
+    cuadro(c, u) { const n = c.d.tope * u; c.d.ficha.nivel = n; if (c.d.luz) c.d.luz.fijo = n * c.d.brillo; },
   };
   const humea = {
     cuadro(c, u, dt) {
-      if (!c.uso || (c.d.falta = (c.d.falta || 0) - dt) > 0) return;
-      c.d.falta = c.fila.cada; const r = U.r;
-      if (c.fila.sale === 'aire') { _v.set(0, 0, -1).applyQuaternion(c.giro); U.sopla('vapor', c.pos.x + _v.x * 0.1, c.pos.y, c.pos.z + _v.z * 0.1, _v.x * 1.6 + (r() - 0.5) * 0.3, -0.35 + (r() - 0.5) * 0.3, _v.z * 1.6 + (r() - 0.5) * 0.3, 0.30, 0.028, 0); }
-      else U.sopla(c.fila.sale, c.pos.x, c.pos.y, c.pos.z, (r() - 0.5) * 0.03, c.fila.sale === 'humo' ? 0.14 : 0.32, (r() - 0.5) * 0.03, c.fila.sale === 'humo' ? 2.6 : 1.2, c.fila.sale === 'humo' ? 0.024 : 0.06, 0);
+      if (!c.uso) return; const r = U.r, f = c.fila;
+      if (f.sale === 'aire') _v.set(0, 0, -1).applyQuaternion(c.giro);
+      for (let n = tocan(c.d, dt, f.cada); n-- > 0;) {
+        const antes = n * f.cada;                                      // los de un mismo cuadro nacen repartidos en el tiempo: la hebra sale pareja
+        if (f.sale === 'aire') U.sopla('vapor', c.pos.x + _v.x * 0.1, c.pos.y, c.pos.z + _v.z * 0.1, _v.x * 1.6 + (r() - 0.5) * 0.3, -0.35 + (r() - 0.5) * 0.3, _v.z * 1.6 + (r() - 0.5) * 0.3, 0.30, 0.028, antes);
+        else if (f.sale === 'humo') U.sopla('humo', c.pos.x, c.pos.y, c.pos.z, (r() - 0.5) * 0.008, 0.13, (r() - 0.5) * 0.008, 2.6, 0.014, antes);
+        else U.sopla('vapor', c.pos.x, c.pos.y, c.pos.z, (r() - 0.5) * 0.05, 0.30, (r() - 0.5) * 0.05, 1.2, 0.05, antes);
+      }
     },
     sigue: c => !!c.uso,
   };
@@ -130,7 +140,7 @@ export function creaObras(U) {
       if (s.t >= 0) { if (!sorbo(c, c.grupo, s.m0, dt)) { c.uso = 0; c.k = c.meta = 0; s.sorbos = 0; c.grupo.visible = false; } return; }
       s.m0.decompose(c.grupo.position, c.grupo.quaternion, c.grupo.scale); c.grupo.scale.multiplyScalar(tramo(c.k, 0, 0.14)); c.grupo.updateMatrix();
       nivelBebida(c.grupo, tramo(c.k, 0.22, 0.95));
-      if (c.k > 0.2 && c.k < 0.9 && (s.falta -= dt) <= 0) { s.falta = 0.018; U.sopla('gota', s.p.x + (r() - 0.5) * 0.006, s.p.y + f.chorro, s.p.z + (r() - 0.5) * 0.006, 0, -0.25, 0, 0.13, 0.011, 0); }
+      if (c.k > 0.2 && c.k < 0.9) for (let n = tocan(s, dt, 0.012); n-- > 0;) { U.sopla('gota', s.p.x + (r() - 0.5) * 0.006, s.p.y + f.chorro, s.p.z + (r() - 0.5) * 0.006, 0, -0.25, 0, 0.13, 0.011, n * 0.012); }
       if (f.vapor && c.k > 0.5 && (s.humo = (s.humo || 0) - dt) <= 0) { s.humo = 0.13; U.sopla('vapor', s.p.x, s.p.y + 0.07, s.p.z, (r() - 0.5) * 0.03, 0.13, (r() - 0.5) * 0.03, 1.4, 0.045, 0); }
     },
     sigue: c => c.d.t >= 0 || (c.uso && c.fila.vapor && U.cerca(c, 6)),
@@ -201,12 +211,17 @@ export function creaObras(U) {
     sigue: c => c.d.t < c.fila.dura, fin(c) { c.grupo.visible = false; },
   };
   const mira = {                                                       // el ojo se pega al lente: acerca unas cinco veces y se oscurece el contorno
-    usa(c) { if (!c.uso) { c.d.fov ??= mundo.camara.fov; c.d.desde = mundo.jugador.pos.clone(); } },
+    async arma(c) { c.d.suelto = await U.aparta(c, c.caja); c.d.desde = new THREE.Vector3(); },
+    usa(c) {
+      if (c.uso) return; const s = c.d, j = mundo.jugador; s.fov = mundo.camara.fov; s.desde.copy(j.pos); s.suelto.quita();      // con el ojo en el lente el telescopio no se ve
+      _v.set(0, 0, -1).applyQuaternion(c.giro); s.r0 = j.rumbo; s.i0 = j.incl; s.gira = Math.atan2(Math.sin(Math.atan2(_v.x, -_v.z) - j.rumbo), Math.cos(Math.atan2(_v.x, -_v.z) - j.rumbo));
+    },
     cuadro(c, u) {
+      if (c.uso && c.k < 1) { mundo.jugador.rumbo = c.d.r0 + c.d.gira * u; mundo.jugador.incl = c.d.i0 * (1 - u); }      // la mirada se acomoda a donde apunta; después es tuya
       const cam = mundo.camara; if (c.uso && mundo.jugador.pos.distanceToSquared(c.d.desde) > 0.5) U.usa(c);
       cam.fov = c.d.fov + (13 - c.d.fov) * u; cam.updateProjectionMatrix(); U.lente(u);
     },
-    sigue: c => !!c.uso,
+    sigue: c => !!c.uso, fin(c) { c.d.suelto.pon(); },
   };
   // Pedacitos conocidos por cualquiera: escalas, un arrullo y una tonada propia de la isla (grados en semitonos desde do central; 0.5 = medio pulso)
   const TONADAS = [[[0, 0], [4, 1], [7, 2], [12, 3], [11, 4], [7, 5], [9, 6], [4, 8]], [[7, 0], [9, 1], [7, 2], [4, 3], [5, 4], [4, 5], [2, 6], [0, 8]], [[-5, 0], [0, 1], [4, 2], [7, 3], [5, 4], [9, 5], [7, 6], [12, 8]], [[12, 0], [11, 1], [9, 2], [7, 3], [5, 4], [4, 5], [2, 6], [0, 8]]];
@@ -223,7 +238,7 @@ export function creaObras(U) {
       const s = c.d, l = s.tonada; s.t += dt;
       while (s.n < l.length && s.t >= l[s.n][1] * 0.34 + 0.1) {
         const [st] = l[s.n], blanca = Math.round(st * 7 / 12), x = 0.62 - (23 + blanca) * 1.24 / 52 - 0.012, t = s.teclas[s.n % 4];
-        U.toca('piano', c.pos, 0.75, 2 ** (st / 12)); if (s.n % 4 === 0) U.toca('piano', c.pos, 0.4, 2 ** ((st - 12) / 12));
+        U.toca('piano', c.pos, 0.75, 2 ** (st / 12)); _v.set(x, 0.12, -0.35).applyMatrix4(c.m); U.sopla('nota', _v.x, _v.y, _v.z, (U.r() - 0.5) * 0.12, 0.24, (U.r() - 0.5) * 0.12, 1.9, 0.08, 0); if (s.n % 4 === 0) U.toca('piano', c.pos, 0.4, 2 ** ((st - 12) / 12));
         t.position.set(x, 0.7176 - 1.002, -0.402); t.visible = true; t.userData.hasta = s.t + 0.3; t.updateMatrix(); s.n++;
       }
       for (const t of s.teclas) if (t.visible && s.t > t.userData.hasta) t.visible = false;
@@ -240,9 +255,8 @@ export function creaObras(U) {
     cuadro(c, u, dt) {
       const s = c.d, k = c.uso ? c.k : 0, g = c.grupo, ve = tramo(k, 0, 0.14) * (1 - tramo(k, 0.86, 1)), cae = tramo(k, 0.14, 0.30) * (1 - tramo(k, 0.74, 0.88)), r = U.r;
       g.visible = ve > 0.01; g.scale.setScalar(Math.max(0.01, ve)); g.position.copy(s.p); g.position.y += 0.05 * (1 - ve); _e.set(0, s.y, 0.62 * cae); g.quaternion.setFromEuler(_e); g.updateMatrix();
-      if (cae < 0.6 || (s.falta = (s.falta || 0) - dt) > 0) return;
-      s.falta = 0.012; const a = r() * 6.283, d = Math.sqrt(r());
-      for (let i = 0; i < 2; i++) U.sopla('gota', s.p.x + Math.cos(a + i * 2) * d * 0.02, s.p.y - 0.01, s.p.z + Math.sin(a + i * 2) * d * 0.02, Math.cos(a + i * 2) * d * s.ancho * 2.2, -0.45, Math.sin(a + i * 2) * d * s.ancho * 2.2, 0.20 + 0.12 * r(), 0.013, 0);
+      if (cae < 0.6) return;
+      for (let n = tocan(s, dt, 0.006); n-- > 0;) { const a = r() * 6.283, d = Math.sqrt(r()), cx = Math.cos(a) * d, cz = Math.sin(a) * d; U.sopla('gota', s.p.x + cx * 0.02, s.p.y - 0.01, s.p.z + cz * 0.02, cx * s.ancho * 2.2, -0.45, cz * s.ancho * 2.2, 0.20 + 0.12 * r(), 0.013, n * 0.006); }
     },
     fin(c) { c.grupo.visible = false; },
   };
@@ -253,10 +267,12 @@ export function creaObras(U) {
       c.d.o = new THREE.Vector3(0, -0.07, mejor).applyMatrix4(c.m); c.d.r = mejor - 0.45;
     },
     cuadro(c, u, dt) {
-      if (!c.uso || (c.d.falta = (c.d.falta || 0) - dt) > 0) return;
-      c.d.falta = 0.02; const r = U.r, o = c.d.o, n = c.d.r > 2 ? 3 : 1;
-      for (let i = 0; i < n; i++) { const a = r() * 6.283, d = c.d.r * Math.sqrt(0.08 + 0.92 * r()); U.sopla('burbuja', o.x + Math.cos(a) * d, o.y - 0.02, o.z + Math.sin(a) * d, (r() - 0.5) * 0.12, 0.09 + r() * 0.10, (r() - 0.5) * 0.12, 0.45 + r() * 0.5, 0.03 + r() * 0.045, 0); }
-      if (r() < 0.12) U.sopla('vapor', o.x + (r() - 0.5) * c.d.r, o.y + 0.05, o.z + (r() - 0.5) * c.d.r, 0, 0.2, 0, 2.2, 0.22, 0);
+      if (!c.uso) return; const r = U.r, o = c.d.o, R = c.d.r, borde = 5;
+      for (let n = tocan(c.d, dt, 0.0055); n-- > 0;) {                 // la mitad sale de los chorros, en racimos; la otra, suelta por toda la tina
+        const chorro = n & 1, a = chorro ? (Math.floor(r() * borde) + 0.5 + (r() - 0.5) * 0.35) / borde * 6.283 : r() * 6.283, d = R * (chorro ? 0.70 + 0.28 * r() : Math.sqrt(0.02 + 0.9 * r()));
+        U.sopla('burbuja', o.x + Math.cos(a) * d, o.y - 0.02, o.z + Math.sin(a) * d, -Math.cos(a) * (chorro ? 0.22 : 0.05), 0.09 + r() * 0.10, -Math.sin(a) * (chorro ? 0.22 : 0.05), 0.5 + r() * 0.8, 0.010 + r() * r() * 0.026, n * 0.0055);
+      }
+      if (r() < dt * 5) U.sopla('vapor', o.x + (r() - 0.5) * c.d.r, o.y + 0.05, o.z + (r() - 0.5) * c.d.r, 0, 0.2, 0, 2.2, 0.22, 0);
     },
     sigue: c => c.uso && U.cerca(c, 16),
   };

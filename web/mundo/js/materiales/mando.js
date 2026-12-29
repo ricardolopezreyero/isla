@@ -40,7 +40,7 @@ const OBEDECEN = { pantalla_lino: {}, pantalla_luz: {}, halo_lampara: {}, halo_f
 // Los cajones y puertas de los muebles vienen pegados a la malla del edificio. Para abrir uno, su frente pintado se borra (sólo ése:
 // una caja en el mundo) y en su lugar se ponen el hueco y el cajón de verdad. Al cerrar se quita el recorte y vuelve el original.
 const CORTES = 6, uCorte = { value: Array.from({ length: CORTES }, () => new THREE.Matrix4()) }, uCortes = { value: 0 }, NINGUNO = { value: 0 }, deCortes = new Map();
-const SE_RECORTAN = new Set(['nogal', 'vidrio_oscuro', 'bronce', 'laton']);
+const SE_RECORTAN = new Set(['nogal', 'vidrio_oscuro', 'bronce', 'laton', 'teca']);
 export const recortes = {
   /** `matriz` = marco del mueble en el mundo; `caja` = [x0, y0, z0, x1, y1, z1] en ese marco (x derecha, y frente, z arriba). */
   pon(clave, matriz, caja) {
