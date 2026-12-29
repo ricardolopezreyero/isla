@@ -6,7 +6,10 @@
 //   · la luz atraviesa la hoja a contraluz y la base queda en penumbra;
 //   · de lejos nunca baja de un pixel de ancho: no parpadea.
 // Dónde crece lo decide capa_vegetacion (`suelo`): nunca sobre calles, casas, piedras ni despejes duros.
+// Cómo se dibuja: las matas sembradas viven en una textura por anillo (un renglón por loseta) y en cada vista se arma la lista de las que de
+// verdad se ven; con eso todo el pasto son seis llamadas (tres anillos × dos familias) y no se dibuja ni una hoja a espaldas de quien mira.
 import * as THREE from 'three';
+import { Lista, ANCHO_L } from './enjambre.js';
 
 const h2 = (i, j, k) => { let x = Math.imul(i | 0, 374761393) ^ Math.imul(j | 0, 668265263) ^ Math.imul(k | 0, 2147483629); x = Math.imul(x ^ (x >>> 13), 1274126177); return ((x ^ (x >>> 16)) >>> 0) / 4294967296; };
 const azarDe = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -41,20 +44,26 @@ function mata(semilla, { n, radio, segs, ancho, caida, abre, espigas = 0 }) {
   return g;
 }
 
-function material(U, clave, silvestre) {
+function material(U, clave, silvestre, propios) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, side: THREE.DoubleSide });
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U.comun, U[clave]);
+    Object.assign(sh.uniforms, U.comun, U[clave], propios);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec2 raiz; attribute vec3 lado; attribute vec3 dato;
-        attribute vec4 iA; attribute vec4 iB; attribute vec2 iG;       // iA: x, y, z, giro · iB: alto, escala, tono, seco · iG: pendiente
+        uniform highp sampler2D tMatas; uniform highp usampler2D tQuien;
+        vec4 iA, iB; vec2 iG;                                          // iA: x, y, z, giro · iB: alto, escala, tono, seco · iG: pendiente
+        void leeMata() {
+          int c = gl_InstanceID >> 2; uint q = texelFetch(tQuien, ivec2(c & ${ANCHO_L - 1}, c / ${ANCHO_L}), 0)[gl_InstanceID & 3];
+          ivec2 o = ivec2(int(q & 2047u) * 2, int(q >> 11u)); iA = texelFetch(tMatas, o, 0); vec4 b = texelFetch(tMatas, o + ivec2(1, 0), 0);
+          iB = vec4(b.x, b.y, fract(b.z), floor(b.z) / 255.0); iG = vec2(floor(b.w / 1024.0), mod(b.w, 1024.0)) / 1023.0 * 6.0 - 3.0;
+        }
         uniform float uT, uPix; uniform vec4 uAnillo; uniform vec3 uPie; uniform vec2 uRumboViento; uniform float uViento; uniform sampler2D tPasto;
         varying vec4 vHoja; varying vec3 vSuelo; varying float vCruz, vLejos;
         float gh(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
         float gn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(gh(i), gh(i+vec2(1,0)), f.x), mix(gh(i+vec2(0,1)), gh(i+vec2(1,1)), f.x), f.y); }`)
       .replace('#include <beginnormal_vertex>', `
-        float cg = cos(iA.w), sg = sin(iA.w);
+        leeMata(); float cg = cos(iA.w), sg = sin(iA.w);
         vec3 objectNormal = vec3(normal.x * cg - normal.z * sg, normal.y, normal.x * sg + normal.z * cg);
         objectNormal = normalize(objectNormal + vec3(-iG.x, 0.0, -iG.y) * 0.8);`)
       .replace('#include <begin_vertex>', `
@@ -120,8 +129,8 @@ export async function monta(mundo) {
   // Anillos de detalle: de r0 a r1 metros, con losetas de L metros y una mata cada `paso`
   const ANILLOS = {
     pies: { r0: 0, r1: alta ? 4.8 : 3.6, L: 2, paso: alta ? 0.135 : 0.17, max: 90 },
-    cerca: { r0: alta ? 3.4 : 2.5, r1: alta ? 15 : 10, L: 4, paso: alta ? 0.185 : 0.24, max: 150 },
-    lejos: { r0: alta ? 10.5 : 7, r1: RL, L: 8, paso: alta ? 0.33 : 0.42, max: 240 },
+    cerca: { r0: alta ? 3.4 : 2.5, r1: alta ? 13 : 9, L: 4, paso: alta ? 0.185 : 0.24, max: 150 },
+    lejos: { r0: alta ? 9 : 6.3, r1: RL, L: 8, paso: alta ? 0.33 : 0.42, max: 240 },
   };
   const U = {
     comun: { uT: { value: 0 }, uPix: { value: 0.001 }, uPie: { value: new THREE.Vector3(0, -999, 0) }, uRumboViento: { value: new THREE.Vector2(0.83, 0.56) }, uViento: { value: 1 }, tPasto: terreno?.u?.tPasto || { value: null }, uSolV: { value: new THREE.Vector3(0, 1, 0) }, uSolC: { value: new THREE.Color(1, 1, 1) } },
@@ -132,11 +141,44 @@ export async function monta(mundo) {
   // Césped tropical de resort (San Agustín: hoja ancha, tupido) y silvestre (hoja larga que cae, con espigas)
   const G = {
     pies: { cesped: mata(11, { n: alta ? 40 : 24, radio: 0.12, segs: 3, ancho: 0.0046, caida: 1.5, abre: 1.15 }), silvestre: mata(12, { n: alta ? 26 : 16, radio: 0.13, segs: 5, ancho: 0.0036, caida: 1.7, abre: 0.7, espigas: 1 }) },
-    cerca: { cesped: mata(15, { n: alta ? 24 : 16, radio: 0.16, segs: 2, ancho: 0.0072, caida: 1.2, abre: 1.15 }), silvestre: mata(16, { n: 18, radio: 0.16, segs: 3, ancho: 0.0050, caida: 1.6, abre: 0.7, espigas: 1 }) },
+    cerca: { cesped: mata(15, { n: alta ? 24 : 16, radio: 0.16, segs: 2, ancho: 0.0072, caida: 1.2, abre: 1.15 }), silvestre: mata(16, { n: 18, radio: 0.16, segs: 2, ancho: 0.0052, caida: 1.6, abre: 0.7, espigas: 1 }) },
     lejos: { cesped: mata(13, { n: 14, radio: 0.24, segs: 1, ancho: 0.017, caida: 0.3, abre: 1.2 }), silvestre: mata(14, { n: 11, radio: 0.24, segs: 2, ancho: 0.010, caida: 1.2, abre: 0.7, espigas: 1 }) },
   };
-  const M = {}; for (const a of Object.keys(ANILLOS)) M[a] = { cesped: material(U, a, false), silvestre: material(U, a, true) };
-  const grupo = new THREE.Group(); grupo.name = 'pasto'; mundo.escena.add(grupo);
+  const TIPOS = ['cesped', 'silvestre'], grupo = new THREE.Group(); grupo.name = 'pasto'; mundo.escena.add(grupo);
+  // Por anillo: la textura de sus matas (dos puntos por mata, un renglón por loseta) y dos mallas, una por familia
+  const campo = {}, tramas = [];
+  for (const [a, A] of Object.entries(ANILLOS)) {
+    const k = Math.round(A.L / A.paso), cabe = k * k, ancho = cabe * 2, filas = A.max + 8, d = new Float32Array(ancho * filas * 4), tex = new THREE.DataTexture(d, ancho, filas, THREE.RGBAFormat, THREE.FloatType);
+    tex.needsUpdate = true; const c = campo[a] = { cabe, ancho, d, tex, puesta: false, libres: Array.from({ length: filas }, (_, f) => filas - 1 - f), avisos: Array.from({ length: filas }, (_, f) => ({ start: f * ancho * 4, count: ancho * 4 })), A };
+    tex.onUpdate = () => { c.puesta = true; };
+    for (const tipo of TIPOS) {
+      const lista = new Lista(a === 'lejos' ? 10 : 6), g = new THREE.InstancedBufferGeometry(), base = G[a][tipo]; g.index = base.index; for (const [nombre, at] of Object.entries(base.attributes)) g.setAttribute(nombre, at);
+      g.instanceCount = 0; const malla = new THREE.Mesh(g, material(U, a, tipo === 'silvestre', { tMatas: { value: tex }, tQuien: { value: lista.tex } }));
+      malla.frustumCulled = false; malla.matrixAutoUpdate = false; malla.receiveShadow = true; malla.castShadow = false; malla.name = 'pasto:' + a + ':' + tipo; malla.raycast = () => {};
+      const t = { malla, g, lista, campo: c, anillo: a, cual: tipo === 'silvestre' ? 1 : 0, vp: new Float32Array(16), version: -1 }; tramas.push(t);
+      malla.onBeforeRender = (r, e, camara) => cuenta(t, camara); grupo.add(malla);
+    }
+  }
+  let version = 0;
+  /** Escoge las matas que se ven desde esa cámara: loseta por loseta y luego mata por mata, sin las que su anillo ya dejó en cero. */
+  function cuenta(t, camara) {
+    const e = _m.multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse).elements; let igual = t.version === version;
+    for (let k = 0; k < 16; k++) { const v = Math.fround(e[k]); if (t.vp[k] !== v) { igual = false; t.vp[k] = v; } }
+    if (igual) return; t.version = version;
+    _f.setFromProjectionMatrix(_m, camara.coordinateSystem, camara.reversedDepth);
+    const { d, ancho, A } = t.campo, L = t.lista.d, tope = L.length, pl = _f.planes, o = camara.matrixWorld.elements, cx = o[12], cy = o[13], cz = o[14], r0 = A.r0 * A.r0, r1 = A.r1 * A.r1; let n = 0;
+    for (const l of vivas[t.anillo]) {
+      const m = t.cual ? l.ns : l.nc; if (!m) continue; let fuera = false, entera = true;
+      for (let q = 0; q < 4; q++) { const N = pl[q].normal, s = N.x * l.x + N.y * l.y + N.z * l.z + pl[q].constant; if (s < -l.r) { fuera = true; break; } if (s < l.r) entera = false; }
+      if (fuera) continue; const de = t.cual ? t.campo.cabe - m : 0;
+      for (let k = de; k < de + m && n < tope; k++) {
+        const p = (l.fila * ancho + k * 2) * 4, x = d[p], y = d[p + 1], z = d[p + 2], d2 = (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2; if (d2 < r0 || d2 > r1) continue;
+        if (!entera) { let ve = true; for (let q = 0; q < 4; q++) { const N = pl[q].normal; if (N.x * x + N.y * y + N.z * z + pl[q].constant < -0.75) { ve = false; break; } } if (!ve) continue; }
+        L[n++] = (k | l.fila << 11) >>> 0;
+      }
+    }
+    t.lista.n = Math.ceil(n / 2); t.g.instanceCount = n; t.lista.sube();
+  }
 
   /** Siembra una loseta: decide mata por mata si ahí crece pasto, cuál y de qué alto. */
   function siembra(anillo, i, j) {
@@ -162,43 +204,40 @@ export async function monta(mundo) {
         datos.silvestre.push([e - e0, h - y0 - 0.012, -(n - n0), az2 * 6.283, (0.20 + 0.34 * azar * (0.5 + mancha)) * orilla * (1 - se * 0.35), 1 + azar * 0.6, mancha, 0.22 + 0.3 * mancha * (1 - se), gx, gz]);
       }
     }
-    const mallas = [];
-    for (const tipo of ['cesped', 'silvestre']) {
-      const l = datos[tipo]; if (!l.length) continue;
-      const base = G[anillo][tipo], g = new THREE.InstancedBufferGeometry(), A = new Float32Array(l.length * 4), B = new Float32Array(l.length * 4), GR = new Float32Array(l.length * 2);
-      let min = 1e9, max = -1e9;
-      l.forEach((v, q) => { A.set([v[0], v[1], v[2], v[3]], q * 4); B.set([v[4], v[5], v[6], v[7]], q * 4); GR.set([v[8], v[9]], q * 2); min = Math.min(min, v[1]); max = Math.max(max, v[1] + v[4] * 1.6); });
-      g.index = base.index; for (const [nombre, at] of Object.entries(base.attributes)) g.setAttribute(nombre, at);
-      g.setAttribute('iA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('iB', new THREE.InstancedBufferAttribute(B, 4)); g.setAttribute('iG', new THREE.InstancedBufferAttribute(GR, 2));
-      g.instanceCount = l.length;
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3(L / 2, (min + max) / 2, -L / 2), Math.hypot(L * 0.72 + 0.4, (max - min) / 2));
-      const malla = new THREE.Mesh(g, M[anillo][tipo]);
-      malla.position.set(e0, y0, -n0); malla.updateMatrix(); malla.matrixAutoUpdate = false; malla.receiveShadow = true; malla.castShadow = false; malla.name = 'pasto:' + tipo;
-      malla.raycast = () => {};
-      grupo.add(malla); mallas.push(malla);
-    }
-    return { mallas, e: e0 + L / 2, n: n0 + L / 2, y: y0, uso: 0 };
+    // A su renglón: el césped desde el principio, el silvestre desde el final
+    const c = campo[anillo], fila = c.libres.pop(); let min = 1e9, max = -1e9;
+    for (let t = 0; t < 2; t++) { const l = datos[TIPOS[t]]; l.forEach((v, q) => {
+      const p = (fila * c.ancho + (t ? c.cabe - l.length + q : q) * 2) * 4, pend = x => Math.round(Math.min(1, Math.max(0, (x + 3) / 6)) * 1023), y = y0 + v[1]; min = Math.min(min, y); max = Math.max(max, y + v[4] * 1.6);
+      c.d[p] = e0 + v[0]; c.d[p + 1] = y; c.d[p + 2] = -n0 + v[2]; c.d[p + 3] = v[3]; c.d[p + 4] = v[4]; c.d[p + 5] = v[5]; c.d[p + 6] = Math.floor(Math.min(1, v[7]) * 255) + Math.min(0.998, v[6]); c.d[p + 7] = pend(v[8]) * 1024 + pend(v[9]);
+    }); }
+    if (c.puesta && !c.tex.updateRanges.includes(c.avisos[fila])) c.tex.updateRanges.push(c.avisos[fila]); c.tex.needsUpdate = true;
+    return { fila, nc: datos.cesped.length, ns: datos.silvestre.length, x: e0 + L / 2, y: min > max ? y0 : (min + max) / 2, z: -(n0 + L / 2), r: Math.hypot(L * 0.72 + 0.4, min > max ? 0 : (max - min) / 2), uso: 0 };
   }
 
-  const losetas = { pies: new Map(), cerca: new Map(), lejos: new Map() }, quita = l => { for (const m of l.mallas) { grupo.remove(m); m.geometry.dispose(); } };
-  let cuadro = 0;
+  const losetas = { pies: new Map(), cerca: new Map(), lejos: new Map() }, vivas = { pies: [], cerca: [], lejos: [] };
+  const _m = new THREE.Matrix4(), _f = new THREE.Frustum();
+  let cuadro = 0, pendientes = 1; const ultimo = new THREE.Vector3(1e9, 0, 0), faltan = [];
   /** Elige qué losetas se ven y siembra las que faltan, de la más cercana a la más lejana, sin pasarse de `ms`. */
   function tiende(cam, ms) {
-    const ce = cam.x, cn = -cam.z, alt = cam.y - mundo.altura(ce, cn), visible = alt < 26 && alt > -3, faltan = [], t0 = performance.now(); cuadro++;
-    grupo.visible = visible; if (!visible) return;
+    const ce = cam.x, cn = -cam.z, alt = cam.y - mundo.altura(ce, cn), visible = alt < 26 && alt > -3; grupo.visible = visible; if (!visible) return;
+    if (!pendientes && ultimo.distanceToSquared(cam) < 0.2) return;                      // parado o casi: lo sembrado sirve
+    const t0 = performance.now(); cuadro++; ultimo.copy(cam); faltan.length = 0; let hechas = 0;
+    version++;
     for (const [anillo, { L, r0, r1, max }] of Object.entries(ANILLOS)) {
-      const mapa = losetas[anillo], d2 = L * 0.72;
-      for (const l of mapa.values()) for (const m of l.mallas) m.visible = false;
+      const mapa = losetas[anillo], d2 = L * 0.72, V = vivas[anillo]; V.length = 0;
       for (let i = Math.floor((ce - r1) / L); i <= Math.floor((ce + r1) / L); i++) for (let j = Math.floor((cn - r1) / L); j <= Math.floor((cn + r1) / L); j++) {
         const d = Math.hypot((i + 0.5) * L - ce, (j + 0.5) * L - cn); if (d > r1 + d2 || Math.hypot(d, alt) + d2 < r0) continue;
         const k = i * 8192 + j, l = mapa.get(k);
-        if (l) { l.uso = cuadro; for (const m of l.mallas) m.visible = true; } else faltan.push([d, anillo, i, j, k]);
+        if (l) { l.uso = cuadro; V.push(l); } else faltan.push([d, anillo, i, j, k]);
       }
-      if (mapa.size > max) for (const [k, l] of mapa) if (cuadro - l.uso > 40) { quita(l); mapa.delete(k); }
     }
     faltan.sort((a, b) => a[0] - b[0]);
-    for (const [, anillo, i, j, k] of faltan) { const l = siembra(anillo, i, j); l.uso = cuadro; losetas[anillo].set(k, l); if (performance.now() - t0 > ms) break; }
-    return faltan.length;
+    for (const [, anillo, i, j, k] of faltan) {
+      const mapa = losetas[anillo], c = campo[anillo];
+      if (!c.libres.length) { let vieja = null, clave; for (const [q, l] of mapa) if (l.uso < cuadro && (!vieja || l.uso < vieja.uso)) { vieja = l; clave = q; } if (!vieja) continue; mapa.delete(clave); c.libres.push(vieja.fila); }      // se reusa el renglón de la que lleva más sin verse
+      const l = siembra(anillo, i, j); l.uso = cuadro; mapa.set(k, l); vivas[anillo].push(l); hechas++; if (performance.now() - t0 > ms) break;
+    }
+    pendientes = faltan.length - hechas;
   }
   tiende(mundo.camara.position, 1500);
   console.info(`[pasto] ${Object.values(losetas).reduce((s, m) => s + m.size, 0)} losetas sembradas`);
