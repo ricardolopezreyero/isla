@@ -168,15 +168,18 @@ export async function monta(mundo) {
       luz('boutique').slice(0, 1).forEach(a => enPieza(p, a.x, a.y + 0.9, 180, 'recepcion', /recepcionista|fotógraf/));
     } else if (p.tipo === 'restaurante') {
       enPieza(p, -1.9, -16.9, -20, 'bar', /bartender/, 2.4); enPieza(p, 1.7, -17.0, 25, 'bar', /bartender/, 2.4);      // adentro de la barra
-      espejos.filter(a => a.pieza === p).slice(0, 2).forEach(a => enAncla(a, 2.4, 'comedor', /anfitri/));   // en cada entrada
-      luz('cava').slice(0, 1).forEach(a => enPieza(p, a.x + 2.2, a.y, 90, 'comedor', /sommelier/, 2.4));
+      for (const l of [-1, 1]) enPieza(p, 17.61 * l, -18.06, -130 * l, 'comedor', /anfitri.*restaurante/, 2.4, { frase: 'Buenas noches. ¿Mesa en el salón o en la terraza? Su lugar está listo.' });      // detrás del atril de cada entrada
+      enPieza(p, -21.7, -13.9, 100, 'comedor', /sommelier/, 2.4, { frase: 'Hoy decanté un tinto de la casa. ¿Le sirvo una copa para que lo pruebe?' });                                     // junto al carro de vinos
+      if (!baja) { enPieza(p, -7.75, -3.0, 180, 'comedor', /capit.*meser/, 2.4, { frase: 'Tenemos quesos de la región y té recién hecho. Con confianza.' }); enPieza(p, 10.1, -3.0, 180, 'comedor', /ayudante/, 2.4, { frase: 'El pan acaba de salir, y el carro de postres también.' }); }
     } else if (p.tipo === 'alberca') {
       enPieza(p, -36.4, 1.6, 90, 'bar', /bartender/, 0.5); enPieza(p, -20, 20.6, 180, 'playa', /salvavidas/, 0.5); enPieza(p, 24, -19.6, 0, 'playa', /salvavidas/, 0.5);
+      enPieza(p, 10.6, -18.95, 0, 'playa', /mozo|moza/, 0.52, { frase: 'Bienvenido a la Casa de la Alberca. ¿Le doy una toalla, un sombrero, una almohadita?' });      // tras el mostrador
+      if (!baja) enPieza(p, 8.5, 15.2, -60, 'playa', /mozo|moza/, 0.5, { frase: 'La hamaca está libre. ¿Le traigo una almohadita?' });
     } else if (p.tipo === 'club_playa') {
-      enPieza(p, -0.8, -1.2, 180, 'bar', /bartender/, 0.35); enPieza(p, -9, 9, 0, 'playa', /salvavidas/, null); enPieza(p, 9.5, 7.5, -20, 'playa', /mozo|moza/, null);
+      enPieza(p, -0.8, -1.2, 180, 'bar', /bartender/, 0.35); enPieza(p, -9, 9, 0, 'playa', /salvavidas/, null); enPieza(p, 6.95, -1.25, -70, 'playa', /mozo|moza/, 0.35, { frase: 'Toallas, sombreros, sombrillas… lo que necesite para la playa, aquí se lo doy.' });
       enPieza(p, 7.2, -6.2, 150, 'bar', /dj|músic/, 0.35);
     } else if (p.tipo === 'spa') {
-      enPieza(p, 2.6, -6.3, 180, 'spa', /recepcionista del spa|terapeuta/, 0.5);
+      enPieza(p, 2.6, -6.3, 180, 'spa', /recepcionista del spa|terapeuta/, 0.5); if (!baja) enPieza(p, 9.1, 8.2, 162, 'spa', /terapeuta/, 0.5, { frase: 'Su bata está tibia y la toalla también. Tómese su tiempo.' });
     } else if (p.tipo === 'cabina_spa') {
       enPieza(p, 1.1, 3.4, 0, 'spa', /terapeuta/, null);
     } else if (p.tipo === 'club_nautico') {
@@ -200,7 +203,7 @@ export async function monta(mundo) {
   // meseros entre las mesas: en el pasillo que queda entre dos mesas vecinas
   if (!baja) {
     let k = 0;
-    for (let i = 0; i < mesas.length && k < 12; i += 3) {
+    for (let i = 0; i < mesas.length && k < 10; i += 3) {
       const a = mesas[i]; let mejor = null, dm = 1e9;
       for (const b of mesas) { const d = a.distanceTo(b); if (d > 3.2 && d < 6.5 && d < dm) { dm = d; mejor = b; } }
       if (!mejor) continue;
@@ -229,11 +232,11 @@ export async function monta(mundo) {
   { const ll = llegada;
     if (ll) { const q = THREE.MathUtils.degToRad(ll.rumbo - 8), e = ll.e + Math.sin(q) * 3.8, n = ll.n + Math.cos(q) * 3.8; puesto(e, n, altura(e, n) + 0.6, ll.rumbo + 180 - 8, 'recepcion', /anfitri/, { anfitrion: true }); } }
   for (const s of puestos) {
-    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion });
+    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion, frase: s.frase });
     o.pos.set(s.e, s.h ?? altura(s.e, s.n) + 0.05, -s.n); mira(o, s.rumbo);
   }
   // el equipo que va y viene por las calles (no cuenta contra el cupo de huéspedes)
-  const nRonda = baja ? 6 : mundo.calidad.nombre === 'media' ? 18 : 34;
+  const nRonda = baja ? 5 : mundo.calidad.nombre === 'media' ? 15 : 31;      // tres pasaron a entregar toallas: alberca, hamacas y spa
   const RONDAS = [/jardiner/, /botones|chofer/, /guardia/, /técnic/, /camarista/, /mozo|moza/, /meser/, /mayordom/];
   for (let i = 0; i < nRonda; i++) {
     const o = nueva('camina', { staff: true, zona: 'ronda', oficio: RONDAS[i % RONDAS.length] });

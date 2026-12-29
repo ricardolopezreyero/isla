@@ -897,7 +897,7 @@ def alberca():
         K.linterna(D, x + 1.9, 14.2, z, alto=0.5)
     # Estaciones de toallas y agua fresca, cesto junto al jacuzzi y flotadores en el agua
     S.casa_alberca(Ls, D, 10.6, -20.55, z); S.regadera_cortesia(Ls, D, 23.7, 9.3, z, rz=K.PI / 2); S.mesa_atardecer(Ls, D, 27.2, 19.0, z)
-    for x, y, g in ((-26.3, -12.2, 0.4), (-0.95, 14.6, 0.0), (21.2, -11.9, 0.0), (26.5, 0.4, 0.9)):
+    for x, y, g in ((-26.3, -12.2, 0.4), (0.45, 16.1, 0.0), (21.2, -11.9, 0.0), (26.5, 0.4, 0.9)):
         K.conjunto(D, "servicio_cesto", x, y, z, rz=g)
     K.conjunto(D, "servicio_charola_camastro", 30 + 3.24 * math.cos(3.6), 3 + 3.24 * math.sin(3.6), z + 0.45, rz=3.6 + K.PI / 2); K.conjunto(D, "servicio_flotador", 9.5, 8.0, z - 0.04, rz=0.7)
     K.conjunto(D, "resort_alberca_estacion", 25.5, -9.4, z, rz=K.PI / 2)

@@ -266,11 +266,6 @@ def servicio_mano_sombrilla(c, var):
     _p(c, "sombrilla_abierta", 0, 0, 0)
 
 
-@conjunto("servicio_mano_agua", "Vaso de agua con pepino, recién servido", variantes="A", radio=8, donde="en la mano del huésped")
-def servicio_mano_agua(c, var):
-    c.pon("limonada", 0, 0, 0)
-
-
 @conjunto("servicio_mano_cobija", "Cobija: A doblada, B sobre las piernas", variantes="AB", radio=12, donde="en la mano del huésped, o sobre las piernas al sentarse")
 def servicio_mano_cobija(c, var):
     if var == "A":
@@ -278,3 +273,11 @@ def servicio_mano_cobija(c, var):
     else:
         import math
         c.rejilla(lambda u, v: ((u - 0.5) * 0.74, 0.42 * (1 - v) if v < 0.5 else 0.21 + 0.03 * math.sin(6 * v), 0.012 + 0.05 * math.sin(math.pi * u) - (max(0.0, v - 0.5) * 0.95)), 10, 14, "rizo", "#cdbb98")
+
+
+@conjunto("servicio_mano_toallita", "Toallita en la mano: A fría, B caliente", variantes="AB", radio=8, donde="en la mano del huésped; aparece al tomarla")
+def servicio_mano_toallita(c, var):
+    with c.en(-0.075, 0, 0.022, ry=90):
+        c.cilindro(0.022, 0.15, "rizo", 12, "#f4efe4" if var == "B" else "#e4efec")
+    with c.en(-0.012, 0, 0.022, ry=90):
+        c.cilindro(0.0228, 0.024, "rizo", 12, "#cf6f4e" if var == "B" else "#5fa3a0")

@@ -17,6 +17,7 @@ import { materialSuelto } from '../materiales/materiales.js';
 import { mando, ventanas, recortes } from '../materiales/mando.js';
 import { USOS, ASIENTOS } from './usos_tabla.js';
 import { creaObras } from './usos_obras.js';
+import { creaServicio } from './usos_servicio.js';
 import { Soplos } from './soplos.js';
 
 const RUTA = './modelos/objetos/', ALCANCE = 3.4, SE_VE = 15, CELDA = 8;
@@ -51,7 +52,7 @@ export async function monta(mundo) {
     dice(frases) { if (sinAvisos) return; if (!dicho) { dicho = document.createElement('div'); dicho.className = 'dicho'; dicho.setAttribute('role', 'status'); ui.append(dicho); } dicho.textContent = frases[r() * frases.length | 0]; dicho.classList.add('ve'); tDicho = 4.5; },
   };
   let lente = null, dicho = null, tDicho = 0;
-  const obras = creaObras(U);
+  const servicio = creaServicio(U), obras = { ...creaObras(U), ...servicio.obras };      // las del servicio (pedir y que te entreguen) viven aparte
 
   // ── La tabla, lista para buscar ──────────────────────────────────────────────────────────────
   const porObjeto = new Map(), porConjunto = new Map(), porAncla = new Map(), suma = (m, k, f) => { if (!m.has(k)) m.set(k, []); m.get(k).push(f); };
@@ -207,7 +208,7 @@ export async function monta(mundo) {
       if (!c) { n = 0; const l = []; objetos?.todos?.(ref => { if (c) return; if (!recetaDe(ref.clave).some(q => q.f.id === id && sirveAhi(q, ref))) return; l.length = 0; deConjunto(ref, l); for (const x of l) if (x.fila.id === id && n++ === cual) c = x; }); }
       return c;
     },
-    get moviendose() { return vivas.length; },
+    get moviendose() { return vivas.length; }, servicio,
     busca,
     actualiza(dt, t) {
       if (tDicho > 0 && (tDicho -= dt) <= 0) dicho.classList.remove('ve');
@@ -221,11 +222,11 @@ export async function monta(mundo) {
         o.cuadro?.(c, c.k * c.k * (3 - 2 * c.k), dt, t);
         if (c.k === c.meta && !(c.dira > 0) && !o.sigue?.(c)) { o.fin?.(c); vivas[i] = vivas[vivas.length - 1]; vivas.length--; }
       }
-      mando.pulsa(); ventanas.pulsa();
+      servicio.actualiza(dt); mando.pulsa(); ventanas.pulsa();
       if (soplos.vivos || soplos.malla.visible) soplos.actualiza(dt, mundo.renderer.domElement.height, 0.35 + 0.65 * (1 - (mundo.amb.noche ?? 0))); else soplos.t += dt;
     },
     desmonta() {
-      mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
+      servicio.desmonta(); mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
       for (let i = general.length - 1; i >= 0; i--) if (general[i].uso || general[i].silla) general.splice(i, 1);
       for (const s of sillas) if (s.antes) general.push(s.antes);
       for (const l of glb.values()) l.then(x => x.forEach(p => p.geo.dispose())); for (const g of cajitas.values()) g.dispose(); negro?.dispose(); soplos.mat.dispose(); lente?.remove(); dicho?.remove();

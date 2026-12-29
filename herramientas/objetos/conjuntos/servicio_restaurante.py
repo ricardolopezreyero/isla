@@ -2,6 +2,7 @@
 # Conjuntos de la familia SERVICIO, segunda parte: el RESTAURANTE. La recepción con su atril, el guardarropa, los carros que
 # llegan a la mesa (vinos, quesos, postres, café, panes), el té, la banca de la brisa y la mesa del chef.
 # Aquí se dice qué hay en cada carro y en cada tabla; en dónde se para cada uno lo dice herramientas/estudio/servicio.py.
+from familias.servicio import ATLAS
 from lib import OBJETOS, conjunto
 
 _RLR = "Ricardo López Reyero"
@@ -158,3 +159,38 @@ def servicio_mesa_chef(c, var):
 @conjunto("servicio_florero", "Florero alto de piso", variantes="A", radio=30, esencial=True, donde="de piso, a los lados de la entrada")
 def servicio_florero(c, var):
     _p(c, "florero_alto", 0, 0, 0)
+
+
+# ── Lo que se toma en la mano o aparece al usarse (lo coloca web/mundo/js/objetos/usos_servicio.js) ─────
+@conjunto("servicio_mano_carta", "La carta abierta", variantes="A", radio=8, donde="en la mano del huésped; el texto se lee desde −Y")
+def servicio_mano_carta(c, var):
+    u = ATLAS.uv("platillos"); m = (u[0] + u[2]) / 2
+    for s in (-1, 1):
+        with c.en(0, 0, 0, ry=-9 * s):
+            with c.en(s * 0.122, 0, 0.0):
+                c.caja(0.244, 0.34, 0.004, "cuero", "#33443c", r=0.001)
+            with c.en(s * 0.118, 0, 0.0052):
+                c.lamina(0.226, 0.316, ATLAS.material, uv=(m, u[1], u[2], u[3]) if s > 0 else (u[0], u[1], m, u[3]))
+
+
+@conjunto("servicio_mano_bocado", "Un bocado: A paleta de mango, B queso, C chocolate, D macarrón, E pan", variantes="ABCDE", radio=8, donde="en la mano del huésped; aparece al probar")
+def servicio_mano_bocado(c, var):
+    if var == "A":
+        _p(c, "paleta_mango", 0, 0, 0)
+    elif var == "B":
+        with c.en(0, 0, 0):
+            c.extrusion([(-0.022, -0.012), (0.024, 0.0), (-0.022, 0.012)], 0.012, "comida", "#ecd08a", bisel=0.0015)
+    elif var == "C":
+        c.caja(0.024, 0.024, 0.014, "comida_brillo", "#4a2a1c", r=0.004)
+    elif var == "D":
+        for z, k in ((0.0, "#cfe0c4"), (0.009, "#f6efe0"), (0.0125, "#cfe0c4")):
+            with c.en(0, 0, z):
+                c.cilindro(0.020 if k != "#f6efe0" else 0.018, 0.009 if k != "#f6efe0" else 0.0036, "comida", 18, k)
+    else:
+        with c.en(0, 0, 0):
+            c.caja(0.058, 0.040, 0.014, "comida", "#e6c58e", r=0.006); c.caja(0.060, 0.042, 0.006, "comida", "#a8682f", r=0.003)
+
+
+@conjunto("servicio_bajo_campana", "Lo que hay bajo la campana", variantes="AB", radio=10, donde="mismo marco que servicio_campana_grande")
+def servicio_bajo_campana(c, var):
+    c.pon("pulpo_olivo" if var == "A" else "rib_eye", 0, 0, 0, s=0.84)

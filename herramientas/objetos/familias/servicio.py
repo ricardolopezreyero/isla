@@ -96,6 +96,15 @@ def _infantil(d, w, h):
     texto_centrado(d, w / 2, h - 34, "Pescadito · Pasta · Paleta de mango", fuente("cursiva", 12), NOCHE)
 
 
+def _platillos(d, w, h):
+    """El interior de la carta: dos páginas, sin precios."""
+    d.rectangle([0, 0, w, h], fill="#f8f3e6"); d.line([w / 2, 6, w / 2, h - 6], fill="#d5c8aa", width=2)
+    for lado, (titulo, renglones) in enumerate((("Del mar", ("Ceviche de corvina", "Tiradito de la isla", "Pulpo al olivo", "Pesca a la brasa")), ("De la tierra", ("Mole con pato", "Chile en nogada", "Rib eye al carbón", "Tarta de limón")))):
+        x = w * (0.25 + 0.5 * lado); texto_centrado(d, x, 14, titulo, fuente("serif", 17), "#33443c")
+        for k, t in enumerate(renglones):
+            texto_centrado(d, x, 50 + k * 28, t, fuente("cursiva", 13), "#3b3a34"); d.line([x - 8, 70 + k * 28, x + 8, 70 + k * 28], fill=ORO)
+
+
 ATLAS.celda("casa", 420, 64, _hoja([("Casa de la Alberca", 36, "serif")], "#7a5233", ORO))
 ATLAS.celda("agua_hoy", 240, 160, _hoja([("Hoy en el agua", 20, "cursiva"), ("Alberca 28°", 25, "serif"), ("Mar 27°", 25, "serif"), ("Brisa suave", 15, "cursiva")], "#26333a", HUESO, 7))
 ATLAS.celda("chef", 300, 64, _hoja([("Mesa del Chef", 34, "serif")], "#5a3a26", ORO))
@@ -123,6 +132,7 @@ for k_, t_ in enumerate(("Oliva", "Ajo", "Chile")):
     ATLAS.celda(f"aceite{k_}", 64, 84, _hoja([(t_, 19, "serif"), ("aceite", 11, "cursiva")], HUESO, NOCHE, 3))
 ATLAS.celda("tallas", 200, 40, _hoja([("56    58    60", 22, "serif")], "#7a5233", ORO))
 ATLAS.celda("baraja", 64, 92, _hoja([("Isla", 18, "cursiva")], MAR, HUESO, 5))
+ATLAS.celda("platillos", 330, 180, _platillos)
 ATLAS.celda("petacas", 230, 40, _hoja([("Toallas para lavar", 21, "serif")], "#7a5233", ORO))
 
 
