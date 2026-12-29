@@ -190,8 +190,8 @@ conjuntos sin tocar edificios: `mundo.capas.objetos.agrega([{ id, var, pos: Vect
 
 ## Qué hay hoy
 
-664 tipos de objeto en cinco familias: **mesa** (restaurante, bar y cocina, 225), **habitacion** (154), **bano** (46),
-**villa** (197: villas y Villa Horizonte) y **resort** (42: recepción, boutique, spa, alberca grande, playa, marina y las plantas de jardineras y macetas,
+825 tipos de objeto en seis familias: **mesa** (restaurante, bar y cocina, 225), **habitacion** (154), **bano** (46),
+**villa** (197: villas y Villa Horizonte), **servicio** (161: lo que un anfitrión entrega en la alberca y el restaurante) y **resort** (42: recepción, boutique, spa, alberca grande, playa, marina y las plantas de jardineras y macetas,
 que además reúsan lo de las otras familias). Una capa puede dejar los suyos en `conjuntos` (en lo que devuelve su
 `monta`) y `capa_objetos.js` los recoge: así lo hace `capa_playa.js`.
 

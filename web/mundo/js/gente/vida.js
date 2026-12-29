@@ -33,6 +33,7 @@ const OFICIOS = [
   [/limpi/, { hace: ['barre:14', 'limpia_agua:14', 'estira_cuello'] }],
   [/./, { postura: ['manos_atras', 'manos_juntas'], hace: ['reverencia', 'mira_alrededor', 've_reloj', 'toma_nota:7', 'saluda', 'asiente_poco'] }],      // mayordomía, recepción, concierge, anfitriones
 ];
+const RECIBE = { postura: ['manos_juntas', 'manos_atras'], hace: ['reverencia', 'mira_alrededor', 'pase_usted', 'saluda', 'asiente_poco'] };      // quien entrega o recibe (trae `frase`): ni barre ni se distrae
 // ── Los huéspedes, según cómo están ──
 const RATOS = {
   pie: { postura: ['manos_cintura', 'brazos_cruzados', 'trae_copa', 'manos_bolsillos', 'manos_atras', 'mano_cintura', 'trae_vaso', 'cambia_peso', 'a_ver_el_mar'], hace: ['mira_alrededor', 'se_acomoda_pelo', 'foto_celular', 'respira_hondo', 'selfie', 've_celular:7', 'estira_cuello', 'cambia_peso', 'mira_arriba', 'se_estira', 'habla_telefono:12'] },
@@ -61,7 +62,7 @@ export function creaVida(mundo) {
 
   /** Le toca su tabla según quién es y cómo está. */
   function tabla(o) {
-    if (o.staff) { const f = o.persona?.oficio || ''; for (const [re, t] of OFICIOS) if (re.test(f)) return t; }
+    if (o.frase) return RECIBE; if (o.staff) { const f = o.persona?.oficio || ''; for (const [re, t] of OFICIOS) if (re.test(f)) return t; }
     return o.modo === 'sentado' && (o.lugar === 'restaurante' || o.lugar === 'club_playa') ? RATOS.mesa : RATOS[o.modo] || RATOS.pie;
   }
   /** Cada cuánto cambia de idea. */

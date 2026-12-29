@@ -132,15 +132,30 @@ def servicio_cesto(c, var):
     _p(c, "cesto_usadas", 0, 0, 0)
 
 
+def _tendida(c, plana, tela, greca):
+    """Toalla de rizo extendida; sigue la colchoneta y dobla con el respaldo (o plana, para una cama)."""
+    import math
+    L, q = 1.70, math.radians(38)
+    def f(u, v):                                                                 # sigue la colchoneta y dobla con el respaldo
+        s = -0.86 + L * v
+        y, z = (s, 0.0) if plana or s < 0.45 else (0.45 + (s - 0.45) * math.cos(q), (s - 0.45) * math.sin(q))
+        onda = 0.004 * math.sin(9 * v + 2 * u) * math.sin(math.pi * v)
+        return ((u - 0.5) * 0.60 + onda, y, z + 0.010 + 0.003 * math.sin(23 * v) * math.sin(5 * u))
+    c.rejilla(f, 6, 26, "rizo", tela)
+    for v in (0.045, 0.955):                                                     # la greca turquesa de la casa, en las dos cabeceras
+        c.rejilla(lambda u, w, v=v: (lambda p: (p[0], p[1], p[2] + 0.002))(f(u, v - 0.010 + 0.020 * w)), 6, 1, "rizo", greca)
+
+
 # ── Donde uno se tiende ───────────────────────────────────────────────────────
 @conjunto("servicio_camastro", "Camastro vestido: rulo para la nuca y toalla", variantes="ABCD", radio=20, donde="sobre la colchoneta; origen al centro del camastro, +Y hacia la cabecera")
 def servicio_camastro(c, var):
-    _p(c, {"A": "almohada_rulo", "B": "almohada_rulo", "C": "almohada_palma", "D": "almohada_mar"}[var], 0, 0.90, {"A": 0.375, "B": 0.375, "C": 0.40, "D": 0.375}[var], rx=38 if var != "A" else 38)
-    _p(c, "toalla_grande", 0, -0.72, 0.0, rz=1); _p(c, "toalla_mediana", 0.01, -0.72, 0.064, rz=-1) if var in "AC" else _p(c, "toalla_rollo", 0, -0.70, 0.064)
-    if var == "B":
-        _p(c, "sombrero_dorado", 0.10, -0.32, 0.0, rz=25)
-    elif var == "D":
-        _p(c, "novelas", -0.12, -0.36, 0.0, rz=-18)
+    # La toalla va tendida: quien se acuesta queda encima, sin atravesar nada. Lo suelto (sombrero, libros) vive en la mesita
+    if var in "AC":
+        _tendida(c, False, "#f4efe4", "#5fa3a0" if var == "A" else "#c6ae87")
+    z = 0.390 if var in "AC" else 0.375
+    _p(c, {"A": "almohada_rulo", "B": "almohada_rulo", "C": "almohada_palma", "D": "almohada_mar"}[var], 0, 0.90, z + (0.025 if var == "C" else 0), rx=38)
+    if var in "BD":
+        _p(c, "toalla_rollo", 0, -0.955, 0.0)
 
 
 @conjunto("servicio_mesita_sol", "Mesita entre camastros, con su timbre", variantes="ABCD", radio=18, donde="mesa auxiliar de teca de 32 a 46 cm; +Y hacia el huésped")
@@ -239,16 +254,7 @@ def servicio_mano_toalla(c, var):
 
 @conjunto("servicio_mano_toalla_tendida", "Toalla tendida: A en camastro, B en cama balinesa o arena", variantes="AB", radio=20, donde="sobre la colchoneta; origen al centro del camastro, +Y hacia la cabecera")
 def servicio_mano_toalla_tendida(c, var):
-    import math
-    L, q = 1.70, math.radians(38)
-    def f(u, v):                                                                 # sigue la colchoneta y dobla con el respaldo
-        s = -0.86 + L * v
-        y, z = (s, 0.0) if var == "B" or s < 0.45 else (0.45 + (s - 0.45) * math.cos(q), (s - 0.45) * math.sin(q))
-        onda = 0.004 * math.sin(9 * v + 2 * u) * math.sin(math.pi * v)
-        return ((u - 0.5) * 0.60 + onda, y, z + 0.010 + 0.003 * math.sin(23 * v) * math.sin(5 * u))
-    c.rejilla(f, 6, 26, "rizo", "#f4efe4")
-    for v in (0.045, 0.955):                                                     # la greca turquesa de la casa, en las dos cabeceras
-        c.rejilla(lambda u, w, v=v: (lambda p: (p[0], p[1], p[2] + 0.002))(f(u, v - 0.010 + 0.020 * w)), 6, 1, "rizo", "#5fa3a0")
+    _tendida(c, var == "B", "#f4efe4", "#5fa3a0")
 
 
 @conjunto("servicio_mano_almohada", "Almohadita, en la mano o puesta", variantes="ABC", radio=20, donde="en la mano del huésped, o en la hamaca o el camastro de junto")
@@ -272,7 +278,7 @@ def servicio_mano_cobija(c, var):
         _p(c, "cobija_brisa", 0, 0, 0)
     else:
         import math
-        c.rejilla(lambda u, v: ((u - 0.5) * 0.74, 0.42 * (1 - v) if v < 0.5 else 0.21 + 0.03 * math.sin(6 * v), 0.012 + 0.05 * math.sin(math.pi * u) - (max(0.0, v - 0.5) * 0.95)), 10, 14, "rizo", "#cdbb98")
+        c.rejilla(lambda u, v: ((u - 0.5) * 0.74, 0.42 * (1 - v) if v < 0.5 else 0.21 + 0.03 * math.sin(6 * v), 0.012 + 0.05 * math.sin(math.pi * u) - (max(0.0, v - 0.5) * 0.95)), 10, 14, "textil", "#e6dcc6")
 
 
 @conjunto("servicio_mano_toallita", "Toallita en la mano: A fría, B caliente", variantes="AB", radio=8, donde="en la mano del huésped; aparece al tomarla")

@@ -882,10 +882,10 @@ def alberca():
     # Atrás: camastros en pares con sombrilla. Al frente: camas balinesas y camastros viendo al mar
     for i in range(8):
         x = -24.5 + i * 5.6
-        K.camastro(D, x, -12.4, z, rz=K.PI, toalla=i % 2 == 0); K.camastro(D, x + 1.15, -12.4, z, rz=K.PI, toalla=i % 2 == 1)
+        K.camastro(D, x, -12.4, z, rz=K.PI, toalla=False); K.camastro(D, x + 1.15, -12.4, z, rz=K.PI, toalla=False)
         K.sombrilla(D, x + 0.57, -14.2, z, r=1.9, tela="tela_blanca" if i % 2 else "tela_arena")
         D.caja(x + 0.42, x + 0.73, -12.0, -11.7, z, z + 0.36, "teca", sin="z"); K.conjunto(D, "servicio_mesita_sol" if i % 2 else "villa_mesita_sol", x + 0.575, -11.85, z + 0.36, rz=K.PI, var="ABC"[i % 3])
-        K.conjunto(D, "villa_camastro", x + (i % 2) * 1.15, -11.68, z + 0.44, rz=K.PI, var="ABC"[(i * 2) % 3]); K.conjunto(D, "servicio_camastro", x + (1 - i % 2) * 1.15, -12.4, z + 0.44, rz=K.PI, var="ABCD"[(i * 3) % 4])
+        for k in (0, 1): K.conjunto(D, "servicio_camastro", x + k * 1.15, -12.4, z + 0.44, rz=K.PI, var="ABCD"[(i * 3 + k * 2) % 4])      # la toalla va tendida o a los pies: quien se acuesta no la atraviesa
     for i in range(6):
         x = -23.0 + i * 8.6
         K.cama_balinesa(D, x, 17.6, z, rz=K.PI, acento=("tela_turquesa", "tela_coral")[i % 2])

@@ -29,7 +29,7 @@ Cómo se lleva la isla a «el pasto es real», qué herramientas ajenas se revis
 | Preparador de materiales | Los vuelve neutros, sin costuras y ligeros | `herramientas/materiales/prepara.py` |
 | Herbario | Hornea ramas, frondas, hojas y flores escaneadas en un atlas con transparencia, relieve y luz que atraviesa | `herramientas/materiales/flora.py` |
 | Fábrica de edificios | Un `def` por edificio; regenera sólo el que se pide | `herramientas/estudio/fabrica.py` |
-| Fábrica de objetos | 664 tipos y sus arreglos ([guía](../herramientas/objetos/LEEME.md)) | `herramientas/objetos/` |
+| Fábrica de objetos | 825 tipos y sus arreglos ([guía](../herramientas/objetos/LEEME.md)) | `herramientas/objetos/` |
 | Revelado | Oclusión, halo, exposición automática, curva de película y grano | `web/mundo/js/luz/revelado.js` |
 | Horno de luz | Calcula una vez, con todos sus rebotes, la luz de cada interior | `herramientas/estudio/luz.py` |
 | Techos | Dónde hay sombra de techo y reflejo del cielo | `web/mundo/js/luz/techos.js` |

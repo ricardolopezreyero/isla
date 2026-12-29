@@ -56,7 +56,7 @@ def libro_reservas(o):
 
 @rec("pluma_fuente", "Pluma fuente en su base de mármol", "atril de recepción", 300)
 def pluma_fuente(o):
-    o.extrusion(rect_redondo(0.10, 0.06, 0.008), 0.014, "piedra_obj", "#e9e4da", bisel=0.002)
+    o.extrusion(rect_redondo(0.10, 0.06, 0.008), 0.014, "satinado", "#e9e4da", bisel=0.002)
     with o.en(0.015, 0, 0.012, rx=-28, rz=-60):
         o.revolucion([(0.0075, 0.0), (0.0095, 0.03), (0.0085, 0.032), (0.0062, 0.030)], "laton", 10)
         with o.en(0, 0, 0.018):
@@ -175,10 +175,10 @@ def pashminas(o):
 
 @sil("cobija_brisa", "Cobija tejida para la brisa, doblada", "respaldo de sillas de terraza y canastas", 520, (0.42, 0.30, 0.09))
 def cobija_brisa(o):
-    o.doblada(0.42, 0.30, 3, 0.028, "rizo", "#e6dcc6", holgura=0.002, lomo=5)
+    o.doblada(0.42, 0.30, 3, 0.028, "textil", "#e6dcc6", holgura=0.002, lomo=5)
     for y in (-0.09, -0.06):
         with o.en(0, y, 0.0885):
-            o.caja(0.421, 0.010, 0.0014, "textil", "#a9896a")
+            o.caja(0.421, 0.010, 0.0014, "satinado", "#a9896a")
 
 
 @sil("cobija_silla", "Cobija al respaldo de la silla", "respaldo de sillas de terraza (cuelga de su origen)", 460)
@@ -413,7 +413,7 @@ def mariscos_juego(o):
 
 @mes("enfriador_marmol", "Enfriador de mármol con botella de vino blanco", "mesas del salón y terrazas", 900)
 def enfriador_marmol(o):
-    o.revolucion([(0.058, 0.0), (0.061, 0.003), (0.061, 0.192), (0.058, 0.196), (0.049, 0.196), (0.047, 0.193), (0.047, 0.05)], "piedra_obj", 28, "#ece7dd", suave=55)
+    o.revolucion([(0.058, 0.0), (0.061, 0.003), (0.061, 0.192), (0.058, 0.196), (0.049, 0.196), (0.047, 0.193), (0.047, 0.05)], "satinado", 28, "#ece7dd", suave=55)
     o.revolucion([(0.0613, 0.158), (0.0622, 0.160), (0.0622, 0.166), (0.0613, 0.168)], "laton", 28)
     with o.en(0, 0, 0.012):
         o.revolucion([(0.037, 0.0), (0.0375, 0.17), (0.030, 0.205), (0.0145, 0.238), (0.0135, 0.285)], "vidrio_color", 16, "#93a86a", suave=60)
@@ -431,13 +431,15 @@ def difusor_mesa(o):
         o.tubo([(0.004 * math.cos(a), 0.004 * math.sin(a), 0.03), (0.045 * math.cos(a), 0.045 * math.sin(a), 0.235 + 0.012 * (i % 3))], 0.0015, "madera_obj", 4, "#5a4030")
 
 
-@mes("florero_alto", "Florero alto de vidrio ahumado con ramas de orquídea", "recepción y rincones del salón", 2380)
+@mes("florero_alto", "Tibor alto de barro blanco con ramas de orquídea", "recepción y rincones del salón", 2400)
 def florero_alto(o):
-    o.revolucion([(0, 0), (0.060, 0), (0.066, 0.006), (0.082, 0.16), (0.066, 0.34), (0.040, 0.45), (0.046, 0.52), (0.043, 0.52), (0.037, 0.45)], "vidrio_color", 24, "#8f9a8c", suave=60)
+    # Lo que toca el piso pesa: barro mate con un aro oscuro abajo; las ramas salen de la boca, a 60 cm
+    o.revolucion([(0, 0), (0.105, 0), (0.108, 0.012), (0.108, 0.030)], "mate", 22, "#4a3a2e", suave=40)
+    o.revolucion([(0.108, 0.030), (0.150, 0.16), (0.168, 0.30), (0.150, 0.44), (0.096, 0.535), (0.072, 0.565), (0.078, 0.600), (0.070, 0.602), (0.062, 0.560)], "mate", 22, "#e9e2d2", suave=60)
     r = np.random.default_rng(21)
     for k in range(5):
         a = k * 2 * PI / 5 + 0.4; al = 0.62 + 0.16 * (k % 3)
-        c = curva([(0.01 * math.cos(a), 0.01 * math.sin(a), 0.03), (0.02 * math.cos(a), 0.02 * math.sin(a), 0.50), (0.13 * math.cos(a), 0.13 * math.sin(a), 0.52 + al * 0.62), (0.33 * math.cos(a), 0.33 * math.sin(a), 0.50 + al * 0.80)], 4)
+        c = curva([(0.02 * math.cos(a), 0.02 * math.sin(a), 0.42), (0.03 * math.cos(a), 0.03 * math.sin(a), 0.60), (0.13 * math.cos(a), 0.13 * math.sin(a), 0.70 + al * 0.62), (0.33 * math.cos(a), 0.33 * math.sin(a), 0.68 + al * 0.80)], 4)
         o.tubo(c, 0.0032, "mate", 4, "#6d7a4a")
         for j in range(4):
             p = c[len(c) - 1 - j]; s = 0.78 + 0.10 * j
@@ -642,6 +644,6 @@ def hierbas_chef(o):
 
 @che("mortero", "Mortero de mármol con su mano", "mesa del chef", 440)
 def mortero(o):
-    o.revolucion([(0.040, 0.0), (0.043, 0.004), (0.040, 0.014), (0.056, 0.042), (0.062, 0.080), (0.055, 0.082), (0.046, 0.044), (0, 0.026)], "piedra_obj", 22, "#ece7dd", suave=60)
+    o.revolucion([(0.040, 0.0), (0.043, 0.004), (0.040, 0.014), (0.056, 0.042), (0.062, 0.080), (0.055, 0.082), (0.046, 0.044), (0, 0.026)], "satinado", 22, "#ece7dd", suave=60)
     with o.en(0.0, 0.0, 0.032, rx=34, rz=35):
-        o.revolucion([(0, 0), (0.014, 0.004), (0.017, 0.015), (0.010, 0.05), (0.0085, 0.095), (0.012, 0.115), (0, 0.122)], "piedra_obj", 12, "#ece7dd")
+        o.revolucion([(0, 0), (0.014, 0.004), (0.017, 0.015), (0.010, 0.05), (0.0085, 0.095), (0.012, 0.115), (0, 0.122)], "satinado", 12, "#ece7dd")

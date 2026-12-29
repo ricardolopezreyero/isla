@@ -31,7 +31,7 @@ def _estante(Ls, D, x0, x1, tablas, alto=2.34, fondo="nogal"):
             D.quad((x0 + 0.03, 0.045, z - 0.036), (x1 - 0.03, 0.045, z - 0.036), (x1 - 0.03, 0.075, z - 0.036), (x0 + 0.03, 0.075, z - 0.036), "luz_indirecta")
 
 
-def casa_alberca(Ls, D, x, y, z, rz=0.0, zona="casa_alberca"):
+def casa_alberca(Ls, D, x, y, z, rz=0.0, zona="casa_sol"):
     """Pabellón de 8.4 × 3.6 m donde se entregan toallas, almohadas, sombreros, sombra, protector, agua y fruta. Cinco vanos de
     repisa al fondo, mostrador de mármol al frente con paso libre de 1.3 m a cada lado, techo delgado de listones de teca que
     vuela sobre el mostrador, cortinas de lino recogidas en las esquinas. Origen: el piso, al centro del muro de atrás."""
@@ -106,7 +106,7 @@ def casa_alberca(Ls, D, x, y, z, rz=0.0, zona="casa_alberca"):
         K.cortina(D, px - s * 0.27, px - s * 0.52, F, 0.06, T - 0.01, mat="gasa", pliegues=4, fondo=0.09, baston=False)
     for qx in (-1.35, 0.0, 1.35):
         K.lampara_colgante(D, qx, F - 0.60, T + 0.17, cuelga=0.72, r=0.19, zona=zona, ancla=(qx == 0))
-    D.ancla("luz", 0, 0.9, 2.3, zona=zona, tipo="indirecta")
+    D.ancla("luz", 0, 1.9, 2.35, zona=zona, tipo="foco")            # de noche, luz de lámpara: corta y tibia, sin quemar el mármol
     K.apagador(D, x0 - 0.05 + 0.0, 0.3, 0.02, rz=K.PI / 2, zona=zona)
     _lleva(gs, x, y, z, rz)
 

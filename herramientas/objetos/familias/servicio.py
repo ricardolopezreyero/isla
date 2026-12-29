@@ -98,11 +98,13 @@ def _infantil(d, w, h):
 
 def _platillos(d, w, h):
     """El interior de la carta: dos páginas, sin precios."""
+    q = h / 240
     d.rectangle([0, 0, w, h], fill="#f8f3e6"); d.line([w / 2, 6, w / 2, h - 6], fill="#d5c8aa", width=2)
     for lado, (titulo, renglones) in enumerate((("Del mar", ("Ceviche de corvina", "Tiradito de la isla", "Pulpo al olivo", "Pesca a la brasa")), ("De la tierra", ("Mole con pato", "Chile en nogada", "Rib eye al carbón", "Tarta de limón")))):
-        x = w * (0.25 + 0.5 * lado); texto_centrado(d, x, 14, titulo, fuente("serif", 17), "#33443c")
+        x = w * (0.25 + 0.5 * lado); texto_centrado(d, x, 19 * q, titulo, fuente("serif", round(23 * q)), "#33443c")
         for k, t in enumerate(renglones):
-            texto_centrado(d, x, 50 + k * 28, t, fuente("cursiva", 13), "#3b3a34"); d.line([x - 8, 70 + k * 28, x + 8, 70 + k * 28], fill=ORO)
+            y = (67 + k * 38) * q
+            texto_centrado(d, x, y, t, fuente("cursiva", round(18 * q)), "#3b3a34"); d.line([x - 11 * q, y + 28 * q, x + 11 * q, y + 28 * q], fill=ORO)
 
 
 ATLAS.celda("casa", 420, 64, _hoja([("Casa de la Alberca", 36, "serif")], "#7a5233", ORO))
@@ -132,7 +134,7 @@ for k_, t_ in enumerate(("Oliva", "Ajo", "Chile")):
     ATLAS.celda(f"aceite{k_}", 64, 84, _hoja([(t_, 19, "serif"), ("aceite", 11, "cursiva")], HUESO, NOCHE, 3))
 ATLAS.celda("tallas", 200, 40, _hoja([("56    58    60", 22, "serif")], "#7a5233", ORO))
 ATLAS.celda("baraja", 64, 92, _hoja([("Isla", 18, "cursiva")], MAR, HUESO, 5))
-ATLAS.celda("platillos", 330, 180, _platillos)
+ATLAS.celda("platillos", 360, 196, _platillos)
 ATLAS.celda("petacas", 230, 40, _hoja([("Toallas para lavar", 21, "serif")], "#7a5233", ORO))
 
 
@@ -926,7 +928,7 @@ def vasos_boca_abajo(o):
         o.extrusion(rect_redondo(0.27, 0.17, 0.004), 0.002, "textil", BLANCO)
     for i in range(6):
         with o.en(-0.088 + (i % 3) * 0.088, -0.042 + (i // 3) * 0.084, 0.012):
-            o.revolucion([(0.034, 0.0), (0.036, 0.0), (0.031, 0.105), (0.028, 0.109), (0, 0.109)], "cristal", 16)
+            o.revolucion([(0.034, 0.0), (0.036, 0.0), (0.031, 0.105), (0.028, 0.109), (0, 0.109)], "vidrio_color", 18, "#d3e4e0")
 
 
 def _paleta(o, c, c2=None):

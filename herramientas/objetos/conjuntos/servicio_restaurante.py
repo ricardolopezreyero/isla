@@ -110,7 +110,7 @@ def servicio_carro_cafe(c, var):
     _p(c, "sifon_cafe", -0.29, 0.02, 0.84); _p(c, "prensa_cafe", -0.10, -0.08, 0.84, rz=30); _p(c, "digestivos_trio", 0.17, -0.09, 0.84); _p(c, "chocolates_caja", 0.04, 0.12, 0.84); _p(c, "azucarera_cristal", 0.28, 0.10, 0.84)
     _p(c, "copitas_licor", -0.20, 0.0, 0.55); 
     for i in range(6):
-        c.pon("taza_cafe", 0.02 + (i % 3) * 0.125, -0.07 + (i // 3) * 0.13, 0.55, rz=40 * i, ligero=True)
+        c.pon("taza_cafe", 0.02 + (i % 3) * 0.125, -0.07 + (i // 3) * 0.13, 0.55, rz=40 * i)
     _p(c, "recogemigas", -0.24, 0, 0.26, rz=20); _p(c, "digestivos_trio", 0.12, 0.0, 0.26)
 
 
@@ -126,7 +126,7 @@ def servicio_carro_panes(c, var):
 def servicio_te(c, var):
     _p(c, "samovar", -0.52, -0.02, 0); _p(c, "latas_te", -0.14, -0.12, 0); _p(c, "tetera_hierro", -0.24, 0.10, 0, rz=25); _p(c, "reloj_te", -0.02, 0.07, 0, rz=-10)
     for i in range(4):
-        c.pon("taza_cafe", 0.14 + (i % 2) * 0.13, -0.05 + (i // 2) * 0.13, 0, rz=40 + 25 * i, ligero=True)
+        c.pon("taza_cafe", 0.14 + (i % 2) * 0.13, -0.05 + (i // 2) * 0.13, 0, rz=40 + 25 * i)
     _p(c, "miel_panal", 0.42, 0.09, 0); _p(c, "azucarera_cristal", 0.44, -0.11, 0); _p(c, "difusor_mesa", 0.63, -0.10, 0)
 
 

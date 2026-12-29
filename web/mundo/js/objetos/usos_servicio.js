@@ -14,18 +14,18 @@ const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quatern
 
 // Dónde se deja cada cosa: por tipo de asiento, [x derecha, y hacia la cabeza (camastro) o hacia el frente (silla), z arriba, inclinación°, giro°, variante]
 const CAMA = 'toalla_tendida', ACOSTADOS = new Set(['camastro', 'hamaca', 'cama', 'balinesa']);
-const TOALLA = { camastro: [0, 0.05, 0, 0, 0, 'A', CAMA], cama: [0, 0.05, 0.005, 0, 0, 'B', CAMA], hamaca: [0, -0.62, 0.115, -30, 4], silla: [0, 0, 0.005, 0, 3], sofa: [0, 0, 0.005, 0, 3], sillon: [0, 0, 0.005, 0, 3], banca: [0, 0, 0.005, 0, 3] };
+const TOALLA = { camastro: [0, 0.05, 0.008, 0, 0, 'A', CAMA], cama: [0, 0.05, 0.005, 0, 0, 'B', CAMA], hamaca: [0, -0.62, 0.115, -30, 4], silla: [0, 0, 0.005, 0, 3], sofa: [0, 0, 0.005, 0, 3], sillon: [0, 0, 0.005, 0, 3], banca: [0, 0, 0.005, 0, 3] };
 const COJIN = { camastro: [0, 0.96, 0.44, 38, 0], hamaca: [0.02, 0.26, 0.05, 10, -5], cama: [0, 0.62, 0.02, 14, 3], silla: [0, -0.10, 0.15, 76, 0], sofa: [0, -0.14, 0.15, 74, 0], sillon: [0, -0.12, 0.15, 74, 0], banca: [0, -0.06, 0.02, 0, 4] };
 const SOMBRERO = { camastro: [0.10, -0.42, 0.005, 0, 20], cama: [0.1, -0.45, 0.005, 0, 25], silla: [0, 0.01, 0.005, 0, 12], sofa: [0, 0.02, 0.005, 0, 12], sillon: [0, 0.02, 0.005, 0, 12], banca: [0, 0, 0.005, 0, 12] };
 const COBIJA = { silla: [0, 0.0, 0.004, 0, 2], sofa: [0, 0, 0.004, 0, 2], sillon: [0, 0, 0.004, 0, 2], camastro: [0, -0.68, 0.004, 0, 2], cama: [0, -0.6, 0.004, 0, 4], hamaca: [0, -0.6, 0.11, -28, 3] };
 /** Lo que se entrega. mano = [x, y, z, inclina°, gira°] frente a los ojos · deja = dónde se puede poner · el/la, para decirlo bien */
 export const COSAS = {
-  toalla: { que: 'toalla', la: 'la toalla', mano: [0.17, -0.30, -0.56, 24, -14], deja: TOALLA, pon: { camastro: 'Tender la toalla', cama: 'Tender la toalla' }, son: 'cojin' },
-  almohada: { que: 'almohada', la: 'la almohadita', mano: [0.18, -0.34, -0.60, 30, -16], deja: COJIN, son: 'cojin' },
-  sombrero: { que: 'sombrero', la: 'el sombrero', mano: [0.19, -0.31, -0.58, 26, -20], deja: SOMBRERO, son: 'cojin' },
-  sombrilla: { que: 'sombrilla', la: 'la sombrilla', mano: [0.20, -0.44, -0.36, 0, 0], sobre: true, deja: null },
-  cobija: { que: 'cobija', la: 'la cobija', mano: [0.17, -0.31, -0.56, 24, -12], deja: COBIJA, son: 'cojin', tapa: true },
-  carta: { que: 'carta', la: 'la carta', mano: [0.0, -0.20, -0.47, 62, 0], deja: null },
+  toalla: { que: 'toalla', la: 'la toalla', mano: [0.27, -0.33, -0.72, 26, -16], deja: TOALLA, pon: { camastro: 'Tender la toalla', cama: 'Tender la toalla' }, son: 'cojin' },
+  almohada: { que: 'almohada', la: 'la almohadita', mano: [0.28, -0.35, -0.74, 34, -16], deja: COJIN, son: 'cojin' },
+  sombrero: { que: 'sombrero', la: 'el sombrero', mano: [0.27, -0.33, -0.70, 30, -22], deja: SOMBRERO, son: 'cojin' },
+  sombrilla: { que: 'sombrilla', la: 'la sombrilla', mano: [0.27, -0.42, -0.46, 0, 0], sobre: true, deja: null },
+  cobija: { que: 'cobija', la: 'la cobija', mano: [0.27, -0.34, -0.72, 26, -14], deja: COBIJA, son: 'cojin', tapa: true },
+  carta: { que: 'carta', la: 'la carta', mano: [0.07, -0.23, -0.55, 60, -4], deja: null },
 };
 
 const GRACIAS = ['«Gracias. Yo me encargo».', '«Aquí se la guardo por si la vuelve a querer».', '«Con todo gusto».'];

@@ -65,6 +65,7 @@ def escena(nombre, idx, objs):
 
 
 def curador(nombre, idx, objs):
+    armarios = [(a["x"], a["y"]) for a in idx[nombre].get("anclas", {}).get("conjunto", []) if a["id"].startswith("servicio_armario")]
     P = escena(nombre, idx, objs); quien, V, F, n = [], [], [], 0; nombres = []
     for m, v, f in P:
         if m in FALSO or m in VIEJO or "agua" in m: continue
@@ -89,6 +90,7 @@ def curador(nombre, idx, objs):
         dt, pr = rayo(o - nn * 0.0 + nn * 0.05, -nn, 0.3); ok &= (dt < 0.075)     # el muro está ahí mismo (sin hueco ni otra cosa encima)
         p = o + nn * 0.45; te, _ = rayo(p, (0, 0, 1)); ok &= te < 7.5                                  # bajo techo
         q2 = o + nn * 0.85 + np.float32([0, 0, 0.02]); alto, _ = rayo(q2, (0, 0, -1)); ok &= (alto > 0.02) & (alto < 7) & (o[:, 2] - alto > -0.35)     # altura sobre lo que hay a 85 cm del muro
+        for x, y in armarios: ok &= np.hypot(o[:, 0] - x, o[:, 1] - y) > 1.75                         # el respaldo de un armario del servicio no es muro
         k = np.nonzero(ok)[0]
         if len(k) < 60: continue
         # ¿Es adentro? En 7 rumbos hacia el cuarto casi todo debe topar con algo antes de 16 m (en un pórtico o terraza no)

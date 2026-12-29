@@ -42,7 +42,7 @@ def _carro(o, w, d, alto, entrepanos, cubierta="madera_obj", color_=NOGAL, asa=1
         with o.en(0, 0, z - 0.018):
             o.extrusion(rect_redondo(w - 0.01, d - 0.01, 0.014), 0.018, "madera_obj", color_, bisel=0.003, fondo=True)
     with o.en(0, 0, alto - 0.022):
-        o.extrusion(rect_redondo(w, d, 0.016), 0.022, cubierta, None if cubierta != "madera_obj" and cubierta != "piedra_obj" else ("#ece7dd" if cubierta == "piedra_obj" else color_), bisel=0.003, fondo=True)
+        o.extrusion(rect_redondo(w, d, 0.016), 0.022, cubierta, None if cubierta not in ("madera_obj", "satinado") else ("#ece7dd" if cubierta == "satinado" else color_), bisel=0.003, fondo=True)
     if barandal:
         for sy in (-1, 1):
             o.tubo([(-w / 2 + 0.02, sy * (d / 2 - 0.02), alto + 0.035), (w / 2 - 0.02, sy * (d / 2 - 0.02), alto + 0.035)], 0.0045, "laton", 6)
@@ -74,12 +74,12 @@ def carro_vinos(o):
 
 @car("carro_quesos", "Carro de quesos con cubierta de mármol", "salón del restaurante", 2600, (0.975, 0.56, 0.90))
 def carro_quesos(o):
-    _carro(o, 0.88, 0.50, 0.84, (0.24, 0.54), cubierta="piedra_obj")
+    _carro(o, 0.88, 0.50, 0.84, (0.24, 0.54), cubierta="satinado")
 
 
 @car("carro_postres", "Carro de postres de dos pisos con ruedas grandes", "salón del restaurante", 2900, (1.08, 0.52, 0.88))
 def carro_postres(o):
-    _carro(o, 0.98, 0.50, 0.82, (0.42,), cubierta="piedra_obj", color_="#8a5a38", ruedas="grandes")
+    _carro(o, 0.98, 0.50, 0.82, (0.42,), cubierta="satinado", color_="#8a5a38", ruedas="grandes")
 
 
 @car("carro_cafe", "Carro de café y digestivos", "salón del restaurante", 2600, (0.875, 0.52, 0.90))
@@ -216,7 +216,7 @@ def queso_hoja(o):
 
 @que("campana_queso", "Campana de cristal con base de mármol", "carro de quesos y barra", 700, (0.30, 0.30, 0.25))
 def campana_queso(o):
-    o.revolucion([(0, 0.0), (0.143, 0.0), (0.150, 0.004), (0.150, 0.016), (0.145, 0.020), (0, 0.020)], "piedra_obj", 30, "#ece7dd", suave=50)
+    o.revolucion([(0, 0.0), (0.143, 0.0), (0.150, 0.004), (0.150, 0.016), (0.145, 0.020), (0, 0.020)], "satinado", 30, "#ece7dd", suave=50)
     o.revolucion([(0.130, 0.020), (0.132, 0.022), (0.130, 0.125), (0.105, 0.180), (0.050, 0.207), (0, 0.212)], "cristal", 28, suave=70)
     with o.en(0, 0, 0.210):
         o.revolucion([(0.010, 0.0), (0.008, 0.010), (0.016, 0.022), (0.014, 0.034), (0, 0.040)], "laton", 14)
