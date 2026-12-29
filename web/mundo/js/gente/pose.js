@@ -40,7 +40,7 @@ export function posaSentado(h, frente, peso = 1, relajado = 0) {
     apunta(h['muslo_' + lado], h['pierna_' + lado], _v.copy(_f).addScaledVector(_l, 0.16 * s).setY(-0.06).normalize(), peso);
     apunta(h['pierna_' + lado], h['pie_' + lado], _v.copy(_f).multiplyScalar(0.12 + 0.5 * relajado).addScaledVector(_l, 0.05 * s).setY(-1).normalize(), peso);
     apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_f).multiplyScalar(0.30).addScaledVector(_l, 0.20 * s).setY(-1).normalize(), peso);
-    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, -0.20 * s).setY(-0.55).normalize(), peso);
+    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, -0.17 * s).setY(-0.47).normalize(), peso);
   }
   if (relajado > 0 && h.columna && h.columna1) apunta(h.columna, h.columna1, _v.copy(_f).multiplyScalar(-0.35 * relajado).setY(1).normalize(), peso);
 }

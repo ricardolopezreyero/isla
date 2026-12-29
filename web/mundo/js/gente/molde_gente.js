@@ -506,7 +506,8 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
     Object.assign(fino, { blending: THREE.NormalBlending, blendEquationAlpha: null, transparent: true, depthWrite: false, alphaTest: 0.02, alphaToCoverage: false, forceSinglePass: true });
     fino.userData.molde.suave = true;
     const s = new THREE.SkinnedMesh(o.geometry, fino);
-    s.name = o.name + '_fino'; s.castShadow = false; s.frustumCulled = false; s.renderOrder = 1;
+    s.name = o.name + '_fino'; s.castShadow = false; s.frustumCulled = false; s.renderOrder = -0.5;   // después del cielo y antes de vidrios y agua: así el reflejo de una ventana también cubre las puntas
+   
     s.position.copy(o.position); s.quaternion.copy(o.quaternion); s.scale.copy(o.scale);
     s.bind(o.skeleton, o.bindMatrix);
     if (o.morphTargetInfluences) { s.morphTargetInfluences = o.morphTargetInfluences.slice(); s.morphTargetDictionary = { ...o.morphTargetDictionary }; }
