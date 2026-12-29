@@ -28,6 +28,7 @@ async function cuenta() {
   const flora = unicos(Object.keys(m.flora).map(k => k.replace(VARIANTE, ''))).map(k => bonito(k)).sort((a, b) => a.localeCompare(b, 'es'));
   const aire = [...m.cantores, ...m.vuelan.filter(k => k !== 'luciernagas')].map(k => bonito(k)), insectos = [...m.mariposas, ...m.vuelan.filter(k => k === 'luciernagas')].map(k => bonito(k)), mar = unicos(m.mar);
   const { PLATICAS } = await import(path.join(RAIZ, 'web/mundo/js/gente/platicas.js')), gestos = fs.readFileSync(path.join(RAIZ, 'web/mundo/js/gente/gestos.js'), 'utf8').match(/^ {2}\w+: +\{/gm).length;
+  const { USOS } = await import(path.join(RAIZ, 'web/mundo/js/objetos/usos_tabla.js'));
   const n = f => json(f).secciones.reduce((t, x) => t + Object.values(x).find(Array.isArray).length, 0);
   const tipo = t => m.piezas.filter(x => x === t).length;
   return { grupos: [
@@ -37,7 +38,7 @@ async function cuenta() {
     { id: 'arte', titulo: 'Arte', cifras: [
       { id: 'cuadros', n: m.arte.colgadas, que: 'cuadros colgados' }, { id: 'obras', n: m.arte.obras, que: 'pinturas distintas' }, { id: 'esculturas', n: m.arte.esculturas, que: 'esculturas puestas' }, { id: 'piezas', n: m.arte.distintas, que: 'esculturas distintas' }] },
     { id: 'objetos', titulo: 'Objetos', cifras: [
-      { id: 'puestos', n: m.puestos, que: 'objetos en su lugar' }, { id: 'distintos', n: cat.total, que: 'objetos distintos' }, ...Object.entries(cat.familias).map(([k, f]) => ({ id: 'o_' + k, n: f.objetos, que: DONDE[k] || 'de ' + f.nombre.toLowerCase(), lista: f.subs }))] },
+      { id: 'puestos', n: m.puestos, que: 'objetos en su lugar' }, { id: 'distintos', n: cat.total, que: 'objetos distintos' }, { id: 'usos', n: USOS.length, que: 'maneras de usarlos' }, ...Object.entries(cat.familias).map(([k, f]) => ({ id: 'o_' + k, n: f.objetos, que: DONDE[k] || 'de ' + f.nombre.toLowerCase(), lista: f.subs }))] },
     { id: 'gente', titulo: 'Gente', cifras: [
       { id: 'habitantes', n: gente.length, que: 'habitantes con nombre e historia' }, { id: 'equipo', n: gente.filter(p => p.rol === 'equipo').length, que: 'del equipo de la isla' }, { id: 'huespedes', n: gente.filter(p => p.rol !== 'equipo').length, que: 'huéspedes' }, { id: 'paises', n: unicos(gente.map(p => p.pais)).length, que: 'países de origen', lista: unicos(gente.map(p => p.pais)) }, { id: 'oficios', n: unicos(gente.map(p => p.oficio)).length, que: 'oficios' }, { id: 'gestos', n: gestos, que: 'gestos y maneras de moverse' }, { id: 'platicas', n: PLATICAS.length, que: 'pláticas entre ellos' }, { id: 'juegos', n: json('data/mundo.json').actividades.length, que: 'cosas que hacen juntos' }] },
     { id: 'vivir', titulo: 'Para vivirla', cifras: [
