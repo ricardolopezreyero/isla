@@ -48,10 +48,13 @@ MATERIALES = {
     "negro": (False, "metal negro satinado (ya existía)"),
     "espejo": (False, "espejo (ya existía)"),
     "vidrio_oscuro": (False, "vidrio negro brillante (ya existía: pantallas apagadas)"),
+    "metal": (True, "metal pulido del color del vértice: oro, oro rosa, plata, bronce, pavonado (joyas, relojes, herrajes chicos)"),
     # textiles y pieles
     "textil": (True, "tela tejida mate: lino, algodón, manteles, servilletas, sábanas, uniformes"),
     "lino_cama": (True, "lino y algodón de ropa de cama: el tejido más las arrugas finas de la tela planchada a mano"),
     "rizo": (True, "algodón de toalla (rizo esponjoso): toallas, batas, tapetes de baño"),
+    "seda": (True, "seda o satén: tela lisa con brillo (mascadas, listones, corbatas, antifaces)"),
+    "terciopelo": (True, "terciopelo: forros de cajón, estuches y cojines de joya"),
     "cuero": (True, "cuero o piel con grano fino (portacuentas, carpetas, maletas, cinturones)"),
     "mimbre": (True, "fibra tejida: mimbre, palma, yute (paneras, tortilleros, canastas, sombreros)"),
     # madera, piedra, papel

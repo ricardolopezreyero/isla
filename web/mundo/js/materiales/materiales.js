@@ -746,6 +746,19 @@ function mimbre(g, L) {
   g.fillStyle = gris(150); g.fillRect(0, 0, L, L);
   for (let j = 0; j < L; j += 8) for (let i = 0; i < L; i += 8) { const v = 200 + azar() * 55; g.fillStyle = gris(v); if (((i + j) / 8) % 2) g.fillRect(i, j + 1, 8, 6); else g.fillRect(i + 1, j, 6, 8); g.fillStyle = gris(40, 0.5); g.fillRect(i, j, 1.5, 1.5); }
 }
+function hiloSeda(g, L) {                                          // satén: hilos paralelos finísimos, apenas distintos entre sí
+  g.fillStyle = gris(236); g.fillRect(0, 0, L, L); for (let i = 0; i < L; i++) { g.fillStyle = gris(azar() < 0.5 ? 190 : 255, 0.12 + azar() * 0.16); g.fillRect(0, i, L, 1); }
+}
+function pelusa(g, L) {                                            // terciopelo: pelo corto peinado a mano, con manchas suaves
+  g.fillStyle = gris(214); g.fillRect(0, 0, L, L);
+  for (let i = 0; i < 60; i++) { const x = azar() * L, y = azar() * L, r = 14 + azar() * 30, v = azar() < 0.5 ? 176 : 250; for (const dx of [-L, 0, L]) for (const dy of [-L, 0, L]) { const h = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); h.addColorStop(0, gris(v, 0.16)); h.addColorStop(1, gris(v, 0)); g.fillStyle = h; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } }
+  for (let i = 0; i < 9000; i++) { g.fillStyle = gris(azar() < 0.5 ? 150 : 255, 0.16); g.fillRect(azar() * L, azar() * L, 1, 1 + azar() * 2); }
+}
+/** Las tramas que comparte el material de los cajones (objetos/tesoro.js): `m` metros por repetición, `relieve` en metros, `tinta` cuánto oscurece. */
+export const TRAMAS = [{ nombre: 'tejido', f: tejidoFino, m: 0.05, relieve: 0.00016, tinta: 0.9 }, { nombre: 'rizo', f: rizo, m: 0.06, relieve: 0.0008, tinta: 0.9 }, { nombre: 'cuero', f: granoCuero, m: 0.07, relieve: 0.00022, tinta: 0.8 },
+  { nombre: 'veta', f: vetaClara, m: 0.16, relieve: 0.00006, tinta: 1 }, { nombre: 'mimbre', f: mimbre, m: 0.045, relieve: 0.0007, tinta: 1 }, { nombre: 'poros', f: poros, m: 0.08, relieve: 0.0003, tinta: 0.8 },
+  { nombre: 'seda', f: hiloSeda, m: 0.03, relieve: 0.00002, tinta: 0.6 }, { nombre: 'terciopelo', f: pelusa, m: 0.09, relieve: 0.00012, tinta: 1 }];
+export function lienzoTrama(f, L) { const cv = document.createElement('canvas'); cv.width = cv.height = L; const g = cv.getContext('2d', { willReadFrequently: true }); semilla = 7 + f.name.length * 977; f(g, L); return g.getImageData(0, 0, L, L).data; }
 /** Cristal barato y creíble: casi invisible de frente, brillante y más opaco en el canto (como el vidrio de verdad). */
 function conCanto(m, fuerza = 0.85, potencia = 2.4) {
   m.onBeforeCompile = sh => {
@@ -772,6 +785,9 @@ Object.assign(RECETAS, {
   plata: () => S({ color: col(0.95, 0.93, 0.88), metalness: 0.85, roughness: 0.24, envMapIntensity: 0.95, side: THREE.DoubleSide }),
   cobre: () => S({ color: col(0.86, 0.50, 0.34), metalness: 0.8, roughness: 0.28, envMapIntensity: 0.8, side: THREE.DoubleSide }),
   hierro: () => S({ color: col(0.045, 0.045, 0.05), metalness: 0.55, roughness: 0.62, side: THREE.DoubleSide }),
+  metal: () => vc({ metalness: 1, roughness: 0.2, side: THREE.DoubleSide }),
+  seda: () => vc({ roughness: 0.34, map: fina('hilo_seda', hiloSeda, 0.03), side: THREE.DoubleSide }),
+  terciopelo: () => vc({ roughness: 0.96, map: fina('pelusa', pelusa, 0.09), side: THREE.DoubleSide }),
   textil: () => vc({ roughness: 0.95, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), bumpMap: fina('tejido_fino', tejidoFino, 0.05), bumpScale: 0.5 }),
   lino_cama: () => { const r = CHICO ? 256 : 512; return vc({ roughness: 0.93, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), normalMap: t('arrugas', () => arrugas(r, 0.85)), normalScale: new THREE.Vector2(1, 1) }); },
   rizo: () => vc({ roughness: 1, side: THREE.DoubleSide, map: fina('rizo', rizo, 0.06), bumpMap: fina('rizo', rizo, 0.06), bumpScale: 1.6 }),
