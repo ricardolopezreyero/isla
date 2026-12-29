@@ -290,9 +290,16 @@ function construyeReticula(c, h) {
 
 /** La Cueva del Lago tiene un nicho al oriente que da a mar/capa_buceo.js. Se talla aparte (`c.conNicho`), sobre la retícula ya hecha:
  *  así lo que se sortea adentro cae donde siempre. Lo que queda más allá de PUERTA es la tapa del nicho: malla aparte (`c.tapa`), se quita cuando atrás ya hay algo. */
-const NICHO = { x0: 36, z0: 543, z1: 555, y0: 18, y1: 28, fondo: PUERTA + 0.8 };
+const NICHO = { x0: 33, z0: 543, z1: 555, y0: 18, y1: 28, fondo: PUERTA + 0.8 };
+const fija0 = (v, a, b) => v < a ? a : v > b ? b : v;
 function tallaNicho(c) {
-  const G = c.G.slice(), activo = c.activo.slice(), { nx, ny, nz, h, B, bx, bz } = c;
+  const G = c.G.slice(), activo = c.activo.slice(), { nx, ny, nz, h, B, bx, by, bz } = c, f = c.campo;
+  // los bloques dormidos que toca el nicho sólo guardan «lejos»: se miden de verdad, si no la pared queda con escalones
+  const bl = (v, o, m) => fija0(Math.floor((v - o) / h / B), 0, m - 1);
+  for (let jb = bl(NICHO.y0, c.y0, by); jb <= bl(NICHO.y1, c.y0, by); jb++) for (let kb = bl(NICHO.z0, c.z0, bz); kb <= bl(NICHO.z1, c.z0, bz); kb++) for (let ib = bl(NICHO.x0, c.x0, bx); ib < bx; ib++) {
+    const q0 = ib + bx * (kb + bz * jb); if (activo[q0]) continue; activo[q0] = 1;
+    for (let j = jb * B; j < Math.min(ny, jb * B + B); j++) for (let k = kb * B; k < Math.min(nz, kb * B + B); k++) for (let i = ib * B; i < Math.min(nx, ib * B + B); i++) { const x = c.x0 + i * h, y = c.y0 + j * h, z = c.z0 + k * h; let g = f(x, y, z, 0, 0); if (Math.abs(g) < c.rugMax + 0.7) g = f(x, y, z, ruido(x, y, z), ruidoPiso(x, z)); G[i + nx * (k + nz * j)] = Math.max(-6, Math.min(6, g)); }
+  }
   for (let j = Math.floor((NICHO.y0 - c.y0) / h); j < Math.min(ny, (NICHO.y1 - c.y0) / h); j++) for (let k = Math.floor((NICHO.z0 - c.z0) / h); k < Math.min(nz, (NICHO.z1 - c.z0) / h); k++) for (let i = Math.floor((NICHO.x0 - c.x0) / h); i < nx; i++) {
     const x = c.x0 + i * h, g = Math.max(campoPuerta(x, c.y0 + j * h, c.z0 + k * h), x - NICHO.fondo), q = i + nx * (k + nz * j);
     if (g < G[q]) G[q] = Math.max(-6, g); if (g < 2.5) activo[Math.floor(i / B) + bx * (Math.floor(k / B) + bz * Math.floor(j / B))] = 1;
@@ -302,7 +309,7 @@ function tallaNicho(c) {
 /** Saca de los índices los triángulos de la tapa y los devuelve. */
 function apartaTapa(P, idx) {
   const a = [], b = [];
-  for (let t = 0; t < idx.length; t += 3) { const x = (P[idx[t] * 3] + P[idx[t + 1] * 3] + P[idx[t + 2] * 3]) / 3, y = P[idx[t] * 3 + 1], z = P[idx[t] * 3 + 2]; (x > PUERTA && y > NICHO.y0 && y < NICHO.y1 && z > NICHO.z0 && z < NICHO.z1 ? b : a).push(idx[t], idx[t + 1], idx[t + 2]); }
+  for (let t = 0; t < idx.length; t += 3) { const x = Math.min(P[idx[t] * 3], P[idx[t + 1] * 3], P[idx[t + 2] * 3]), y = P[idx[t] * 3 + 1], z = P[idx[t] * 3 + 2]; (x > PUERTA && y > NICHO.y0 && y < NICHO.y1 && z > NICHO.z0 && z < NICHO.z1 ? b : a).push(idx[t], idx[t + 1], idx[t + 2]); }
   idx.length = 0; for (const i of a) idx.push(i); return b;
 }
 

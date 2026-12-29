@@ -189,13 +189,13 @@ export async function monta(mundo) {
       for (const l of laminas) l.visible = conLaminas && l.parent === grupo && (vivos.has(l.k[0]) || vivos.has(l.k[1])) && Math.abs(l.position.z - z) < 70 && l.position.distanceTo(p) < 90;
 
       // Apagar lo de arriba a unos metros de la boca, cuando ya no se alcanza a ver afuera
-      apaga(!enRoca ? 0 : d > 34 ? 2 : d < 2 && nivelApaga === 0 ? 0 : d < -4 ? 0 : 1);
+      apaga(!enRoca ? 0 : d > (nivelApaga === 2 ? 16 : 19) ? 2 : d < 2 && nivelApaga === 0 ? 0 : d < -4 ? 0 : 1);
       if (hondo) { if (mar?.malla) mar.malla.visible = false; if (sub) sub.sabana.visible = false; const c = mundo.montador.vivas.get('cuevas'); if (c) c.grupo.visible = z > 505 && z < 562 && y > 8; }
       if (dentro !== antes) { pinta(); if (dentro) buzo.equipo || pinta(); }
 
       // Exposición, agua y lejanía
       const L = enRoca ? buzo.nivel : 0, i = fija(indiceDe(z), 0, N - 2), a = TRAMOS[RUTA.TR[i]], rev = mundo.revelado ? amb.revelado : null, exp = (renderer.toneMappingExposure || 1) * (rev ? rev.exposicion / 1.25 : 1);
-      const meta = enRoca ? 1 - suave(26, 4, d) : 0; afuera += (1 - meta - afuera) * Math.min(1, dt * (enRoca || d < 25 ? 1.6 : 8)); const aqui = 1 - afuera; U.uAfuera.value = afuera; U.uF.value = 1 / exp; U.uAlto.value = renderer.domElement.height;
+      const meta = enRoca ? 1 - suave(26, 4, d) : 0; afuera += (1 - meta - afuera) * Math.min(1, dt * (enRoca || d < 25 ? 1.6 : 8)); const aqui = 1 - afuera; U.uAfuera.value = afuera; U.uF.value = (rev ? 1 : 0.6) / exp; U.uAlto.value = renderer.domElement.height;
       if (sub?.niebla && (aqui > 0.002 || enRoca)) {
         const seco = enRoca && y > (L < 1e8 ? L : 0) && L < 1e8, f = sub.niebla;
         col.setRGB(a.agua[0], a.agua[1], a.agua[2]).multiplyScalar(seco ? 0.22 : 0.85); col2.lerp(col, Math.min(1, dt * 1.4)); if (!antes && !anterior) col2.copy(col);

@@ -4,6 +4,7 @@
 // Adentro no hay sol: la luz viene horneada en los vértices (fondo_obrero.js), de la lámpara del buzo y de lo que se despierta a su paso.
 import * as THREE from 'three';
 import { AGUA, GLSL_AGUA } from './mar.js';
+import { PUERTA } from './fondo_traza.js';
 
 export const ESTELA = 6;
 export const U = {
@@ -39,7 +40,7 @@ const V_COMUN = /* glsl */`
   void pasaTodo(){ vP = position; vN = aN.xyz; vAO = aN.w; vLuz = vec4(aLuz.rgb * aLuz.rgb * 4.0, aLuz.a); vTipo = aTipo; vTinte = vec4(aTinte.rgb * 1.6, aTinte.a); }`;
 
 export function materiales(baja) {
-  const D = baja ? { BAJA: 1 } : {}, u = m => ({ ...U, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...m });
+  const D = { PUERTA_X: PUERTA.toFixed(2), ABIERTO: baja ? "0.80" : "0.20", ...(baja && { BAJA: 1 }) }, u = m => ({ ...U, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...m });
   // ── Roca, madera, raíces y pólipos: todo en una sola malla por rebanada ──
   const roca = new THREE.ShaderMaterial({
     name: 'fondo:roca', uniforms: u(), defines: { ...D }, fog: true, side: THREE.DoubleSide,
@@ -57,6 +58,7 @@ export function materiales(baja) {
       #include <fog_pars_fragment>
       ${GLSL_AGUA}${RUIDO}${LUZ}
       void main(){
+        if (vP.y > 15.0 && vP.x < PUERTA_X + 0.25 * sin(vP.y * 5.0 + vP.z * 3.0)) discard;       // hasta aquí llega la pared de al lado
         vec3 N = normalize(vN), aC = cameraPosition - vP; float dist = length(aC); vec3 V = aC / dist; if (dot(N, V) < -0.35) N = -N;
         vec3 w = pow(abs(N), vec3(5.0)); w /= w.x + w.y + w.z; float calcita = vTipo.x, brasa = vTipo.y, vivo = vTipo.z, liso = step(0.75, vTipo.w), madera = step(0.25, vTipo.w) * (1.0 - liso);
         float cerca = 1.0 - smoothstep(4.0, 20.0, dist), gran = vn3(vP * 0.13) * 0.6 + vn3(vP * 0.41) * 0.4;
@@ -102,7 +104,7 @@ export function materiales(baja) {
         if (liso > 0.5 && vivo > 0.02) brillo += vTinte.rgb * vivo * vivo * (0.85 + 0.15 * sin(uT * 1.4 + vP.x * 1.7 + vP.z) + 2.2 * despierta(vP));
         float ao = clamp(vAO, 0.0, 1.0);
         vec3 luz = vLuz.rgb * (0.70 + 0.55 * dot(Np, N)) * 2.9 + 3.1 * uBase * ao * ao * (0.75 + 0.45 * Np.y) + lampara(vP, Np) * (0.4 + 0.6 * ao);
-        luz *= uF;
+        luz *= uF * (1.0 - ABIERTO * smoothstep(0.90, 1.0, vLuz.a));      // a cielo abierto manda el día
         // Claridad del mar: sólo cerca de las bocas
         float cl = vLuz.a; if (cl > 0.01) { float prof = max(-vP.y, 0.0); luz += (uAmbCol * atenua(prof * 0.6) * (0.75 + 0.25 * Np.y) + uLuzCol * max(dot(Np, uLuzDir), 0.0) * (0.55 + 1.6 * causticas(vP)) * smoothstep(0.55, 1.0, cl) * atenua(prof)) * cl * mix(ao, 1.0, 0.5 * step(0.98, cl)); }
         vec3 R = reflect(-V, Np); float esp = pow(max(dot(R, normalize(uLampPos - vP)), 0.0), 40.0) * moj, ras = pow(1.0 - max(dot(Np, V), 0.0), 4.0) * moj;
@@ -158,7 +160,7 @@ export function materiales(baja) {
         float f = pow(nv, 1.9) * smoothstep(0.0, 0.06, vD.x) * (1.0 - smoothstep(0.55, 1.0, vD.x)) * (1.0 - 0.45 * vD.x);
         float r = vn3(vec3(cos(a) * 2.2, sin(a) * 2.2, uT * 0.16 + vP.y * 0.02)) * vn3(vec3(cos(a) * 6.0, sin(a) * 6.0, uT * 0.22 + 4.0)) * 2.4;
         float d = distance(cameraPosition, vP);
-        vec3 c = vC * f * (0.35 + 0.9 * r) * vD.z * 0.34 * smoothstep(0.4, 3.5, d) * exp(-fogDensity * fogDensity * d * d);
+        vec3 c = vC * f * (0.35 + 0.9 * r) * vD.z * 0.34 * smoothstep(0.4, 3.5, d) * exp(-fogDensity * fogDensity * d * d) * vec3(0.58, 0.96, 1.0) * exp(-min(d, 60.0) * vec3(0.045, 0.012, 0.007));
         gl_FragColor = vec4(c * uF, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

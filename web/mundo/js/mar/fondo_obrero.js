@@ -50,7 +50,7 @@ function focos(i) {
   }
   if (Math.abs(Z[i] - 536) < 1.6) {
     foco([45.5, 3.6, 516], [1.0, 0.62, 0.30], 3.0, 13, 'nada'); foco([37, 3.4, 511.5], [1.0, 0.62, 0.30], 2.0, 11, 'nada'); foco([24, -3.6, 540], [0.12, 0.78, 0.82], 3.2, 16, 'nada'); foco([33, -2.4, 526], [0.14, 0.86, 0.80], 2.4, 12, 'nada');
-    foco([46.5, 23.6, 548], [0.10, 0.62, 0.60], 1.5, 8, 'nada');
+    foco([46.5, 23.6, 548], [0.10, 0.62, 0.60], 0.55, 8, 'nada');
     for (const [x, z, y] of ESCALERA.slice(1, 8)) foco([x + 0.7, y + 0.6, z], [1.0, 0.64, 0.32], y > 14 ? 0.34 : 1.0, 7, 'nada');
   }
   if (Math.abs(Z[i] - 1598) < 1.6) foco([BARCO.x + 1.0, BARCO.y + 2.6, BARCO.z - 4], [1.0, 0.62, 0.26], 2.6, 11, 'nada'), foco([X[i], Y[i] + 4, Z[i]], [0.24, 0.62, 0.72], 1.7, 17, 'nada');
@@ -163,7 +163,7 @@ function roca(k, h, M) {
     const f = 1 + 0.16 * vario;
     return V[q] = M.v(x, y, z, -n[0], -n[1], -n[2], [calcita, brasa, vivo, 0], [t.tinte[0] * f, t.tinte[1] * f, t.tinte[2] * f, enCerro(x, y, z) ? 0.1 : 0.85]);
   };
-  const vale = (x, y, z) => { if (x < PUERTA - 0.6 && y > 15) return false; const b = deBoca(x, z); return !(b > 2.6 && b < 24 && y > alturaAqui(x, -z) - 1.0); };
+  const vale = (x, y, z) => { if (x < PUERTA - 1.0 && y > 15) return false; const b = deBoca(x, z); return !(b > 2.6 && b < 24 && y > alturaAqui(x, -z) - 1.0); };
   const cuad = (a, b, c1, d, si) => { if (!vale(M.p[a * 3], M.p[a * 3 + 1], M.p[a * 3 + 2])) return; if (si) M.ix.push(a, b, c1, a, c1, d); else M.ix.push(a, c1, b, a, d, c1); };
   for (let l = 1; l < nz - 1; l++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
     const q = i + j * nx + l * nxy, s = G[q] < 0;
