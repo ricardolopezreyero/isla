@@ -3,7 +3,9 @@
 // y los sitios de buceo con nombre, con sus grandes bancos de peces. Sólo cuentas: aquí no se dibuja nada.
 // En esta costa el arrecife crece sobre «barras»: lomos de basalto que salen de la playa mar adentro, con canales de arena entre
 // uno y otro. Frente a la playa principal se nada por esos canales, con el coral a los dos lados.
-//   roca(e, n, h)      metros de piedra sobre la arena (0 = arena)          pradera / cama (e, n, h, piedra)   0…1
+//   relieve(e, n, h)   metros de piedra sobre la arena; negativo = la falda, ya enterrada
+//   roca(e, n, h)      lo mismo, pero 0 donde es arena                       pradera / cama (e, n, h, piedra)   0…1
+//   COLECCION          el rincón con los corales y peces de otros mares: el único lugar donde crecen
 //   Mover un sitio: su e, n. Que haya más o menos piedra: `alto` y `radio`. Los bancos de peces usan los modos de especies.js.
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
@@ -46,10 +48,17 @@ export const SITIOS = [
     ['tortuga', 'ronda', { sobre: 1.6, n: 2, radio: 21, vel: 0.42, amp: 0.4 }], ['aguila', 'ronda', { sobre: 1.6, n: 2, radio: 26, vel: 0.9, amp: 0.3 }], ['barbero', 'nube', { sobre: 1.4, n: 24, radio: 2, alto: 1, dx: 4, dn: 10 }], ['loroJorobado', 'ronda', { sobre: 1.2, n: 4, radio: 15, vel: 0.5 }], ['tiburonGata', 'posado', { sobre: 0.14, n: 1, radio: 1, dx: -22, dn: 12, limpio: 1 }]] },
 ];
 
+/** El «jardín de coral»: una plataforma baja, con su anillo de arena, donde viven las especies marcadas `lejos` en especies.js
+ *  (Caribe e Indo-Pacífico). Va al centro de un cuadro de 16 m de la siembra (e y n terminan en 8 al dividir entre 16): así es una sola pieza. */
+export const COLECCION = { nombre: 'Jardín de Coral', nota: 'Pez payaso, almeja gigante y corales de otros mares', e: 40, n: -1464, radio: 6.6, alto: 0.55, bancos: [
+  ['cirujanoAmarillo', 'ronda', { sobre: 1.0, n: 9, radio: 4.2, vel: 0.36, amp: 0.25 }], ['cromisAzul', 'abrigo', { sobre: 1.15, n: 60, radio: 1.7, alto: 0.7, dx: -1.6, dn: 1.2 }], ['anthias', 'nube', { sobre: 1.2, n: 46, radio: 2, alto: 0.6, dx: 2, dn: -1.4 }]] };
+
 // ── La piedra ───────────────────────────────────────────────────────────────────────────────────────────────
-/** Metros de piedra viva sobre la arena en un punto del mapa cuyo fondo está a la altura h (negativa bajo el agua). */
-export function roca(e, n, h) {
-  if (h > -1.75 || h < -34) return 0;
+const ENTERRADA = -0.12;
+/** Metros de piedra viva sobre la arena en un punto del mapa cuyo fondo está a la altura h (negativa bajo el agua). Nace con
+ *  pendiente suave y sigue un poco por debajo de la arena: así la orilla sale redonda y no en dientes de sierra. */
+export function relieve(e, n, h) {
+  if (h > -1.75 || h < -34) return ENTERRADA;
   let m = 0, alto = 1.3, barras = 0;
   const lag = 1 - sm(-7, -8.5, h);
   if (lag > 0) { const k = fbm(e * 0.0105 + 11.3, n * 0.0105 - 4.1, 3); if (k > 0.5) m = lag * sm(0.50, 0.58, k); }                 // manchones de la laguna
@@ -60,16 +69,21 @@ export function roca(e, n, h) {
     if (s.claro && r < s.claro + 6) m *= 1 - (1 - libre) * w;
     if (w * libre > m || w > 0.5) { m = Math.max(m, w) * libre; alto = alto + (s.alto - alto) * w; barras = s.barras * w; }
   }
-  if (m <= 0.02) return 0;
+  const dc = Math.hypot(e - COLECCION.e, n - COLECCION.n), isla = 1 - sm(COLECCION.radio + 0.2, COLECCION.radio + 1.6, dc + (ruido(e * 0.4, n * 0.4) - 0.5) * 1.6);      // despeja su lugar a la colección
+  if (m <= 0.02 && !isla) return ENTERRADA;
   const orilla = (fbm(e * 0.11 + 5, n * 0.11 - 2, 2) - 0.5) * 0.9, bolo = sm(0.42, 0.60, fbm(e * 0.062 + 3.1, n * 0.062 + 8.7, 2) + orilla * 0.18);
   let forma = bolo;
   // lomos y canales; y en los canales, cabezas de coral sueltas
   if (barras > 0) { const a = (e * 0.955 + n * 0.30 + (fbm(e * 0.021 + 60, n * 0.021, 2) - 0.5) * 22) / 19, c = 0.5 + 0.5 * Math.cos(TAU * a), lomo = sm(0.24, 0.50, c + orilla * 0.5) * (0.45 + 0.55 * sm(0.30, 0.46, fbm(e * 0.05 + 21, n * 0.05 + 4, 2))), suelto = 0.55 * sm(0.60, 0.70, fbm(e * 0.21 + 9, n * 0.21 - 6, 2)); forma += (Math.max(lomo, suelto) - bolo) * barras; }
-  if (forma <= 0.02) return 0;
   const cuerpo = 0.42 + 1.05 * fbm(e * 0.17 + 31, n * 0.17 - 12, 2), bulto = (ruido(e * 0.62, n * 0.62) - 0.5) * 0.55 + (ruido(e * 1.4 + 9, n * 1.4) - 0.5) * 0.24;
-  const y = Math.sqrt(m * forma) * alto * cuerpo + bulto * Math.min(1, forma * 1.6) * m - 0.12, tope = (-h - 1.35) * 0.80;           // siempre queda agua para pasar nadando por encima
-  return y <= 0 ? 0 : tope <= 0 ? 0 : y / Math.pow(1 + Math.pow(y / tope, 4), 0.25);
+  const q = Math.sqrt(Math.max(0, m * forma)), pie = sm(0, 0.42, q);                 // el pie se tiende: la arena se le sube
+  let y = q * pie * alto * cuerpo + bulto * Math.min(1, forma * 1.6) * m * pie + ENTERRADA;
+  if (isla) y += (COLECCION.alto * (1 - 0.35 * sm(0, COLECCION.radio, dc)) * sm(COLECCION.radio + 0.6, COLECCION.radio - 1.6, dc) + bulto * 0.35 * sm(COLECCION.radio, 2, dc) + ENTERRADA - y) * isla;
+  if (y <= 0) return y;
+  const tope = (-h - 1.35) * 0.80 * sm(-1.75, -2.1, h);                               // siempre queda agua para pasar nadando por encima
+  return tope <= 0.01 ? 0 : y / Math.pow(1 + Math.pow(y / tope, 4), 0.25);
 }
+export const roca = (e, n, h) => Math.max(0, relieve(e, n, h));
 /** Pradera de pasto marino: arena de lo somero, y también en los canales entre barras. */
 export function pradera(e, n, h, piedra) {
   if (h > -1.35 || h < -6.5 || piedra > 0) return 0;

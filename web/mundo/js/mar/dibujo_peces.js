@@ -130,18 +130,18 @@ function pintaPez(g, e, nombre) {
   for (const [que, ...arg] of e.pinta) TRAZO[que](...arg);
   // Volumen: el lomo un poco en sombra, el vientre con la luz que devuelve la arena; y una piel que no es pareja
   for (let k = 0; k < 90; k++) { g.fillStyle = k & 1 ? 'rgba(0,0,0,.035)' : 'rgba(255,255,255,.04)'; g.beginPath(); g.arc(X(r() - 0.5), Y((r() - 0.5) * 0.5), (0.008 + r() * 0.03) * U, 0, 7); g.fill(); }
-  const som = g.createLinearGradient(0, Y(maxS), 0, Y(-maxI)); som.addColorStop(0, 'rgba(0,0,0,.24)'); som.addColorStop(0.3, 'rgba(0,0,0,0)'); som.addColorStop(0.8, 'rgba(255,255,255,0)'); som.addColorStop(1, 'rgba(255,255,255,.14)');
+  const som = g.createLinearGradient(0, Y(maxS), 0, Y(-maxI)); som.addColorStop(0, 'rgba(8,16,22,.52)'); som.addColorStop(0.18, 'rgba(8,16,22,.34)'); som.addColorStop(0.46, 'rgba(8,16,22,0)'); som.addColorStop(0.66, 'rgba(255,255,255,0)'); som.addColorStop(1, 'rgba(255,255,255,.24)');      // lomo oscuro, panza clara: así se esconden en el agua
   g.fillStyle = som; todo();
   g.restore();
 
   // ── Cabeza: opérculo, boca y ojo ──
   const sinCuello = !e.pect;
   if (!sinCuello && e.cola[0] !== 'tiburon') { const x = 0.5 - 0.27 * (0.5 - xc), q = perfil(e, 0.27); g.strokeStyle = 'rgba(0,0,0,.26)'; g.lineWidth = 1.8; g.beginPath(); g.ellipse(X(x + 0.045), Y((q.sup + q.inf) / 2 - 0.004), 0.05 * U, (q.sup - q.inf) * 0.33 * U, 0, 1.75, 4.5, false); g.stroke(); }
-  const tj = e.xojo ?? 0.13, qj = perfil(e, tj), [tam, iris] = e.ojo || [2.2, '#e8dcae'], ro = tam / 200, y = enF(qj.x, e.fojo ?? 0.42);
-  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(X(qj.x), Y(y), ro * 1.2 * U, 0, 7); g.fill();
+  const tj = e.xojo ?? 0.13, qj = perfil(e, tj), [tam, iris] = e.ojo || [2.2, '#e8dcae'], ro = tam / 122, y = enF(qj.x, e.fojo ?? 0.42);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(X(qj.x), Y(y), ro * 1.16 * U, 0, 7); g.fill();
   g.fillStyle = iris; g.beginPath(); g.arc(X(qj.x), Y(y), ro * U, 0, 7); g.fill();
   g.fillStyle = '#0b0c0f'; g.beginPath(); g.arc(X(qj.x), Y(y), ro * 0.6 * U, 0, 7); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(X(qj.x + ro * 0.3), Y(y + ro * 0.32), ro * 0.2 * U, 0, 7); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(X(qj.x + ro * 0.3), Y(y + ro * 0.32), ro * 0.17 * U, 0, 7); g.fill();
   if (e.cola[0] !== 'tiburon') { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(0.498), Y(-0.002)); g.lineTo(X(0.465), Y(perfil(e, 0.05).inf * 0.45)); g.stroke(); }
 
   // ── La aleta del pecho, en su esquina ──

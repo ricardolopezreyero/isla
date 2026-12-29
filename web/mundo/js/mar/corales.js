@@ -12,7 +12,7 @@ export const por = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 // ── Constructor de mallas ───────────────────────────────────────────────────────────────────
 // Por vértice: posición, normal, uv (atlas), color y «aux» = (mece: cuánto lo mueve la corriente, fluo: brillo
-// nocturno, roca: 1 = textura de roca por proyección en vez del atlas).
+// nocturno, roca: 1 = textura de roca por proyección en vez del atlas; negativo = claro de la punta en piezas ya teñidas).
 export class Malla {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.a = []; this.i = []; }
   v(x, y, z, nx, ny, nz, u, v, col, mece = 0, fluo = 0, roca = 0) {
@@ -32,7 +32,7 @@ export class Malla {
         v.set(o.n[k], o.n[k + 1], o.n[k + 2]).transformDirection(m); this.n.push(v.x, v.y, v.z);
       } else { this.p.push(o.p[k], o.p[k + 1], o.p[k + 2]); this.n.push(o.n[k], o.n[k + 1], o.n[k + 2]); }
       this.c.push(o.c[k] * tinte[0], o.c[k + 1] * tinte[1], o.c[k + 2] * tinte[2]);
-      this.a.push(o.a[k] * esc * mece, o.a[k + 1], o.a[k + 2]);
+      this.a.push(o.a[k] * esc * mece, o.a[k + 1], o.a[k + 2] || -Math.max(o.c[k], o.c[k + 1], o.c[k + 2]));      // aunque se tiña, la pieza recuerda qué tan clara era esa punta
     }
     for (const u of o.u) this.u.push(u);
     for (const i of o.i) this.i.push(i + base);
@@ -108,7 +108,7 @@ export function atlasArrecife(K = 2) {
     };
     for (const a of [-1.57, -1.15, -1.99, -0.8, -2.34]) rama(S / 2, S - 2, a, 42, 6.5, 7);
     // malla fina entre ramas
-    for (let i = 0; i < 500; i++) { const a = -r() * Math.PI, d0 = 40 + r() * 200, x = S / 2 + Math.cos(a) * d0, y = S + Math.sin(a) * d0; g.strokeStyle = gris(225, 0.85); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 16, y + (r() - 0.5) * 16); g.stroke(); }
+    for (let i = 0; i < 500; i++) { const a = -r() * Math.PI, d0 = 40 + r() * 125, x = S / 2 + Math.cos(a) * d0, y = S + Math.sin(a) * d0; g.strokeStyle = gris(225, 0.85); g.lineWidth = 0.9; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 16, y + (r() - 0.5) * 16); g.stroke(); }
   }, true);
   // 5 pluma de mar
   en(AT.pluma, () => {
@@ -262,7 +262,7 @@ function mataSencilla(r, n, R, alza, q) {
   return M;
 }
 /** Bulto para lo lejano: dos anillos de gajos disparejos y su punta, oscuro abajo, con el dibujo enrollado alrededor. */
-function bulto(r, celda, rx, ry, amp = 0.2, gajos = 4) {
+export function bulto(r, celda, rx, ry, amp = 0.2, gajos = 4) {
   const M = new Malla(), n = gajos * 2, f = [], g0 = r() * TAU, k0 = 0.5 + r();
   for (const [q, y, c] of [[0.92, 0, 0.34], [1, 0.5, 0.86], [0.55, 0.92, 1.18]]) { const l = []; for (let j = 0; j <= n; j++) { const a = g0 + (j % n) / n * TAU + y * 0.35, s = 1 + amp * (j & 1 ? -0.75 : 0.45) + amp * 0.5 * Math.sin((j % n) * 2.3 * k0 + y * 5), C = Math.cos(a), S = Math.sin(a); l.push(M.v(C * rx * q * s, ry * y * (1 + amp * 0.4 * Math.sin((j % n) * 3.7)), S * rx * q * s, C, 0.2 + y * 1.3, S, ...uvAt(celda, Math.abs(((j / n) * 2) % 2 - 1), 0.04 + y * 0.8), [c, c, c])); } f.push(l); }
   const p = M.v(0, ry, 0, 0, 1, 0, ...uvAt(celda, 0.5, 0.96), [1.2, 1.2, 1.2]);

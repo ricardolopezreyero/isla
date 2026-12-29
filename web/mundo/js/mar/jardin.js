@@ -6,17 +6,19 @@
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
 import { sorteo } from '../nucleo/sorteo.js';
-import { roca, pradera, cama, ruido, sm } from './sitios.js';
+import { roca, relieve, pradera, cama, ruido, sm, COLECCION } from './sitios.js';
 import { PECES, PLANOS, TORTUGAS, INVERTEBRADOS, CORALES } from './especies.js';
 import { PIEZA, MEDIO, LEJOS, pinaculo, atlasArrecife, lin } from './corales.js';
+import { armaColeccion } from './coleccion.js';
 import { INVERT, MEDUSA, materialMedusa } from './invertebrados.js';
 import { materialArrecife } from './material_arrecife.js';
 
 const _RLR = 'Ricardo López Reyero', TAU = Math.PI * 2, CEL = 16, DESF = 4096, entre = (r, a, b) => a + r() * (b - a);
 export const suelo = (x, z) => { const h = altura(x, -z); return h + roca(x, -z, h); };              // arena + piedra
+const mezcla = (l, r) => { const a = l[Math.floor(r() * l.length)], b = l[Math.floor(r() * l.length)], k = r() * 0.6; return a.map((v, i) => v + (b[i] - v) * k); };      // dos colonias nunca salen del mismo color
 const cuantos = (r, n) => n[0] + Math.floor(r() * (n[1] - n[0] + 1));
 const FAUNA = Object.entries({ ...PECES, ...PLANOS, ...TORTUGAS }).flatMap(([id, e]) => e.vida.map((v, k) => ({ id, k, v, e })));
-const ALTO_PINACULO = 4.7;
+const ALTO_PINACULO = 4.7, DEL_GOLFO = t => Object.keys(t).filter(id => !t[id].mar), CORAL = DEL_GOLFO(CORALES), FONDO_VIVO = DEL_GOLFO(INVERTEBRADOS);      // los de otros mares los pone coleccion.js
 
 export function creaJardin(mundo, ajuste) {
   const { radio: RADIO, coral: DENS, detalle: CERCA } = ajuste, L = ajuste.malla, PASO = CEL / L, LV = L + 1, LP = L + 3, uRadio = { value: RADIO };
@@ -31,12 +33,13 @@ export function creaJardin(mundo, ajuste) {
     im.userData = { cap, n: 0, tm: { start: 0, count: 0 }, tc: { start: 0, count: 0 } }; mallas[nombre] = im; grupo.add(im);
   };
   const CAP = { pocilopora: 2600, pasto: 2600, padina: 900, rodolito: 1100, sargazo: 700 };
-  for (const id in CORALES) { nueva(id, PIEZA[id](r0.en(id)), id in LEJOS ? 240 : Math.ceil((CAP[id] || 620) * ajuste.cupo)); if (id in MEDIO) nueva(id + '_m', MEDIO[id](r0.en(id, 'medio')), Math.ceil(800 * ajuste.cupo)); if (id in LEJOS) nueva(id + '_l', LEJOS[id](r0.en(id, 'lejos')), Math.ceil((CAP[id] || 1100) * ajuste.cupo)); }
+  for (const id of CORAL) { nueva(id, PIEZA[id](r0.en(id)), id in LEJOS ? 240 : Math.ceil((CAP[id] || 620) * ajuste.cupo)); if (id in MEDIO) nueva(id + '_m', MEDIO[id](r0.en(id, 'medio')), Math.ceil(800 * ajuste.cupo)); if (id in LEJOS) nueva(id + '_l', LEJOS[id](r0.en(id, 'lejos')), Math.ceil((CAP[id] || 1100) * ajuste.cupo)); }
   nueva('piedra', PIEZA.piedra(r0.en('piedra')), 60); nueva('piedra_l', LEJOS.piedra(r0.en('piedra', 'lejos')), 500);
   const pin = pinaculo(r0.en('pinaculo'), CORALES); nueva('pinaculo', pin.cerca, 4); nueva('pinaculo_l', pin.lejos, 40);
-  for (const id in INVERTEBRADOS) nueva(id, (INVERT[id] || MEDUSA[id])(r0.en(id)), INVERTEBRADOS[id].max * 2, id in MEDUSA ? matMed : mat);
+  const col = armaColeccion(suelo); nueva('coleccion', col.cerca, 1); nueva('coleccion_l', col.lejos, 1);
+  for (const id of FONDO_VIVO) nueva(id, (INVERT[id] || MEDUSA[id])(r0.en(id)), INVERTEBRADOS[id].max * 2, id in MEDUSA ? matMed : mat);
   for (const id in MEDUSA) mallas[id].renderOrder = 4;
-  const ESPECIES = Object.entries(CORALES).map(([id, e], i) => ({ id, i, e, tonos: e.colores.map(lin) })), PESOS = new Float32Array(ESPECIES.length);
+  const ESPECIES = CORAL.map((id, i) => ({ id, i, e: CORALES[id], tonos: CORALES[id].colores.map(lin) })), PESOS = new Float32Array(ESPECIES.length);
 
   // ── La malla de piedra: un lugar fijo por cuadro en la memoria y una lista de triángulos que se rehace con lo que está a la vista ──
   const LUGARES = Math.ceil(Math.PI * (RADIO + 26) ** 2 / (CEL * CEL)), NV = LV * LV, gR = new THREE.BufferGeometry(), aR = {};
@@ -60,25 +63,26 @@ export function creaJardin(mundo, ajuste) {
     // Relieve: retícula con un anillo de más para que las orillas de dos cuadros vecinos casen perfecto
     let conPiedra = 0;
     for (let j = 0; j < LP; j++) for (let i = 0; i < LP; i++) {
-      const k = j * LP + i, e = e0 + (i - 1) * PASO, n = n0 + (j - 1) * PASO, h = altura(e, n), p = roca(e, n, h), t = Math.min(1, p * 1.2) * PASO * 0.75;      // la piedra se tuerce un poco: así salen repisas
-      cX[k] = e + (ruido(e * 0.9 + 70, n * 0.9) - 0.5) * t; cZ[k] = -(n + (ruido(e * 0.9, n * 0.9 + 70) - 0.5) * t); cH[k] = h; cP[k] = p; cY[k] = p > 0 ? h + p : h - 0.30; if (p > 0.05) conPiedra++;
+      const k = j * LP + i, e = e0 + (i - 1) * PASO, n = n0 + (j - 1) * PASO, h = altura(e, n), y = relieve(e, n, h), p = Math.max(0, y), t = Math.min(1, p * 1.2) * PASO * 0.75;      // la piedra se tuerce un poco: así salen repisas
+      cX[k] = e + (ruido(e * 0.9 + 70, n * 0.9) - 0.5) * t; cZ[k] = -(n + (ruido(e * 0.9, n * 0.9 + 70) - 0.5) * t); cH[k] = h; cP[k] = p; cY[k] = h + y; if (p > 0.05) conPiedra++;
     }
     cN.fill(0); for (let j = 1; j < LP - 1; j++) for (let i = 1; i < LP - 1; i++) { const k = j * LP + i, dx = cX[k + 1] - cX[k - 1], dy = cY[k + 1] - cY[k - 1], dz = cZ[k + 1] - cZ[k - 1], ex = cX[k + LP] - cX[k - LP], ey = cY[k + LP] - cY[k - LP], ez = cZ[k + LP] - cZ[k - LP]; let x = dy * ez - dz * ey, y = dz * ex - dx * ez, z = dx * ey - dy * ex; if (y < 0) { x = -x; y = -y; z = -z; } const l = Math.hypot(x, y, z) || 1; cN[k * 3] = x / l; cN[k * 3 + 1] = y / l; cN[k * 3 + 2] = z / l; }
     if (conPiedra) {
       const P = { position: new Float32Array(NV * 3), normal: new Float32Array(NV * 3), tinte: new Float32Array(NV * 3), aux: new Float32Array(NV * 3) }, idx = [];
-      for (let j = 0; j < LV; j++) for (let i = 0; i < LV; i++) { const k = (j + 1) * LP + i + 1, o = (j * LV + i) * 3, hueco = cP[k] - (cP[k - 1] + cP[k + 1] + cP[k - LP] + cP[k + LP]) / 4, luz = Math.max(0.55, Math.min(1.25, 0.92 + hueco * 1.6)) * (0.72 + 0.28 * sm(0, 0.5, cP[k])); P.position.set([cX[k], cY[k], cZ[k]], o); P.normal.set([cN[k * 3], cN[k * 3 + 1], cN[k * 3 + 2]], o); P.tinte.fill(luz, o, o + 3); P.aux[o] = cH[k]; }
-      for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) { const k = (j + 1) * LP + i + 1; if (cP[k] <= 0 && cP[k + 1] <= 0 && cP[k + LP] <= 0 && cP[k + LP + 1] <= 0) continue; const a = j * LV + i; if (i + j & 1) idx.push(a, a + 1, a + LV, a + 1, a + LV + 1, a + LV); else idx.push(a, a + 1, a + LV + 1, a, a + LV + 1, a + LV); }
+      for (let j = 0; j < LV; j++) for (let i = 0; i < LV; i++) { const k = (j + 1) * LP + i + 1, o = (j * LV + i) * 3, hueco = cP[k] - (cP[k - 1] + cP[k + 1] + cP[k - LP] + cP[k + LP]) / 4, luz = Math.max(0.55, Math.min(1.25, 0.92 + hueco * 1.6)) * (0.72 + 0.28 * sm(0, 0.5, cP[k])); P.position.set([cX[k], cY[k], cZ[k]], o); P.normal.set([cN[k * 3], cN[k * 3 + 1], cN[k * 3 + 2]], o); P.tinte.fill(luz, o, o + 3); P.aux[o] = cH[k]; }      // aux.x: la altura de la arena, para que se le suba
+      for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) { const k = (j + 1) * LP + i + 1; if (Math.max(cY[k] - cH[k], cY[k + 1] - cH[k + 1], cY[k + LP] - cH[k + LP], cY[k + LP + 1] - cH[k + LP + 1]) < -0.115) continue; const a = j * LV + i; if (i + j & 1) idx.push(a, a + 1, a + LV, a + 1, a + LV + 1, a + LV); else idx.push(a, a + 1, a + LV + 1, a, a + LV + 1, a + LV); }
       c.piedra = P; c.idx = new Uint32Array(idx);
     }
-    const tmp = {}, pon = (tipo, x, y, z, s, pega, col, rad, k = 0.86 + r() * 0.28) => {          // pega: 0 parado, 1 perpendicular a la piedra
+    const tmp = {}, pon = (tipo, x, y, z, s, pega, col, rad, k = 0.72 + r() * 0.52) => {          // pega: 0 parado, 1 perpendicular a la piedra
       nrm.set(nrm.x * pega, nrm.y * pega + (1 - pega), nrm.z * pega).normalize(); q.setFromUnitVectors(Y, nrm).multiply(qg.setFromAxisAngle(Y, r() * TAU));
-      m4.compose(pos.set(x, y, z), q, esc.setScalar(s)); (tmp[tipo] ||= []).push({ m: m4.elements.slice(), c: [col[0] * k, col[1] * k, col[2] * k, rad], rad }); c.n++;
+      m4.compose(pos.set(x, y, z), q, esc.setScalar(s)); const t = 1 + (k - 1) * 0.35;      // la clara tira a crema, la oscura a malva
+      (tmp[tipo] ||= []).push({ m: m4.elements.slice(), c: [col[0] * k * t, col[1] * k, col[2] * k / t, rad], rad }); c.n++;
     };
     // Corales, algas y pasto
     const listos = { roca: [], canto: [], arena: [], pasto: [] }, N = Math.round(CEL * CEL * DENS); let mejor = 0;
     for (let k = 0; k < N; k++) {
-      r.en(ci, cj, k); const u = r(), v = r(), que = r(); toma(u, v); const e = pos.x, n = -pos.z, hondo = -aqui.h; if (hondo < 1.4) continue;
-      const cual = aqui.p > 0.12 ? 'roca' : aqui.p > 0.01 ? 'canto' : 'arena'; if (k < 90 && cual !== 'roca' || aqui.p > 0.35 && listos.roca.length < 40) listos[cual].push([pos.x, pos.y + (aqui.p > 0 ? 0 : 0.30), pos.z]); if (aqui.p > 0.08 && nrm.y < 0.8 && listos.canto.length < 40) listos.canto.push([pos.x, pos.y, pos.z]);
+      r.en(ci, cj, k); const u = r(), v = r(), que = r(); toma(u, v); pos.y = Math.max(pos.y, aqui.h); const e = pos.x, n = -pos.z, hondo = -aqui.h; if (hondo < 1.4 || Math.hypot(e - COLECCION.e, n - COLECCION.n) < COLECCION.radio + 0.3) continue;
+      const cual = aqui.p > 0.12 ? 'roca' : aqui.p > 0.01 ? 'canto' : 'arena'; if (k < 90 && cual !== 'roca' || aqui.p > 0.35 && listos.roca.length < 40) listos[cual].push([pos.x, pos.y, pos.z]); if (aqui.p > 0.08 && nrm.y < 0.8 && listos.canto.length < 40) listos.canto.push([pos.x, pos.y, pos.z]);
       let id = null, lado = 1 - sm(0.52, 0.80, nrm.y);
       if (aqui.p <= 0.01) {
         pos.y = aqui.h; nrm.set(0, 1, 0); const pr = pradera(e, n, aqui.h, 0), ro = pr > 0 ? 0 : cama(e, n, aqui.h, 0);
@@ -93,14 +97,15 @@ export function creaJardin(mundo, ajuste) {
       const f = CORALES[id], tonos = ESPECIES.find(x => x.id === id).tonos; s = f.esc[0] * 0.8 + (f.esc[1] - f.esc[0]) * Math.pow(r(), 1.8) * (hondo > 7 ? 1.25 : 1);          // muchos chicos, pocos grandes
       s = Math.min(s, (-pos.y - 0.55) / 0.75); if (s < 0.3) continue;
       const blando = id === 'abanico' || id === 'gorgonia' || id === 'muricea' || id === 'coralNegro' || id === 'sargazo' || id === 'pluma', tupido = 0.25 + 0.80 * Math.pow(r(), 1.15);
-      pon(id, pos.x, pos.y - 0.02 * s, pos.z, s, id === 'copa' ? 1 : blando ? 0.35 + 0.4 * lado : 0.8, tonos[Math.floor(r() * tonos.length)], RADIO * Math.min(1, tupido * (blando || s > 1.2 ? 1.25 : 1) * (id === 'pasto' || id === 'padina' ? 0.8 : id === 'rodolito' || id === 'copa' ? 0.6 : 1)));
+      pon(id, pos.x, pos.y - 0.02 * s, pos.z, s, id === 'copa' ? 1 : blando ? 0.35 + 0.4 * lado : 0.8, mezcla(tonos, r), RADIO * Math.min(1, tupido * (blando || s > 1.2 ? 1.25 : 1) * (id === 'pasto' || id === 'padina' ? 0.8 : id === 'rodolito' || id === 'copa' ? 0.6 : 1)));
       if (aqui.p > mejor) { mejor = aqui.p; c.burbuja = new THREE.Vector3(pos.x, pos.y + 0.1, pos.z); }
     }
     // Torres de piedra en lo hondo
     r.en(ci, cj, 'pinaculo'); if (r() < 0.5 && listos.roca.length > 6) { const [x, y, z] = listos.roca[0], h = altura(x, -z), s = Math.min(entre(r, 0.7, 1.35), (-h - 1.75) / ALTO_PINACULO); if (h < -5.5 && s > 0.55) { nrm.set(0, 1, 0); pon('pinaculo', x, h - 0.1, z, s, 0, [1, 1, 1], RADIO, 1); c.moles.push([x, z, 1.7 * s, h, ALTO_PINACULO * 0.95 * s]); } }
+    if (col.x >= e0 && col.x < e0 + CEL && -col.z >= n0 && -col.z < n0 + CEL) { nrm.set(0, 1, 0); m4.makeTranslation(col.x, col.y, col.z); tmp.coleccion = [{ m: m4.elements.slice(), c: [1, 1, 1, RADIO], rad: RADIO }]; c.n += 60; }
     // Animales de fondo: cada especie se sortea por su nombre, así una fila nueva no mueve a las demás
     const vivo = conPiedra / (LP * LP), saca = l => l.length ? l[Math.floor(r() * l.length)] : null, hC = altura(c.e, c.nn);
-    for (const id in INVERTEBRADOS) {
+    for (const id of FONDO_VIVO) {
       const f = INVERTEBRADOS[id]; r.en(ci, cj, id); if (r() > f.prob || vivo < 0.02 && f.donde !== 'pasto') continue;
       const n = cuantos(r, f.n), base = f.donde === 'agua' ? [c.e + entre(r, -6, 6), 0, -c.nn + entre(r, -6, 6)] : saca(listos[f.donde]); if (!base) continue;
       for (let k = 0; k < n; k++) { const l = f.donde === 'agua' || (k && r() < 0.6) ? [base[0] + entre(r, -1.1, 1.1), 0, base[2] + entre(r, -1.1, 1.1)] : k ? saca(listos[f.donde]) : base, u = (l[0] - e0) / CEL, v = (-l[2] - n0) / CEL; if (u < 0 || v < 0 || u > 1 || v > 1) continue; toma(u, v); const s = entre(r, f.esc[0], f.esc[1]);
@@ -147,7 +152,7 @@ export function creaJardin(mundo, ajuste) {
       for (const t in c.tipos) {
         const dat = c.tipos[t], im = mallas[t], l = mallas[t + '_l'], md = mallas[t + '_m']; let n = dat.n; while (n > 0 && dat.c[n * 4 - 1] < min) n--;      // van ordenadas: las que sólo se ven de cerca, al final
         if (!l) { copia(im, dat, n); continue; }
-        const corte = t === 'pinaculo' ? CERCA * 2 : CERCA, medio = Math.max(13, CERCA * 2.4); if (min > (md ? medio : corte)) { copia(l, dat, n); continue; }
+        const corte = t === 'pinaculo' ? CERCA * 2 : t === 'coleccion' ? CERCA * 3.5 : CERCA, medio = Math.max(13, CERCA * 2.4); if (min > (md ? medio : corte)) { copia(l, dat, n); continue; }
         for (let i = 0; i < n; i++) { const d = Math.hypot(dat.m[i * 16 + 12] - p.x, dat.m[i * 16 + 13] - p.y, dat.m[i * 16 + 14] - p.z); copiaUna(d < corte && im.userData.n < im.userData.cap ? im : md && d < medio && md.userData.n < md.userData.cap ? md : l, dat, i); }
       }
     }
@@ -164,6 +169,6 @@ export function creaJardin(mundo, ajuste) {
     if (c) for (const m of c.moles) { const d2 = ((x - m[0]) ** 2 + (z - m[1]) ** 2) / (m[2] * m[2]); if (d2 < 1) alto = Math.max(alto, m[3] + m[4] * Math.pow(1 - d2, 0.6)); }
     return alto > h ? alto : undefined;
   }
-  return { refresca, piso, mallas, relieve: mRoca, grupo, celdas, desmonta() { atlas.dispose(); } };
+  return { refresca, piso, mallas, relieve: mRoca, grupo, celdas, coleccion: col, desmonta() { atlas.dispose(); } };
 }
 export { _RLR };

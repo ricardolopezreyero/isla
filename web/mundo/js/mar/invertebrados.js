@@ -113,7 +113,7 @@ export function materialMedusa(uRadio) {
       void main(){
         vec3 V = normalize(cameraPosition - vW), N = normalize(vN); float b = pow(1.0 - abs(dot(N, V)), 1.6), prof = max(-vW.y, 0.0);
         vec3 col = vC * (uLuzCol * atenua(prof) * (0.55 + 0.5 * b + 0.5 * causticas(vW)) + uAmbCol * atenua(prof * 0.6)) + vec3(0.10, 0.45, 0.65) * uNocheA * (0.05 + 0.25 * b);
-        gl_FragColor = vec4(col, clamp(vO * (0.34 + 0.75 * b), 0.0, 0.92));
+        gl_FragColor = vec4(traga(col, vW), clamp(vO * (0.34 + 0.75 * b), 0.0, 0.92));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>

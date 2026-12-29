@@ -33,9 +33,13 @@ los catálogos de este repo se pueden llevar allá sin rehacerlos. Lo de Unreal 
   ([14](14-habitantes-y-charla.md)); mariposas, colibríes, guacamayas, pelícanos, garzas y luciérnagas.
 - **Naturaleza:** ≈ 80,000 plantas de 35 especies con viento (palmas con cocos y dátiles, frutales, flores), 2,676 rocas,
   39 rincones con asientos; mar con oleaje; arrecife en el que se nada y se bucea; cielo con nubes, luna y estrellas.
-- **Vida del mar:** 99 especies del Golfo de California, a su tamaño real y cada una con su conducta: 52 peces y tiburones,
+- **Vida del mar:** 115 especies: 99 del Golfo de California, a su tamaño real y cada una con su conducta: 52 peces y tiburones,
   7 rayas y lenguado, 3 tortugas, delfines y lobos marinos, 18 animales de fondo y medusas, y 17 corales, abanicos, esponjas y algas.
-  La isla está cerca de Cabo Pulmo, así que no hay especies de otros mares (pez payaso, almeja gigante, cirujano amarillo).
+  Las otras 16 son de otros mares y viven sólo en el **Jardín de Coral**, un rincón de 13 m frente a la playa principal: pez payaso
+  en su anémona magnífica, cirujano amarillo, castañeta azul verde, anthias naranja, almeja gigante, coral cerebro, estrella
+  montañoso, cuerno de ciervo, cuerno de alce, de mesa y lechuga, abanico morado, pluma de mar del Caribe, esponja de tubo morada
+  y esponja barril gigante. El resto del arrecife es como el de Cabo Pulmo.
+  Bajo el agua el rojo se pierde primero, con la hondura y con la distancia, igual para arena, piedra, coral y peces.
   Todo es dibujo y figura hechos por código: no se descarga nada. La tabla está en `web/mundo/js/mar/especies.js`.
 - **Sonido espacial:** olas, viento, cantos de aves por hora, grillos, agua, fuego y murmullo, cada uno desde su lugar.
 - **Llegada:** portada → sesión → avatar → terraza de la alberca al atardecer, con alguien que recibe por nombre.

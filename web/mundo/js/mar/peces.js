@@ -241,13 +241,28 @@ export function materialNada(cual, lamina, datos) {
         t.rgb = mix(t.rgb, vPan, vPanza);
         vec3 N = normalize(vN), V = normalize(cameraPosition - vW);
         if (dot(N, V) < 0.0) N = -N;
-        float prof = max(-vW.y, 0.0), dif = pow(max(dot(N, uLuzDir) * 0.5 + 0.5, 0.0), 1.4), c = causticas(vW) * smoothstep(-0.2, 0.6, N.y);
-        vec3 at = atenua(prof), luz = uLuzCol * dif * (0.62 + 1.4 * c) * at + uAmbCol * atenua(prof * 0.6) * (0.70 + 0.30 * N.y);
-        t.rgb = mix(vec3(dot(t.rgb, vec3(0.3, 0.55, 0.15))), t.rgb, 1.15) * mix(1.0, 0.86, smoothstep(0.55, 0.95, t.g));      // que lo claro no se queme
-        vec3 col = max(t.rgb, 0.0) * vUvP.z * 0.98 * luz;
-        col += uLuzCol * at * pow(max(dot(N, normalize(V + uLuzDir)), 0.0), 16.0) * vUvP.w * (0.25 + t.g) * 0.5;     // destello de escamas al girar
-        col += t.rgb * uLuzCol * at * 0.10 * pow(1.0 - max(dot(N, V), 0.0), 3.0);                                    // orilla que la luz atraviesa
-        gl_FragColor = vec4(col, 1.0);
+        float prof = max(-vW.y, 0.0), piel = vUvP.w, arriba = N.y;
+        #ifdef PEZ
+          // Escamas: hileras traslapadas en el costado. Se distinguen a un par de metros y se funden antes de que parpadeen
+          vec2 s = vUvP.xy * vec2(${COLS * 512}.0, ${FILS * 256}.0) / vec2(9.0, 7.0); s.x += 0.5 * mod(floor(s.y), 2.0);
+          float ancho = max(fwidth(vUvP.x) * ${COLS * 512}.0 / 9.0, fwidth(vUvP.y) * ${FILS * 256}.0 / 7.0), ve = 1.0 - smoothstep(0.22, 0.60, ancho);
+          vec2 fe = fract(s) - 0.5; float esc = smoothstep(0.30, 0.52, length(fe * vec2(1.0, 0.9) + vec2(0.10, 0.0))) * ve, una = fract(sin(dot(floor(s), vec2(12.99, 78.23))) * 43758.5) - 0.5;
+          t.rgb *= 1.0 - esc * 0.20 + una * 0.035 * ve;
+          N = normalize(N + (una * 0.07 * ve + esc * 0.12) * vec3(0.3, 1.0, 0.3));
+        #endif
+        float dif = pow(max(dot(N, uLuzDir) * 0.5 + 0.5, 0.0), 1.4), c = causticas(vW) * smoothstep(-0.2, 0.6, N.y);
+        vec3 at = atenua(prof), amb = uAmbCol * atenua(prof * 0.6), luz = uLuzCol * dif * (0.62 + 1.4 * c) * at + amb * (0.70 + 0.30 * N.y);
+        t.rgb = mix(vec3(dot(t.rgb, vec3(0.3, 0.55, 0.15))), t.rgb, 0.76) * mix(1.0, 0.86, smoothstep(0.55, 0.95, t.g));      // que lo claro no se queme
+        // Contraluz de verdad: el lomo es oscuro y la panza clara, para borrarse contra el fondo visto de arriba y contra el cielo visto de abajo
+        t.rgb *= mix(1.14, 0.58, smoothstep(-0.30, 0.80, arriba));
+        vec3 col = max(t.rgb, 0.0) * vUvP.z * luz;
+        // Plata: la escama es un espejo; refleja el agua oscura de abajo o la luz de arriba según cómo venga el pez
+        vec3 R = reflect(-V, N); float roce = pow(1.0 - max(dot(N, V), 0.0), 3.0), espejo = clamp(piel, 0.0, 1.2) * smoothstep(0.12, 0.60, t.g) * (0.34 + 0.40 * roce);
+        vec3 agua = mix(amb * 0.35, amb * 1.05 + uLuzCol * at * 0.38, smoothstep(-0.55, 0.75, R.y));
+        col = mix(col, agua * mix(vec3(1.0), t.rgb * 1.5, 0.35), min(espejo, 0.75));
+        col += uLuzCol * at * pow(max(dot(R, uLuzDir), 0.0), 22.0) * piel * (0.25 + t.g) * 0.75;                    // el destello al girar
+        col += t.rgb * uLuzCol * at * 0.06 * roce;                                                                    // orilla que la luz atraviesa
+        gl_FragColor = vec4(traga(col, vW), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>

@@ -1,7 +1,8 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // LA TABLA DEL MAR: quién vive en el arrecife, cómo es y qué hace. Agregar una especie = agregar una fila.
-// La isla está frente a Baja California Sur, cerca de Cabo Pulmo: aquí sólo entra lo que vive en el Golfo de California.
-// (Por eso no hay pez payaso, almeja gigante ni coral cuerno de ciervo: son de otros mares.)
+// La isla está frente a Baja California Sur, cerca de Cabo Pulmo: lo que vive en sus arrecifes es del Golfo de California.
+// Las filas con `mar` son de otros mares (pez payaso, almeja gigante, cuerno de ciervo…): sólo viven en el Jardín de Coral, un rincón
+// frente a la playa principal. Lo siembra coleccion.js, y dónde está lo dice COLECCION en sitios.js.
 //
 // Sólo datos, sin dibujar nada: los peces los pinta dibujo_peces.js y los mueve peces.js; corales e invertebrados se arman en
 // corales.js e invertebrados.js y los siembra jardin.js. El censo de la portada (herramientas/censo.cjs) cuenta estas filas.
@@ -24,6 +25,7 @@
 //           ronda    uno o pocos, cada quien a su aire                            posado    quieto sobre la roca o la arena
 //           abrigo   como la nube, pero se mete en su coral si te acercas         jardin    enterrado, con medio cuerpo fuera
 //   prob    qué tan seguido sale en un cuadro de arrecife de 16 × 16 m            n  cuántos    r  radio (m)   alto  metros sobre el fondo
+//   mar     de qué mar viene, si no es del Golfo de California (entonces no lleva `vida`: vive sólo en el Jardín de Coral)
 //   noche   1 = sale de noche (de día se aprieta en lo oscuro) · −1 = de noche duerme pegado al coral
 
 const _RLR = 'Ricardo López Reyero';
@@ -207,6 +209,22 @@ export const PECES = {
   ballena: { nombre: 'tiburón ballena', cient: 'Rhincodon typus', talla: [6.5, 8], lomo: [3.4, 5.6, 7, 8.2, 8, 6, 3.6, 2], panza: [2.6, 4.4, 5.6, 6.4, 6.4, 4.8, 3, 2], grueso: 1.3, cola0: -32,
     color: ['#33454f', '#465c66', '#e4e6de'], pinta: [['abajo', -0.35, '#e6e8e0'], ['reja', 'rgba(196,212,214,.75)'], ['branquias', 27, '#22303a']], cola: ['tiburon', 17, '#3a4e58'], dorsal: [[[0.52, 0], [0.62, 9], [0.67, 2], [0.69, 0]], [[0.8, 0], [0.86, 4], [0.9, 0]]], anal: [[[0.82, 0], [0.88, 3.4], [0.92, 0]]], aletas: ['#3c505a'], pect: [17, 1.55, '#42565f'], ojo: [0.45, '#20282c'], xojo: 0.06, fojo: 0,
     nado: [0.9, 0.85, 5], plata: 0.05, timido: 1.5, vida: [] },
+
+  // ── De otros mares: sólo en el Jardín de Coral (sus bancos, en COLECCION de sitios.js; los payasos, en cada anémona) ──
+  payaso: { nombre: 'pez payaso', cient: 'Amphiprion ocellaris', mar: 'Indo-Pacífico', talla: [0.07, 0.10], lomo: [2, 9, 14, 17, 18, 15.5, 10, 5], panza: [2, 7, 12, 16, 17.5, 15, 10, 5], grueso: 0.42, cola0: -30,
+    color: ['#c4561c', '#dd7430', '#e39450'], pinta: [['barra', 25, 8.5, '#1a1a1a', -1, 1, -1], ['barra', 25, 6, '#ece9e0', -1, 1, -1], ['barra', 1, 9.5, '#1a1a1a', -1, 1, 1], ['barra', 1, 7, '#ece9e0', -1, 1, 1], ['barra', -26, 6.5, '#1a1a1a'], ['barra', -26, 4.2, '#ece9e0']], cola: ['redonda', 13, '#d8702c', '#1a1a1a'],
+    dorsal: [[[0.2, 0], [0.3, 6], [0.5, 4.5], [0.62, 4], [0.76, 8], [0.93, 4], [0.97, 0]]], anal: [[[0.62, 0], [0.7, 7], [0.86, 6], [0.95, 0]]], aletas: ['#d8702c', '#1a1a1a'], pect: [15, 0.6, '#d8702c'], ojo: [3, '#c8661e'],
+    nado: [11, 1.3, 7], plata: 0.05, timido: 0.7, vida: [] },
+  cirujanoAmarillo: { nombre: 'cirujano amarillo', cient: 'Zebrasoma flavescens', mar: 'Hawái', talla: [0.14, 0.20], lomo: [1.2, 5, 11, 21, 25, 22, 12, 3], panza: [1.2, 4.5, 9, 19, 24, 21, 11, 3], grueso: 0.2, cola0: -33,
+    color: ['#cda226', '#dcb636', '#e2c65c'], pinta: [['escamas', 'rgba(140,100,10,.12)'], ['mancha', -30, 0, 1.3, '#f2ecd8'], ['velo', 20, 16, 'rgba(236,214,120,.35)']], cola: ['recta', 15, '#d8b030'],
+    dorsal: [[[0.22, 0], [0.36, 9], [0.62, 13], [0.86, 14], [0.97, 5]]], anal: [[[0.40, 0], [0.5, 8], [0.7, 12], [0.88, 12], [0.97, 4]]], aletas: ['#d4aa2c'], pect: [13, 0.5, '#e0c050'], ojo: [2.6, '#8a6a1c'], xojo: 0.2, fojo: 0.5,
+    nado: [6, 0.8, 7], plata: 0.1, timido: 1.6, vida: [] },
+  cromisAzul: { nombre: 'castañeta azul verde', cient: 'Chromis viridis', mar: 'Indo-Pacífico', talla: [0.06, 0.09], lomo: [1.4, 8, 13, 17, 17.5, 14, 8, 3], panza: [1.4, 7, 11.5, 15.5, 16, 13, 7.5, 3], grueso: 0.36, cola0: -28,
+    color: ['#5f9c98', '#8cc0b8', '#c2dcd2'], pinta: [['escamas', 'rgba(40,110,110,.2)'], ['brillo']], cola: ['horquilla', 17, '#8abab4'], dorsal: [[[0.24, 0], [0.34, 6], [0.6, 5.5], [0.8, 7], [0.95, 1]]], anal: [[[0.6, 0], [0.7, 7], [0.85, 5], [0.95, 0]]], aletas: ['#86b4ae'], pect: [12, 0.4], ojo: [3.2, '#cfe0d8'],
+    nado: [10, 1, 7], plata: 0.45, timido: 1.4, vida: [] },
+  anthias: { nombre: 'anthias naranja', cient: 'Pseudanthias squamipinnis', mar: 'Mar Rojo e Índico', talla: [0.07, 0.11], lomo: [1.2, 7, 10.5, 13, 13.5, 11, 6.5, 2.8], panza: [1.2, 5.5, 9, 12, 12.5, 10, 6, 2.8], grueso: 0.4, cola0: -26,
+    color: ['#c0603a', '#d88a5c', '#e6b894'], pinta: [['raya', 0.3, 1, 'rgba(150,90,150,.7)', 26, 44], ['velo', -8, 18, 'rgba(230,190,110,.3)']], cola: ['luna', 19, '#cc7a50'], dorsal: [[[0.22, 0], [0.28, 12], [0.33, 6], [0.6, 6], [0.8, 8], [0.95, 1]]], anal: [[[0.6, 0], [0.7, 8], [0.85, 6], [0.95, 0]]], aletas: ['#c87a62'], pect: [12, 0.4, '#dc9a78'], ojo: [2.8, '#b88ab0'],
+    nado: [10, 1, 7], plata: 0.25, timido: 1.4, vida: [] },
 };
 
 // ── Los planos, los de caparazón y los de aire ──────────────────────────────────────────────────────────────
@@ -256,35 +274,49 @@ export const INVERTEBRADOS = {
   anemonaTubo: { nombre: 'anémona tubo', cient: 'Pachycerianthus fimbriatus', donde: 'arena', prob: 0.3, n: [1, 4], esc: [0.8, 1.3], max: 40 },
   medusaBala: { nombre: 'medusa bala de cañón', cient: 'Stomolophus meleagris', donde: 'agua', prob: 0.07, n: [2, 6], esc: [0.8, 1.2], max: 26 },
   medusaLuna: { nombre: 'medusa luna', cient: 'Aurelia aurita', donde: 'agua', prob: 0.06, n: [2, 5], esc: [0.8, 1.3], max: 26 },
+  // De otros mares, sólo en el Jardín de Coral (cuántos: PLANTEL en coleccion.js)
+  anemona: { nombre: 'anémona magnífica', cient: 'Heteractis magnifica', mar: 'Indo-Pacífico', colores: ['#a88aa0', '#b4a070', '#8fa07c'] },
+  almeja: { nombre: 'almeja gigante', cient: 'Tridacna gigas', mar: 'Indo-Pacífico', colores: ['#3f6f9c', '#3c8078', '#6c5a94', '#7c7a48'] },
 };
 
 // ── Lo que está sembrado: corales, abanicos, esponjas, algas y pasto ────────────────────────────────────────
 //   pieza en corales.js con el mismo nombre      colores  los suyos, para sortear      esc  tamaño
 //   cima, costado, arena   qué tanto crece arriba de la piedra, en sus paredes y en la arena      hondo  se da más pasando los 6 m (1) o menos (−1)
 export const CORALES = {
-  pocilopora: { nombre: 'coral coliflor', cient: 'Pocillopora verrucosa', colores: ['#a88a58', '#8e9a5e', '#b98276', '#c49a7e', '#7f8c62', '#a97c8c'], esc: [0.7, 1.7], cima: 30, costado: 9, arena: 0.6 },
-  capitata: { nombre: 'coral cuerno de alce del Pacífico', cient: 'Pocillopora capitata', colores: ['#b8a066', '#9aa46a', '#c08f7a', '#8f8a5a'], esc: [0.8, 1.6], cima: 11, costado: 3, arena: 0.2 },
-  porites: { nombre: 'coral dedo amarillo', cient: 'Porites panamensis', colores: ['#a8a04a', '#8f9a4e', '#b8a65a', '#7f8a4a'], esc: [0.5, 1.3], cima: 10, costado: 9, arena: 0.8 },
-  pavona: { nombre: 'coral estrella gigante', cient: 'Pavona gigantea', colores: ['#8a7048', '#7a7a4c', '#94805a', '#6c6a48'], esc: [0.7, 1.9], cima: 6, costado: 5, arena: 0.5, hondo: 0.6 },
-  hojas: { nombre: 'coral de hojas', cient: 'Pavona clavus', colores: ['#9a8658', '#86885a', '#a78c74'], esc: [0.7, 1.5], cima: 3, costado: 8, arena: 0, hondo: 0.6 },
-  copa: { nombre: 'coral copa naranja', cient: 'Tubastraea coccinea', colores: ['#e8641e', '#f07a22', '#dd4f1c'], esc: [0.7, 1.5], cima: 0.6, costado: 11, arena: 0 },
-  abanico: { nombre: 'abanico de mar', cient: 'Pacifigorgia agassizii', colores: ['#b8502e', '#8a3f78', '#c87a34', '#9c3a44'], esc: [0.5, 1.2], cima: 4, costado: 11, arena: 0.3, hondo: 0.8 },
-  gorgonia: { nombre: 'gorgonia látigo', cient: 'Leptogorgia rigida', colores: ['#8a4aa0', '#a8508c', '#d8d2c4', '#b8432e'], esc: [0.6, 1.3], cima: 5, costado: 6, arena: 0.8, hondo: 0.4 },
-  muricea: { nombre: 'gorgonia dorada', cient: 'Muricea californica', colores: ['#c08a34', '#a8702e', '#cfa04a'], esc: [0.6, 1.3], cima: 5, costado: 4, arena: 0.5 },
-  coralNegro: { nombre: 'coral negro', cient: 'Antipathes galapagensis', colores: ['#a8a03c', '#7f8a4a', '#8f6a3a'], esc: [0.8, 1.7], cima: 0.6, costado: 4, arena: 0, hondo: 1 },
-  esponja: { nombre: 'esponja amarilla de tubo', cient: 'Aplysina gerardogreeni', colores: ['#d8b02a', '#c89a26', '#e0be3e'], esc: [0.6, 1.3], cima: 3, costado: 5, arena: 0.2, hondo: 0.4 },
-  esponjaAzul: { nombre: 'esponja azul', cient: 'Haliclona caerulea', colores: ['#5a86b4', '#6f9cc2', '#4c78a8'], esc: [0.6, 1.3], cima: 3, costado: 5, arena: 0.3 },
-  pluma: { nombre: 'pluma de mar', cient: 'Ptilosarcus undulatus', colores: ['#d88a4a', '#c8704a', '#d8a86a'], esc: [0.6, 1.1], cima: 0, costado: 0, arena: 0.9 },
-  sargazo: { nombre: 'sargazo', cient: 'Sargassum horridum', colores: ['#8a7024', '#7a6a2a', '#967c30'], esc: [0.6, 1.2], cima: 6, costado: 1, arena: 1.2, hondo: -1 },
-  padina: { nombre: 'alga pavo real', cient: 'Padina concrescens', colores: ['#a8a078', '#b8ac84', '#94906a'], esc: [0.7, 1.4], cima: 7, costado: 5, arena: 1, hondo: -1 },
-  rodolito: { nombre: 'rodolitos (algas rosas)', cient: 'Lithophyllum margaritae', colores: ['#b8727e', '#a8646e', '#c4868c'], esc: [0.7, 1.5], cima: 0, costado: 0, arena: 0 },   // van en camas: `cama` en sitios.js
-  pasto: { nombre: 'pasto marino', cient: 'Halodule wrightii', colores: ['#5f7e44', '#6c8a4a', '#54723e', '#788c50'], esc: [0.8, 1.3], cima: 0, costado: 0, arena: 0 },                // van en praderas: `pradera` en sitios.js
+  pocilopora: { nombre: 'coral coliflor', cient: 'Pocillopora verrucosa', colores: ['#a07e60', '#94805e', '#ae8474', '#b4927a', '#8a7c60', '#a07c82'], esc: [0.7, 1.7], cima: 30, costado: 9, arena: 0.6 },
+  capitata: { nombre: 'coral cuerno de alce del Pacífico', cient: 'Pocillopora capitata', colores: ['#a08a66', '#8f8464', '#a5826e', '#857856'], esc: [0.8, 1.6], cima: 11, costado: 3, arena: 0.2 },
+  porites: { nombre: 'coral dedo amarillo', cient: 'Porites panamensis', colores: ['#9a8c56', '#8a8258', '#a59468', '#7c7650'], esc: [0.5, 1.3], cima: 10, costado: 9, arena: 0.8 },
+  pavona: { nombre: 'coral estrella gigante', cient: 'Pavona gigantea', colores: ['#7c684c', '#72694c', '#867458', '#665c46'], esc: [0.7, 1.9], cima: 6, costado: 5, arena: 0.5, hondo: 0.6 },
+  hojas: { nombre: 'coral de hojas', cient: 'Pavona clavus', colores: ['#8c785a', '#7d7458', '#978070'], esc: [0.7, 1.5], cima: 3, costado: 8, arena: 0, hondo: 0.6 },
+  copa: { nombre: 'coral copa naranja', cient: 'Tubastraea coccinea', colores: ['#d0683a', '#d88048', '#b85a38'], esc: [0.7, 1.5], cima: 0.6, costado: 11, arena: 0 },
+  abanico: { nombre: 'abanico de mar', cient: 'Pacifigorgia agassizii', colores: ['#9a6650', '#86606c', '#a88460', '#905c5c', '#a4887c'], esc: [0.5, 1.2], cima: 4, costado: 11, arena: 0.3, hondo: 0.8 },
+  gorgonia: { nombre: 'gorgonia látigo', cient: 'Leptogorgia rigida', colores: ['#8c6876', '#9a6c78', '#bdb0a0', '#9a6656', '#94806e'], esc: [0.6, 1.3], cima: 5, costado: 6, arena: 0.8, hondo: 0.4 },
+  muricea: { nombre: 'gorgonia dorada', cient: 'Muricea californica', colores: ['#96774a', '#85653f', '#a68a5c'], esc: [0.6, 1.3], cima: 5, costado: 4, arena: 0.5 },
+  coralNegro: { nombre: 'coral negro', cient: 'Antipathes galapagensis', colores: ['#8a8054', '#6e6c4c', '#7d644a'], esc: [0.8, 1.7], cima: 0.6, costado: 4, arena: 0, hondo: 1 },
+  esponja: { nombre: 'esponja amarilla de tubo', cient: 'Aplysina gerardogreeni', colores: ['#b89a4c', '#a88844', '#bfa660'], esc: [0.6, 1.3], cima: 3, costado: 5, arena: 0.2, hondo: 0.4 },
+  esponjaAzul: { nombre: 'esponja azul', cient: 'Haliclona caerulea', colores: ['#76879a', '#8494a4', '#687a8e'], esc: [0.6, 1.3], cima: 3, costado: 5, arena: 0.3 },
+  pluma: { nombre: 'pluma de mar', cient: 'Ptilosarcus undulatus', colores: ['#b8845e', '#a87058', '#b89874'], esc: [0.6, 1.1], cima: 0, costado: 0, arena: 0.9 },
+  sargazo: { nombre: 'sargazo', cient: 'Sargassum horridum', colores: ['#7c6838', '#6e6038', '#887444'], esc: [0.6, 1.2], cima: 6, costado: 1, arena: 1.2, hondo: -1 },
+  padina: { nombre: 'alga pavo real', cient: 'Padina concrescens', colores: ['#a0957c', '#aca088', '#8c846c'], esc: [0.7, 1.4], cima: 7, costado: 5, arena: 1, hondo: -1 },
+  rodolito: { nombre: 'rodolitos (algas rosas)', cient: 'Lithophyllum margaritae', colores: ['#a87a80', '#986a70', '#b08a8c'], esc: [0.7, 1.5], cima: 0, costado: 0, arena: 0 },   // van en camas: `cama` en sitios.js
+  pasto: { nombre: 'pasto marino', cient: 'Halodule wrightii', colores: ['#647448', '#6e7c50', '#586842', '#767e56'], esc: [0.8, 1.3], cima: 0, costado: 0, arena: 0 },                // van en praderas: `pradera` en sitios.js
+  // De otros mares, sólo en el Jardín de Coral
+  cerebro: { nombre: 'coral cerebro', cient: 'Pseudodiploria strigosa', mar: 'Caribe', colores: ['#a08a58', '#8a8a60', '#ac9468'] },
+  monticulo: { nombre: 'coral estrella montañoso', cient: 'Orbicella faveolata', mar: 'Caribe', colores: ['#9a8a5c', '#8c7a5a', '#8e9068'] },
+  ciervo: { nombre: 'coral cuerno de ciervo', cient: 'Acropora cervicornis', mar: 'Caribe', colores: ['#b0905c', '#a88868', '#a89a72'] },
+  alce: { nombre: 'coral cuerno de alce', cient: 'Acropora palmata', mar: 'Caribe', colores: ['#a8844c', '#9c7844', '#b0905c'] },
+  mesa: { nombre: 'coral de mesa', cient: 'Acropora hyacinthus', mar: 'Indo-Pacífico', colores: ['#a0906c', '#8c9478', '#a88c80', '#8a8c94'] },
+  lechuga: { nombre: 'coral lechuga', cient: 'Agaricia tenuifolia', mar: 'Caribe', colores: ['#a08a64', '#8c8a66', '#98807c'] },
+  abanicoMorado: { nombre: 'abanico de mar morado', cient: 'Gorgonia ventalina', mar: 'Caribe', colores: ['#80687f', '#766276', '#98806a'] },
+  plumaCaribe: { nombre: 'pluma de mar del Caribe', cient: 'Antillogorgia americana', mar: 'Caribe', colores: ['#94809a', '#a08c70', '#84886c'] },
+  tubosMorados: { nombre: 'esponja de tubo morada', cient: 'Aplysina archeri', mar: 'Caribe', colores: ['#907698', '#a08494', '#b49c68'] },
+  barril: { nombre: 'esponja barril gigante', cient: 'Xestospongia muta', mar: 'Caribe', colores: ['#8c6454', '#946e5a', '#7c5c58'] },
 };
 
 /** Todas las especies en una lista, sin repetir los que son la misma con otro vestido (hembra, fase dorada). */
 export function censoDelMar() {
   const grupos = { peces: PECES, planos: PLANOS, tortugas: TORTUGAS, mamiferos: MAMIFEROS, invertebrados: INVERTEBRADOS, corales: CORALES }, l = [];
-  for (const [grupo, tabla] of Object.entries(grupos)) for (const [id, e] of Object.entries(tabla)) if (!e.alias) l.push({ id, grupo, nombre: e.nombre, cient: e.cient });
+  for (const [grupo, tabla] of Object.entries(grupos)) for (const [id, e] of Object.entries(tabla)) if (!e.alias) l.push({ id, grupo, nombre: e.nombre, cient: e.cient, ...(e.mar && { mar: e.mar }) });
   return l;
 }
 for (const e of Object.values(PECES)) if (e.de) { const { vida, ...base } = PECES[e.de]; for (const k in base) if (!(k in e)) e[k] = base[k]; }      // `de`: hereda la silueta de otra fila
