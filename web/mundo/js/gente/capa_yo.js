@@ -162,7 +162,7 @@ export async function monta(mundo) {
       }
 
       // ── La cámara ──
-      const tercera = vista !== 'primera' && !volando;
+      const tercera = vista !== 'primera' && !volando && !mundo.capas.buceo?.dentro;      // bajo la piedra no cabe la cámara de atrás
       if (tercera) cam.layers.enable(CAPA_CUERPO); else cam.layers.disable(CAPA_CUERPO);
       if (!tercera) return;
       _obj.copy(cam.position); _obj.y -= sentado ? 0.05 : 0.12;       // a la altura del cuello

@@ -9,6 +9,7 @@
 //   Mover un sitio: su e, n. Que haya más o menos piedra: `alto` y `radio`. Los bancos de peces usan los modos de especies.js.
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
+import { deBoca } from './fondo_traza.js';
 
 const TAU = Math.PI * 2, _RLR = 'Ricardo López Reyero';
 function hash2(i, j) { let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -58,6 +59,7 @@ const ENTERRADA = -0.12;
 /** Metros de piedra viva sobre la arena en un punto del mapa cuyo fondo está a la altura h (negativa bajo el agua). Nace con
  *  pendiente suave y sigue un poco por debajo de la arena: así la orilla sale redonda y no en dientes de sierra. */
 export function relieve(e, n, h) {
+  if (deBoca(e, -n) < 3) return -1;                      // aquí la piedra la pone fondo_obrero.js
   if (h > -1.75 || h < -34) return ENTERRADA;
   let m = 0, alto = 1.3, barras = 0;
   const lag = 1 - sm(-7, -8.5, h);

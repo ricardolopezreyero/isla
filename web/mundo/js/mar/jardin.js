@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
 import { sorteo } from '../nucleo/sorteo.js';
 import { roca, relieve, pradera, cama, ruido, sm, COLECCION } from './sitios.js';
+import { deBoca } from './fondo_traza.js';
 import { PECES, PLANOS, TORTUGAS, INVERTEBRADOS, CORALES } from './especies.js';
 import { PIEZA, MEDIO, LEJOS, pinaculo, atlasArrecife, lin } from './corales.js';
 import { armaColeccion } from './coleccion.js';
@@ -73,7 +74,7 @@ export function creaJardin(mundo, ajuste) {
       for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) { const k = (j + 1) * LP + i + 1; if (Math.max(cY[k] - cH[k], cY[k + 1] - cH[k + 1], cY[k + LP] - cH[k + LP], cY[k + LP + 1] - cH[k + LP + 1]) < -0.115) continue; const a = j * LV + i; if (i + j & 1) idx.push(a, a + 1, a + LV, a + 1, a + LV + 1, a + LV); else idx.push(a, a + 1, a + LV + 1, a, a + LV + 1, a + LV); }
       c.piedra = P; c.idx = new Uint32Array(idx);
     }
-    const tmp = {}, pon = (tipo, x, y, z, s, pega, col, rad, k = 0.72 + r() * 0.52) => {          // pega: 0 parado, 1 perpendicular a la piedra
+    const tmp = {}, pon = (tipo, x, y, z, s, pega, col, rad, k = 0.72 + r() * 0.52) => { if (deBoca(x, z) < 1.5) return;   // pega: 0 parado, 1 perpendicular a la piedra
       nrm.set(nrm.x * pega, nrm.y * pega + (1 - pega), nrm.z * pega).normalize(); q.setFromUnitVectors(Y, nrm).multiply(qg.setFromAxisAngle(Y, r() * TAU));
       m4.compose(pos.set(x, y, z), q, esc.setScalar(s)); const t = 1 + (k - 1) * 0.35;      // la clara tira a crema, la oscura a malva
       (tmp[tipo] ||= []).push({ m: m4.elements.slice(), c: [col[0] * k * t, col[1] * k, col[2] * k / t, rad], rad }); c.n++;
