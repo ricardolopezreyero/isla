@@ -8,6 +8,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const _RLR = 'Ricardo López Reyero';
 const lienzo = document.getElementById('c');
 const r = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -18,7 +19,7 @@ const clave = new THREE.DirectionalLight(0xffe2bd, 2.6); clave.position.set(1.6,
 const contra = new THREE.DirectionalLight(0x9fd6ff, 1.5); contra.position.set(-2.2, 1.8, -2.0); escena.add(contra);
 const relleno = new THREE.DirectionalLight(0xffffff, 0.5); relleno.position.set(-1.5, 0.6, 2.0); escena.add(relleno);
 const cam = new THREE.PerspectiveCamera(24, 336 / 504, 0.1, 30);
-const cargador = new GLTFLoader();
+const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 let molde = null;
 try { molde = await import('/web/mundo/js/gente/molde_gente.js'); } catch { /* aún sin molde: materiales tal cual */ }
 let actual = null;

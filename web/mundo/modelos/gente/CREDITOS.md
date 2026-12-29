@@ -22,32 +22,32 @@ tipografías **Caladea** (SIL OFL 1.1) e **Inter** (SIL OFL 1.1); no se redistri
 
 | Archivo | Cabeza y pelo | Otras piezas (prenda de arriba, de abajo, piernas y calzado) | Licencia |
 |---|---|---|---|
-| `p01.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_01` | `Adults/Female_Adult_17` | MIT |
+| `p01.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_01` | `Adults/Female_Adult_17`, `Professions/Sports_Female_02` | MIT |
 | `p02.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_08` | — | MIT |
 | `p03.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_03` | `Adults/Female_Adult_17` | MIT |
-| `p04.glb` (huésped) | `Assets/Avatars/Professions/Business_Male_01` | `Adults/Male_Adult_01`, `Adults/Male_Adult_11` | MIT |
-| `p05.glb` (huésped) | `Assets/Avatars/Adults/Female_Party_02` | `Adults/Female_Party_02` | MIT |
+| `p04.glb` (huésped) | `Assets/Avatars/Professions/Business_Male_01` | `Adults/Male_Adult_11`, `Professions/Sports_Male_04` | MIT |
+| `p05.glb` (huésped) | `Assets/Avatars/Adults/Female_Party_02` | `Adults/Female_Party_02`, `Professions/Sports_Female_02` | MIT |
 | `p06.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_12` | — | MIT |
 | `p07.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_14` | `Adults/Female_Adult_03`, `Adults/Female_Party_02` | MIT |
 | `p08.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_10` | `Adults/Male_Adult_09` | MIT |
 | `p09.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_17` | — | MIT |
-| `p10.glb` (huésped) | `Assets/Avatars/Professions/Medical_Male_01` | `Adults/Male_Adult_01`, `Adults/Male_Adult_08` | MIT |
+| `p10.glb` (huésped) | `Assets/Avatars/Professions/Medical_Male_01` | `Adults/Male_Adult_12`, `Professions/Sports_Male_04` | MIT |
 | `p11.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_15` | `Adults/Female_Party_02` | MIT |
-| `p12.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_16` | `Adults/Male_Adult_11` | MIT |
+| `p12.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_16` | `Professions/Sports_Male_01`, `Professions/Sports_Male_04` | MIT |
 | `p13.glb` (personal) | `Assets/Avatars/Adults/Female_Adult_05` | `Adults/Female_Party_02`, `Professions/Medical_Female_01` | MIT |
 | `p14.glb` (personal) | `Assets/Avatars/Professions/Business_Male_06` | — | MIT |
 | `p15.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_12` | `Adults/Female_Adult_17`, `Adults/Female_Party_02` | MIT |
 | `p16.glb` (huésped) | `Assets/Avatars/Professions/Police_Male_07` | `Adults/Male_Adult_06`, `Adults/Male_Adult_08` | MIT |
-| `p17.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_08` | `Adults/Female_Adult_17` | MIT |
+| `p17.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_08` | `Adults/Female_Adult_17`, `Professions/Sports_Female_02` | MIT |
 | `p18.glb` (huésped) | `Assets/Avatars/Adults/Male_Adult_02` | `Adults/Male_Adult_08` | MIT |
 | `p19.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_13` | `Adults/Female_Adult_17`, `Professions/Medical_Female_01` | MIT |
-| `p20.glb` (huésped) | `Assets/Avatars/Professions/Sports_Male_01` | `Adults/Male_Adult_16` | MIT |
+| `p20.glb` (huésped) | `Assets/Avatars/Professions/Sports_Male_01` | `Professions/Sports_Male_04` | MIT |
 | `p21.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_07` | `Adults/Female_Adult_01`, `Adults/Female_Party_02` | MIT |
-| `p22.glb` (huésped) | `Assets/Avatars/Professions/Police_Male_06` | `Adults/Male_Adult_01`, `Adults/Male_Adult_09` | MIT |
+| `p22.glb` (huésped) | `Assets/Avatars/Professions/Police_Male_06` | `Professions/Sports_Male_01`, `Professions/Sports_Male_04` | MIT |
 | `p23.glb` (huésped) | `Assets/Avatars/Adults/Female_Adult_15` | `Adults/Female_Party_02`, `Professions/Sports_Female_02` | MIT |
 | `p24.glb` (huésped) | `Assets/Avatars/Professions/Business_Male_05` | `Adults/Male_Adult_11` | MIT |
-| `p25.glb` (huésped) | `Assets/Avatars/Professions/Sports_Female_02` | `Adults/Female_Adult_17` | MIT |
-| `p26.glb` (huésped) | `Assets/Avatars/Professions/Business_Male_05` | `Adults/Male_Adult_06`, `Adults/Male_Adult_08` | MIT |
+| `p25.glb` (huésped) | `Assets/Avatars/Professions/Sports_Female_02` | `Adults/Female_Adult_17`, `Adults/Female_Party_02` | MIT |
+| `p26.glb` (huésped) | `Assets/Avatars/Professions/Business_Male_05` | `Adults/Male_Adult_12` | MIT |
 | `p27.glb` (personal) | `Assets/Avatars/Professions/Business_Female_04` | `Adults/Female_Adult_15`, `Adults/Female_Party_02` | MIT |
 | `p28.glb` (personal) | `Assets/Avatars/Professions/Business_Male_03` | `Adults/Male_Adult_08` | MIT |
 | `p29.glb` (personal) | `Assets/Avatars/Professions/Sports_Female_01` | `Adults/Female_Adult_01`, `Adults/Female_Party_02` | MIT |

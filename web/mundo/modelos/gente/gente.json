@@ -60,7 +60,7 @@
   "oro_viejo": "#b08d57"
  },
  "marca": "Isla La Encantada",
- "molde": "web/mundo/js/molde_gente.js",
+ "molde": "web/mundo/js/gente/molde_gente.js",
  "materiales_del_molde": {
   "cuerpo": "piel y calzado (color, normales, rugosidad en G; atributo _ZONA)",
   "cabeza": "cara (color, normales, G = rugosidad, R = máscara de pelo pintado; atributo _ZONA)",
@@ -150,8 +150,8 @@
    "archivo": "p01.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.776,
-   "descripcion": "rubia, coleta; camisa de lino arremangada y pantalón recto",
+   "altura": 1.771,
+   "descripcion": "rubia, coleta; top corto de tirantes y pantalón de lino a la cintura",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -178,12 +178,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9214,
+   "triangulos": 17265,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -192,7 +194,7 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_01",
-   "kb": 1163
+   "kb": 833
   },
   {
    "id": "p02",
@@ -227,12 +229,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7642,
+   "triangulos": 14497,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -241,14 +245,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_08",
-   "kb": 1064
+   "kb": 819
   },
   {
    "id": "p03",
    "archivo": "p03.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.767,
+   "altura": 1.77,
    "descripcion": "pelo negro suelto; blusa de tirantes y pantalón de lino",
    "materiales": [
     "cuerpo",
@@ -276,12 +280,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9146,
+   "triangulos": 16596,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -290,14 +296,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_03",
-   "kb": 1267
+   "kb": 965
   },
   {
    "id": "p04",
    "archivo": "p04.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.824,
+   "altura": 1.831,
    "descripcion": "pelo oscuro; camisa de lino de manga corta y bermuda",
    "materiales": [
     "cuerpo",
@@ -325,12 +331,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7758,
+   "triangulos": 14925,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -339,15 +347,15 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_01",
-   "kb": 1087
+   "kb": 860
   },
   {
    "id": "p05",
    "archivo": "p05.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.817,
-   "descripcion": "morena, pelo afro; blusa ligera y falda larga",
+   "altura": 1.819,
+   "descripcion": "morena, pelo afro; top corto de tirantes y falda larga",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -374,12 +382,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9927,
+   "triangulos": 17869,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -388,15 +398,15 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Party_02",
-   "kb": 1334
+   "kb": 949
   },
   {
    "id": "p06",
    "archivo": "p06.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.831,
-   "descripcion": "piel oscura, pelo corto; sobrecamisa de lino y pantalón recto",
+   "altura": 1.837,
+   "descripcion": "piel oscura, pelo corto; camisa de lino abierta y pantalón recto",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -422,10 +432,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 7201,
+   "triangulos": 15259,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -434,14 +446,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_12",
-   "kb": 777
+   "kb": 568
   },
   {
    "id": "p07",
    "archivo": "p07.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.77,
+   "altura": 1.771,
    "descripcion": "morena, melena castaña; blusa de tirantes y falda larga",
    "materiales": [
     "cuerpo",
@@ -469,12 +481,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9932,
+   "triangulos": 16291,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -483,14 +497,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_14",
-   "kb": 1281
+   "kb": 910
   },
   {
    "id": "p08",
    "archivo": "p08.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.846,
+   "altura": 1.851,
    "descripcion": "rasgos asiáticos; playera lisa y pantalón de lino",
    "materiales": [
     "cuerpo",
@@ -518,12 +532,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "suave",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7513,
+   "triangulos": 14241,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -532,14 +548,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_10",
-   "kb": 1053
+   "kb": 835
   },
   {
    "id": "p09",
    "archivo": "p09.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.785,
+   "altura": 1.779,
    "descripcion": "rubia, moño; playera ligera y pantalón de lino, zapato bajo",
    "materiales": [
     "cuerpo",
@@ -567,12 +583,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 8702,
+   "triangulos": 15376,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -581,15 +599,15 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_17",
-   "kb": 1162
+   "kb": 862
   },
   {
    "id": "p10",
    "archivo": "p10.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.833,
-   "descripcion": "moreno, pelo negro ondulado; camisa de lino arremangada y bermuda",
+   "altura": 1.832,
+   "descripcion": "moreno, pelo negro ondulado; camisa de lino abierta y short",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -616,12 +634,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7954,
+   "triangulos": 16364,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -630,14 +650,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Medical_Male_01",
-   "kb": 1082
+   "kb": 893
   },
   {
    "id": "p11",
    "archivo": "p11.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.775,
+   "altura": 1.773,
    "descripcion": "castaña, pelo largo suelto; blusa de lino y falda larga",
    "materiales": [
     "cuerpo",
@@ -665,12 +685,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 10814,
+   "triangulos": 17319,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -679,23 +701,21 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_15",
-   "kb": 1301
+   "kb": 893
   },
   {
    "id": "p12",
    "archivo": "p12.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.83,
-   "descripcion": "rubio, pelo corto; camisa de manga corta y pantalón de lino",
+   "altura": 1.833,
+   "descripcion": "rubio, pelo corto; short de baño y torso al sol",
    "materiales": [
     "cuerpo",
     "cabeza",
-    "camisa",
     "pantalon"
    ],
    "tintables": {
-    "camisa": "#2f5f6c",
     "pantalon": "#d2bc98"
    },
    "prenda": "camisa+pantalon",
@@ -713,10 +733,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "suave",
+   "playa": true,
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 7286,
+   "triangulos": 15263,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -725,14 +747,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_16",
-   "kb": 777
+   "kb": 583
   },
   {
    "id": "p13",
    "archivo": "p13.glb",
    "sexo": "f",
    "rol": "staff",
-   "altura": 1.762,
+   "altura": 1.769,
    "descripcion": "pelo negro corto; vestido de lino con cinturón, a media pierna",
    "materiales": [
     "cuerpo",
@@ -764,12 +786,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9514,
+   "triangulos": 15230,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -778,14 +802,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_05",
-   "kb": 1144
+   "kb": 817
   },
   {
    "id": "p14",
    "archivo": "p14.glb",
    "sexo": "m",
    "rol": "staff",
-   "altura": 1.831,
+   "altura": 1.834,
    "descripcion": "castaño oscuro; camisa de lino de manga larga y pantalón",
    "materiales": [
     "cuerpo",
@@ -816,10 +840,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 7507,
+   "triangulos": 13788,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -828,15 +854,15 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_06",
-   "kb": 796
+   "kb": 563
   },
   {
    "id": "p15",
    "archivo": "p15.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.761,
-   "descripcion": "castaña rojiza, fleco; playera ligera y falda larga",
+   "altura": 1.768,
+   "descripcion": "castaña rojiza, fleco; playera corta y short de lino",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -863,12 +889,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9577,
+   "triangulos": 17465,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -877,14 +905,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_12",
-   "kb": 1128
+   "kb": 818
   },
   {
    "id": "p16",
    "archivo": "p16.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.838,
+   "altura": 1.839,
    "descripcion": "moreno, barba cuidada; playera de lino de manga larga y pantalón",
    "materiales": [
     "cuerpo",
@@ -911,10 +939,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 7330,
+   "triangulos": 14380,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -923,15 +953,15 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Police_Male_07",
-   "kb": 815
+   "kb": 598
   },
   {
    "id": "p17",
    "archivo": "p17.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.758,
-   "descripcion": "castaña, pelo largo; playera lisa y pantalón amplio de lino",
+   "altura": 1.766,
+   "descripcion": "castaña, pelo largo; top corto de tirantes y pantalón amplio de lino",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -958,12 +988,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 8757,
+   "triangulos": 17626,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -972,14 +1004,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_08",
-   "kb": 1117
+   "kb": 836
   },
   {
    "id": "p18",
    "archivo": "p18.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.847,
+   "altura": 1.844,
    "descripcion": "castaño; camisa de lino arremangada y pantalón",
    "materiales": [
     "cuerpo",
@@ -1007,12 +1039,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "suave",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7946,
+   "triangulos": 14831,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1021,14 +1055,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_02",
-   "kb": 1004
+   "kb": 748
   },
   {
    "id": "p19",
    "archivo": "p19.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.788,
+   "altura": 1.789,
    "descripcion": "rubia, pelo corto; túnica de lino y pantalón; lentes de sol",
    "materiales": [
     "cuerpo",
@@ -1056,12 +1090,14 @@
     "mira_y"
    ],
    "lentes": "sol",
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 8695,
+   "triangulos": 15519,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1070,15 +1106,15 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_13",
-   "kb": 1183
+   "kb": 846
   },
   {
    "id": "p20",
    "archivo": "p20.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.83,
-   "descripcion": "rubio, barba corta; playera lisa y pantalón de lino; anteojos",
+   "altura": 1.829,
+   "descripcion": "rubio, barba corta; playera sin mangas y short; anteojos",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -1104,10 +1140,12 @@
     "mira_y"
    ],
    "lentes": "vista",
+   "tipo": "marcado",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 7589,
+   "triangulos": 16431,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1116,14 +1154,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Sports_Male_01",
-   "kb": 784
+   "kb": 597
   },
   {
    "id": "p21",
    "archivo": "p21.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.753,
+   "altura": 1.756,
    "descripcion": "pelo castaño claro; camisa de lino y falda larga; anteojos",
    "materiales": [
     "cuerpo",
@@ -1151,12 +1189,14 @@
     "mira_y"
    ],
    "lentes": "vista",
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9857,
+   "triangulos": 15988,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1165,23 +1205,21 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_07",
-   "kb": 1271
+   "kb": 920
   },
   {
    "id": "p22",
    "archivo": "p22.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.829,
-   "descripcion": "atlético; playera lisa y bermuda de lino",
+   "altura": 1.836,
+   "descripcion": "atlético; short de baño y torso al sol",
    "materiales": [
     "cuerpo",
     "cabeza",
-    "camisa",
     "pantalon"
    ],
    "tintables": {
-    "camisa": "#f3f0e8",
     "pantalon": "#2b3a55"
    },
    "prenda": "camisa+pantalon",
@@ -1199,10 +1237,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": true,
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 7519,
+   "triangulos": 15916,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1211,15 +1251,15 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Police_Male_06",
-   "kb": 777
+   "kb": 587
   },
   {
    "id": "p23",
    "archivo": "p23.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.769,
-   "descripcion": "rubia, melena larga ondulada; blusa de tirantes y falda larga",
+   "altura": 1.772,
+   "descripcion": "rubia, melena larga ondulada; top corto de tirantes y falda larga",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -1246,12 +1286,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 10385,
+   "triangulos": 18201,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1260,14 +1302,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_15",
-   "kb": 1348
+   "kb": 1005
   },
   {
    "id": "p24",
    "archivo": "p24.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.826,
+   "altura": 1.832,
    "descripcion": "moreno, pelo corto; camisa de manga corta y pantalón de lino; lentes de sol",
    "materiales": [
     "cuerpo",
@@ -1294,10 +1336,12 @@
     "mira_y"
    ],
    "lentes": "sol",
+   "tipo": "suave",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 7222,
+   "triangulos": 13564,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1306,15 +1350,15 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_05",
-   "kb": 787
+   "kb": 566
   },
   {
    "id": "p25",
    "archivo": "p25.glb",
    "sexo": "f",
    "rol": "huesped",
-   "altura": 1.762,
-   "descripcion": "rasgos asiáticos, pelo negro corto; blusa de tirantes y pantalón amplio de lino",
+   "altura": 1.766,
+   "descripcion": "rasgos asiáticos, pelo negro recogido; blusa de tirantes y short de lino",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -1341,12 +1385,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 8833,
+   "triangulos": 16475,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1355,15 +1401,15 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Sports_Female_02",
-   "kb": 1134
+   "kb": 876
   },
   {
    "id": "p26",
    "archivo": "p26.glb",
    "sexo": "m",
    "rol": "huesped",
-   "altura": 1.819,
-   "descripcion": "piel oscura, pelo muy corto, barba; playera de lino de manga larga y pantalón",
+   "altura": 1.825,
+   "descripcion": "piel oscura, pelo muy corto, barba; camisa de lino abierta y pantalón",
    "materiales": [
     "cuerpo",
     "cabeza",
@@ -1389,10 +1435,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 7333,
+   "triangulos": 15090,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1401,14 +1449,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_05",
-   "kb": 775
+   "kb": 584
   },
   {
    "id": "p27",
    "archivo": "p27.glb",
    "sexo": "f",
    "rol": "staff",
-   "altura": 1.766,
+   "altura": 1.76,
    "descripcion": "pelo oscuro recogido; vestido camisero de lino a media pierna",
    "materiales": [
     "cuerpo",
@@ -1440,12 +1488,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 10147,
+   "triangulos": 16032,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1454,14 +1504,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Female_04",
-   "kb": 1061
+   "kb": 705
   },
   {
    "id": "p28",
    "archivo": "p28.glb",
    "sexo": "m",
    "rol": "staff",
-   "altura": 1.846,
+   "altura": 1.848,
    "descripcion": "pelo oscuro corto; camisa de lino arremangada y pantalón",
    "materiales": [
     "cuerpo",
@@ -1493,12 +1543,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7835,
+   "triangulos": 14680,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1507,14 +1559,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_03",
-   "kb": 1098
+   "kb": 843
   },
   {
    "id": "p29",
    "archivo": "p29.glb",
    "sexo": "f",
    "rol": "staff",
-   "altura": 1.758,
+   "altura": 1.763,
    "descripcion": "castaña; vestido camisero de lino a media pierna",
    "materiales": [
     "cuerpo",
@@ -1545,10 +1597,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 10047,
+   "triangulos": 16356,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1557,14 +1611,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Sports_Female_01",
-   "kb": 996
+   "kb": 653
   },
   {
    "id": "p30",
    "archivo": "p30.glb",
    "sexo": "m",
    "rol": "staff",
-   "altura": 1.843,
+   "altura": 1.846,
    "descripcion": "rasgos asiáticos, pelo negro; camisa de lino de manga corta y pantalón",
    "materiales": [
     "cuerpo",
@@ -1596,12 +1650,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "suave",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7490,
+   "triangulos": 13795,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1610,14 +1666,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_02",
-   "kb": 967
+   "kb": 743
   },
   {
    "id": "p31",
    "archivo": "p31.glb",
    "sexo": "f",
    "rol": "staff",
-   "altura": 1.762,
+   "altura": 1.771,
    "descripcion": "pelo castaño; vestido de punto fino a media pierna",
    "materiales": [
     "cuerpo",
@@ -1649,6 +1705,8 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {
     "vestido": "punto"
@@ -1656,7 +1714,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 10071,
+   "triangulos": 16104,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1665,14 +1723,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_11",
-   "kb": 1188
+   "kb": 828
   },
   {
    "id": "p32",
    "archivo": "p32.glb",
    "sexo": "m",
    "rol": "staff",
-   "altura": 1.829,
+   "altura": 1.832,
    "descripcion": "moreno, barba; camisa de lino arremangada y pantalón",
    "materiales": [
     "cuerpo",
@@ -1703,10 +1761,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "marcado",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 7663,
+   "triangulos": 14349,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1715,14 +1775,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Sports_Male_04",
-   "kb": 808
+   "kb": 573
   },
   {
    "id": "p33",
    "archivo": "p33.glb",
    "sexo": "f",
    "rol": "staff",
-   "altura": 1.774,
+   "altura": 1.78,
    "descripcion": "morena, pelo negro; vestido de lino a media pierna",
    "materiales": [
     "cuerpo",
@@ -1754,12 +1814,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 9804,
+   "triangulos": 16085,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1768,14 +1830,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_14",
-   "kb": 1210
+   "kb": 867
   },
   {
    "id": "p34",
    "archivo": "p34.glb",
    "sexo": "m",
    "rol": "staff",
-   "altura": 1.827,
+   "altura": 1.829,
    "descripcion": "moreno claro; camisa de lino arremangada y pantalón",
    "materiales": [
     "cuerpo",
@@ -1806,10 +1868,12 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "suave",
+   "playa": false,
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 7708,
+   "triangulos": 14488,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1818,14 +1882,14 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_20",
-   "kb": 804
+   "kb": 579
   },
   {
    "id": "p35",
    "archivo": "p35.glb",
    "sexo": "f",
    "rol": "staff",
-   "altura": 1.765,
+   "altura": 1.771,
    "descripcion": "piel oscura, pelo negro corto; vestido camisero de lino",
    "materiales": [
     "cuerpo",
@@ -1857,12 +1921,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "ella",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 10220,
+   "triangulos": 16732,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1871,14 +1937,14 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Female_01",
-   "kb": 1308
+   "kb": 950
   },
   {
    "id": "p36",
    "archivo": "p36.glb",
    "sexo": "m",
    "rol": "staff",
-   "altura": 1.845,
+   "altura": 1.842,
    "descripcion": "moreno, pelo negro corto; camisa de lino de manga corta y pantalón",
    "materiales": [
     "cuerpo",
@@ -1910,12 +1976,14 @@
     "mira_y"
    ],
    "lentes": null,
+   "tipo": "suave",
+   "playa": false,
    "barba": false,
    "tela": {},
    "alfa": [
     "pelo"
    ],
-   "triangulos": 7519,
+   "triangulos": 13948,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1924,7 +1992,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_07",
-   "kb": 911
+   "kb": 679
   }
  ]
 }
