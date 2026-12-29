@@ -1,0 +1,216 @@
+# RLR · Isla La Encantada — Ricardo López Reyero
+# PRENDAS: cortar y sumar ropa y piel a una persona armada con piezas (lo usa gente.py; aquí no se abre ni se guarda nada).
+#   corta        corta una prenda a una altura (top, short) con su dobladillo doblado hacia adentro
+#   forro        le pone interior a una prenda abierta, para que por la solapa no se vea a través
+#   piel_bajo    el torso de piel del cuerpo base que asoma bajo un top corto o una camisa abierta
+#   acomoda      le busca lugar libre en el atlas de texturas a una pieza ajena · pinta: la copia ahí
+#   despeja      empuja una prenda hacia afuera hasta librar el cuerpo que tapa
+import math
+
+import numpy as np
+
+import escultura
+
+_RLR = "Ricardo López Reyero"
+CAMPOS = ("tuv", "cn", "mat", "clase", "piel")
+
+
+def corta(M, sel, z0, arriba=True, doblez=0.012, grueso=0.0035):
+    """Se queda con lo que está arriba (o abajo) de z0 en las caras `sel`; lo demás de M no se toca. Devuelve M nuevo, con dobladillo."""
+    co, W, tv = M["co"], M["W"], M["tv"]
+    d = (co[:, 2] - z0) * (1 if arriba else -1)
+    d = np.where(np.abs(d) < 1e-5, 1e-5, d)
+    en = d[tv] > 0
+    n = en.sum(1)
+    igual = ~sel | (n == 3)
+    nco, nW = [co], [W]
+    base, hechos = len(co), {}
+    sal = {k: [M[k][igual]] for k in CAMPOS}
+    T = [tv[igual]]
+    borde = []
+
+    def medio(a, b):
+        nonlocal base
+        k = (min(a, b), max(a, b))
+        if k not in hechos:
+            t = d[k[0]] / (d[k[0]] - d[k[1]])
+            nco.append((co[k[0]] + (co[k[1]] - co[k[0]]) * t)[None])
+            nW.append((W[k[0]] + (W[k[1]] - W[k[0]]) * t)[None])
+            hechos[k] = base
+            base += 1
+        return hechos[k]
+    for f in np.nonzero(sel & (n > 0) & (n < 3))[0]:
+        solo = 1 if n[f] == 1 else 0
+        k = int(np.nonzero(en[f] == solo)[0][0])
+        i, j, q = (k + s for s in range(3))
+        i, j, q = i % 3, j % 3, q % 3
+        a, b, c = tv[f, i], tv[f, j], tv[f, q]
+        ta, tb = d[a] / (d[a] - d[b]), d[a] / (d[a] - d[c])
+        x, y = medio(a, b), medio(a, c)
+        U, C = M["tuv"][f], M["cn"][f]
+        ux, uy = U[i] + (U[j] - U[i]) * ta, U[i] + (U[q] - U[i]) * tb
+        cx, cy = C[i] + (C[j] - C[i]) * ta, C[i] + (C[q] - C[i]) * tb
+        tris = [((a, x, y), (U[i], ux, uy), (C[i], cx, cy))] if solo else [((x, b, c), (ux, U[j], U[q]), (cx, C[j], C[q])), ((x, c, y), (ux, U[q], uy), (cx, C[q], cy))]
+        for t, u, c_ in tris:
+            T.append(np.array([t])), sal["tuv"].append(np.array([u])), sal["cn"].append(np.array([c_]))
+            for m in ("mat", "clase", "piel"):
+                sal[m].append(M[m][f:f + 1])
+        borde.append(((y, x) if solo else (x, y), (uy, ux) if solo else (ux, uy), (cy, cx) if solo else (cx, cy), f))
+    co2, W2 = np.concatenate(nco), np.concatenate(nW)
+    # dobladillo: la orilla da la vuelta hacia adentro
+    if borde and doblez:
+        s = 1 if arriba else -1
+        N = {}
+        for (a, b), _, (ca, cb), _ in borde:
+            for v, c_ in ((a, ca), (b, cb)):
+                N[v] = N.get(v, 0) + c_ * [1, 1, 0]
+        dentro, m = {}, len(co2)
+        ex, ew = [], []
+        for v, q in N.items():
+            q = q / max(np.linalg.norm(q), 1e-9)
+            ex += [co2[v] - q * grueso * 0.5 - [0, 0, 0.0012 * s], co2[v] - q * grueso + [0, 0, doblez * s]]
+            ew += [W2[v], W2[v]]
+            dentro[v] = (m, m + 1, q)
+            m += 2
+        co2, W2 = np.concatenate([co2, ex]), np.concatenate([W2, ew])
+        for (a, b), (ua, ub), _, f in borde:
+            (a1, a2, na), (b1, b2, nb) = dentro[a], dentro[b]
+            ab = np.array([0, 0, -1.0 * s])
+            for q, u, c_ in (((b, a, a1), (ub, ua, ua), (nb, na, ab)), ((b, a1, b1), (ub, ua, ub), (nb, ab, ab)),
+                             ((b1, a1, a2), (ub, ua, ua), (ab, ab, -na)), ((b1, a2, b2), (ub, ua, ub), (ab, -na, -nb))):
+                T.append(np.array([q])), sal["tuv"].append(np.array([u])), sal["cn"].append(np.array([c_], float))
+                for k in ("mat", "clase", "piel"):
+                    sal[k].append(M[k][f:f + 1])
+    R = {k: np.concatenate(v) for k, v in sal.items()}
+    R["tv"] = np.concatenate(T)
+    R["co"], R["W"], R["nombres"] = co2, W2, M["nombres"]
+    return compacta(R)
+
+
+def compacta(M):
+    vs, inv = np.unique(M["tv"], return_inverse=True)
+    M["tv"], M["co"], M["W"] = inv.reshape(-1, 3), M["co"][vs], M["W"][vs]
+    return M
+
+
+def sub(M, sel):
+    R = {k: M[k][sel].copy() for k in CAMPOS}
+    R.update(tv=M["tv"][sel].copy(), co=M["co"].copy(), W=M["W"].copy(), nombres=M["nombres"])
+    return compacta(R)
+
+
+def forro(M, sel, grueso=0.003):
+    """Copia volteada de las caras `sel`, metida `grueso` hacia adentro."""
+    R = sub(M, sel)
+    N = np.zeros_like(R["co"])
+    np.add.at(N, R["tv"].ravel(), R["cn"].reshape(-1, 3))
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    R["co"] -= N * grueso
+    R["tv"], R["tuv"], R["cn"] = R["tv"][:, ::-1], R["tuv"][:, ::-1], -R["cn"][:, ::-1]
+    return R
+
+
+def piel_bajo(base, brazos, cuello, z0, z1, mete0=0.0, mete1=0.0, frente=None):
+    """Piel del torso del cuerpo base entre z0 y z1. mete0/mete1: cuánto se mete hacia adentro en la orilla de abajo y de arriba
+    (queda debajo del pantalón y del top). frente: medio ancho si sólo asoma el pecho (camisa abierta)."""
+    c = base["co"][base["tv"]]
+    b = base["W"][:, brazos].sum(1)[base["tv"]].mean(1)
+    sel = (base["mat"] == "body") & (b < 0.5) & (c[:, :, 2].max(1) > z0) & (c[:, :, 2].min(1) < z1)
+    if frente:
+        sel &= (np.abs(c[:, :, 0]).min(1) < frente) & (c[:, :, 1].mean(1) < 0.03)
+    R = sub(base, sel)
+    R["clase"][:], R["piel"][:] = "cuerpo", True
+    N = np.zeros_like(R["co"])
+    np.add.at(N, R["tv"].ravel(), R["cn"].reshape(-1, 3))
+    s = escultura._solda(R["co"])
+    S = np.zeros((s.max() + 1, 3))
+    np.add.at(S, s, N)
+    N = S[s] / np.maximum(np.linalg.norm(S[s], axis=1, keepdims=True), 1e-9)
+    z = R["co"][:, 2]
+    R["co"] -= N * (mete0 * (1 - escultura._sube(z0, z0 + 0.03, z)) + mete1 * escultura._sube(z1 - 0.045, z1 - 0.01, z))[:, None]
+    return R
+
+
+def _islas(tuv):
+    _, v = np.unique(np.round(tuv.reshape(-1, 2) * 8192).astype(np.int64), axis=0, return_inverse=True)
+    v = v.reshape(-1, 3)
+    p = np.arange(v.max() + 1)
+
+    def r(x):
+        while p[x] != x:
+            p[x] = p[p[x]]
+            x = p[x]
+        return x
+    for a, b, c in v:
+        a = r(a)
+        p[r(b)] = a
+        p[r(c)] = a
+    return np.unique([r(x) for x in v[:, 0]], return_inverse=True)[1]
+
+
+def acomoda(tuv, ocup, grupos=None, n=256):
+    """Mueve (y si hace falta achica) cada isla de `tuv` a un hueco libre de `ocup` (bool n0×n0). Devuelve (tuv nuevo, ocup nuevo, notas)."""
+    m = ocup.shape[0] // n
+    O = ocup[:n * m, :n * m].reshape(n, m, n, m).max((1, 3)).astype(np.float32)
+    sal, isla, notas = tuv.copy(), _islas(tuv), []
+    if grupos is not None:                                   # partida en bandas: cada una cabe más grande
+        isla = np.unique(isla * 8 + grupos, return_inverse=True)[1]
+    for k in sorted(range(isla.max() + 1), key=lambda q: -(isla == q).sum()):
+        f = np.nonzero(isla == k)[0]
+        for esc in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35):
+            c = tuv[f].reshape(-1, 2).mean(0)
+            t = (tuv[f] - c) * esc + c
+            F, _ = escultura.rasteriza(t, np.arange(len(t)), n)
+            P = F >= 0
+            P = P | np.roll(P, 1, 0) | np.roll(P, -1, 0) | np.roll(P, 1, 1) | np.roll(P, -1, 1)
+            ys, xs = np.nonzero(P)
+            if not len(ys):
+                break
+            choca = np.fft.irfft2(np.fft.rfft2(O, (2 * n, 2 * n)) * np.conj(np.fft.rfft2(P.astype(np.float32), (2 * n, 2 * n))), (2 * n, 2 * n))
+            dy, dx = np.mgrid[-ys.min():n - ys.max(), -xs.min():n - xs.max()]
+            v = choca[dy % (2 * n), dx % (2 * n)]
+            bien = v < 0.5
+            if bien.any():
+                j = np.argmin(np.where(bien, np.hypot(dy, dx), 1e9))
+                a, b = int(dy.ravel()[j]), int(dx.ravel()[j])
+                sal[f] = t + [b / n, -a / n]
+                O = np.maximum(O, np.roll(P, (a, b), (0, 1)).astype(np.float32))
+                notas.append("%d caras ×%.2f" % (len(f), esc))
+                break
+        else:
+            notas.append("¡%d caras sin lugar!" % len(f))
+    return sal, notas
+
+
+def pinta(destino, fuente, viejo, nuevo):
+    """Copia en `destino` (n×n×3) los téxeles de `fuente` que iban en el desplegado `viejo`, ahora en `nuevo`. Devuelve lo pintado (bool)."""
+    n, m = destino.shape[0], fuente.shape[0]
+    F, B = escultura.rasteriza(nuevo, np.arange(len(nuevo)), n)
+    en = F >= 0
+    q = (viejo[F[en]] * B[en][:, :, None]).sum(1)
+    x, y = np.clip(q[:, 0] * m - 0.5, 0, m - 1.001), np.clip((1 - q[:, 1]) * m - 0.5, 0, m - 1.001)
+    i, j = y.astype(int), x.astype(int)
+    a, b = (y - i)[:, None], (x - j)[:, None]
+    destino[en] = (fuente[i, j] * (1 - b) + fuente[i, j + 1] * b) * (1 - a) + (fuente[i + 1, j] * (1 - b) + fuente[i + 1, j + 1] * b) * a
+    return en
+
+
+def despeja(M, contorno, zs, cy, holgura=0.004):
+    """Empuja hacia afuera los puntos de M que quedan dentro del cuerpo. contorno(z) → radios por ángulo; zs: alturas a revisar."""
+    R = [(z, contorno(z)) for z in zs]
+    R = [(z, r) for z, r in R if r is not None]
+    if not R:
+        return
+    za, Q = np.array([z for z, _ in R]), np.array([r for _, r in R])
+    n, co = Q.shape[1], M["co"]
+    th = np.arctan2(co[:, 1] - cy, co[:, 0]) % (2 * math.pi) / (2 * math.pi) * n
+    j = np.floor(th).astype(int)
+    f = th - j
+    i = np.clip(np.searchsorted(za, co[:, 2]) - 1, 0, len(za) - 2)
+    g = np.clip((co[:, 2] - za[i]) / (za[i + 1] - za[i]), 0, 1)
+    en = lambda a: Q[a, j % n] * (1 - f) + Q[a, (j + 1) % n] * f
+    lim = en(i) * (1 - g) + en(i + 1) * g + holgura
+    r = np.hypot(co[:, 0], co[:, 1] - cy)
+    k = np.where((co[:, 2] > za[0]) & (r < lim) & (r > 0.45 * lim), lim / np.maximum(r, 1e-4), 1)
+    co[:, 0] *= k
+    co[:, 1] = cy + (co[:, 1] - cy) * k

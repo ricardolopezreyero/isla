@@ -86,6 +86,7 @@
 import json
 import math
 import os
+import shutil
 import struct
 import subprocess
 import sys
@@ -95,7 +96,9 @@ import numpy as np
 from mathutils import Matrix, Quaternion, Vector
 from PIL import Image, ImageDraw, ImageFilter
 
+import escultura
 import glb
+import prendas
 
 _RLR = "Ricardo López Reyero"
 
@@ -111,6 +114,7 @@ REPO_COMMIT = "0943055db6ec570bcef9f2c8b41c9e5467c808f9"  # con el que se verifi
 VELOCIDAD = 1.3  # m/s a la que debe avanzar la web al reproducir «caminar» a velocidad 1
 FPS = 30
 TEX = 1024     # lado de las texturas de color (cuerpo, cabeza, pelo)
+TEX_C = 1024   # lado al que se hornea el músculo antes de reducirlo a TEX_N
 TEX_N = 512    # lado de los mapas de relieve (normales) y de rugosidad + máscaras
 MARCA = "Isla La Encantada"
 
@@ -142,57 +146,57 @@ ELLA = dict(sexo="f", rol="staff", uniforme=True, sup="vestido", inf="vestido", 
 EL = dict(sexo="m", rol="staff", uniforme=True, zapato="#3a2a20", colores={"camisa": "marfil", "pantalon": "marino", "vivo": "bronce"}, **LINO)
 PERSONAS = [
     # ── huéspedes: lino blanco y crudo, camisas ligeras, faldas largas con vuelo, sandalias ──
-    dict(id="p01", fuente="A01", abajo="A17", zapato="#c7a27a", sexo="f", rol="huesped", nota="rubia, coleta; camisa de lino arremangada y pantalón recto",
+    dict(id="p01", sube=0.035, corta=0.292, arriba="S02", fuente="A01", abajo="A17", zapato="#c7a27a", sexo="f", rol="huesped", nota="rubia, coleta; top corto de tirantes y pantalón de lino a la cintura",
          colores={"camisa": "blanco", "pantalon": "arena"}, **LINO),
     dict(id="p02", barba3=True, fuente="A08", zapato="#7a5535", sexo="m", rol="huesped", nota="castaño; camisa de lino arremangada y pantalón recto",
          colores={"camisa": "celeste", "pantalon": "lino"}, **LINO),
     dict(id="p03", fuente="A03", sin_tatuaje=True, abajo="A17", zapato="#c7a27a", sexo="f", rol="huesped", nota="pelo negro suelto; blusa de tirantes y pantalón de lino",
          colores={"camisa": "coral", "pantalon": "lino"}, **LINO),
-    dict(id="p04", solape=0.08, barba3=0.6, fuente="B01", arriba="A11", abajo="A01", plancha=dict(ancho=0.90, tobillo=1.0), zapato="#d8d2c4", sexo="m", rol="huesped", nota="pelo oscuro; camisa de lino de manga corta y bermuda",
+    dict(id="p04", solape=0.08, barba3=0.6, fuente="B01", arriba="A11", abajo="S04", plancha=dict(ancho=0.94, tobillo=1.0), zapato="#d8d2c4", sexo="m", rol="huesped", nota="pelo oscuro; camisa de lino de manga corta y bermuda",
          colores={"camisa": "blanco", "pantalon": "arena"}, **LINO),
-    dict(id="p05", fuente="P02", plano=dict(sup=0.92), sup="camisa", inf="falda", sexo="f", rol="huesped", nota="morena, pelo afro; blusa ligera y falda larga",
-         colores={"camisa": "mostaza", "falda": "blanco"}, **MAXI),
-    dict(id="p06", expresion={"44": 0.95, "45": 0.95, "07": 0.25, "08": 0.25, "03": 0.25}, fuente="A12", tono=(7.0, 0.5, 2.0), zapato="#8a6a48", sexo="m", rol="huesped", nota="piel oscura, pelo corto; sobrecamisa de lino y pantalón recto",
-         plano=dict(sup=0.8), colores={"camisa": "celeste", "pantalon": "arena"}, **LINO),
+    dict(id="p05", corta=0.292, arriba="S02", fuente="P02", plano=dict(sup=0.92), sup="camisa", inf="falda", sexo="f", rol="huesped", nota="morena, pelo afro; top corto de tirantes y falda larga",
+         colores={"camisa": "mostaza", "falda": "blanco"}, **dict(MAXI, falda=dict(largo=0.13, vuelo=0.085, cintura=0.115))),
+    dict(id="p06", abierta=True, pespuntes=False, plano=dict(sup=0.95), expresion={"44": 0.95, "45": 0.95, "07": 0.25, "08": 0.25, "03": 0.25}, fuente="A12", tono=(7.0, 0.5, 2.0), zapato="#8a6a48", sexo="m", rol="huesped", nota="piel oscura, pelo corto; camisa de lino abierta y pantalón recto",
+         colores={"camisa": "celeste", "pantalon": "arena"}, **LINO),
     dict(id="p07", expresion={"44": 0.8, "45": 0.8, "03": 0.30, "07": 0.25, "08": 0.25}, maquillaje=0.6, iris="#3a2214", fuente="A14", arriba="A03", sin_tatuaje=True, sexo="f", rol="huesped", nota="morena, melena castaña; blusa de tirantes y falda larga",
          colores={"camisa": "coral", "pantalon": "blanco"}, tono=(-7.0, 1.0, 4.0), **LINO, **MAXI),
     dict(id="p08", fuente="A10", tono=(1.0, 2.0, -7.0), arriba="A09", zapato="#d8d2c4", sexo="m", rol="huesped", nota="rasgos asiáticos; playera lisa y pantalón de lino",
          plano=dict(sup=0.85), colores={"camisa": "marino", "pantalon": "lino"}, **LINO),
     dict(id="p09", fuente="A17", zapato="#c7a27a", sexo="f", rol="huesped", nota="rubia, moño; playera ligera y pantalón de lino, zapato bajo",
          colores={"camisa": "salvia", "pantalon": "blanco"}, **LINO),
-    dict(id="p10", expresion={"44": 0.75, "45": 0.75, "03": 0.3}, iris="#3a2214", barba3=True, fuente="M01", arriba="A08", abajo="A01", plancha=dict(ancho=0.90, tobillo=1.0), zapato="#d8d2c4", sexo="m", rol="huesped", nota="moreno, pelo negro ondulado; camisa de lino arremangada y bermuda",
+    dict(id="p10", reacomoda=True, sube=0.06, abierta=True, pespuntes=False, plano=dict(sup=0.95), expresion={"44": 0.75, "45": 0.75, "03": 0.3}, iris="#3a2214", barba3=True, fuente="M01", arriba="A12", abajo="S04", plancha=dict(ancho=0.94, tobillo=1.0), zapato="#d8d2c4", sexo="m", rol="huesped", nota="moreno, pelo negro ondulado; camisa de lino abierta y short",
          colores={"camisa": "terracota", "pantalon": "arena"}, tono=(-7.0, 0.5, 0.5), **LINO),
     dict(id="p11", fuente="A15", sup="camisa", inf="falda", sexo="f", rol="huesped", nota="castaña, pelo largo suelto; blusa de lino y falda larga",
          colores={"camisa": "blanco", "falda": "marino"}, **MAXI),
-    dict(id="p12", fuente="A16", arriba="A11", zapato="#8a6a48", sexo="m", rol="huesped", nota="rubio, pelo corto; camisa de manga corta y pantalón de lino", tono=(-3.0, 1.0, 3.0),
+    dict(id="p12", playa=True, sube=0.075, abajo="S04", fuente="A16", arriba="S01", zapato="#8a6a48", sexo="m", rol="huesped", nota="rubio, pelo corto; short de baño y torso al sol", tono=(-3.0, 1.0, 3.0),
          colores={"camisa": "petroleo", "pantalon": "arena"}, **LINO),
     # ── personal: ellas de vestido a media pierna, ellos de camisa y pantalón; todos con bordado y placa ──
     dict(id="p13", expresion={"44": 0.75, "45": 0.75, "03": 0.25}, iris="#3a2214", fuente="A05", plano=dict(sup=0.9), arriba="M01", nota="pelo negro corto; vestido de lino con cinturón, a media pierna", **ELLA),
     dict(id="p14", barba3=True, fuente="B06", nota="castaño oscuro; camisa de lino de manga larga y pantalón", **EL),
     # ── más huéspedes ──
-    dict(id="p15", sin_fondo=True, iris="#3a2214", fuente="A12", arriba="A17", sexo="f", rol="huesped", nota="castaña rojiza, fleco; playera ligera y falda larga",
-         colores={"camisa": "blanco", "pantalon": "arena"}, **LINO, **MAXI),
+    dict(id="p15", pies="P02", short=0.70, sube=0.035, abajo="A17", corta=0.287, sin_fondo=True, iris="#3a2214", fuente="A12", arriba="A17", sexo="f", rol="huesped", nota="castaña rojiza, fleco; playera corta y short de lino",
+         colores={"camisa": "blanco", "pantalon": "arena"}, **LINO),
     dict(id="p16", expresion={"44": 0.75, "45": 0.75, "03": 0.45, "01": -0.5, "02": -0.5}, fuente="C07", quita_uv=[(0.12, 0.575, 1.0, 0.855), (0.32, 0.855, 1.0, 1.0)], arriba="A06", abajo="A08", zapato="#7a5535", sexo="m", rol="huesped", nota="moreno, barba cuidada; playera de lino de manga larga y pantalón",
          colores={"camisa": "blanco", "pantalon": "arena"}, **LINO),
-    dict(id="p17", fuente="A08", arriba="A17", plancha=dict(ancho=1.0, tobillo=1.0), zapato="#c7a27a", sexo="f", rol="huesped", nota="castaña, pelo largo; playera lisa y pantalón amplio de lino",
+    dict(id="p17", sube=0.035, corta=0.292, fuente="A08", arriba="S02", plancha=dict(ancho=1.0, tobillo=1.0), zapato="#c7a27a", sexo="f", rol="huesped", nota="castaña, pelo largo; top corto de tirantes y pantalón amplio de lino",
          colores={"camisa": "blanco", "pantalon": "celeste"}, **LINO),
     dict(id="p18", fuente="A02", arriba="A08", zapato="#7a5535", sexo="m", rol="huesped", nota="castaño; camisa de lino arremangada y pantalón",
          colores={"camisa": "terracota", "pantalon": "lino"}, **LINO),
     dict(id="p19", fuente="A13", arriba="M01", abajo="A17", zapato="#c7a27a", sexo="f", rol="huesped", lentes="sol", nota="rubia, pelo corto; túnica de lino y pantalón; lentes de sol",
          plano=dict(sup=0.8), colores={"camisa": "salvia", "pantalon": "blanco"}, **LINO),
-    dict(id="p20", fuente="S01", arriba="A16", zapato="#8a6a48", sexo="m", rol="huesped", lentes="vista", nota="rubio, barba corta; playera lisa y pantalón de lino; anteojos",
+    dict(id="p20", holgado=0.4, abajo="S04", fuente="S01", arriba="S04", zapato="#d8d2c4", sexo="m", rol="huesped", lentes="vista", nota="rubio, barba corta; playera sin mangas y short; anteojos",
          plano=dict(sup=0.85), colores={"camisa": "lino", "pantalon": "marino"}, **LINO),
     dict(id="p21", fuente="A07", arriba="A01", sup="camisa", inf="falda", sexo="f", rol="huesped", lentes="vista", nota="pelo castaño claro; camisa de lino y falda larga; anteojos",
          colores={"camisa": "blanco", "falda": "terracota"}, **MAXI),
-    dict(id="p22", barba3=0.6, fuente="C06", quita_uv=[(0.12, 0.575, 1.0, 0.855), (0.32, 0.855, 1.0, 1.0)], arriba="A09", abajo="A01", plancha=dict(ancho=0.90, tobillo=1.0), zapato="#d8d2c4", sexo="m", rol="huesped", nota="atlético; playera lisa y bermuda de lino",
+    dict(id="p22", playa=True, sin_tatuaje=True, sube=0.075, barba3=0.6, fuente="C06", quita_uv=[(0.12, 0.575, 1.0, 0.855), (0.32, 0.855, 1.0, 1.0)], arriba="S01", abajo="S04", plancha=dict(ancho=0.94, tobillo=1.0), zapato="#d8d2c4", sexo="m", rol="huesped", nota="atlético; short de baño y torso al sol",
          plano=dict(sup=0.85), colores={"camisa": "blanco", "pantalon": "marino"}, **LINO),
-    dict(id="p23", fuente="A15", sin_collar=True, arriba="S02", pelo_color="#b9935f", iris="#5f7f94", bella=dict(quijada=0.11, nariz=0.17, ojo=0.10, pomulo=0.0018), sexo="f", rol="huesped", nota="rubia, melena larga ondulada; blusa de tirantes y falda larga",
-         colores={"camisa": "blanco", "pantalon": "celeste"}, **LINO, **MAXI),
+    dict(id="p23", corta=0.292, fuente="A15", sin_collar=True, arriba="S02", pelo_color="#b9935f", iris="#5f7f94", bella=dict(quijada=0.11, nariz=0.17, ojo=0.10, pomulo=0.0018), sexo="f", rol="huesped", nota="rubia, melena larga ondulada; top corto de tirantes y falda larga",
+         colores={"camisa": "blanco", "pantalon": "celeste"}, **LINO, **dict(MAXI, falda=dict(largo=0.13, vuelo=0.085, cintura=0.115))),
     dict(id="p24", fuente="B05", arriba="A11", zapato="#7a5535", sexo="m", rol="huesped", lentes="sol", barba3=0.5, nota="moreno, pelo corto; camisa de manga corta y pantalón de lino; lentes de sol",
          colores={"camisa": "marino", "pantalon": "lino"}, **LINO),
-    dict(id="p25", fuente="S02", abajo="A17", plancha=dict(ancho=1.0, tobillo=0.98), zapato="#c7a27a", sexo="f", rol="huesped", nota="rasgos asiáticos, pelo negro corto; blusa de tirantes y pantalón amplio de lino",
+    dict(id="p25", pies="P02", short=0.70, fuente="S02", abajo="A17", zapato="#c7a27a", sexo="f", rol="huesped", nota="rasgos asiáticos, pelo negro recogido; blusa de tirantes y short de lino",
          colores={"camisa": "coral", "pantalon": "blanco"}, **LINO),
-    dict(id="p26", expresion={"44": 0.75, "45": 0.75, "03": 0.3}, pelo_color="#120e0c", fuente="B05", tono=(-11.0, 1.0, 1.0), barba3=True, arriba="A06", abajo="A08", zapato="#7a5535", sexo="m", rol="huesped", nota="piel oscura, pelo muy corto, barba; playera de lino de manga larga y pantalón",
+    dict(id="p26", abierta=True, pespuntes=False, plano=dict(sup=0.95), expresion={"44": 0.75, "45": 0.75, "03": 0.3}, pelo_color="#120e0c", fuente="B05", tono=(-11.0, 1.0, 1.0), barba3=True, arriba="A12", abajo="A08", zapato="#7a5535", sexo="m", rol="huesped", nota="piel oscura, pelo muy corto, barba; camisa de lino abierta y pantalón",
          colores={"camisa": "salvia", "pantalon": "lino"}, **LINO),
     # ── más personal ──
     dict(id="p27", fuente="B04", arriba="A15", nota="pelo oscuro recogido; vestido camisero de lino a media pierna", **ELLA),
@@ -206,6 +210,9 @@ PERSONAS = [
     dict(id="p35", fuente="B01", arriba="A01", nota="piel oscura, pelo negro corto; vestido camisero de lino", **ELLA),
     dict(id="p36", expresion={"44": 0.75, "45": 0.75, "03": 0.3}, iris="#3a2214", fuente="A07", arriba="A11", nota="moreno, pelo negro corto; camisa de lino de manga corta y pantalón", tono=(-8.0, 0.0, 0.0), **EL),
 ]
+
+# Ellos: unos de facciones y cuerpo marcados (quijada, ceja, pómulo, músculo); los demás, suaves (escultura.py, tablas CARA y CUERPO)
+MARCADOS = set("p02 p04 p06 p10 p14 p16 p20 p22 p26 p28 p32".split())
 
 # Esqueleto común: hueso de Rocketbox (3ds Max Biped) → nombre en el GLB.
 HUESOS = {"Bip01 Pelvis": "pelvis", "Bip01 Spine": "columna", "Bip01 Spine1": "columna1",
@@ -446,14 +453,9 @@ def quita_caras_uv(malla, cajas, clave="head"):
 # guiada por los huesos de la cara de Rocketbox (sus pesos hacen de máscara y sus cabezas, de
 # puntos de referencia). Cantidades por sexo, con ±15 % de variación por persona (para que no
 # sean clones) y ajustables por ficha con bella={...}; bella=False la apaga.
-BELLEZA = {
-    #            párpado sup. (°), inf. (°), ojo más grande, canto externo (m), nariz más angosta,
-    "f": dict(parpado=16.5, parpado_bajo=4.0, ojo=0.075, canto=0.0010, nariz=0.12, labio=1.0,
-              sonrisa=0.0007, quijada=0.075, menton=0.0, pomulo=0.0011, cuello=0.05,
-              cabeza=0.045, cintura=0.085, piernas=0.045),
-    "m": dict(parpado=13.5, parpado_bajo=3.0, ojo=0.0, canto=0.0, nariz=0.05, labio=0.35,
-              sonrisa=0.0005, quijada=0.045, menton=0.0010, pomulo=0.0012, cuello=0.0,
-              cabeza=0.035, cintura=0.06, piernas=0.035),
+BELLEZA = {      # párpado sup. e inf. (°), canto externo (m), comisura (m), cuello, cabeza, cintura y piernas (proporción). La cara y el músculo: escultura.py
+    "f": dict(parpado=10.5, parpado_bajo=2.5, canto=0.0013, sonrisa=0.0009, cuello=0.05, cabeza=0.045, cintura=0.095, piernas=0.050),
+    "m": dict(parpado=9.5, parpado_bajo=2.0, canto=0.0003, sonrisa=0.0006, cuello=0.0, cabeza=0.035, cintura=0.060, piernas=0.040),
 }
 
 
@@ -496,7 +498,11 @@ def embellece(p, arm, malla):
     azar = np.random.RandomState(sum(ord(c) for c in p["id"]) * 7 + 3)
     for k in sorted(K):
         K[k] *= 1.0 + 0.3 * (azar.rand() - 0.5)
-    K.update(p.get("bella") or {})
+    T = dict(escultura.CARA[p["tipo"]])
+    for k in sorted(T):
+        T[k] *= 1.0 + 0.3 * (azar.rand() - 0.5)
+    for k, v in (p.get("bella") or {}).items():
+        (K if k in K else T)[k] = v
     me = malla.data
     nV = len(me.vertices)
     co = np.zeros(nV * 3)
@@ -520,8 +526,8 @@ def embellece(p, arm, malla):
             c = centros[s_]
             d = co - c
             g = np.exp(-(d ** 2).sum(1) / (2 * 0.017 ** 2))
-            co[:, 0] += d[:, 0] * K["ojo"] * g                 # ojo más grande (globo y párpados juntos)
-            co[:, 2] += d[:, 2] * K["ojo"] * g
+            co[:, 0] += d[:, 0] * T["ojo"] * g                 # ojo más grande (globo y párpados juntos)
+            co[:, 2] += d[:, 2] * T["ojo"] * g
             q = c + np.array([sx * 0.0165, -0.006, 0.0])       # canto externo apenas arriba: almendrado
             co[:, 2] += K["canto"] * np.exp(-((co - q) ** 2).sum(1) / (2 * 0.006 ** 2))
             for nombre, grados in (("EyeBlinkTop", K["parpado"]), ("EyeBlinkBottom", -K["parpado_bajo"])):
@@ -531,28 +537,10 @@ def embellece(p, arm, malla):
                 co[:, 1] = c[1] + y * np.cos(a) - z * np.sin(a)
                 co[:, 2] = c[2] + y * np.sin(a) + z * np.cos(a)
                 G[0] -= (co - antes) * (np.abs(G[0]).max(1) > 1e-5)[:, None]      # al parpadear, el párpado llega al mismo cierre
-            q = h("Bip01 %sCheek" % s_)                         # pómulo
-            g = np.exp(-((co - q) ** 2).sum(1) / (2 * 0.016 ** 2))
-            co[:, 0] += sx * K["pomulo"] * g
-            co[:, 1] -= 0.5 * K["pomulo"] * g
             mc = w("Bip01 %sMouthCorner" % s_)                  # comisura: media sonrisa
             co[:, 2] += K["sonrisa"] * mc
             co[:, 0] += sx * 0.0005 * mc
-        n0 = h("Bip01 MNose")                                   # nariz: alas y punta más angostas
-        d = co - n0
-        g = np.exp(-(d[:, 0] ** 2 / (2 * 0.020 ** 2) + d[:, 1] ** 2 / (2 * 0.030 ** 2) + (d[:, 2] + 0.004) ** 2 / (2 * 0.016 ** 2)))
-        co[:, 0] = xm + (co[:, 0] - xm) * (1 - K["nariz"] * g)
-        lb = w("Bip01 MBottomLip") + w("Bip01 LMouthBottom") + w("Bip01 RMouthBottom")   # labios con volumen
-        lu = w("Bip01 MUpperLip")
-        co[:, 1] -= (0.0013 * lb + 0.0007 * lu) * K["labio"]
-        co[:, 2] += 0.0007 * lb - 0.0004 * lu                      # labios juntos: la rendija queda cerrada
-        zb, zc = h("Bip01 MBottomLip")[2], h("Bip01 LCheek")[2]
-        baja = _sube(zc, zb, co[:, 2]) if zb > zc else 1 - _sube(zb, zc, co[:, 2])       # 0 en el pómulo → 1 en la boca
-        cae = _sube(zb - 0.080, zb - 0.036, co[:, 2])                                    # y se apaga hacia el cuello
-        lado = 1 - _sube(0.075, 0.115, np.abs(co[:, 0] - xm))
-        co[:, 0] = xm + (co[:, 0] - xm) * (1 - K["quijada"] * baja * cae * lado)       # quijada y mejilla baja
-        q = np.array([xm, h("Bip01 MBottomLip")[1], zb - 0.030])                         # mentón
-        co[:, 1] -= K["menton"] * np.exp(-((co - q) ** 2).sum(1) / (2 * 0.018 ** 2))
+        escultura.facciones(co, w, lambda n: h(n) if n in nombres else None, T, xm)
         if K["cuello"]:
             eje = h("Bip01 Neck")
             wn = np.clip(w("Bip01 Neck"), 0, 1)
@@ -602,6 +590,26 @@ def embellece(p, arm, malla):
     for eb in arm.data.edit_bones:
         eb.head.z, eb.tail.z = estira(eb.head.z), estira(eb.tail.z)
     bpy.ops.object.mode_set(mode="OBJECT")
+    # ── músculo: el volumen mueve la malla; los surcos finos se hornean luego en el relieve (texturas) ──
+    p["_H"] = {k: h("Bip01 " + n) for k, n in dict(pelvis="Pelvis", muslo="L Thigh", pierna="L Calf", pie="L Foot", brazo="L UpperArm", antebrazo="L Forearm", mano="L Hand").items()}
+    clase, d = datos_de(malla)
+    F = np.array(d["mats"], dtype=object)[d["mi"]] == "body"
+    vol, _ = escultura.musculo(co, escultura.partes_de(W, nombres), p["_H"], p["sexo"], _cuerpo_de(p))
+    s_ = escultura._solda(co)
+    N = np.zeros((s_.max() + 1, 3))
+    cn = np.zeros(len(me.loops) * 3, np.float32)
+    me.corner_normals.foreach_get("vector", cn)
+    np.add.at(N, s_[d["tv"][F].ravel()], cn.reshape(-1, 3, 3)[F].reshape(-1, 3))
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    suyo = np.zeros(len(co), bool)
+    suyo[np.unique(d["tv"][F])] = True
+    co[suyo] += (N[s_] * vol[:, None])[suyo]
+    me.vertices.foreach_set("co", co.ravel())
+    me.update()
+
+
+def _cuerpo_de(p):
+    return {k: v * p.get("musculo", 1.0) for k, v in escultura.CUERPO[p["tipo"]].items()}
 
 
 def pesos(malla, arm):
@@ -1348,6 +1356,12 @@ def texturas(p, clase, datos, depura=False):
         gr = np.stack([_desenfoca(nrm[..., i], TEX_N / 60.0) for i in range(3)], -1)
         nrm = nrm * (1 - w[..., None]) + (gr * 0.8 + np.array([0.5, 0.5, 1.0], np.float32) * 0.2) * w[..., None]
         rug = rug * (1 - w) + 0.86 * w
+    if p.get("_H"):                                          # cuadritos y surcos: completos en la piel, insinuados bajo la tela
+        cine = np.where(clase == "cuerpo", 1.0, np.where(clase == "sup", p.get("cine", 0.42), 0.30))
+        dn, hundido = escultura.hornea(datos["co"], datos["tv"], tuv, datos["partes"], np.nonzero(en_atlas)[0], cine, p["_H"], p["sexo"], _cuerpo_de(p), TEX_C)
+        nrm[..., :2] += np.asarray(Image.fromarray(dn[..., 0]).resize((TEX_N, TEX_N), Image.BOX))[..., None] * [1, 0] + np.asarray(Image.fromarray(dn[..., 1]).resize((TEX_N, TEX_N), Image.BOX))[..., None] * [0, 1]
+        nrm = np.clip(nrm, 0, 1)
+        out *= np.asarray(Image.fromarray(hundido).resize((n, n), Image.BICUBIC))[..., None]
     if relieve is not None:
         h_ = np.asarray(Image.fromarray(relieve.astype(np.float32), "F").resize((TEX_N, TEX_N), Image.BOX))
         gy, gx = np.gradient(h_)
@@ -2310,7 +2324,8 @@ def compone(p):
     # ── qué caras se toman de quién ──
     cuerpo = lambda M: M["mat"] == "body"
     bajo = lambda M: M["baja"] > 0.5
-    qa, qc = _pega_cabeza(A, B, p.get("solape", 0.03))      # solape: cuánto sube el cuello de B por debajo de la cara de A
+    E = base if p.get("abierta") and p["sexo"] == "m" else B     # con la camisa abierta, el cuello y el escote son los del cuerpo base
+    qa, qc = _pega_cabeza(A, E, p.get("solape", 0.03))      # solape: cuánto sube el cuello de B por debajo de la cara de A
     if p.get("sin_collar"):
         cz = qa["co"][qa["tv"]].mean(1)[:, 2]
         prin = A["principal"][np.nonzero(((A["mat"] == "head") & (~A["principal"] | (1 - A["tuv"][:, :, 1].mean(1) < CORTE_CUELLO))) | (A["mat"] == "opacity"))[0]]
@@ -2328,14 +2343,51 @@ def compone(p):
     dentro = cuerpo(B) & (B["clase"] == "cuerpo") & ~B["piel"] & ~bajo(B) & (zt_ > 0.6) & (ctr[:, 2] < h("Neck")[2] - 0.08)
     pb = _toma(B, del_B)
     pb["clase"][dentro[np.nonzero(del_B)[0]]] = "sup"
+    desnudo = fB.endswith("Sports_Male_01")                   # el cuerpo base de ellos: torso de piel (va con short y short de baño)
+    if desnudo:
+        pb["clase"][:], pb["piel"][:] = "cuerpo", True
     # ── ropa al cuerpo ──
     i_br = np.nonzero((zi == 0) | (zi == 1))[0]
     ajuste = None
-    if p.get("entalle", 1.0):
+    if p.get("entalle", 1.0) and not desnudo:
         en_b = np.zeros(len(base["co"]), bool)
         en_b[np.unique(base["tv"][base["mat"] == "body"])] = True
         ajuste = entalla(pb, dict(co=base["co"], tv=base["tv"][tronco], W=base["W"], cuerpo=en_b), huesos, i_br, sx, p.get("holgado", 1.0))
-        ajuste(qc["co"], qc["W"])
+        if E is B:
+            ajuste(qc["co"], qc["W"])
+        else:
+            qc["W"], qc["nombres"] = qc["W"][:, [E["nombres"].index(k) for k in B["nombres"]]], B["nombres"]
+    # ── top corto o camisa abierta: abajo va la piel del cuerpo base ──
+    panza, zp_ = None, h("Pelvis")[2]
+    if p.get("corta"):
+        zc_ = zp_ + p["corta"]
+        tela_ = (pb["clase"] == "sup") & (pb["W"][:, i_br].sum(1)[pb["tv"]].mean(1) < 0.35)
+        pb = prendas.corta(pb, tela_, zc_, doblez=0.014)
+        panza = prendas.piel_bajo(base, i_br, None, zp_ + (p["falda"].get("cintura", 0.165) - 0.05 if p.get("falda") else 0.005), zc_ + 0.022, 0.010, 0.014)
+    elif p.get("abierta"):                                    # la playera de adentro (zona blanca de arriba del atlas) se quita
+        v_, u_ = 1 - pb["tuv"][:, :, 1].mean(1), pb["tuv"][:, :, 0].mean(1)
+        dentro_ = (v_ < 0.115) & (u_ > 0.29) & (u_ < 0.69)
+        zs_ = pb["co"][pb["tv"][dentro_]][:, :, 2]
+        pb = prendas.sub(pb, ~dentro_)
+        cb_ = pb["co"][pb["tv"]].mean(1)
+        fo_ = prendas.forro(pb, (pb["clase"] == "sup") & (pb["W"][:, i_br].sum(1)[pb["tv"]].mean(1) < 0.5) & (cb_[:, 1] < 0.06))
+        panza = prendas.piel_bajo(base, i_br, None, zp_ + 0.005, h("Neck")[2] + 0.02, 0.008, 0.006, frente=0.118)
+        # la piel sólo está a flor en la abertura; bajo la tela se mete para que nunca la atraviese
+        n_ = np.zeros_like(panza["co"])
+        np.add.at(n_, panza["tv"].ravel(), panza["cn"].reshape(-1, 3))
+        n_ /= np.maximum(np.linalg.norm(n_, axis=1, keepdims=True), 1e-9)
+        fr_ = np.unique(pb["tv"][(pb["clase"] == "sup") & (cb_[:, 1] < 0.0) & (np.abs(cb_[:, 0]) < 0.16)])
+        q_, r_ = pb["co"][fr_], panza["co"]
+        for s_ in (1, -1):
+            zz_ = np.arange(zp_ - 0.02, h("Neck")[2], 0.03)
+            or_ = np.array([np.min((q_[:, 0] * s_)[(np.abs(q_[:, 2] - z) < 0.035) & (q_[:, 0] * s_ > -0.02)], initial=0.12) for z in zz_])
+            en_ = r_[:, 0] * s_ > 0
+            r_[en_] -= n_[en_] * (0.002 + 0.020 * _sube(0.004, 0.030, r_[en_, 0] * s_ - np.interp(r_[en_, 2], zz_, or_)))[:, None]
+        pb = _junta([pb, fo_])
+        print("   camisa abierta: fuera %d caras de la playera (%.2f–%.2f m)" % (dentro_.sum(), zs_.min(), zs_.max()))
+    if panza is not None:
+        panza["W"] = panza["W"][:, [base["nombres"].index(k) for k in B["nombres"]]]
+        panza["nombres"] = B["nombres"]
     partes = [qa, qc, pb]
     q_inf = _toma(C, cuerpo(C) & (C["clase"] == "inf")) if not p.get("falda") else None
     if D is None:
@@ -2343,7 +2395,7 @@ def compone(p):
         dueno = C
     else:
         z = D["co"][D["tv"]].mean(1)[:, 2]
-        tope = max(p["falda"]["largo"] + 0.10, 0.44) if p.get("falda") else 0.62
+        tope = max(p["falda"]["largo"] + 0.10, 0.44) if p.get("falda") else p["short"] + 0.10 if p.get("short") else 0.62
         q_pie = _toma(D, cuerpo(D) & (D["clase"] == "cuerpo") & bajo(D) & (z < tope))
         dueno = D
         if p.get("falda") and len(q_pie["co"]):              # por dentro de la falda la pierna se afina: al caminar no la atraviesa
@@ -2358,6 +2410,10 @@ def compone(p):
             ajuste(q_inf["co"], q_inf["W"])
         zap_ = np.unique(q_pie["tv"][~q_pie["piel"]]) if len(q_pie["tv"]) else []
         plancha(q_inf, np.ones(len(q_inf["tv"]), bool), huesos, zapato=dict(co=q_pie["co"], vs=zap_) if len(zap_) else None, **dict(dict(ancho=0.86, tobillo=0.80) if sx == "m" else dict(ancho=0.92, tobillo=0.84), **(p.get("plancha") or {})))
+    if q_inf is not None and p.get("sube"):                   # cintura más alta
+        q_inf["co"][:, 2] += p["sube"] * _sube(zp_ - 0.09, zp_ + 0.02, q_inf["co"][:, 2])
+    if q_inf is not None and p.get("short"):                  # pantalón → short: corte recto a esa altura sobre el piso
+        q_inf = prendas.corta(q_inf, np.ones(len(q_inf["tv"]), bool), p["short"], doblez=0.018, grueso=0.004)
     if q_inf is not None and np.percentile(q_inf["co"][:, 2], 2) > 0.25 and len(q_pie["co"]):
         # bermuda: la rodilla que tapa la tela se centra en la pierna del pantalón y se afina; al doblarse no la atraviesa
         c_, t_ = q_pie["co"], q_inf["co"]
@@ -2378,16 +2434,47 @@ def compone(p):
         pb["brazos"] = np.nonzero((zi == 0) | (zi == 1))[0]
         brazo = pb["W"][:, pb["brazos"]].sum(1)
         pb["brazo"] = brazo[pb["tv"]].mean(1)
-        q_f = falda(pb, p, huesos, dict(co=base["co"], tv=base["tv"][tronco]), math.sqrt(dens[0] / dens[1]))
+        if panza is not None:                                 # con top corto, la falda ciñe a la piel, no a la blusa
+            tm_ = dict(panza, clase=np.array(["sup"] * len(panza["tv"]), dtype=object), brazos=pb["brazos"], brazo=np.zeros(len(panza["tv"])))
+            q_f = falda(tm_, p, huesos, dict(co=base["co"], tv=base["tv"][tronco]), math.sqrt(dens[0] / dens[1]))
+            panza = prendas.compacta(dict(tm_, clase=np.array(["cuerpo"] * len(tm_["tv"]), dtype=object)))
+        else:
+            q_f = falda(pb, p, huesos, dict(co=base["co"], tv=base["tv"][tronco]), math.sqrt(dens[0] / dens[1]))
+        partes[2] = pb
         partes.append(q_f)
     if q_inf is not None:
-        if C is not B or p.get("mete"):
+        if panza is not None or desnudo:
+            bt_ = base["tv"][tronco]
+            prendas.despeja(q_inf, lambda z: _contorno(base["co"], bt_, z, 48, huesos["pelvis"][1]), np.arange(zp_ - 0.06, zp_ + 0.12, 0.012), huesos["pelvis"][1], 0.005)
+            q_inf["cn"] = _normales_de(q_inf["co"], q_inf["tv"])
+        elif C is not B or p.get("mete"):
             _mete_debajo(pb, q_inf, (zi == 0) | (zi == 1), huesos)
         partes.append(q_inf)
     partes.append(q_pie)
     # ── atlas del cuerpo ──
-    p["_tx"] = _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno)
+    extras = []                                               # lo que choca en el atlas (piel del cuerpo base, short) busca su lugar libre
+    if q_inf is not None and (p.get("short") or desnudo or p.get("reacomoda")):
+        extras.append((q_inf, C, False))
+    if panza is not None:
+        extras.append((panza, base, True))
+    if extras:
+        oc_ = np.zeros((1024, 1024), bool)
+        for q in [pb, q_pie] + ([q_inf] if q_inf is not None and not any(e[0] is q_inf for e in extras) else []):
+            oc_ |= _marca_atlas(None, q["tuv"], np.nonzero(q["mat"] == "body")[0], 1024)
+        for q, _, es_piel in extras:
+            q["_viejo"] = q["tuv"]
+            q["tuv"], notas_ = prendas.acomoda(q["tuv"], oc_, (q["co"][q["tv"]].mean(1)[:, 2] > zp_ + 0.375).astype(int) if es_piel and p.get("abierta") else None)
+            oc_ |= _marca_atlas(None, q["tuv"], range(len(q["tuv"])), 1024)
+            print("   reacomodo en el atlas (%s):" % ("piel" if es_piel else "prenda"), " · ".join(notas_))
+        if panza is not None:
+            partes.append(panza)
+    p["_tx"] = _atlas(p, A, B, C, D, pb, q_inf if not any(e[0] is q_inf for e in extras) else None, q_pie, dueno, extras, E)
     R = _junta(partes)
+    if p.get("bella") is not False:                           # cara pareja y malla afinada, antes de esculpir (herramientas/estudio/escultura.py)
+        antes_ = len(R["tv"])
+        print("   simetría:", escultura.simetriza(R, p.get("simetria", 0.86)))
+        R = escultura.afina(R, escultura.topes(R))
+        print("   malla afinada: %d → %d triángulos" % (antes_, len(R["tv"])))
     # ── de vuelta a Blender ──
     me = bpy.data.meshes.new("cuerpo")
     me.from_pydata(R["co"].tolist(), [], R["tv"].tolist())
@@ -2452,7 +2539,7 @@ def _lee(fuente, clave, tipo, n=2048):
     return np.asarray(im).astype(np.float32) / 255.0
 
 
-def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno):
+def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
     """Un solo juego de texturas de cuerpo con las piezas de cada donante en su lugar (el desplegado es el
     mismo en todo Rocketbox) y la piel de todos llevada al tono del cuello de la cabeza `fuente`."""
     n = 2048
@@ -2461,15 +2548,15 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno):
     zona = cab[int(.55 * n):int(.66 * n), int(.38 * n):int(.62 * n)].reshape(-1, 3)
     zona = zona[zona.max(1) > 0.1]
     meta = np.median(_lab(zona), 0)
-    if B is not A:                                           # escote y cuello de B sobre la textura de la cabeza de A
-        cabB, norB, espB = (_lee(B["fuente"], "head", k, n) for k in ("color", "normal", "specular"))
+    if E is not A:                                           # escote y cuello de B sobre la textura de la cabeza de A
+        cabB, norB, espB = (_lee(E["fuente"], "head", k, n) for k in ("color", "normal", "specular"))
         yy = np.mgrid[0:n, 0:n][0] / float(n)
-        v = 1 - B["tuv"][:, :, 1].mean(1)
-        mB = np.asarray(_mascara(B["tuv"], np.nonzero((B["principal"] & (v >= CORTE_CUELLO - 0.10)) | B["cuello_extra"])[0], n).filter(ImageFilter.MaxFilter(9))).astype(np.float32) / 255
+        v = 1 - E["tuv"][:, :, 1].mean(1)
+        mB = np.asarray(_mascara(E["tuv"], np.nonzero((E["principal"] & (v >= CORTE_CUELLO - 0.10)) | E["cuello_extra"])[0], n).filter(ImageFilter.MaxFilter(9))).astype(np.float32) / 255
         ref = cabB[int(.55 * n):int(.66 * n), int(.38 * n):int(.62 * n)].reshape(-1, 3)
         dt = meta - np.median(_lab(ref[ref.max(1) > .1]), 0)
         w = (mB * _sube(CORTE_CUELLO - 0.045, CORTE_CUELLO - 0.005, yy))[..., None].astype(np.float32)
-        isla_ = np.asarray(_mascara(B["tuv"], np.nonzero(B["principal"] | B["cuello_extra"])[0], n).filter(ImageFilter.MinFilter(5))).astype(np.float32) / 255
+        isla_ = np.asarray(_mascara(E["tuv"], np.nonzero(E["principal"] | E["cuello_extra"])[0], n).filter(ImageFilter.MinFilter(5))).astype(np.float32) / 255
         rel = _desenfoca_rgb(cabB * isla_[..., None], n / 60.0) / np.maximum(_desenfoca(isla_, n / 60.0), 0.02)[..., None]
         cabB = cabB * isla_[..., None] + np.clip(rel, 0, 1) * (1 - isla_[..., None])       # el fondo del atlas no se mete por la orilla
         y0 = int((CORTE_CUELLO - 0.10) * n)                      # fuera los mechones sueltos pintados en el cuello de B
@@ -2565,6 +2652,16 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno):
             t2 = tono(col, q, q["piel"])
             col = t2
         ocup = ocup | m
+    for q, M, es_piel in extras:                             # piezas reacomodadas; la piel, al tono de la cara y sin el traje de baño del cuerpo base
+        ps_ = [_lee(M["fuente"], "body", k, n) for k in ("color", "normal", "specular")]
+        if es_piel:
+            L_ = _lab(ps_[0])
+            ref_ = np.median(L_[np.asarray(_mascara(q["_viejo"], range(len(q["tuv"])), n)) > 0][::7], 0)
+            raro = np.clip(_desenfoca((_sube(12, 20, np.hypot(L_[..., 1] - ref_[1], L_[..., 2] - ref_[2])) * 1.0).astype(np.float32), 4.0) * 2, 0, 1)[..., None]
+            ps_[0] = ps_[0] * (1 - raro) + np.clip(_lab_a_rgb(ref_[None])[0], 0, 1) * raro
+            ps_[0] = np.clip(_lab_a_rgb(_lab(ps_[0].astype(np.float32)) + (meta - ref_)), 0, 1).astype(np.float32)
+        for a_, b_ in zip((col, nor, esp), ps_):
+            prendas.pinta(a_, b_, q["_viejo"], q["tuv"])
     os.makedirs(TMP, exist_ok=True)
     sal = {}
 
@@ -3875,6 +3972,8 @@ def parchea_glb(ruta, colores, alfa, fin, lentes=None):
         f.write(txt)
         f.write(struct.pack("<II", len(nuevo), 0x004E4942))
         f.write(nuevo)
+    os.makedirs(os.path.join(TMP, "sin_comprimir"), exist_ok=True)      # Blender no lee la malla comprimida: la validación abre esta copia
+    shutil.copyfile(ruta, os.path.join(TMP, "sin_comprimir", os.path.basename(ruta)))
     glb.comprime(ruta)
     return js
 
@@ -3885,6 +3984,7 @@ def construye(p, canon, depura=False):
     sc = bpy.context.scene
     sc.render.fps = FPS
     p = dict(p)
+    p.setdefault("tipo", "ella" if p["sexo"] == "f" else "marcado" if p["id"] in MARCADOS else "suave")
     arm, malla = compone(p)
     sc = bpy.context.scene
     embellece(p, arm, malla)
@@ -3893,6 +3993,7 @@ def construye(p, canon, depura=False):
         pon_insignias(p, arm, malla)
     W, nombres = pesos(malla, arm)
     clase, datos = datos_de(malla)
+    datos["partes"] = escultura.partes_de(W, nombres)
     datos["ojo"] = W[:, [nombres.index("Bip01 LEye"), nombres.index("Bip01 REye")]].max(1)[datos["tv"]].min(1) > 0.5
     rutas, fin = texturas(p, clase, datos, depura)
     if p.get("uniforme"):
@@ -4079,7 +4180,7 @@ def hoja_contacto(fichas, ruta_png, atras=False):
         fila, col = divmod(i, por_fila)
         x = (col - (por_fila - 1) / 2) * paso
         # dos filas: la de atrás se coloca arriba en la imagen con una segunda cámara virtual
-        _posa_glb(os.path.join(SALIDA, f["archivo"]), "caminar", 0.12 + 0.5 * (i % 2), x + fila * LEJOS,
+        _posa_glb(os.path.join(TMP, "sin_comprimir", f["archivo"]), "caminar", 0.12 + 0.5 * (i % 2), x + fila * LEJOS,
                   giro=math.radians((18 if i % 2 else -18) + (180 if atras else 0)))
     cam.data.type = "ORTHO"
     alto_fila = 2.05
@@ -4112,7 +4213,7 @@ def hoja_ciclo(ficha, ruta_png):
     """Cuatro cuadros del ciclo de caminata de una persona: de lado (arriba) y de frente."""
     sc, cam = _escena_estudio(1600, 900)
     sc.render.resolution_y = 450
-    ruta = os.path.join(SALIDA, ficha["archivo"])
+    ruta = os.path.join(TMP, "sin_comprimir", ficha["archivo"])
     for i, fr in enumerate((0.0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875)):
         _posa_glb(ruta, "caminar", fr, (i - 3.5) * 0.9, giro=math.radians(90))
         _posa_glb(ruta, "caminar", fr, (i - 3.5) * 0.9 + LEJOS, giro=0.0)
@@ -4135,7 +4236,7 @@ def valida(ficha):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.fps = FPS
-    ruta = os.path.join(SALIDA, ficha["archivo"])
+    ruta = os.path.join(TMP, "sin_comprimir", ficha["archivo"])
     bpy.ops.import_scene.gltf(filepath=ruta, disable_bone_shape=True)
     arm = [o for o in bpy.data.objects if o.type == "ARMATURE"][0]
     mallas = [o for o in bpy.data.objects if o.type == "MESH" and o.parent == arm and o.parent_type != "BONE"]
