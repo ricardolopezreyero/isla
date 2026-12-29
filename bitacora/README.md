@@ -1,8 +1,24 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **227 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **230 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
+
+## 2026-12-29
+
+### Gente
+
+**02:37 UTC** — Las 36 personas de la isla, nueva versión
+
+![Las 36 personas de la isla, nueva versión](img/2026-12-29_0237_fin-torso.jpg)
+
+**02:43 UTC** — Las caras, antes y ahora, con la misma luz: ceja, ojo, pómulo y quijada más definidos
+
+![Las caras, antes y ahora, con la misma luz: ceja, ojo, pómulo y quijada más definidos](img/2026-12-29_0243_antes-ahora-cara.jpg)
+
+**02:43 UTC** — Los cuerpos, antes y ahora: abdomen, brazo, muslo y pantorrilla, y ropa de isla
+
+![Los cuerpos, antes y ahora: abdomen, brazo, muslo y pantorrilla, y ropa de isla](img/2026-12-29_0243_antes-ahora-cuerpo.jpg)
 
 ## 2026-12-28
 

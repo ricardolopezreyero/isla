@@ -2268,5 +2268,35 @@
   "huella": "7ae6660e395f",
   "ancho": 1600,
   "alto": 900
+ },
+ {
+  "archivo": "2026-12-29_0237_fin-torso.jpg",
+  "fecha": "2026-12-29 02:37",
+  "frente": "gente",
+  "pie": "Las 36 personas de la isla, nueva versión",
+  "origen": "fin_torso.jpg",
+  "huella": "787831a1a3ff",
+  "ancho": 1920,
+  "alto": 642
+ },
+ {
+  "archivo": "2026-12-29_0243_antes-ahora-cara.jpg",
+  "fecha": "2026-12-29 02:43",
+  "frente": "gente",
+  "pie": "Las caras, antes y ahora, con la misma luz: ceja, ojo, pómulo y quijada más definidos",
+  "origen": "antes_ahora_cara.jpg",
+  "huella": "384fe4503611",
+  "ancho": 1920,
+  "alto": 608
+ },
+ {
+  "archivo": "2026-12-29_0243_antes-ahora-cuerpo.jpg",
+  "fecha": "2026-12-29 02:43",
+  "frente": "gente",
+  "pie": "Los cuerpos, antes y ahora: abdomen, brazo, muslo y pantorrilla, y ropa de isla",
+  "origen": "antes_ahora_cuerpo.jpg",
+  "huella": "1ae4b2cf8db0",
+  "ancho": 1920,
+  "alto": 608
  }
 ]
