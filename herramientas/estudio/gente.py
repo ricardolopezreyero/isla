@@ -1448,7 +1448,7 @@ def texturas(p, clase, datos, depura=False):
             grande_ = np.bincount(isla_).argmax()
             boca_ = caras_boca_ojo(datos)
             mp_ = np.asarray(_mascara(tuv, fc_[isla_ == grande_], TEX_K)) > 0
-            m = m * (1 - _sube(0.50, 0.54, yy) * (np.abs(xx - 0.5) < 0.30) * mp_)
+            m = m * (1 - np.maximum(_sube(0.50, 0.54, yy) * (np.abs(xx - 0.5) < 0.30), _sube(0.66, 0.69, yy)) * mp_)
             for i_ in range(isla_.max() + 1):
                 q_ = fc_[isla_ == i_]
                 if i_ == grande_ or boca_[q_].any():

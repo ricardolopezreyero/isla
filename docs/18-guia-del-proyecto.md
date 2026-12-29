@@ -70,7 +70,10 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | El pasto · las rocas · los animales | `capa_pasto.js` · `suelo/capa_rocas.js` · `capa_fauna.js` | nada |
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
-| Cuerpo, ropa o cara | `estudio/gente.py` | `$PY herramientas/estudio/gente.py --solo p03`, luego `python3 herramientas/estudio/multitud.py` y `node herramientas/estudio/minis.cjs p03` |
+| Cuerpo, ropa o cara de **una** persona | su ficha en `estudio/gente.py` | `$PY herramientas/estudio/gente.py --solo p03`, luego `python3 herramientas/estudio/multitud.py` y `node herramientas/estudio/minis.cjs p03` |
+| Facciones o músculo de **toda** la gente | tablas `CARA` y `CUERPO` en `estudio/escultura.py` | `$PY herramientas/estudio/gente.py --a-la-vez 4`, luego lo mismo |
+| Cejas, ojos y contorno de **toda** la gente | tablas `CEJA`, `CONTORNO`, `IRIS` en `estudio/rostro.py` | igual |
+| Quién sale sólo en la playa | `playa=True` en su ficha | igual |
 | Un sonido | `sonido/capa_sonido.js`; el ruido de fondo, `sonido/taller.js` | nada |
 
 ### Llegada, textos y rendimiento
@@ -136,6 +139,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |
 | ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
+| ¿Cómo quedó una cara, antes de instalarla? | `retratos.cjs <carpeta> p03 cara,torso,cuerpo` |
 
 Topes que se respetan:
 

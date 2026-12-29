@@ -99,7 +99,36 @@ Todo lo que hace que una persona se vea como se ve sale de dos archivos, y de ni
 | `herramientas/estudio/gente.py` | Lo que queda **horneado** en cada `web/mundo/modelos/gente/pXX.glb`: malla, texturas, uniforme, anteojos, `gente.json` y `CREDITOS.md` |
 | `web/mundo/js/gente/molde_gente.js` | Lo que se calcula **al dibujar**: piel, ojos, pelo, tela, bordado, placa con nombre, cristales (`preparaModelo` una vez por GLB, `vistePersona` por persona, `moldea` para un cuerpo suelto) |
 
-Cambiar el molde cambia a todos a la vez. Para regenerar: `python herramientas/estudio/gente.py` (todo) o `--solo p03,p02` (unos cuantos); `GENTE_SALIDA=/otra/carpeta` construye fuera del sitio para comparar antes de instalar. La vuelta completa tarda unos 25 minutos en un núcleo; después hay que rehacer los retratos con `node herramientas/estudio/minis.cjs`.
+Cambiar el molde cambia a todos a la vez. Para regenerar: `python herramientas/estudio/gente.py` (todo) o `--solo p03,p02` (unos cuantos); `GENTE_SALIDA=/otra/carpeta` construye fuera del sitio para comparar antes de instalar. La vuelta completa tarda unos 9 minutos con `--a-la-vez 4`; después hay que rehacer los retratos con `node herramientas/estudio/minis.cjs`.
+
+### La mejor versión de cada quien: tres archivos, tres tablas
+
+| Quiero cambiar… | Archivo | Tabla |
+|---|---|---|
+| La **forma** de la cara: pómulo, quijada, mentón, nariz, labios (en milímetros) | `estudio/escultura.py` | `CARA` |
+| Los **músculos**: abdomen, pecho, espalda, brazo, muslo, pantorrilla, glúteo | `estudio/escultura.py` | `CUERPO` |
+| Las **cejas**, la luz y la sombra que marcan la cara, el tamaño del iris | `estudio/rostro.py` | `CEJA`, `CONTORNO`, `IRIS` |
+| Cómo se **corta o se suma ropa** (top, short, camisa abierta, torso) | `estudio/prendas.py` | cada función dice qué hace |
+
+Hay tres tipos de persona y todos salen de esas tablas: **`ella`**, **`suave`** (hombre de rasgos finos y músculo discreto) y **`marcado`** (quijada, ceja y abdomen más fuertes). Un cambio en la tabla cambia a todos los de ese tipo.
+
+Lo que hace en cada cuerpo, en orden: **redondea** la malla (cráneo, hombros y piernas sin esquinas), **empareja** los dos lados de la cara (deja 14 % de la asimetría original: con 100 % parejo parecen muñecos), **esculpe** facciones y músculo, **graba** el detalle fino (cuadritos, surcos) en el relieve, completo en la piel e insinuado bajo la tela, y le da a la **cara** casi el doble de puntos de textura por lado sin que el archivo pese más por eso.
+
+Para **una sola persona**, en su ficha de `PERSONAS`:
+
+| Opción | Qué hace |
+|---|---|
+| `tipo="suave"` / `"marcado"` | Qué tan fuerte es la cara y el cuerpo |
+| `musculo=1.2` · `cine=0.5` | Más o menos músculo · cuánto se insinúa bajo la ropa |
+| `simetria=0.86` | 0 = como venía, 1 = espejo perfecto |
+| `corta=0.292` | Top corto: a qué altura se corta la prenda de arriba |
+| `short=…` · `sube=…` | Largo del short · cuánto sube la pretina |
+| `abierta=…` | Camisa abierta, con interior y abdomen de verdad debajo |
+| `playa=True` | Va en traje de baño: **sólo** sale junto a albercas, arena y club de playa (lo cumple `juntoAlAgua` en `capa_gente.js`) |
+| `manga=0.35` | Cuánta holgura conserva la manga (menos = más ceñida) |
+| `quita_uv=[…]` · `solape=…` | Quita un pedazo del avatar original (un broche) · cuánto baja la cara sobre el cuello |
+
+**La vuelta completa:** `$PY herramientas/estudio/gente.py --a-la-vez 4` (unos 9 minutos; cada persona en su proceso) → `python3 herramientas/estudio/multitud.py` → `node herramientas/estudio/minis.cjs`. **Para ver antes de instalar:** `GENTE_SALIDA=/otra/carpeta $PY … --solo p03` y `GENTE_SALIDA=/otra/carpeta node herramientas/pruebas/retratos.cjs <carpeta> p03 cara,torso,cuerpo`: el mismo motor, luz y material del mundo.
 
 ### La costura (`compone` en `gente.py`): cada persona se arma con piezas de varios cuerpos
 
