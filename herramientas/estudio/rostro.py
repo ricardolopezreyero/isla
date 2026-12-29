@@ -230,9 +230,9 @@ def pinta(c, m, p, bloque, ojo_uv, lab, rgb, tono_pelo, cajas):
     if p.get("patilla", p["sexo"] == "m"):
         d = np.abs(xx - 0.5)
         lim = p["patilla"] if isinstance(p.get("patilla"), float) else 0.315
-        z = _sube(lim - 0.012, lim + 0.012, yy) * _sube(0.46, 0.43, yy) * _sube(0.285, 0.262, d) * _sube(0.13, 0.15, d)
+        z = _sube(lim - 0.012, lim + 0.012, yy) * _sube(0.475, 0.45, yy) * _sube(0.285, 0.262, d) * _sube(0.13, 0.15, d)
         if p["sexo"] == "m" and (p.get("barba") or p.get("barba3")):
-            z = z * _sube(0.375, 0.345, yy)
+            z = z * np.maximum(_sube(0.375, 0.345, yy), _sube(42, 30, _borra(L[..., 0], n / 400.0)))     # la barba corta se queda; el mechón negro, no
         for ox, oy, rx, ry in ((0.235, 0.36, 0.048, 0.074), (0.765, 0.36, 0.048, 0.074)):
             z = z * _sube(0.78, 0.92, np.hypot((xx - ox) / rx, (yy - oy) / ry))
         z = z * np.clip(_borra(m, n / 300.0) * 2.5, 0, 1)
@@ -273,7 +273,7 @@ def pinta(c, m, p, bloque, ojo_uv, lab, rgb, tono_pelo, cajas):
         L[..., 1] -= 0.5 * np.clip(L[..., 1] - ref[1], 0, 14) * cu_
         L[..., 2] -= 0.35 * (L[..., 2] - ref[2]) * cu_
     # el cabello pintado, del mismo tono en toda la cabeza (sin raya entre lado y lado)
-    pel_m = (m * valido * _sube(.45, .42, yy) * np.clip(_sube(.14, .19, np.abs(xx - .5)) + _sube(.20, .17, yy), 0, 1)).astype(np.float32)
+    pel_m = (m * valido * _sube(.45, .42, yy) * np.clip(_sube(.14, .19, np.abs(xx - .5)) + _sube(.20, .17, yy) + _sube(.5, .8, _borra(m, n / 75.0)), 0, 1)).astype(np.float32)
     if pel_m.sum() > 2000:
         w = _borra(pel_m, n / 40.0)
         med = np.average(L[::8, ::8].reshape(-1, 3), axis=0, weights=pel_m[::8, ::8].ravel() + 1e-6)
@@ -288,7 +288,7 @@ def pinta(c, m, p, bloque, ojo_uv, lab, rgb, tono_pelo, cajas):
     # 6 · cejas
     if p.get("ceja", True):
         tono = np.array(tono_pelo, float)
-        tono = np.array([np.clip(tono[0] * (0.62 if q == "ella" else 0.70), 7, max(9.0, min(36.0, ref[0] - 22))), np.clip(tono[1] * .8, 1, 9), np.clip(tono[2] * .75, 1, 15)])
+        tono = np.array([np.clip(tono[0] * (0.62 if q == "ella" else 0.70), 7, max(9.0, min(36.0 + 0.6 * np.clip(tono[0] - 45, 0, 20), ref[0] - 20))), np.clip(tono[1] * .8, 1, 9), np.clip(tono[2] * .75, 1, 15)])
         L, m = _ceja(L, m, valido, ref, tono, {**CEJA[q], **(p.get("ceja") if isinstance(p.get("ceja"), dict) else {})}, azar)
     c = np.clip(rgb(L), 0, 1).astype(np.float32)
     # 7 · ojos

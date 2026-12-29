@@ -9,7 +9,9 @@
 #         valida cada GLB reimportándolo en una escena limpia (clips, huesos, pesos,
 #         cierre del ciclo y que los pies no patinen). Tarda ~25 min con un núcleo libre.
 #   Opciones:
-#     --solo p01,p07     construye solo esas personas (no reescribe gente.json completo)
+#     --a-la-vez 4       cada persona en su proceso, cuatro a la vez (~9 min con cuatro núcleos). Es lo normal.
+#     --solo p01,p07     construye solo esas personas (no reescribe gente.json); con --a-la-vez, sí lo actualiza
+#     --junta            vuelve a escribir gente.json y CREDITOS.md con las fichas ya hechas
 #     --sin-hojas        no renderiza las hojas de contacto (Cycles en CPU tarda ~1 min)
 #     --sin-descarga     no toca la red (usa lo ya bajado en gente_src/)
 #     --depura           pinta las prendas con colores chillones para revisar la segmentación
@@ -100,6 +102,7 @@ import escultura
 import glb
 import prendas
 import rostro
+from prendas import _islas as islas_uv
 
 _RLR = "Ricardo López Reyero"
 
@@ -180,7 +183,7 @@ PERSONAS = [
          colores={"camisa": "blanco", "pantalon": "arena"}, **LINO),
     dict(id="p16", expresion={"44": 0.75, "45": 0.75, "03": 0.45, "01": -0.5, "02": -0.5}, fuente="C07", quita_uv=[(0.12, 0.575, 1.0, 0.855), (0.32, 0.855, 1.0, 1.0)], arriba="A06", abajo="A08", zapato="#7a5535", sexo="m", rol="huesped", nota="moreno, barba cuidada; playera de lino de manga larga y pantalón",
          colores={"camisa": "blanco", "pantalon": "arena"}, **LINO),
-    dict(id="p17", sube=0.035, corta=0.292, fuente="A08", arriba="S02", plancha=dict(ancho=1.0, tobillo=1.0), zapato="#c7a27a", sexo="f", rol="huesped", nota="castaña, pelo largo; top corto de tirantes y pantalón amplio de lino",
+    dict(id="p17", sube=0.035, corta=0.292, fuente="A08", arriba="S02", abajo="A17", plancha=dict(ancho=1.0, tobillo=1.0), zapato="#c7a27a", sexo="f", rol="huesped", nota="castaña, pelo largo; top corto de tirantes y pantalón amplio de lino",
          colores={"camisa": "blanco", "pantalon": "celeste"}, **LINO),
     dict(id="p18", fuente="A02", arriba="A08", zapato="#7a5535", sexo="m", rol="huesped", nota="castaño; camisa de lino arremangada y pantalón",
          colores={"camisa": "terracota", "pantalon": "lino"}, **LINO),
@@ -198,7 +201,7 @@ PERSONAS = [
          colores={"camisa": "marino", "pantalon": "lino"}, **LINO),
     dict(id="p25", pies="P02", short=0.70, fuente="S02", abajo="A17", zapato="#c7a27a", sexo="f", rol="huesped", nota="rasgos asiáticos, pelo negro recogido; blusa de tirantes y short de lino",
          colores={"camisa": "coral", "pantalon": "blanco"}, **LINO),
-    dict(id="p26", abierta=True, pespuntes=False, plano=dict(sup=0.95), expresion={"44": 0.75, "45": 0.75, "03": 0.3}, pelo_color="#120e0c", fuente="B05", tono=(-11.0, 1.0, 1.0), barba3=True, arriba="A12", abajo="A08", zapato="#7a5535", sexo="m", rol="huesped", nota="piel oscura, pelo muy corto, barba; camisa de lino abierta y pantalón",
+    dict(id="p26", abierta=True, pespuntes=False, plano=dict(sup=0.95), expresion={"44": 0.75, "45": 0.75, "03": 0.3}, pelo_color="#120e0c", fuente="B05", tono=(-11.0, 1.0, 1.0), barba3=True, arriba="A12", zapato="#7a5535", sexo="m", rol="huesped", nota="piel oscura, pelo muy corto, barba; camisa de lino abierta y pantalón",
          colores={"camisa": "salvia", "pantalon": "lino"}, **LINO),
     # ── más personal ──
     dict(id="p27", fuente="B04", arriba="A15", nota="pelo oscuro recogido; vestido camisero de lino a media pierna", **ELLA),
@@ -209,7 +212,7 @@ PERSONAS = [
     dict(id="p32", iris="#3a2214", barba3=True, fuente="S04", tono=(-13.0, 0.5, 3.0), pelo_color="#17110e", arriba="A08", nota="moreno, barba; camisa de lino arremangada y pantalón", **EL),
     dict(id="p33", expresion={"44": 0.8, "45": 0.8, "03": 0.30, "07": 0.25, "08": 0.25}, pelo_color="#17110f", iris="#3a2214", maquillaje=0.3, fuente="A14", arriba="M01", plano=dict(sup=0.9), nota="morena, pelo negro; vestido de lino a media pierna", tono=(-13.0, 1.5, 3.0), **ELLA),
     dict(id="p34", barba3=0.7, fuente="A20", tono=(-5.0, -3.0, 5.0), arriba="A08", nota="moreno claro; camisa de lino arremangada y pantalón", **EL),
-    dict(id="p35", fuente="B01", arriba="A01", nota="piel oscura, pelo negro corto; vestido camisero de lino", **ELLA),
+    dict(id="p35", quita_uv=[(0.14, 0.685, 0.215, 0.815)], solape=0.03, fuente="B01", arriba="A01", nota="piel oscura, pelo negro corto; vestido camisero de lino", **ELLA),
     dict(id="p36", expresion={"44": 0.75, "45": 0.75, "03": 0.3}, iris="#3a2214", fuente="A07", arriba="A11", nota="moreno, pelo negro corto; camisa de lino de manga corta y pantalón", tono=(-8.0, 0.0, 0.0), **EL),
 ]
 
@@ -824,7 +827,7 @@ def caras_boca_ojo(datos):
         cen = tuv[cab].mean(1) % 1.0
         b = BLOQUE_BOCA_OJO
         cc = datos["co"][datos["tv"][cab]].mean(1)           # y además adelante: en ese rincón algunas traen la coleta
-        frente = (cc[:, 1] < cc[isla == grande][:, 1].min() + 0.12) & (cc[:, 2] > cc[:, 2].max() - 0.23)      # ni el escote (de otro avatar: isla aparte)
+        frente = (cc[:, 1] < cc[isla == grande][:, 1].min() + 0.12) & (cc[:, 2] > cc[:, 2].max() - 0.23) & (cc[:, 2] < cc[:, 2].max() - 0.06)      # ni el escote (de otro avatar: isla aparte) ni la coronilla
         res[cab] = (isla != grande) & (cen[:, 0] < b[2]) & (1 - cen[:, 1] > b[1]) & frente
     datos["boca_ojo"] = res
     return res
@@ -1154,12 +1157,20 @@ def _cambia_tono(a, peso, d):
     return _lab_a_rgb(L)
 
 
-def _tinte_pelo(a, peso, destino, fuerza=1.0):
+def _tinte_pelo(a, peso, destino, fuerza=1.0, parejo=0.0, todo=False):
     """Lleva el pelo (donde `peso`) al color `destino` (#hex) conservando el dibujo de los mechones."""
     if peso.sum() < 1:
         return a
-    L = _lab(a)
+    L = L0 = _lab(a)
     medio = (L * peso[..., None]).reshape(-1, 3).sum(0) / peso.sum()
+    if parejo and L.shape[0] > 64:                           # de oscuro a claro: las manchas de sombra del original no se vuelven manchas cafés
+        w, r = np.clip(peso, 0, 1).astype(np.float32), L.shape[0] / 60.0
+        k = np.maximum(_desenfoca(w, r), 0.02)
+        for i, (e, o) in enumerate(((100, 0), (120, 60), (120, 60))):
+            ancho = (_desenfoca((L[..., i] + o) / e * w, r) / k) * e - o
+            L = L.copy() if i == 0 else L
+            L[..., i] -= parejo * (ancho - medio[i])
+        L[..., 0] = medio[0] + np.maximum(L[..., 0] - medio[0], -14 - 0.25 * np.maximum(medio[0] - L[..., 0] - 14, 0))
     h = hexa(destino).lstrip("#")
     meta = _lab(np.array([[int(h[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]]))[0]
     k = float(np.clip((meta[0] + 12) / (medio[0] + 12), 0.45, 1.5))     # el contraste acompaña a la claridad
@@ -1167,8 +1178,8 @@ def _tinte_pelo(a, peso, destino, fuerza=1.0):
     N[..., 0] = np.clip(meta[0] + (L[..., 0] - medio[0]) * k, 0, 100)
     N[..., 1] = meta[1] + (L[..., 1] - medio[1]) * 0.4
     N[..., 2] = meta[2] + (L[..., 2] - medio[2]) * 0.4
-    w = (peso * fuerza)[..., None]
-    return _lab_a_rgb(L * (1 - w) + N * w)
+    w = (np.full_like(peso, fuerza) if todo else peso * fuerza)[..., None]
+    return _lab_a_rgb(L0 * (1 - w) + N * w)
 
 
 def _rugosidad(brillo):
@@ -1370,6 +1381,8 @@ def texturas(p, clase, datos, depura=False):
         zap = (clase == "cuerpo") & ~datos["piel"] & (datos["zc"] < 0.16) & en_atlas
         if zap.any():
             mz = np.asarray(_mascara(tuv, np.nonzero(zap)[0], n).filter(_Extremo(5))).astype(np.float32) / 255.0
+            for k in prendas:                                # donde el desplegado del zapato pisa al de una prenda, manda la prenda
+                mz = mz * (np.asarray(mk[k]) == 0)
             out = _tinte_pelo(out, mz, p["zapato"], 0.94).astype(np.float32)
     nrm, rug = _normales(p, "body"), _rugosidad(_brillo(p, "body"))
     for k, w in mk_n.items():       # el relieve de lo planchado: solo ondas grandes (el tejido y la arruga fina los pone el molde)
@@ -1429,7 +1442,21 @@ def texturas(p, clase, datos, depura=False):
             tras = np.maximum(tras, (np.abs(xx - 0.5) > 0.272) * (yy > 0.28) * (yy < 0.415) * (bloque < 0.5))
             m = np.maximum(m, tras * _sube(46, 34, 100 * _desenfoca(_lab(c)[..., 0] / 100, 2.0))).astype(np.float32)
             ceja = np.maximum(_caja(xx, yy, (0.34, 0.215, 0.66, 0.275), 0.008), _caja(xx, yy, (0.30, 0.345, 0.70, 0.56), 0.02))              # ceja y barba se tiñen a medias: nunca una mancha negra
-            c = _tinte_pelo(c, m * (1 - ceja), tinte, p.get("pelo_fuerza", 1.0)).astype(np.float32)
+            # por pieza del desplegado: en la grande (cara y cuello) las marcas del escote no son pelo; los mechones sueltos son pelo completo
+            fc_ = np.nonzero(np.array([datos["mats"][i] == "head" for i in datos["mi"]]))[0]
+            isla_ = islas_uv(tuv[fc_])
+            grande_ = np.bincount(isla_).argmax()
+            boca_ = caras_boca_ojo(datos)
+            mp_ = np.asarray(_mascara(tuv, fc_[isla_ == grande_], TEX_K)) > 0
+            m = m * (1 - _sube(0.50, 0.54, yy) * (np.abs(xx - 0.5) < 0.30) * mp_)
+            for i_ in range(isla_.max() + 1):
+                q_ = fc_[isla_ == i_]
+                if i_ == grande_ or boca_[q_].any():
+                    continue
+                mi_ = np.asarray(_mascara(tuv, q_, TEX_K)) > 0
+                if mi_.any() and (m[mi_].mean() > 0.35 or np.median(c[mi_].mean(1)) < 0.30):
+                    m = np.where(np.asarray(_mascara(tuv, q_, TEX_K).filter(_Extremo(7))) > 0, 1.0, m).astype(np.float32)
+            c = _tinte_pelo(c, m * (1 - ceja), tinte, p.get("pelo_fuerza", 1.0), parejo=0.8).astype(np.float32)
             Lz = _lab(c)
             w = np.clip(m * ceja, 0, 1)
             meta_ = _lab(np.array([[int(hexa(tinte).lstrip("#")[i:i + 2], 16) / 255.0 for i in (0, 2, 4)]]))[0]
@@ -1495,6 +1522,11 @@ def texturas(p, clase, datos, depura=False):
         vecino = np.where(den[..., None] > 0.03, _desenfoca_rgb(rgb * firme[..., None], 3.0) / np.maximum(den, 0.03)[..., None], medio)
         t = _sube(0.2, 0.45, peso)[..., None]
         rgb = np.clip(rgb * t + vecino * (1 - t), 0, 1)
+        # la orilla de cada mechón trae puntitos brillantes de fábrica (se veían como costuras amarillas): fuera
+        med_ = np.asarray(Image.fromarray(_a8(rgb)).filter(ImageFilter.MedianFilter(7))).astype(np.float32) / 255
+        k_ = _sube(0.05, 0.10, rgb.mean(2) - med_.mean(2)).astype(np.float32)
+        k_ = np.asarray(Image.fromarray(_a8(k_)).filter(_Extremo(3))).astype(np.float32)[..., None] / 255
+        rgb = rgb * (1 - k_) + med_ * k_
         # melena pareja: fuera las tarjetas claras u oscuras de más; el dibujo del mechón se queda
         Lp = _lab(rgb.astype(np.float32))
         w_ = np.clip(peso, 0, 1).astype(np.float32)
@@ -1503,7 +1535,7 @@ def texturas(p, clase, datos, depura=False):
         Lp[..., 0] -= 0.65 * np.clip(ancho - medL, -25, 25)
         rgb = np.clip(_lab_a_rgb(Lp), 0, 1)
         if tinte:
-            rgb = _tinte_pelo(rgb.astype(np.float32), np.ones_like(peso), tinte, p.get("pelo_fuerza", 1.0))
+            rgb = _tinte_pelo(rgb.astype(np.float32), np.clip(peso, 0, 1), tinte, p.get("pelo_fuerza", 1.0), parejo=0.8, todo=True)
         sal = Image.fromarray(_a8(np.concatenate([rgb, al], -1)))
         relleno("opacity", sal)
         fin["pelo"] = _guarda_webp(sal, os.path.join(TMP, pid + "_pelo.webp"), 80)
@@ -1863,6 +1895,40 @@ def _uv_a_punto(M, sel):
     return busca
 
 
+def _escote_suelto(M, v, cuello):
+    """Caras de la cabeza que están en otra isla del desplegado pero son escote: tocan al cuello y quedan abajo."""
+    _, kp = np.unique(np.round(M["co"] * 1e4).astype(np.int64), axis=0, return_inverse=True)
+    kt = kp.reshape(-1)[M["tv"]]
+    extra = np.zeros(len(kt), bool)
+    if not cuello.any():
+        return extra
+    cand = (M["mat"] == "head") & ~M["principal"] & (v >= CORTE_CUELLO) & (M["co"][M["tv"]][:, :, 2].max(1) < M["co"][M["tv"][cuello]][:, :, 2].max() - 0.02)
+    toca_ = np.zeros(kt.max() + 1, bool)
+    toca_[kt[cuello]] = True
+    for _ in range(12):
+        q = cand & ~extra & (toca_[kt].sum(1) >= 2)
+        if not q.any():
+            break
+        extra |= q
+        toca_[kt[q]] = True
+    return extra
+
+
+def _hombro_suelto(M):
+    """Trozos de hombro del avatar que presta la cara, en su propia isla del desplegado: anchos, abajo del cuello y sin llegar a la
+    espalda (eso ya sería melena)."""
+    res = np.zeros(len(M["tv"]), bool)
+    fs = np.nonzero((M["mat"] == "head") & ~M["principal"])[0]
+    if not len(fs):
+        return res
+    isla = islas_uv(M["tuv"][fs])
+    for i in range(isla.max() + 1):
+        q = fs[isla == i]
+        c = M["co"][np.unique(M["tv"][q])]
+        res[q] = c[:, 2].max() < 1.50 and c[:, 2].min() > 1.38 and c[:, 1].max() < 0.135 and np.abs(c[:, 0]).max() > 0.09
+    return res
+
+
 def _pega_cabeza(A, B, solape=0.03):
     """Cara, ojos y pelo de A sobre el cuello y el escote de B. La zona del cuello de A se lleva suavemente a
     la superficie de B para que la unión no se vea."""
@@ -1871,18 +1937,8 @@ def _pega_cabeza(A, B, solape=0.03):
     arriba = ((A["mat"] == "head") & (~A["principal"] | (vA < CORTE_CUELLO))) | (A["mat"] == "opacity")
     cuello = B["principal"] & (vB >= CORTE_CUELLO - (0 if A is B else solape))
     if A is not B:                                           # hay escotes con un trozo en otra isla del desplegado: también es cuello
-        _, kp = np.unique(np.round(B["co"] * 1e4).astype(np.int64), axis=0, return_inverse=True)
-        kt = kp.reshape(-1)[B["tv"]]
-        cand = (B["mat"] == "head") & ~B["principal"] & (vB >= CORTE_CUELLO) & (B["co"][B["tv"]][:, :, 2].max(1) < B["co"][B["tv"][cuello]][:, :, 2].max() - 0.02)
-        toca_ = np.zeros(kt.max() + 1, bool)
-        toca_[kt[cuello]] = True
-        extra = np.zeros(len(kt), bool)
-        for _ in range(12):
-            q = cand & ~extra & (toca_[kt].sum(1) >= 2)
-            if not q.any():
-                break
-            extra |= q
-            toca_[kt[q]] = True
+        extra = _escote_suelto(B, vB, cuello)
+        arriba = arriba & ~_hombro_suelto(A)                 # y el de A se queda fuera, igual que su cuello
         B["cuello_extra"] = extra
         print("   escote en otra isla:", int(extra.sum()), "caras") if extra.any() else None
         cuello = cuello | extra
@@ -2340,7 +2396,7 @@ def compone(p):
     cuerpo = lambda M: M["mat"] == "body"
     bajo = lambda M: M["baja"] > 0.5
     E = base if p.get("abierta") and p["sexo"] == "m" else B     # con la camisa abierta, el cuello y el escote son los del cuerpo base
-    qa, qc = _pega_cabeza(A, E, p.get("solape", 0.03))      # solape: cuánto sube el cuello de B por debajo de la cara de A
+    qa, qc = _pega_cabeza(A, E, p.get("solape", 0.12 if p.get("quita_uv") else 0.03))      # solape: cuánto sube el cuello de B por debajo de la cara de A
     if p.get("sin_collar"):
         cz = qa["co"][qa["tv"]].mean(1)[:, 2]
         prin = A["principal"][np.nonzero(((A["mat"] == "head") & (~A["principal"] | (1 - A["tuv"][:, :, 1].mean(1) < CORTE_CUELLO))) | (A["mat"] == "opacity"))[0]]
@@ -2353,7 +2409,7 @@ def compone(p):
     if sx == "m":                                             # mechones sueltos por delante de la oreja: la patilla termina a media oreja
         oj_ = A["co"][A["W"][:, [A["nombres"].index("Bip01 LEye"), A["nombres"].index("Bip01 REye")]].max(1) > 0.5].mean(0)
         c_ = qa["co"][qa["tv"]].mean(1) - oj_
-        sobra_ = (qa["mat"] == "opacity") & (c_[:, 2] < -0.012) & (c_[:, 1] < 0.080) & (np.abs(c_[:, 0]) > 0.045)
+        sobra_ = (qa["mat"] == "opacity") & (((c_[:, 2] < -0.012) & (c_[:, 1] < 0.080)) | ((c_[:, 2] < -0.022) & (c_[:, 1] < 0.102))) & (np.abs(c_[:, 0]) > 0.045)
         if sobra_.any():
             qa = _toma(dict(qa, nombres=A["nombres"]), ~sobra_)
     del_B = cuerpo(B) & ((B["clase"] == "sup") | ((B["clase"] == "cuerpo") & ~bajo(B)))
@@ -2473,11 +2529,14 @@ def compone(p):
             bt_ = base["tv"][tronco]
             prendas.despeja(q_inf, lambda z: _contorno(base["co"], bt_, z, 48, huesos["pelvis"][1]), np.arange(zp_ - 0.06, zp_ + 0.12, 0.012), huesos["pelvis"][1], 0.005)
             q_inf["cn"] = _normales_de(q_inf["co"], q_inf["tv"])
-            prendas.bajo_tela([pb] if desnudo else [panza], q_inf, q_inf["co"][q_inf["tv"]].mean(1)[:, 2] > zp_ - 0.10, 0.004, 0.05, 0.03, 0.02)
+            prendas.bajo_tela([pb] if desnudo else [panza], q_inf, q_inf["co"][q_inf["tv"]].mean(1)[:, 2] > zp_ - 0.24, 0.004, 0.05, 0.03, 0.02)
             if p.get("abierta"):                              # la camisa va por fuera del pantalón
                 it_ = q_inf["tv"]
                 alto_ = np.percentile(q_inf["co"][:, 2], 99.5)
-                prendas.despeja(pb, lambda z: _contorno(q_inf["co"], it_, z, 48, huesos["pelvis"][1]), np.arange(alto_ - 0.16, alto_ - 0.004, 0.012), huesos["pelvis"][1], 0.007)
+                prendas.despeja(pb, lambda z: _contorno(q_inf["co"], it_, z, 48, huesos["pelvis"][1]), np.arange(min(alto_ - 0.16, np.percentile(pb["co"][np.unique(pb["tv"][pb["clase"] == "sup"]), 2], 1) - 0.02), alto_ - 0.004, 0.012), huesos["pelvis"][1], 0.007)
+                su_ = (pb["clase"] == "sup") & (pb["co"][pb["tv"]].mean(1)[:, 2] < alto_ + 0.03)
+                print("   pantalón bajo la camisa: %d puntos metidos" % prendas.bajo_tela([q_inf], pb, su_, 0.008, 0.06, 0.045, 0.02))
+                prendas.bajo_tela([panza], q_inf, q_inf["co"][q_inf["tv"]].mean(1)[:, 2] > zp_ - 0.24, 0.004, 0.06, 0.05, 0.02)
         elif C is not B or p.get("mete"):
             _mete_debajo(pb, q_inf, (zi == 0) | (zi == 1), huesos)
         partes.append(q_inf)
@@ -2676,7 +2735,10 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
     if B["fuente"].endswith("Sports_Male_01"):               # torso de piel completo: brazos, pecho y espalda del mismo tono
         en_ = np.asarray(_mascara(pb["tuv"], range(len(pb["tuv"])), n)) > 0
         L_ = _lab(col)
-        col = np.where(en_[..., None], np.clip(_lab_a_rgb(_pareja(L_, en_, np.median(L_[en_][::7], 0))), 0, 1), col).astype(np.float32)
+        pi_ = pb["piel"] & (pb["mat"] == "body")
+        L_ = prendas.cose_tono(_pareja(L_, en_, np.median(L_[en_][::7], 0)), pb["tuv"][pi_], pb["co"], pb["tv"][pi_])
+        en_ = en_ | (_desenfoca(en_.astype(np.float32), 2.0) > 0.05)
+        col = np.where(en_[..., None], np.clip(_lab_a_rgb(L_), 0, 1), col).astype(np.float32)
     ocup = _marca_atlas(None, pb["tuv"], range(len(pb["tuv"])), n)
     for q, M in ((q_inf, C), (q_pie, dueno)):
         if q is None or not len(q["tv"]):
@@ -4493,12 +4555,39 @@ def escribe_creditos(fichas, commit):
         f.write("\n".join(L))
 
 
+def en_paralelo(args, solo):
+    """--a-la-vez 4: cada persona en su propio proceso, cuatro a la vez, y al final junta las fichas en gente.json.
+    --junta: sólo junta (tras rehacer a algunos con --solo). Las demás fichas salen de la vuelta anterior."""
+    from concurrent.futures import ThreadPoolExecutor
+    ids = [p["id"] for p in PERSONAS if not solo or p["id"] in solo]
+    if "--a-la-vez" in args:
+        descarga([p for p in PERSONAS if p["id"] in ids]) if "--sin-descarga" not in args else None
+
+        def una(i):
+            r = subprocess.run([sys.executable, os.path.abspath(__file__), "--solo", i, "--sin-hojas", "--sin-descarga"], capture_output=True, text=True)
+            linea = [q for q in r.stdout.splitlines() if q.startswith(("✓ " + i, "!"))]
+            print("\n".join(linea) if r.returncode == 0 else "✗ %s\n%s" % (i, "\n".join((r.stdout + r.stderr).splitlines()[-6:])), flush=True)
+            return r.returncode == 0
+        with ThreadPoolExecutor(int(args[args.index("--a-la-vez") + 1])) as ex:
+            if not all(ex.map(una, ids)):
+                sys.exit("hubo personas que no salieron: gente.json se queda como estaba")
+    q = []
+    for p in PERSONAS:
+        with open(os.path.join(TMP, "fichas", p["id"] + ".json")) as f:
+            q.append(json.load(f))
+    escribe_json([k["ficha"] for k in q], q[-1]["huesos"])
+    escribe_creditos([k["ficha"] for k in q], REPO_COMMIT)
+    print("listo: %d personas en gente.json" % len(q))
+
+
 def main():
     args = sys.argv[1:]
     solo = None
     if "--solo" in args:
         solo = args[args.index("--solo") + 1].split(",")
     depura = "--depura" in args
+    if "--junta" in args or "--a-la-vez" in args:
+        return en_paralelo(args, solo)
     if depura:  # los GLB de depuración no pisan los buenos
         global SALIDA
         SALIDA = os.path.join(TMP, "depura")
@@ -4515,6 +4604,10 @@ def main():
     for p in personas:
         ficha, huesos = construye(p, canon, depura)
         fichas.append(ficha)
+        os.makedirs(os.path.join(TMP, "fichas"), exist_ok=True)
+        if not depura:
+            with open(os.path.join(TMP, "fichas", p["id"] + ".json"), "w") as f:
+                json.dump(dict(ficha=ficha, huesos=huesos), f)
     if not solo and not depura:
         escribe_json(fichas, huesos)
         escribe_creditos(fichas, commit)

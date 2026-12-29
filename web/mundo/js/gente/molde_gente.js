@@ -469,6 +469,8 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
       mat.userData.molde = { tipo, zona, a1: [A.mosaico[nombre] || 60, A.piel.poro, nombre === 'cabeza' ? 1 : 0, A.piel.vuelta], a2: [...A.piel.rojo, A.ojo.destello] };
     } else if (tipo === 'pelo') {
       mat.alphaTest = A.pelo.corte; mat.alphaToCoverage = msaa; mat.transparent = false; mat.side = THREE.DoubleSide;
+      // el alfa de la cobertura no debe llegar a la imagen (salían puntitos brillantes en las orillas): se queda el mayor
+      Object.assign(mat, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendEquationAlpha: THREE.MaxEquation });
       mat.normalMap = null;
       mat.envMapIntensity = 0.2;
       melenas.push(o);
@@ -501,7 +503,7 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
   for (const o of melenas) {
     if (!o.isSkinnedMesh || (op.peloFino ?? true) === false) continue;
     const fino = clonaMaterial(o.material);
-    Object.assign(fino, { transparent: true, depthWrite: false, alphaTest: 0.02, alphaToCoverage: false, forceSinglePass: true });
+    Object.assign(fino, { blending: THREE.NormalBlending, blendEquationAlpha: null, transparent: true, depthWrite: false, alphaTest: 0.02, alphaToCoverage: false, forceSinglePass: true });
     fino.userData.molde.suave = true;
     const s = new THREE.SkinnedMesh(o.geometry, fino);
     s.name = o.name + '_fino'; s.castShadow = false; s.frustumCulled = false; s.renderOrder = 1;

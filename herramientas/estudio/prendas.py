@@ -316,3 +316,47 @@ def cine_manga(tela, peso, base, sel, deja=0.005, afloja=0.35, tope=0.03):
         D = 0.5 * D + 0.5 * a / np.maximum(c, 1)[:, None]
     co += D[s]
     return float(np.linalg.norm(D, axis=1).max() * 1000)
+
+
+def cose_tono(L, tuv, co, tv, vueltas=160):
+    """Iguala el color a los dos lados de cada costura del desplegado (la línea del hombro) y reparte la corrección hacia adentro
+    de cada isla, desvaneciéndose. L: Lab n×n×3 (ya con el margen pintado); tuv, co, tv: sólo las caras de esa piel."""
+    n = L.shape[0]
+    F, _ = escultura.rasteriza(tuv, np.arange(len(tuv)), n // 4)
+    en = (F >= 0).astype(np.float32)
+    S = L[::4, ::4] * en[..., None]
+    for _ in range(3):                                       # promedio de unos 6 téxeles, sin que entre el fondo
+        for eje in (0, 1):
+            S = (S + np.roll(S, 1, eje) + np.roll(S, -1, eje)) / 3
+            en = (en + np.roll(en, 1, eje) + np.roll(en, -1, eje)) / 3
+    S /= np.maximum(en, 1e-3)[..., None]
+    m = n // 4
+    pos = escultura._solda(co)[tv].ravel()
+    uv = tuv.reshape(-1, 2)
+    _, v = np.unique(np.column_stack([pos, np.round(uv * 4096).astype(np.int64)]), axis=0, return_inverse=True)
+    v = v.reshape(-1)
+    N = v.max() + 1
+    dentro = (uv * 0.85 + np.repeat(tuv.mean(1), 3, 0) * 0.15)
+    q = S[np.clip(((1 - dentro[:, 1]) * m).astype(int), 0, m - 1), np.clip((dentro[:, 0] * m).astype(int), 0, m - 1)]
+    C, K, P = np.zeros((N, 3)), np.zeros(N), np.zeros(N, np.int64)
+    np.add.at(C, v, q), np.add.at(K, v, 1)
+    C /= K[:, None]
+    P[v] = pos
+    M, Q = np.zeros((pos.max() + 1, 3)), np.zeros(pos.max() + 1)
+    np.add.at(M, P, C), np.add.at(Q, P, 1)
+    fijo = Q[P] > 1
+    X = np.where(fijo[:, None], M[P] / np.maximum(Q[P], 1)[:, None] - C, 0)
+    X0, t = X.copy(), v.reshape(-1, 3)
+    ar = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+    ar = np.concatenate([ar, ar[:, ::-1]])
+    g = np.maximum(np.bincount(ar[:, 0], minlength=N), 1)[:, None]
+    for _ in range(vueltas):
+        A = np.stack([np.bincount(ar[:, 0], X[ar[:, 1], k], N) for k in range(3)], 1) / g * 0.96
+        X = np.where(fijo[:, None], X0, A)
+    F, B = escultura.rasteriza(tuv, np.arange(len(tuv)), n)
+    en = F >= 0
+    D = np.zeros_like(L)
+    D[en] = (X[t[F[en]]] * B[en][:, :, None]).sum(1)
+    extiende(D, en, 4)
+    print("   costuras de piel: %.1f de diferencia en promedio, emparejadas" % np.linalg.norm(X0[fijo], axis=1).mean() if fijo.any() else "   sin costuras")
+    return (L + D).astype(np.float32)
