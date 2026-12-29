@@ -108,8 +108,14 @@ def run():
     for s in slots:
         base = s.split("_")[0] if s not in %s else s
         X(SM + "set_material", {"mesh": mesh, "slot_name": s, "material": {"refPath": "%s/MI_%%s.MI_%%s" %% (base, base)}})
-    transparente = any(s.split("_")[0] in ("Vidrio", "Agua", "AguaAlberca") for s in slots)
-    X(SM + "set_nanite_enabled", {"mesh": mesh, "enabled": NANITE and not CAMINABLE and not transparente})
+    # RLR · velocidad: todo con Nanite salvo vidrio/agua (Nanite no dibuja transparencias). En lo caminable la
+    #        malla de respaldo queda al 100 %%, así la colisión exacta usa la geometría completa.
+    transparente = NOMBRE.endswith("_Transparente") or any(s.split("_")[0] in ("Vidrio", "Agua", "AguaAlberca") for s in slots)
+    X(SM + "set_nanite_enabled", {"mesh": mesh, "enabled": not transparente})
+    if CAMINABLE and not transparente:
+        ns = json.loads(X(O + "get_properties", {"instance": mesh, "properties": ["naniteSettings"]})["returnValue"])["naniteSettings"]
+        ns.update({"bEnabled": True, "fallbackTarget": "PercentTriangles", "fallbackPercentTriangles": 1.0})
+        X(O + "set_properties", {"instance": mesh, "values": json.dumps({"naniteSettings": ns})})
     if CAMINABLE:
         body = json.loads(X(O + "get_properties", {"instance": mesh, "properties": ["bodySetup"]})["returnValue"])["bodySetup"]
         X(O + "set_properties", {"instance": body, "values": json.dumps({"collisionTraceFlag": "CTF_UseComplexAsSimple"})})
@@ -150,8 +156,8 @@ def main():
         if pedidos and f.stem not in pedidos:
             continue
         con_agua = f.stem in ("SM_Villa", "SM_VillaHorizonte", "SM_Restaurante", "SM_Lobby", "SM_Spa", "SM_SuiteMuestra")
-        r = guion(IMPORTAR % (json.dumps(f.stem), json.dumps(str(f)), repr(not con_agua), repr(f.stem in CAMINABLES), json.dumps(nombres), CARPETA_MI))
-        print(r)
+        r = guion(IMPORTAR % (json.dumps(f.stem), json.dumps(str(f)), repr(not con_agua), repr(f.stem.replace("_Transparente", "") in CAMINABLES), json.dumps(nombres), CARPETA_MI))
+        print(r, flush=True)
 
 
 if __name__ == "__main__":

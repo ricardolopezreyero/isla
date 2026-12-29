@@ -7,7 +7,7 @@ import bmesh
 import bpy
 from mathutils import Vector, noise
 
-from comun import aplicar_mods, asignar, esfera, sembrar, suave, unir
+from comun import aplicar_mods, asignar, esfera, peso_viento, sembrar, suave, unir
 
 _RLR = "Ricardo López Reyero"
 
@@ -64,7 +64,10 @@ def hoja_palma(nombre, base, direccion, largo, caida, mat, foliolos=30, subida=0
     sol = o.modifiers.new("grosor", "SOLIDIFY")
     sol.thickness = 0.012
     aplicar_mods(o)
-    nerv = tubo(nombre + "_nerv", [tuple(p) for p in pts], [0.055 * (1 - i / (len(pts) + 2)) + 0.012 for i in range(len(pts))], "TroncoClaro", 5)
+    nerv = tubo(nombre + "_nerv", [tuple(p) for p in pts], [0.055 * (1 - i / (len(pts) + 2)) + 0.012 for i in range(len(pts))], "Nervadura", 5)
+    base = Vector(base)
+    for obj in (o, nerv):                      # peso de viento: crece con la distancia a la base de la fronda
+        peso_viento(obj, lambda v: min(1.0, ((v.co - base).length / largo) ** 1.5))
     return [o, nerv]
 
 
@@ -81,20 +84,30 @@ def palma_cocotera(semilla=1, alto=14.0, inclinacion=2.5):
         pts.append((dx * off, dy * off, alto * t))
         rad.append((0.22 - 0.07 * t + 0.16 * max(0.0, 0.12 - t) / 0.12) * (1.06 if i % 2 else 1.0))
     partes = [tubo("tronco", pts, rad, "Tronco", 12)]
+    # Anillos de las cicatrices de hojas viejas: bandas finas y más oscuras cada ~35 cm
+    for i in range(1, int(alto / 0.35)):
+        t = i * 0.35 / alto
+        k = min(int(t * seg), seg - 1)
+        f = t * seg - k
+        c = Vector(pts[k]).lerp(Vector(pts[k + 1]), f)
+        r = rad[k] * (1 - f) + rad[k + 1] * f
+        partes.append(tubo(f"anillo{i}", [tuple(c - Vector((0, 0, 0.03))), tuple(c + Vector((0, 0, 0.03)))],
+                           [r * 1.04, r * 1.04], "TroncoOscuro" if i % 3 else "TroncoClaro", 12))
     copa = Vector(pts[-1])
     partes.append(esfera("copa", copa.x, copa.y, copa.z + 0.1, 0.35, 0.35, 0.45, "Tronco", 1))
     n = 18
     for k in range(n):
         a = 2 * math.pi * k / n + rng.uniform(-0.12, 0.12)
         joven = k % 3 == 0
+        vieja = not joven and k % 5 == 1
         partes += hoja_palma(f"hoja{k}", copa + Vector((0, 0, 0.25)), (math.cos(a), math.sin(a), 0),
                              rng.uniform(3.6, 4.4) if joven else rng.uniform(4.6, 5.6),
-                             rng.uniform(0.25, 0.45) if joven else rng.uniform(0.7, 1.05),
-                             "HojaClara" if joven else "Hoja", subida=0.55 if joven else 0.3)
+                             rng.uniform(0.25, 0.45) if joven else (rng.uniform(1.1, 1.4) if vieja else rng.uniform(0.7, 1.05)),
+                             "HojaClara" if joven else ("HojaAmarilla" if vieja else "Hoja"), subida=0.55 if joven else 0.3)
     for k in range(6):
         a = 2 * math.pi * k / 6
         partes.append(esfera(f"coco{k}", copa.x + 0.3 * math.cos(a), copa.y + 0.3 * math.sin(a), copa.z - 0.35,
-                             0.16, 0.16, 0.19, "Coco", 1))
+                             0.16, 0.16, 0.19, "CocoVerde" if k % 3 else "Coco", 1))
     return suave(unir(partes, f"SM_PalmaCocotera_{semilla}"))
 
 
@@ -136,7 +149,7 @@ def almendro(semilla=1):
                                                   (L * math.cos(a), L * math.sin(a), z + 0.6)], [0.16, 0.1, 0.05], "Tronco", 6))
             partes += copa_frondosa(f"c{piso}{k}", (L * math.cos(a), L * math.sin(a), z + 0.9), 4.0 - piso * 0.6, 1.6,
                                     "Hoja" if k % 2 else "HojaClara", 3, semilla * 10 + piso * 4 + k)
-    return suave(unir(partes, f"SM_Almendro_{semilla}"))
+    return peso_viento(suave(unir(partes, f"SM_Almendro_{semilla}")), lambda v: max(0.0, v.co.z - 3.0) / 6.0 * 0.25)
 
 
 def ceiba(semilla=1):
@@ -147,7 +160,7 @@ def ceiba(semilla=1):
         partes.append(tubo(f"raiz{k}", [(3 * math.cos(a), 3 * math.sin(a), 0), (1.2 * math.cos(a), 1.2 * math.sin(a), 2.5),
                                          (0.4 * math.cos(a), 0.4 * math.sin(a), 5)], [0.35, 0.3, 0.15], "TroncoClaro", 6))
     partes += copa_frondosa("copa", (0, 0, 22), 22, 6, "Hoja", 12, semilla + 300)
-    return suave(unir(partes, f"SM_Ceiba_{semilla}"))
+    return peso_viento(suave(unir(partes, f"SM_Ceiba_{semilla}")), lambda v: max(0.0, v.co.z - 16.0) / 10.0 * 0.15)
 
 
 def arbusto_flor(semilla=1, flor="Flor", ancho=2.2, alto=1.6):
@@ -159,7 +172,7 @@ def arbusto_flor(semilla=1, flor="Flor", ancho=2.2, alto=1.6):
         r = rng.uniform(0.2, ancho * 0.48)
         partes.append(esfera(f"flor{k}", r * math.cos(a), r * math.sin(a), alto * rng.uniform(0.55, 1.0),
                              0.12, 0.12, 0.08, flor, 1))
-    return suave(unir(partes, f"SM_Arbusto{flor}_{semilla}"))
+    return peso_viento(suave(unir(partes, f"SM_Arbusto{flor}_{semilla}")), lambda v: max(0.0, v.co.z) / alto * 0.2)
 
 
 def roca(semilla=1, ancho=4.0, alto=2.5, mat="RocaVolcanica"):
@@ -185,7 +198,7 @@ def pasto_playa(semilla=1):
         partes.append(tubo(f"brizna{k}", [b, (b[0] + 0.25 * math.cos(a), b[1] + 0.25 * math.sin(a), h * 0.6),
                                           (b[0] + 0.5 * math.cos(a), b[1] + 0.5 * math.sin(a), h)], [0.03, 0.02, 0.005],
                            "PastoSeco" if k % 2 else "HojaClara", 4))
-    return suave(unir(partes, f"SM_PastoPlaya_{semilla}"))
+    return peso_viento(suave(unir(partes, f"SM_PastoPlaya_{semilla}")), lambda v: min(1.0, max(0.0, v.co.z)) ** 1.5)
 
 
 def agave(semilla=1):
@@ -220,7 +233,7 @@ def heliconia(semilla=1):
             for j in range(4):
                 partes.append(esfera(f"bractea{k}{j}", tope[0] + (0.08 if j % 2 else -0.08), tope[1], tope[2] + 0.12 - j * 0.12,
                                      0.12, 0.05, 0.05, "FlorRoja", 1))
-    return suave(unir(partes, f"SM_Heliconia_{semilla}"))
+    return peso_viento(suave(unir(partes, f"SM_Heliconia_{semilla}")), lambda v: min(1.0, max(0.0, v.co.z) / 2.2) * 0.6)
 
 
 def helecho(semilla=1):
@@ -244,4 +257,42 @@ def platanera(semilla=1):
         hoja.rotation_euler = (0, math.radians(rng.uniform(15, 40)), a)
         hoja.location = (1.15 * math.cos(a), 1.15 * math.sin(a), 3.0 + rng.uniform(-0.3, 0.5))
         partes.append(hoja)
-    return suave(unir(partes, f"SM_Platanera_{semilla}"))
+    return peso_viento(suave(unir(partes, f"SM_Platanera_{semilla}")), lambda v: max(0.0, v.co.z - 2.4) / 1.5 * 0.7)
+
+
+def pasto_alto(semilla=1):
+    """Mata de pasto tropical (~0.9 m): briznas arqueadas en dos verdes, para sembrar por miles."""
+    rng = sembrar(semilla + 1000)
+    partes = []
+    for k in range(26):
+        a = rng.uniform(0, 2 * math.pi)
+        h = rng.uniform(0.5, 1.0)
+        b = (rng.uniform(-0.15, 0.15), rng.uniform(-0.15, 0.15), 0)
+        arco = rng.uniform(0.2, 0.45)
+        partes.append(tubo(f"b{k}", [b, (b[0] + arco * 0.4 * math.cos(a), b[1] + arco * 0.4 * math.sin(a), h * 0.7),
+                                      (b[0] + arco * math.cos(a), b[1] + arco * math.sin(a), h)],
+                           [0.025, 0.015, 0.003], ("Hoja", "HojaClara", "PastoSeco")[k % 3], 3))
+    return peso_viento(unir(partes, f"SM_PastoAlto_{semilla}"), lambda v: min(1.0, max(0.0, v.co.z) / 1.0) ** 1.5)
+
+
+def matorral(semilla=1):
+    """Matorral bajo de hoja ancha (crotos, pitosporos) que llena bordes y faldas."""
+    rng = sembrar(semilla + 1100)
+    partes = copa_frondosa("m", (0, 0, 0.45), 1.6, 0.9, "Hoja", 5, semilla + 11)
+    for k in range(10):
+        a = rng.uniform(0, 2 * math.pi)
+        r = rng.uniform(0.2, 0.75)
+        partes.append(esfera(f"hoja{k}", r * math.cos(a), r * math.sin(a), rng.uniform(0.5, 0.95), 0.18, 0.1, 0.05,
+                             ("HojaClara", "HojaAmarilla", "FlorRoja")[k % 3] if k % 4 == 0 else "HojaClara", 1))
+    return peso_viento(suave(unir(partes, f"SM_Matorral_{semilla}")), lambda v: max(0.0, v.co.z) * 0.2)
+
+
+def cama_flores(semilla=1):
+    """Cama de flores de 2 × 1 m: buganvilia, hibisco, plumeria y amarillas sobre follaje bajo."""
+    rng = sembrar(semilla + 1200)
+    partes = copa_frondosa("follaje", (0, 0, 0.18), 1.6, 0.35, "Hoja", 6, semilla + 21)
+    colores = ["Flor", "FlorRoja", "FlorBlanca", "FlorAmarilla"]
+    for k in range(70):
+        x, y = rng.uniform(-0.95, 0.95), rng.uniform(-0.48, 0.48)
+        partes.append(esfera(f"f{k}", x, y, rng.uniform(0.28, 0.45), 0.055, 0.055, 0.035, colores[k % 4], 1))
+    return peso_viento(suave(unir(partes, f"SM_CamaFlores_{semilla}")), lambda v: max(0.0, v.co.z) * 0.5)

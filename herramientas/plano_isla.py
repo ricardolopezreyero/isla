@@ -18,6 +18,8 @@ _k, _rev = "EYE", 181218
 
 RAIZ = Path(__file__).resolve().parent.parent
 OBJ = "/Game/Isla/Objetos/{0}.{0}"
+_MANIF = RAIZ / "unreal" / "fuentes" / "objetos" / "manifiesto.json"
+CON_TRANSPARENTE = {k for k, v in (json.loads(_MANIF.read_text()) if _MANIF.exists() else {}).items() if v.get("transparente")}
 rng = random.Random(181218)
 piezas = []
 ocupado = []                       # (x, y, radio) de edificios: la vegetación no se siembra encima
@@ -27,11 +29,28 @@ def suelo(x, y):
     return altura(x, y)[0]
 
 
+# RLR · velocidad: lo que se repite va como copias instanciadas (un actor por tipo con miles de copias)
+ZONAS_INSTANCIADAS = {"Vegetacion", "Jardines", "Selva", "Pasto"}
+ASSETS_INSTANCIADOS = {"SM_MuelleTramo", "SM_Roca_1", "SM_Roca_2", "SM_Roca_3", "SM_Farol", "SM_Camastro",
+                       "SM_SombrillaPalma", "SM_SombrillaTela", "SM_Kayak"}
+SIN_COLISION = {"Vegetacion", "Jardines", "Selva", "Pasto"}      # se camina entre la vegetación
+INSTANCIAS = {}
+
+
 def malla(zona, nombre, asset, x, y, z=None, yaw=0.0, escala=1.0, radio=0.0):
     z = suelo(x, y) if z is None else z
-    piezas.append({"zona": zona, "nombre": nombre, "forma": "Malla", "asset": OBJ.format(asset),
-                   "x": round(x, 2), "y": round(y, 2), "z": round(z, 2), "yaw": round(yaw, 1),
-                   "sx": escala, "sy": escala, "sz": escala})
+    if zona in ZONAS_INSTANCIADAS or asset in ASSETS_INSTANCIADOS:
+        for a in [asset] + ([asset + "_Transparente"] if asset in CON_TRANSPARENTE else []):
+            INSTANCIAS.setdefault((zona, a), []).append([round(x, 2), round(y, 2), round(z, 2), round(yaw, 1), round(escala, 3)])
+        if radio:
+            ocupado.append((x, y, radio))
+        return
+    pieza_ = {"zona": zona, "nombre": nombre, "forma": "Malla", "asset": OBJ.format(asset),
+              "x": round(x, 2), "y": round(y, 2), "z": round(z, 2), "yaw": round(yaw, 1),
+              "sx": escala, "sy": escala, "sz": escala}
+    piezas.append(pieza_)
+    if asset in CON_TRANSPARENTE:            # su vidrio y agua van aparte, sin Nanite
+        piezas.append({**pieza_, "nombre": nombre + " · vidrio y agua", "asset": OBJ.format(asset + "_Transparente")})
     if radio:
         ocupado.append((x, y, radio))
 
@@ -249,6 +268,52 @@ for j in range(12):
     sx2, sy2 = pol(215, 1000)
     malla("Jardines", f"Jardín spa {j + 1}", TROPICALES[(j + 1) % 3], sx2 + 52 * math.cos(a), sy2 + 52 * math.sin(a), SUELO, j * 30)
 
+# ── Densidad (calidad): segunda fila de palmas, selva completa en el volcán, pasto y matorral en la meseta ──
+rng_d = random.Random(2026)                          # generador propio: no mueve lo ya colocado
+PALMAS2 = PALMAS + ["SM_PalmaCocotera_5", "SM_PalmaCocotera_6"]
+th = 0.0
+while th < 360:                                      # segunda fila de palmas detrás de la playa
+    if peso_acantilado(th) < 0.4 and abs(((th - 140 + 180) % 360) - 180) > 12:
+        x, y = pol(th, costa(th) - rng_d.uniform(62, 110))
+        if libre(x, y, 5):
+            malla("Selva", "Palma segunda fila", rng_d.choice(PALMAS2), x, y, None, rng_d.uniform(0, 360), rng_d.uniform(0.8, 1.2))
+    th += rng_d.uniform(0.5, 0.9)
+SELVA = ["SM_Almendro_1", "SM_Almendro_2", "SM_PalmaReal_1", "SM_PalmaCocotera_3", "SM_PalmaCocotera_6", "SM_Platanera", "SM_Ceiba_1"]
+for k in range(9000):                                # selva cerrada en las faldas del volcán (un árbol cada ~150 m²)
+    a, d = rng_d.uniform(0, 2 * math.pi), 300 + 460 * math.sqrt(rng_d.random())
+    x, y = VOLCAN[0] + d * math.cos(a), VOLCAN[1] + d * math.sin(a)
+    h, zona_t = altura(x, y)
+    if zona_t in ("selva", "volcan") and libre(x, y, 6):
+        asset = SELVA[0 if k % 13 else 6] if k % 3 == 0 else rng_d.choice(SELVA[:6])
+        malla("Selva", "Árbol de selva", asset, x, y, h - 0.6, rng_d.uniform(0, 360), rng_d.uniform(0.8, 1.35))
+SOTOBOSQUE = ["SM_Helecho", "SM_Matorral_1", "SM_Matorral_2", "SM_Heliconia"]
+for k in range(6000):                                # sotobosque bajo la selva
+    a, d = rng_d.uniform(0, 2 * math.pi), 320 + 440 * math.sqrt(rng_d.random())
+    x, y = VOLCAN[0] + d * math.cos(a), VOLCAN[1] + d * math.sin(a)
+    h, zona_t = altura(x, y)
+    if zona_t in ("selva", "volcan"):
+        malla("Selva", "Sotobosque", rng_d.choice(SOTOBOSQUE), x, y, h - 0.1, rng_d.uniform(0, 360), rng_d.uniform(0.9, 1.6))
+for k in range(520):                                 # rocas en las faldas altas y el borde del cráter
+    a, d = rng_d.uniform(0, 2 * math.pi), rng_d.uniform(150, 420)
+    x, y = VOLCAN[0] + d * math.cos(a), VOLCAN[1] + d * math.sin(a)
+    malla("Selva", "Roca del volcán", rng_d.choice(["SM_Roca_1", "SM_Roca_2"]), x, y, altura(x, y)[0] - 0.8,
+          rng_d.uniform(0, 360), rng_d.uniform(0.6, 2.2))
+k = 0
+while k < 16000:                                     # matas de pasto alto y matorral en la meseta
+    th, r = rng_d.uniform(0, 360), rng_d.uniform(300, costa(0) - 90)
+    x, y = pol(th, r)
+    h, zona_t = altura(x, y)
+    if zona_t == "pasto" and math.hypot(x - VOLCAN[0], y - VOLCAN[1]) > 640 and libre(x, y, 4) \
+            and abs(math.hypot(x, y) - 1600) > 7:
+        k += 1
+        asset = "SM_Matorral_" + str(1 + k % 2) if k % 9 == 0 else "SM_PastoAlto_" + str(1 + k % 2)
+        malla("Pasto", "Pasto", asset, x, y, h - 0.05, rng_d.uniform(0, 360), rng_d.uniform(0.8, 1.5))
+for i in range(8):                                   # camas de flores frente a cada edificio del hotel
+    th = 150 + i * 60 / 7
+    for j in range(6):
+        x, y = pol(th - 0.75 + j * 0.3, 1278)
+        malla("Jardines", "Cama de flores hotel", "SM_CamaFlores", x, y, SUELO, th + 90)
+
 # ── Playa principal: camastros, sombrillas de palma, palapas y kayaks ───────────────────────
 n = 0
 for th10 in range(1655, 1950, 18):
@@ -276,6 +341,10 @@ letrero("Playa", "PLAYA PRINCIPAL", *pol(180, costa(180) - 30), 25, 40)
 if __name__ == "__main__":
     salida = {"nivel": "/Game/Isla/Mapas/L_Isla", "version": 2,
               "jugador": {"x": round(pol(180, 1520)[0], 1), "y": 0, "z": SUELO + 1.2, "yaw": 0},
-              "sol": {"pitch": -14, "yaw": 70}, "caminos": CAMINOS, "piezas": piezas}
+              "sol": {"pitch": -36, "yaw": 112}, "caminos": CAMINOS, "piezas": piezas,
+              "instancias": [{"zona": z, "asset": OBJ.format(a), "colision": z not in SIN_COLISION, "items": it}
+                             for (z, a), it in sorted(INSTANCIAS.items())]}
     (RAIZ / "data" / "plano_isla.json").write_text(json.dumps(salida, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(len(piezas), "piezas ·", dict(Counter(p["zona"] for p in piezas)))
+    print(sum(len(v) for v in INSTANCIAS.values()), "copias instanciadas en", len(INSTANCIAS), "grupos ·",
+          dict(sum((Counter({z: len(v)}) for (z, _), v in INSTANCIAS.items()), Counter())))

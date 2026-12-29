@@ -4,7 +4,7 @@
 
 Un mundo 3D persistente, calidad AAA, ambientado en una isla volcánica privada convertida en el mega-resort de lujo más cuidado que exista. La meta es que cualquiera que entre diga: *«esto es mucho mejor que cualquier resort real; pensaron en absolutamente todo»*.
 
-> **Estado (26-oct-2026):** base lista, página «en construcción» publicada, proyecciones privadas con login y bitácora funcionando, plan de personajes y revisión de números hechos. Siguiente: **Fase A · Plan rápido** y montar Unreal Engine 5 (ver [roadmap](docs/01-roadmap.md)).
+> **Estado (26-oct-2026):** la isla completa ya vive en Unreal Engine 5.8 con 69 objetos hechos en casa y 21 mil copias de vegetación y mobiliario; corre fluida con Nanite e instancias ([13 · Velocidad y calidad](docs/13-velocidad-y-calidad.md)). Siguiente: personas (MetaHumans), oleaje con espuma y más detalle en Horizonte, restaurante y lobby (ver [roadmap](docs/01-roadmap.md)).
 
 ![Isla La Encantada al atardecer](referencias/renders/06-panoramica-isla.png)
 
@@ -45,6 +45,7 @@ isla/
 │   ├── 10-villa-horizonte.md    la villa más especial: el anfitrión paga e invita a 59 amigos
 │   ├── 11-greybox-fase-b.md     la isla en bloques a escala real dentro de Unreal (L_Isla)
 │   ├── 12-fabrica-en-casa.md    todos los objetos hechos aquí con código: Blender → Unreal, costo $0
+│   ├── 13-velocidad-y-calidad.md  de 20 a ~118 FPS con Nanite; colores físicos, 21 mil copias, mar con oleaje
 │   └── biblia/                  los documentos maestros transcritos tal cual
 ├── catalogo/                ← los catálogos legibles (generados desde data/)
 ├── data/                    ← los mismos catálogos en JSON: la fuente que leerán juego y web
@@ -128,6 +129,7 @@ cd ~/Code/isla && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx -y wr
 | 23–24 nov 2025 | Concept art generado con IA (5 imágenes ChatGPT + 1 Gemini) |
 | 2025–2026 | Biblia de diseño v2, catálogos, plan MVP, freelancers y modelo financiero v3 |
 | 25 oct 2026 | Repo estructurado, catálogos a JSON, modelo en código, isla.capitaltorreon.com «en construcción» publicada · Unreal Engine 5 en descarga |
+| 26 oct 2026 | **Velocidad y calidad:** Nanite en todo lo opaco (de ~50 ms a ~8.5 ms por cuadro jugando), vidrio y agua aparte, vegetación instanciada (21,493 copias), colores con reflectancias físicas, volcán natural, palmas, villas y hotel con más detalle, oleaje animado y viento en hojas y flores |
 | 26 oct 2026 | **Fábrica en casa:** 50 objetos hechos con código en Blender (terreno con volcán y cráter, palmas, edificios, muebles al centímetro, yate, pista); isla v2 con 1,459 piezas en Unreal (agua por profundidad, luz de atardecer, colisión para caminar); costo $0 |
 | 26 oct 2026 | **Fase B:** greybox de la isla completa en Unreal (nivel L_Isla, 354 bloques a escala), construido por Claude vía Unreal MCP |
 | 26 oct 2026 | Precios de lanzamiento: Horizonte 1,000 USD, villa 100, habitación 1; empezar abajo y subir con experimentos |

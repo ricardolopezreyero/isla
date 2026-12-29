@@ -12,7 +12,8 @@ import arquitectura as A   # noqa: E402
 import muebles as M        # noqa: E402
 import naturaleza as N     # noqa: E402
 import terreno as T        # noqa: E402
-from comun import exportar, limpiar   # noqa: E402
+from comun import exportar, limpiar, separar_transparente   # noqa: E402
+import json   # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 SALIDA = Path(__file__).resolve().parents[2] / "unreal" / "fuentes" / "objetos"
@@ -36,6 +37,11 @@ BIBLIOTECA = {
     "SM_PastoPlaya": lambda: N.pasto_playa(1),
     "SM_Agave": lambda: N.agave(1), "SM_Heliconia": lambda: N.heliconia(1),
     "SM_Helecho": lambda: N.helecho(1), "SM_Platanera": lambda: N.platanera(1),
+    "SM_PastoAlto_1": lambda: N.pasto_alto(1), "SM_PastoAlto_2": lambda: N.pasto_alto(2),
+    "SM_Matorral_1": lambda: N.matorral(1), "SM_Matorral_2": lambda: N.matorral(2),
+    "SM_CamaFlores": lambda: N.cama_flores(1),
+    "SM_PalmaCocotera_5": lambda: N.palma_cocotera(5, 12, 5.0), "SM_PalmaCocotera_6": lambda: N.palma_cocotera(6, 19, 2.0),
+    "SM_Almendro_2": lambda: N.almendro(2),
     # Playa, alberca y muebles (biblia §4–8)
     "SM_Camastro": M.camastro, "SM_SombrillaPalma": M.sombrilla_palma, "SM_SombrillaTela": M.sombrilla_tela,
     "SM_Palapa": M.palapa, "SM_Farol": M.farol, "SM_LuzPiso": M.luz_piso, "SM_Banca": M.banca, "SM_Kayak": M.kayak,
@@ -49,8 +55,8 @@ BIBLIOTECA = {
     "SM_MuelleTramo": A.muelle_tramo, "SM_Yate": A.yate, "SM_Hidroavion": A.hidroavion, "SM_Pista": A.pista,
     "SM_Hangar": A.hangar, "SM_BarPlaya": A.bar_playa, "SM_MiradorCrater": A.mirador_crater,
     "SM_ClubNautico": A.club_nautico, "SM_AlbercaPrincipal": A.alberca_principal,
-    # Terreno de 4.8 × 4.8 km con celdas de 8 m
-    "SM_Terreno": lambda: T.terreno(4800.0, 600),
+    # Terreno de 4.8 × 4.8 km con celdas de 5.3 m (Nanite)
+    "SM_Terreno": lambda: T.terreno(4800.0, 900),
     # Red de caminos del plano (correr antes: python3 herramientas/plano_isla.py)
     "SM_Caminos": lambda: T.caminos(str(Path(__file__).resolve().parents[2] / "data" / "plano_isla.json")),
 }
@@ -58,6 +64,8 @@ BIBLIOTECA = {
 if __name__ == "__main__":
     pedidos = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     SALIDA.mkdir(parents=True, exist_ok=True)
+    manifiesto_p = SALIDA / "manifiesto.json"
+    manifiesto = json.loads(manifiesto_p.read_text()) if manifiesto_p.exists() else {}
     for nombre, fn in BIBLIOTECA.items():
         if pedidos and nombre not in pedidos:
             continue
@@ -65,6 +73,12 @@ if __name__ == "__main__":
         limpiar()
         o = fn()
         o.name = nombre
-        exportar(o, SALIDA / f"{nombre}.fbx")
         mats = sorted({m.name for m in o.data.materials})
+        # RLR · velocidad: vidrio y agua van en una pieza aparte (sin Nanite); el resto se dibuja con Nanite
+        tr = separar_transparente(o, nombre + "_Transparente")
+        exportar(o, SALIDA / f"{nombre}.fbx")
+        if tr is not None:
+            exportar(tr, SALIDA / f"{nombre}_Transparente.fbx")
+        manifiesto[nombre] = {"transparente": tr is not None}
+        manifiesto_p.write_text(json.dumps(manifiesto, indent=1, sort_keys=True))
         print(f"FABRICADO {nombre} · {len(o.data.polygons)} caras · {len(mats)} materiales · {time.time() - t:.1f} s · {','.join(mats)}")

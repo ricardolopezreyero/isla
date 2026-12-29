@@ -3,7 +3,7 @@
 # (docs/biblia/01-prompt-maestro-v2.md §4–5 y §8; restaurante §5; Suite Retorno 100).
 import math
 
-from comun import caja, cilindro, esfera, suave, unir
+from comun import caja, cilindro, esfera, sector, suave, unir
 
 _RLR = "Ricardo López Reyero"
 
@@ -19,6 +19,8 @@ def camastro():
     for i in range(12):
         p.append(caja("tabla", -0.95 + i * 0.12, 0, 0.29, 0.09, 0.66, 0.025, "MaderaClara"))
     p.append(caja("colchon", 0.15, 0, 0.35, 1.3, 0.68, 0.08, "Tela", bisel=0.03))
+    p.append(caja("ribete", 0.15, 0, 0.33, 1.32, 0.70, 0.02, "TelaTurquesa"))
+    p.append(cilindro("toalla", 0.55, 0, 0.45, 0.07, 0.6, "TelaTurquesa", 12, rot=(math.radians(90), 0, 0)))
     resp = caja("respaldo", -0.72, 0, 0.55, 0.62, 0.68, 0.08, "Tela", rot_z=0, bisel=0.03)
     resp.rotation_euler = (0, math.radians(-38), 0)
     p.append(resp)
@@ -33,11 +35,19 @@ def sombrilla_palma():
     return suave(unir(p, "SM_SombrillaPalma"))
 
 
-def sombrilla_tela():
-    """Sombrilla de tela blanca, 2.8 m, para alberca."""
+def sombrilla_tela(color="TelaTurquesa"):
+    """Sombrilla de 2.9 m con gajos alternados (blanco y color), varillas y remate de madera."""
     p = [cilindro("base", 0, 0, 0.04, 0.3, 0.08, "MetalOscuro", 16),
-         cilindro("poste", 0, 0, 1.2, 0.03, 2.4, "Metal", 8),
-         cilindro("tela", 0, 0, 2.35, 1.45, 0.45, "Tela", 8, radio_arriba=0.04)]
+         cilindro("poste", 0, 0, 1.2, 0.03, 2.4, "MaderaClara", 8)]
+    for k in range(8):
+        gajo = sector(f"gajo{k}", 0.05, 1.45, k * 45, (k + 1) * 45, 2.12, 2.14, "Tela" if k % 2 else color, 3)
+        # inclinar el gajo como tela tensa: los vértices exteriores bajan
+        for v in gajo.data.vertices:
+            r = math.hypot(v.co.x, v.co.y)
+            v.co.z -= 0.0 if r < 0.1 else (r / 1.45) * 0.42 - 0.2
+        p.append(gajo)
+    p.append(esfera("remate", 0, 0, 2.38, 0.08, 0.08, 0.08, "MaderaClara", 1))
+    p.append(cilindro("fleco", 0, 0, 1.85, 1.47, 0.12, color, 16))
     return unir(p, "SM_SombrillaTela")
 
 

@@ -8,7 +8,7 @@ import math
 import bmesh
 import bpy
 
-from comun import asignar, caja, cilindro, copiar, esfera, mover, suave, unir
+from comun import asignar, caja, cilindro, copiar, esfera, mover, sector, suave, unir
 import muebles
 import naturaleza
 
@@ -17,35 +17,6 @@ _RLR = "Ricardo López Reyero"
 
 def Y(y):
     return -y
-
-
-def sector(nombre, r_in, r_out, a0, a1, z0, z1, mat, pasos=24):
-    """Sector de anillo (para el restaurante en abanico y terrazas curvas). Ángulos en grados desde +X."""
-    bm = bmesh.new()
-    capas = []
-    for z in (z0, z1):
-        fila = []
-        for i in range(pasos + 1):
-            a = math.radians(a0 + (a1 - a0) * i / pasos)
-            fila.append((bm.verts.new((r_in * math.cos(a), r_in * math.sin(a), z)),
-                         bm.verts.new((r_out * math.cos(a), r_out * math.sin(a), z))))
-        capas.append(fila)
-    abajo, arriba = capas
-    for i in range(pasos):
-        bm.faces.new((arriba[i][0], arriba[i][1], arriba[i + 1][1], arriba[i + 1][0]))
-        bm.faces.new((abajo[i][0], abajo[i + 1][0], abajo[i + 1][1], abajo[i][1]))
-        bm.faces.new((abajo[i][1], abajo[i + 1][1], arriba[i + 1][1], arriba[i][1]))
-        if r_in > 0:
-            bm.faces.new((abajo[i][0], arriba[i][0], arriba[i + 1][0], abajo[i + 1][0]))
-    for j in (0, pasos):
-        bm.faces.new((abajo[j][0], abajo[j][1], arriba[j][1], arriba[j][0]))
-    me = bpy.data.meshes.new(nombre)
-    bm.to_mesh(me)
-    bm.free()
-    o = bpy.data.objects.new(nombre, me)
-    bpy.context.collection.objects.link(o)
-    me.validate()
-    return asignar(o, mat)
 
 
 def colocar(o, x, y, z, rot_grados=0.0):
@@ -73,6 +44,12 @@ def edificio_hotel():
     for f in range(N):
         z = f * PISO
         p.append(caja(f"vidrio{f}", 0, 0, z + 0.3 + 1.55, 15.6, 44.4, 3.1, "Vidrio"))
+        for s_ in (-1, 1):
+            for i in range(10):
+                y0 = -22.5 + 4.5 * i
+                for dy in (1.5, 3.0):                     # dos canceles por habitación
+                    p.append(caja(f"cancel{f}{s_}{i}{dy}", s_ * 7.82, y0 + dy, z + 1.85, 0.06, 0.06, 3.1, "MetalOscuro"))
+            p.append(caja(f"travesano{f}{s_}", s_ * 7.82, 0, z + 2.6, 0.06, 44.4, 0.05, "MetalOscuro"))
         if f == 0:
             continue
         for s in (-1, 1):
@@ -83,6 +60,8 @@ def edificio_hotel():
             for i in range(10):
                 y = -22.5 + 4.5 * i + 2.25
                 p.append(muebles_mini(s * 10.2, y, z + 0.3))
+                p.append(caja(f"jardinera{f}{s}{i}", s * 11.6, y + 1.2, z + 0.55, 0.45, 1.4, 0.5, "PiedraOscura"))
+                p.append(esfera(f"planta{f}{s}{i}", s * 11.6, y + 1.2, z + 0.95, 0.3, 0.7, 0.3, "Hoja", 1))
     for s in (-1, 1):
         for i in range(11):
             y = -22.5 + 4.5 * i
@@ -119,6 +98,15 @@ def villa():
     p.append(caja("muro_fondo", -8.6, 0, 2.3, 0.4, 26, 3.4, "Estuco"))
     for s in (-1, 1):
         p.append(caja("muro_lado", -1.5, s * 12.6, 2.3, 14.5, 0.6, 3.4, "Estuco"))
+    for k in range(16):                                   # canceles de aluminio oscuro en el ventanal
+        p.append(caja(f"cancel{k}", 7.02, -11 + k * 22 / 15, 2.3, 0.1, 0.08, 3.4, "MetalOscuro"))
+    p.append(caja("cancel_sup", 7.02, 0, 3.95, 0.1, 22, 0.1, "MetalOscuro"))
+    p.append(caja("cancel_inf", 7.02, 0, 0.66, 0.1, 22, 0.08, "MetalOscuro"))
+    for s_ in (-1, 1):                                    # duela horizontal de madera en los muros laterales
+        for k in range(13):
+            p.append(caja(f"duela{s_}{k}", -1.5, s_ * 12.93, 0.75 + k * 0.26, 14.5, 0.06, 0.18, "Madera"))
+    for k in range(9):                                    # luces bajo el alero (2700 K)
+        p.append(caja(f"luz_alero{k}", 11.6, -12 + k * 3, 3.88, 0.25, 0.25, 0.04, "Luz"))
     p.append(caja("techo1", 1.5, 0, 4.15, 21, 27.5, 0.4, "Estuco"))
     p.append(caja("techo1_madera", 1.5, 0, 3.92, 20.6, 27.1, 0.06, "Madera"))
     # Nivel 2: volumen de estuco con frente de vidrio y celosía de madera
@@ -148,6 +136,10 @@ def villa():
     # Jardín: dos palmas y buganvilias
     p.append(colocar(naturaleza.palma_cocotera(semilla=7, alto=11, inclinacion=2.5), 20.5, -11, 0))
     p.append(colocar(naturaleza.palma_cocotera(semilla=8, alto=13, inclinacion=1.5), 21.5, 11.5, 0))
+    for k, (x, y) in enumerate(((-10.5, -6), (-10.5, 6), (9.5, -14), (9.5, 14))):
+        p.append(colocar(naturaleza.cama_flores(semilla=40 + k), x, y, 0.6, 90))
+    for k in range(6):                                    # pasos de piedra hacia la terraza
+        p.append(caja(f"paso{k}", -11 - k * 1.3, Y(0), 0.05, 0.9, 1.4, 0.1, "Piedra"))
     p.append(colocar(naturaleza.arbusto_flor(semilla=3, flor="Flor"), -9.5, -13, 0))
     p.append(colocar(naturaleza.arbusto_flor(semilla=4, flor="FlorBlanca"), -9.5, 13, 0))
     return unir(p, "SM_Villa")

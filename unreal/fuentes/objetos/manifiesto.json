@@ -1,0 +1,197 @@
+{
+ "SM_Agave": {
+  "transparente": false
+ },
+ "SM_AlbercaPrincipal": {
+  "transparente": true
+ },
+ "SM_Almendro_1": {
+  "transparente": false
+ },
+ "SM_Almendro_2": {
+  "transparente": false
+ },
+ "SM_Banca": {
+  "transparente": false
+ },
+ "SM_BarPlaya": {
+  "transparente": false
+ },
+ "SM_Barra": {
+  "transparente": false
+ },
+ "SM_Buganvilia": {
+  "transparente": false
+ },
+ "SM_CabinaSpa": {
+  "transparente": true
+ },
+ "SM_CamaFlores": {
+  "transparente": false
+ },
+ "SM_CamaKing": {
+  "transparente": false
+ },
+ "SM_Camastro": {
+  "transparente": false
+ },
+ "SM_Caminos": {
+  "transparente": false
+ },
+ "SM_Ceiba_1": {
+  "transparente": false
+ },
+ "SM_ClubNautico": {
+  "transparente": true
+ },
+ "SM_DobleLavabo": {
+  "transparente": true
+ },
+ "SM_EdificioHotel": {
+  "transparente": true
+ },
+ "SM_EdificioStaff": {
+  "transparente": true
+ },
+ "SM_Farol": {
+  "transparente": false
+ },
+ "SM_Hangar": {
+  "transparente": false
+ },
+ "SM_Helecho": {
+  "transparente": false
+ },
+ "SM_Heliconia": {
+  "transparente": false
+ },
+ "SM_Hibisco": {
+  "transparente": false
+ },
+ "SM_Hidroavion": {
+  "transparente": false
+ },
+ "SM_Kayak": {
+  "transparente": false
+ },
+ "SM_Lobby": {
+  "transparente": true
+ },
+ "SM_LuzPiso": {
+  "transparente": false
+ },
+ "SM_Matorral_1": {
+  "transparente": false
+ },
+ "SM_Matorral_2": {
+  "transparente": false
+ },
+ "SM_MesaComedor4": {
+  "transparente": false
+ },
+ "SM_MesaRestaurante": {
+  "transparente": false
+ },
+ "SM_MiradorCrater": {
+  "transparente": false
+ },
+ "SM_MuelleTramo": {
+  "transparente": false
+ },
+ "SM_Palapa": {
+  "transparente": false
+ },
+ "SM_PalmaCocotera_1": {
+  "transparente": false
+ },
+ "SM_PalmaCocotera_2": {
+  "transparente": false
+ },
+ "SM_PalmaCocotera_3": {
+  "transparente": false
+ },
+ "SM_PalmaCocotera_4": {
+  "transparente": false
+ },
+ "SM_PalmaCocotera_5": {
+  "transparente": false
+ },
+ "SM_PalmaCocotera_6": {
+  "transparente": false
+ },
+ "SM_PalmaReal_1": {
+  "transparente": false
+ },
+ "SM_PalmaReal_2": {
+  "transparente": false
+ },
+ "SM_PastoAlto_1": {
+  "transparente": false
+ },
+ "SM_PastoAlto_2": {
+  "transparente": false
+ },
+ "SM_PastoPlaya": {
+  "transparente": false
+ },
+ "SM_Pista": {
+  "transparente": false
+ },
+ "SM_Platanera": {
+  "transparente": false
+ },
+ "SM_Plumeria": {
+  "transparente": false
+ },
+ "SM_Regadera": {
+  "transparente": true
+ },
+ "SM_Restaurante": {
+  "transparente": true
+ },
+ "SM_Roca_1": {
+  "transparente": false
+ },
+ "SM_Roca_2": {
+  "transparente": false
+ },
+ "SM_Roca_3": {
+  "transparente": false
+ },
+ "SM_Sofa3": {
+  "transparente": false
+ },
+ "SM_SombrillaPalma": {
+  "transparente": false
+ },
+ "SM_SombrillaTela": {
+  "transparente": false
+ },
+ "SM_Spa": {
+  "transparente": true
+ },
+ "SM_SuiteMuestra": {
+  "transparente": true
+ },
+ "SM_Terreno": {
+  "transparente": false
+ },
+ "SM_Tienda": {
+  "transparente": true
+ },
+ "SM_Tina": {
+  "transparente": false
+ },
+ "SM_Villa": {
+  "transparente": true
+ },
+ "SM_VillaHorizonte": {
+  "transparente": true
+ },
+ "SM_WCWashlet": {
+  "transparente": false
+ },
+ "SM_Yate": {
+  "transparente": true
+ }
+}

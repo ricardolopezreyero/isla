@@ -19,10 +19,10 @@ herramientas/plano_isla.py ──▶ data/plano_isla.json ──▶ herramientas
 | Paso | Comando | Qué hace | Tiempo |
 |---|---|---|---|
 | 1. Plano | `python3 herramientas/plano_isla.py` | Dónde va cada edificio, árbol, camastro y farol, a la altura exacta del terreno | 1 s |
-| 2. Fabricar | `blender -b --factory-startup -P herramientas/blender/fabrica.py` | Modela las 55 piezas de la biblioteca y las exporta a FBX | 20 s |
-| 3. Importar | `python3 herramientas/importar_unreal.py` | Crea los 44 materiales de la paleta y mete cada pieza a `/Game/Isla/Objetos`. Si una pieza ya existe la aparta como `__viejo`; se borra con `--limpiar` después de reconstruir | 8 min |
+| 2. Fabricar | `blender -b --factory-startup -P herramientas/blender/fabrica.py` | Modela las 69 piezas de la biblioteca (y separa vidrio y agua en piezas `_Transparente`) y las exporta a FBX | 20 s |
+| 3. Importar | `python3 herramientas/importar_unreal.py` | Crea los materiales de la paleta y mete cada pieza a `/Game/Isla/Objetos`. Si una pieza ya existe la aparta como `__viejo`; se borra con `--limpiar` después de reconstruir | 8 min |
 | 3b. Materiales | `python3 herramientas/materiales_unreal.py` | Agua por profundidad con reflejo del cielo, vidrio translúcido, texturas fotográficas proyectadas en el mundo, neblina, sol y posproceso | 1 min |
-| 4. Construir | `python3 herramientas/construir_isla.py` | Borra la carpeta «Isla» del nivel y coloca las 1,459 piezas | ~20 min |
+| 4. Construir | `python3 herramientas/construir_isla.py` | Borra la carpeta «Isla» del nivel, coloca las 261 piezas y crea 49 grupos instanciados con 21,493 copias | ~5 min |
 
 Pasos 3 y 4 con Unreal abierto en `L_Isla`. Cada paso acepta nombres para rehacer sólo una parte:
 
@@ -38,7 +38,7 @@ cd ~/Code/isla && python3 herramientas/plano_isla.py && python3 herramientas/con
 
 | Archivo | Qué contiene |
 |---|---|
-| [`herramientas/blender/comun.py`](../herramientas/blender/comun.py) | Paleta de 43 colores (nombre → color y aspereza), figuras básicas, unir, exportar |
+| [`herramientas/blender/comun.py`](../herramientas/blender/comun.py) | Paleta de colores con reflectancias físicas (nombre → color y aspereza), figuras básicas, unir, exportar |
 | [`herramientas/blender/naturaleza.py`](../herramientas/blender/naturaleza.py) | Palmas cocoteras y reales, almendro, ceiba, buganvilia, hibisco, plumeria, rocas, pasto de duna |
 | [`herramientas/blender/muebles.py`](../herramientas/blender/muebles.py) | Camastro, sombrillas, palapa, farol, banca, kayak, cama king, sofá, comedor, doble lavabo, regadera, WC washlet, tina, mesa de restaurante, barra |
 | [`herramientas/blender/arquitectura.py`](../herramientas/blender/arquitectura.py) | Edificio del hotel, villa, Villa Horizonte, restaurante, lobby, tienda, spa, cabina de spa, staff, suite de muestra, muelle, yate, hidroavión, pista y hangar |
@@ -47,11 +47,11 @@ cd ~/Code/isla && python3 herramientas/plano_isla.py && python3 herramientas/con
 | [`herramientas/blender/render_prueba.py`](../herramientas/blender/render_prueba.py) | Foto de revisión en Blender sin abrir Unreal |
 | [`herramientas/importar_unreal.py`](../herramientas/importar_unreal.py) · [`construir_isla.py`](../herramientas/construir_isla.py) | Puente con Unreal por el servidor MCP del editor |
 
-## La biblioteca (59 piezas)
+## La biblioteca (69 piezas)
 
 | Grupo | Piezas | Medidas que respetan la biblia |
 |---|---|---|
-| Naturaleza | 4 palmas cocoteras (9–17 m, curvas, con cocos y 18 frondas en V), 2 palmas reales (14–18 m), almendro, ceiba con contrafuertes, buganvilia, hibisco, plumeria, agave, heliconia, helecho, platanera, 3 rocas volcánicas, pasto de duna | Flora del [catálogo](../catalogo/flora.md) |
+| Naturaleza | 4 palmas cocoteras (9–17 m, curvas, con cocos y 18 frondas en V), 2 palmas reales (14–18 m), almendro, ceiba con contrafuertes, buganvilia, hibisco, plumeria, agave, heliconia, helecho, platanera, pasto alto, matorral, camas de flores, 3 rocas volcánicas, pasto de duna | Flora del [catálogo](../catalogo/flora.md) |
 | Playa y alberca | Camastro, sombrilla de palma, sombrilla de tela, palapa con camastro doble, kayak | Camastro 2.0 × 0.72 m |
 | Habitación | Cama king, sofá de 3 plazas, comedor, doble lavabo, regadera de lluvia, WC washlet, tina | Colchón a 58 cm, lavabos a 88 cm separados 80 cm, regadera de 1.0 × 1.4 m con cabezal de 30 cm, asiento de WC a 43 cm |
 | Restaurante | Mesa para 2 con vela, barra con bancos | Mesa a 75 cm, silla a 45 cm |
@@ -60,9 +60,9 @@ cd ~/Code/isla && python3 herramientas/plano_isla.py && python3 herramientas/con
 | Mar | Tramo de muelle, súper yate de 40 m, hidroavión, pista de 2 km con marcas, hangar | |
 | Suelo | Terreno (360 mil caras, 7 materiales por zona), red de caminos | Volcán de 420 m con cráter hundido a 330 m; laguna turquesa de ~300 m y caída al azul profundo |
 
-## Lo que está en la isla (plano v2)
+## Lo que está en la isla (plano v3)
 
-1,459 piezas: terreno y mar translúcido, 8 edificios de hotel, lobby, 3 tiendas, suite de muestra, alberca principal con camastros, spa con 8 cabinas, 80 villas, Villa Horizonte con muelle y yate, restaurante con muelle, marina con rompeolas, 52 tramos de muelle, 8 yates y 2 hidroaviones, pista con hangar, 6 edificios de staff, red de caminos con 60 faroles, ~750 árboles y flores (palmas de costa, palmas reales en el anillo, almendros, ceibas y selva en el volcán), rocas al pie de los acantilados, y la playa principal con camastros, sombrillas, palapas, kayaks y bar de playa; además alberca principal con bar dentro del agua, mirador en el borde del cráter, club náutico y 327 plantas de jardín (pasto de duna, agaves en los acantilados, heliconias, helechos y plataneras junto a villas, lobby y spa).
+261 piezas y 21,493 copias instanciadas (ver [13](13-velocidad-y-calidad.md)). Antes, en el plano v2, eran 1,459 piezas sueltas: terreno y mar translúcido, 8 edificios de hotel, lobby, 3 tiendas, suite de muestra, alberca principal con camastros, spa con 8 cabinas, 80 villas, Villa Horizonte con muelle y yate, restaurante con muelle, marina con rompeolas, 52 tramos de muelle, 8 yates y 2 hidroaviones, pista con hangar, 6 edificios de staff, red de caminos con 60 faroles, ~750 árboles y flores (palmas de costa, palmas reales en el anillo, almendros, ceibas y selva en el volcán), rocas al pie de los acantilados, y la playa principal con camastros, sombrillas, palapas, kayaks y bar de playa; además alberca principal con bar dentro del agua, mirador en el borde del cráter, club náutico y 327 plantas de jardín (pasto de duna, agaves en los acantilados, heliconias, helechos y plataneras junto a villas, lobby y spa).
 
 ## Probado
 

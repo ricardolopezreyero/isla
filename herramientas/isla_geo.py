@@ -78,12 +78,22 @@ def altura(x, y, ruido=None):
         if hp2 > h:
             h, zona = hp2, ("arena" if hp2 < 1.8 else "pasto")
     dv = math.hypot(x - VOLCAN[0], y - VOLCAN[1])
-    if dv < 700:
-        hv = 414 * ((700 - dv) / 550) ** 1.25 if dv >= 150 else 414 - 84 * (1 - (dv / 150) ** 2)
-        hv *= 1 + 0.07 * ruido(x * 0.004, y * 0.004)
-        if hv + SUELO > h:
+    if dv < 760:
+        # Volcán natural: borde del cráter irregular, barrancas radiales y faldas que se funden con la meseta
+        ang = math.atan2(y - VOLCAN[1], x - VOLCAN[0])
+        borde = 150 + 22 * math.sin(3 * ang + 0.7) + 12 * math.sin(7 * ang + 2.1)
+        if dv >= borde:
+            t = (dv - borde) / (760 - borde)
+            hv = 414 * (1 - t) ** 1.6 + 30 * max(0.0, 1 - t) * math.sin(math.pi * min(1.0, t * 1.4))
+            barranca = 0.5 + 0.5 * math.sin(17 * ang + 3 * ruido(x * 0.003, y * 0.003))
+            hv -= barranca ** 3 * 26 * math.sin(math.pi * min(1.0, t)) * (1 if t < 0.95 else 0)
+        else:
+            hv = 414 - 90 * (1 - (dv / borde) ** 2)
+        hv *= 1 + 0.06 * ruido(x * 0.004, y * 0.004)
+        if hv + SUELO > h + 0.3:
             h = hv + SUELO
-            zona = "crater" if dv < 150 else ("volcan" if dv < 330 else "selva")
+            orilla = 60 * ruido(x * 0.006 + 5, y * 0.006)
+            zona = "crater" if dv < borde else ("volcan" if dv < 330 + orilla * 0.7 else ("selva" if dv < 680 + orilla else zona))
     if zona == "pasto" and d > 140 and dv > 720:
         h += 0.22 * ruido(x * 0.01, y * 0.01)
     return h, zona

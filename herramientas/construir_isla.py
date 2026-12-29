@@ -47,6 +47,31 @@ def run():
 '''
 
 
+INSTANCIAR = COMUN + '''
+import math
+G = json.loads(%s)
+def mat(x, y, z, yaw, s):
+    c, si = math.cos(math.radians(yaw)) * s, math.sin(math.radians(yaw)) * s
+    return {"transform": {"xPlane": {"x": c, "y": si, "z": 0, "w": 0}, "yPlane": {"x": -si, "y": c, "z": 0, "w": 0},
+                          "zPlane": {"x": 0, "y": 0, "z": s, "w": 0}, "wPlane": {"x": x * 100, "y": y * 100, "z": z * 100, "w": 1}}}
+def run():
+    a = X(S + "add_to_scene_from_class", {"actor_type": {"refPath": "/Script/Engine.Actor"}, "name": G["nombre"],
+          "xform": {"location": {"x": 0, "y": 0, "z": 0}}})["returnValue"]
+    c = X(A + "add_component", {"owner": a, "component_type": {"refPath": "/Script/Engine.InstancedStaticMeshComponent"}, "name": "Copias"})["returnValue"]
+    valores = {"staticMesh": {"refPath": G["asset"]}, "perInstanceSMData": [mat(*it) for it in G["items"]]}
+    X(O + "set_properties", {"instance": c, "values": json.dumps(valores)})
+    if not G["colision"]:
+        # viento sólo cerca de la cámara (120 m): se ve igual y cuesta casi nada
+        X(O + "set_properties", {"instance": c, "values": json.dumps({"worldPositionOffsetDisableDistance": 12000})})
+        cuerpo = json.loads(X(O + "get_properties", {"instance": c, "properties": ["bodyInstance"]})["returnValue"])["bodyInstance"]
+        cuerpo.update({"collisionProfileName": "NoCollision", "collisionEnabled": "NoCollision"})
+        X(O + "set_properties", {"instance": c, "values": json.dumps({"bodyInstance": cuerpo})})
+    X(S + "set_actor_folder", {"actor": a, "folder_path": "Isla/" + G["zona"]})
+    return {"copias": len(G["items"])}
+'''
+TROZO = 2500
+
+
 def main():
     plano = json.loads((RAIZ / "data" / "plano_isla.json").read_text(encoding="utf-8"))
     zona = sys.argv[1] if len(sys.argv) > 1 else None
@@ -56,6 +81,15 @@ def main():
     for i in range(0, len(piezas), LOTE):
         r = guion(CONSTRUIR % (json.dumps(json.dumps(piezas[i:i + LOTE], ensure_ascii=False)), json.dumps(MALLAS), json.dumps(MATS)))
         print(f"lote {i // LOTE + 1}/{(len(piezas) + LOTE - 1) // LOTE}: {r}", flush=True)
+    for g in plano.get("instancias", []):
+        if zona and g["zona"] != zona:
+            continue
+        corto = g["asset"].split(".")[-1].replace("SM_", "")
+        for i in range(0, len(g["items"]), TROZO):
+            grupo = {"nombre": f"{g['zona']} · {corto} · {i // TROZO + 1}", "asset": g["asset"], "zona": g["zona"],
+                     "colision": g["colision"], "items": g["items"][i:i + TROZO]}
+            r = guion(INSTANCIAR % json.dumps(json.dumps(grupo, ensure_ascii=False)))
+            print(f"instancias {grupo['nombre']}: {r}", flush=True)
     if not zona:
         print("ajustes:", guion(AJUSTES % json.dumps(json.dumps(plano))), flush=True)
     if True:
