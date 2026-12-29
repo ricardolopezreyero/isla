@@ -160,6 +160,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | **¿Está todo bien?** (plano, vecindad, capas, mala red y velocidad en los dos equipos; 2 a 3 minutos) | `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` |
 | ¿Se ve igual o mejor? | `ISLA_GPU=1 GENTE=0 node herramientas/pruebas/fotos.cjs <carpeta>` antes y después; `HORA=21` para la noche |
 | ¿Se movió algo que no debía? | `node herramientas/pruebas/vecindad.cjs` · `huella.cjs antes.json` y `huella.cjs despues.json antes.json` |
+| ¿Algo congela la imagen por entrar sin prepararse? | `frio.cjs alta` |
 | ¿Abre aunque el internet falle? | `red.cjs baja` |
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
 | ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |
