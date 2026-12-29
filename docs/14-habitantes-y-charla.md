@@ -128,6 +128,8 @@ Para **una sola persona**, en su ficha de `PERSONAS`:
 | `manga=0.35` | Cuánta holgura conserva la manga (menos = más ceñida) |
 | `quita_uv=[…]` · `solape=…` | Quita un pedazo del avatar original (un broche) · cuánto baja la cara sobre el cuello |
 
+**Tres vistas que delatan lo que de pie no se nota:** `sentado` y `cintura` (la pretina se abre, falta pierna dentro del short) y `escote` (raya donde se unen cuello y cuerpo). Van con `retratos.cjs` después de cualquier cambio de ropa o de piel.
+
 **La vuelta completa:** `$PY herramientas/estudio/gente.py --a-la-vez 4` (unos 9 minutos; cada persona en su proceso) → `python3 herramientas/estudio/multitud.py` → `node herramientas/estudio/minis.cjs`. **Para ver antes de instalar:** `GENTE_SALIDA=/otra/carpeta $PY … --solo p03` y `GENTE_SALIDA=/otra/carpeta node herramientas/pruebas/retratos.cjs <carpeta> p03 cara,torso,cuerpo`: el mismo motor, luz y material del mundo.
 
 ### La costura (`compone` en `gente.py`): cada persona se arma con piezas de varios cuerpos
