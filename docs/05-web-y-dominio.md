@@ -51,7 +51,7 @@ y abrir http://localhost:8787. Para probar /proyecciones sin la llave real del l
 
 0. **El mundo caminable en `/mundo/`** (carpeta `web/mundo/`): la isla en 3D en el navegador. Todo sobre él en [13-mundo-web.md](13-mundo-web.md). La portada lo abre con el botón **«Entrar a la isla»** y con cada captura de «Así se ve hoy, por dentro».
 1. Portada con la panorámica, la etiqueta **«Primera versión · ya se puede caminar»** y el logo **ISLA / La Encantada** (archivo en `web/img/logo.svg`).
-2. Cuatro cifras: 3–4 km · 800 habitaciones · 80 villas · 1,820 de staff.
+2. Cuatro cifras: 3.333 km · 800 habitaciones · 80 villas · 1,820 de staff.
 3. **Cómo vamos**: las 5 etapas (Base → Fase D) con su estado. Se edita en el arreglo `FASES` dentro de `web/index.html`.
 4. Galería con 5 renders.
 5. Catálogo en cifras: 50 · 70 · 100 · 100 · 120 · 200.

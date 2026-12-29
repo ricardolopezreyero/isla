@@ -27,6 +27,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="img/06-panoramica-isla.webp">
+<script type="importmap">{"imports":{"three":"/mundo/lib/three/build/three.module.js"}}</script>
 <style>
 /* RLR · paleta: noche de mar, arena, atardecer */
 :root{
@@ -135,13 +136,35 @@ h2{font-family:var(--serif);font-weight:500;font-size:clamp(32px,4.4vw,48px);lin
 .boton:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(242,179,91,.4)}
 .nota{color:var(--tenue);margin:-6px 0 16px;font-size:15px}
 .galeria a{display:block;color:inherit;text-decoration:none;border-radius:14px;overflow:hidden}.galeria a figure{height:100%}
-.avance{grid-auto-rows:clamp(180px,24vw,340px)}.g6,.g7{grid-column:span 3;grid-row:span 1}
+.porDentro{grid-auto-rows:clamp(180px,24vw,340px);margin-top:10px}.g6,.g7{grid-column:span 3;grid-row:span 1}
 
-/* catálogo */
-.catalogo{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
-.catalogo div{padding:18px;border-radius:14px;background:var(--noche2);border:1px solid var(--linea)}
-.catalogo b{display:block;font-family:var(--serif);font-size:38px;font-weight:600;color:var(--mar);line-height:1}
-.catalogo span{display:block;margin-top:6px;font-size:15px;color:var(--suave)}
+/* la isla en 3D (maqueta.js) */
+.maqueta{position:relative;height:clamp(420px,62vw,760px);border-radius:18px;overflow:hidden;border:1px solid var(--linea);background:radial-gradient(ellipse at 50% 55%,#1d6f86 0%,#12465a 42%,#0c2532 78%,var(--noche2) 100%)}
+.mq-foto{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .9s ease}
+.maqueta.lista .mq-foto{opacity:0;pointer-events:none}
+.mq-lienzo{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}.mq-lienzo:active{cursor:grabbing}
+.mq-pines{position:absolute;inset:0;z-index:1;overflow:hidden;pointer-events:none}
+.mq-pin{position:absolute;left:0;top:0;pointer-events:auto;display:flex;flex-direction:column-reverse;align-items:center;gap:5px;padding:4px;border:0;background:none;cursor:pointer;color:var(--arena);font:600 13px/1.15 var(--sans);text-shadow:0 1px 6px #000c,0 0 2px #000}
+.mq-pin i{width:11px;height:11px;border-radius:50%;background:var(--sol);border:2px solid #fff;box-shadow:0 2px 8px #000a}
+.mq-pin span{padding:4px 9px;border-radius:999px;background:rgba(11,26,36,.62);white-space:nowrap}
+.mq-pin.solo span{display:none}.mq-pin.solo:hover span{display:block}
+.mq-pin:hover span,.mq-pin.on span{background:var(--sol);color:#1b1408;text-shadow:none}
+.mq-ficha{position:absolute;right:16px;bottom:16px;z-index:5;width:min(330px,calc(100% - 32px));padding:0 0 16px;border-radius:16px;overflow:hidden;background:rgba(11,26,36,.92);border:1px solid var(--linea);box-shadow:0 18px 50px #0009}
+.mq-ficha img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.mq-ficha b{display:block;margin:14px 16px 2px;font:500 24px/1.1 var(--serif)}.mq-ficha p{margin:0 16px 12px;font-size:14.5px;color:var(--suave)}
+.mq-ficha .boton{margin:0 16px;padding:11px 22px;font-size:15px}
+.mq-x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(11,26,36,.75);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+
+/* el censo: números que crecen solos (mundo/datos/censo.json) */
+.censo{padding:22px 0 26px;border-top:1px solid var(--linea);display:grid;grid-template-columns:200px 1fr;gap:18px 28px}
+.censo h3{font:500 26px/1.1 var(--serif);color:var(--sol);margin:0}
+.censo .cifrasC{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:20px 22px;align-items:start}
+.censo b{display:block;font:600 38px/1 var(--serif);color:var(--arena);font-variant-numeric:lining-nums tabular-nums}
+.censo span{display:block;margin-top:5px;font-size:15px;line-height:1.35;color:var(--suave)}
+.censo em{display:inline-block;margin-top:5px;font-style:normal;font-size:13px;font-weight:600;color:var(--mar)}
+.censo summary{list-style:none;cursor:pointer}.censo summary::-webkit-details-marker{display:none}
+.censo summary span{text-decoration:underline;text-decoration-color:var(--linea);text-underline-offset:4px}.censo summary:hover span{text-decoration-color:var(--sol)}
+.censo details p{margin-top:8px;font-size:14px;line-height:1.5;color:var(--tenue)}
 
 footer{padding:40px clamp(16px,6vw,72px) 56px;border-top:1px solid var(--linea);display:flex;flex-wrap:wrap;
   gap:14px 28px;align-items:center;justify-content:space-between;font-size:14px;color:var(--tenue)}
@@ -149,7 +172,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
 
 @media (max-width:900px){
   .fases{grid-template-columns:1fr 1fr}
-  .catalogo{grid-template-columns:repeat(3,1fr)}
+  .censo{grid-template-columns:1fr}
   .galeria{grid-template-columns:1fr 1fr;grid-auto-rows:200px}
   .g1,.g2{grid-column:span 1;grid-row:span 2}.g3,.g4{grid-column:span 1}.g5{grid-column:span 2}
   .g6,.g7{grid-column:span 2}
@@ -157,7 +180,11 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
 @media (max-width:560px){
   .cifras{grid-template-columns:1fr 1fr}
   .fases{grid-template-columns:1fr}
-  .catalogo{grid-template-columns:1fr 1fr}
+  .censo .cifrasC{grid-template-columns:1fr 1fr}
+  .censo b{font-size:32px}
+  .mq-pin{font-size:12px}
+  .maqueta{height:560px}
+  .mq-ficha{right:8px;left:8px;bottom:8px;width:auto}.mq-ficha img{aspect-ratio:21/9}
   .galeria{grid-template-columns:1fr;grid-auto-rows:240px}
   .g1,.g2{grid-row:span 2}.g1,.g2,.g3,.g4,.g5,.g6,.g7{grid-column:span 1}
 }
@@ -215,7 +242,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
   </div>
 
   <div class="cifras">
-    <div><b>3–4 km</b><span>de isla volcánica</span></div>
+    <div><b>3.333 km</b><span>de isla volcánica</span></div>
     <div><b>800</b><span>habitaciones</span></div>
     <div><b>80</b><span>villas de ultra lujo</span></div>
     <div><b>1,820</b><span>personas de staff</span></div>
@@ -242,8 +269,10 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
   <!-- RLR · capturas reales del mundo caminable (web/mundo); se regeneran con cada avance -->
   <section style="padding-top:0">
     <h2>Así se ve hoy, por dentro</h2>
-    <p class="nota">Capturas reales del mundo que corre en tu navegador. Toca cualquiera para aparecer ahí.</p>
-    <div class="galeria avance">
+    <p class="nota">La isla en 3D, con el relieve y los colores del mundo que corre en tu navegador. Gírala y toca un lugar para verlo por dentro.</p>
+    <div class="maqueta" id="maqueta"><img class="mq-foto" src="img/mundo-isla.jpg" alt="" loading="lazy" width="1600" height="900"></div>
+    <p class="nota" style="margin:26px 0 12px">Capturas reales. Toca cualquiera para aparecer ahí.</p>
+    <div class="galeria porDentro">
       <a class="g6" href="/mundo/"><figure><img src="img/mundo-isla.jpg" alt="La isla completa desde el aire: volcán, selva, laguna turquesa, hotel y playa" loading="lazy" width="1600" height="900"><figcaption>La isla completa</figcaption></figure></a>
       <a class="g7" href="/mundo/?lugar=villa&hora=20.6"><figure><img src="img/mundo-villa-noche.jpg" alt="Villa de ultra lujo de noche, con la alberca iluminada" loading="lazy" width="1600" height="900"><figcaption>Una de las 80 villas, de noche</figcaption></figure></a>
       <a class="g7" href="/mundo/?lugar=alberca&hora=16.6"><figure><img src="img/mundo-gente.jpg" alt="Huéspedes caminando por el paseo del hotel" loading="lazy" width="1600" height="900"><figcaption>100 huéspedes paseando por las calles</figcaption></figure></a>
@@ -254,15 +283,9 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
   </section>
 
   <section style="padding-top:0">
-    <h2>Ya está pensado, pieza por pieza</h2>
-    <div class="catalogo">
-      <div><b>50</b><span>especies de flora</span></div>
-      <div><b>70</b><span>especies de fauna</span></div>
-      <div><b>100</b><span>experiencias</span></div>
-      <div><b>100</b><span>platillos</span></div>
-      <div><b>120</b><span>masajes</span></div>
-      <div><b>200</b><span>piezas en 3 tiendas</span></div>
-    </div>
+    <h2>Lo que ya hay en la isla</h2>
+    <p class="nota" id="censoNota">Contado dentro del mundo, pieza por pieza. Crece cada vez que agregamos algo.</p>
+    <div id="censo"></div>
   </section>
 </main>
 
@@ -282,11 +305,34 @@ const FASES = [
   { f: "Fase B",  t: "La isla completa",     d: "Volcán, playas, hotel de 800 habitaciones, 80 villas, Villa Horizonte, marina y pista.", e: "hecho" },
   { f: "Fase C",  t: "Detalle visual",       d: "Materiales, mar, vegetación, luz de día y de noche, interiores amueblados.", e: "hecho" },
   { f: "Fase D",  t: "Se puede caminar",     d: "Recorres la isla a pie entre 1,450 habitantes con los que puedes platicar; mapa, hora del día y la carta del restaurante.", e: "hecho" },
-  { f: "Sigue",   t: "Pulir y dar vida",     d: "Fauna, sonido, mar para bucear, objetos por cientos, rostros nuevos y experiencias.", e: "ahora" },
+  { f: "Sigue",   t: "Pulir y dar vida",     d: "Invitar a alguien y caminar juntos platicando, voces nuevas, más objetos, rostros y experiencias.", e: "ahora" },
 ];
 const ETIQUETA = { hecho: "Listo", ahora: "En curso", "": "Sigue" };
 document.getElementById("fases").innerHTML = FASES.map(x =>
   `<li class="${x.e}"><small>${x.f} · ${ETIQUETA[x.e]}</small><b>${x.t}</b><span>${x.d}</span></li>`).join("");
+
+// RLR · la isla en 3D: se baja hasta que está por verse; si el equipo no puede, se queda la foto
+const maqueta = document.getElementById("maqueta");
+new IntersectionObserver((v, o) => {
+  if (!v[0].isIntersecting) return; o.disconnect();
+  import("/maqueta.js").then(m => m.monta(maqueta)).catch(e => console.warn("[maqueta]", e));
+}, { rootMargin: "500px" }).observe(maqueta);
+
+// RLR · los números de la isla, contados por herramientas/censo.cjs dentro del mundo (nadie los escribe a mano)
+fetch("/mundo/datos/censo.json").then(r => r.json()).then(c => {
+  const num = n => n.toLocaleString("es-MX"), h = c.historia || [], antes = h.length > 1 ? h[h.length - 2] : null, crea = (t, cl, x) => { const e = document.createElement(t); if (cl) e.className = cl; if (x != null) e.textContent = x; return e; };
+  const dia = f => new Date(f + "T12:00:00").toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+  document.getElementById("censoNota").textContent = `Contado dentro del mundo el ${dia(c.fecha)}. Crece cada vez que agregamos algo.`;
+  document.getElementById("censo").append(...c.grupos.map(g => {
+    const s = crea("div", "censo"), l = crea("div", "cifrasC");
+    for (const x of g.cifras) {
+      const d = crea(x.lista ? "details" : "div"), a = x.lista ? crea("summary") : d, mas = antes && antes.n[x.id] != null ? x.n - antes.n[x.id] : 0;
+      a.append(crea("b", "", num(x.n)), crea("span", "", x.que)); if (mas > 0) a.append(crea("em", "", `+${num(mas)} desde el último conteo`));
+      if (x.lista) d.append(a, crea("p", "", x.lista.join(", "))); l.append(d);
+    }
+    s.append(crea("h3", "", g.titulo), l); return s;
+  }));
+}).catch(() => {});
 
 // RLR · A− / A+ : 5 pasos de 90 % a 145 %, guardado en este navegador
 const PASOS = [0.9, 1, 1.15, 1.3, 1.45];

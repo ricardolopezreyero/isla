@@ -10,6 +10,7 @@ corre "De cualquier lugar se llega a cualquier otro" node herramientas/pruebas/p
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
 corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
+corre "El servidor de voz" node herramientas/pruebas/voz.mjs
 corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
 corre "Los números de la portada están al día" node herramientas/censo.cjs revisa
 corre "Computadora" node herramientas/pruebas/mide.cjs alta

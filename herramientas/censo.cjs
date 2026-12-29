@@ -12,17 +12,18 @@ const NOMBRES = {
   morfoazul: 'morfo azul', 'coladegolondrina': 'cola de golondrina', colibries: 'colibrí', luciernagas: 'luciérnaga', guacamayas: 'guacamaya', loros: 'loro', gaviotas: 'gaviota', pelicanos: 'pelícano', fragatas: 'fragata', garzas: 'garza', buhos: 'búho',
   loro: 'pez loro', angel: 'pez ángel', idolo: 'ídolo moro', mariposa: 'pez mariposa', payaso: 'pez payaso', cirujano: 'pez cirujano', sargento: 'pez sargento', tortuga: 'tortuga marina', manta: 'mantarraya',
 };
+const DONDE = { bano: 'para el baño', habitacion: 'para la habitación', mesa: 'para mesa, bar y cocina', resort: 'para el resort', villa: 'para las villas y Villa Horizonte' };
 const bonito = (n, mapa = NOMBRES) => mapa[n] || n.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 const VARIANTE = /(Joven|Playa|Trepa|Techo|\d+)$/;             // el mismo cocotero, joven o de playa, es una sola especie
 
 async function cuenta() {
-  const { pagina, cierra, errores } = await abre({ consulta: 'calidad=alta&captura=1' });
+  const { pagina, cierra, errores } = await abre({ consulta: 'calidad=alta&captura=1&gente=0&solo=terreno,mar,edificios,caminos,playa,luces,arte,cuevas,rocas,arrecife,vegetacion,casas,objetos,fauna', ancho: 160, alto: 100, tope: 900000 });   // sólo se cuenta: la imagen va chiquita
   const m = await pagina.evaluate(() => { const C = mundo.capas; return { flora: C.vegetacion.cuenta, plantas: C.vegetacion.total, mariposas: C.fauna.especies.mariposas, cantores: C.fauna.especies.pajaros, vuelan: Object.keys(C.fauna.cuenta()).filter(k => k !== 'mariposas' && k !== 'pajaritos'), mar: Object.keys(C.arrecife.peces.fondos), delfines: !!C.arrecife.delfines, arrecifes: C.arrecife.sitios.length, arte: C.arte.estado(), puestos: C.objetos.estado().anclas, piezas: mundo.D.piezas.map(p => p.tipo), calles: mundo.D.caminos.length }; });
   await cierra(); if (errores.length) throw new Error('el mundo abrió con errores: ' + errores[0]);
   const cat = json('web/mundo/datos/catalogo.json'), gente = json('web/mundo/datos/personas.json').personas, unicos = l => [...new Set(l)];
   const flora = unicos(Object.keys(m.flora).map(k => k.replace(VARIANTE, ''))).map(k => bonito(k)).sort((a, b) => a.localeCompare(b, 'es'));
   const aire = [...m.cantores, ...m.vuelan.filter(k => k !== 'luciernagas')].map(k => bonito(k)), insectos = [...m.mariposas, ...m.vuelan.filter(k => k === 'luciernagas')].map(k => bonito(k)), mar = [...m.mar, ...(m.delfines ? ['delfín'] : [])].map(k => bonito(k));
-  const n = f => { const d = json(f); return Array.isArray(d) ? d.length : Math.max(...Object.values(d).filter(Array.isArray).map(l => l.length)); };
+  const n = f => json(f).secciones.reduce((t, x) => t + Object.values(x).find(Array.isArray).length, 0);
   const tipo = t => m.piezas.filter(x => x === t).length;
   return { grupos: [
     { id: 'naturaleza', titulo: 'Naturaleza', cifras: [
@@ -31,7 +32,7 @@ async function cuenta() {
     { id: 'arte', titulo: 'Arte', cifras: [
       { id: 'cuadros', n: m.arte.colgadas, que: 'cuadros colgados' }, { id: 'obras', n: m.arte.obras, que: 'pinturas distintas' }, { id: 'esculturas', n: m.arte.esculturas, que: 'esculturas puestas' }, { id: 'piezas', n: m.arte.distintas, que: 'esculturas distintas' }] },
     { id: 'objetos', titulo: 'Objetos', cifras: [
-      { id: 'puestos', n: m.puestos, que: 'objetos en su lugar' }, { id: 'distintos', n: cat.total, que: 'objetos distintos' }, ...Object.entries(cat.familias).map(([k, f]) => ({ id: 'o_' + k, n: f.objetos, que: f.nombre.toLowerCase().replace('villa horizonte', 'Villa Horizonte'), lista: f.subs }))] },
+      { id: 'puestos', n: m.puestos, que: 'objetos en su lugar' }, { id: 'distintos', n: cat.total, que: 'objetos distintos' }, ...Object.entries(cat.familias).map(([k, f]) => ({ id: 'o_' + k, n: f.objetos, que: DONDE[k] || 'de ' + f.nombre.toLowerCase(), lista: f.subs }))] },
     { id: 'gente', titulo: 'Gente', cifras: [
       { id: 'habitantes', n: gente.length, que: 'habitantes con nombre e historia' }, { id: 'equipo', n: gente.filter(p => p.rol === 'equipo').length, que: 'del equipo de la isla' }, { id: 'huespedes', n: gente.filter(p => p.rol !== 'equipo').length, que: 'huéspedes' }, { id: 'paises', n: unicos(gente.map(p => p.pais)).length, que: 'países de origen', lista: unicos(gente.map(p => p.pais)) }, { id: 'oficios', n: unicos(gente.map(p => p.oficio)).length, que: 'oficios' }] },
     { id: 'vivir', titulo: 'Para vivirla', cifras: [

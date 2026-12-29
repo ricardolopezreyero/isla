@@ -74,8 +74,16 @@ npx wrangler secret put ANTHROPIC_API_KEY          # pega la llave de la Consola
 ## 4. La voz
 
 - **La del visitante:** el botón del micrófono dicta con el reconocimiento de voz del navegador (Chrome, Edge, Safari); lo que se dice se transcribe y se envía solo. Si el último mensaje fue hablado, al terminar la respuesta vuelve a escuchar: se puede platicar sin tocar nada.
-- **La de ellos:** la síntesis de voz del navegador, con voz de hombre o mujer en español y el tono y ritmo de cada persona. El botón de la bocina la apaga.
-- **Lo que sigue (con costo, sólo con tu visto bueno):** voces realistas de ElevenLabs por persona.
+- **La de ellos:** ElevenLabs con `eleven_v4_turbo`, la versión 4 rápida (unas 0.1 s para empezar a sonar). La sirve `POST /api/voz` (`src/voz.js`): cada oración se pide en cuanto está escrita y se oye mientras se genera. La voz sale del sexo y el país de la persona, así que siempre suena igual. Sin llave, sin crédito o pasado el tope, habla la voz del navegador, que no cuesta. El botón de la bocina la apaga.
+- **Encenderla** (una vez): `npx wrangler secret put ELEVENLABS_API_KEY` y pegar ahí la llave de ElevenLabs. Se cobra por letra: una respuesta son unas 80 a 120. Topes en `wrangler.jsonc`: `VOZ_TOPE_DIA` (6,000 letras al día) y `VOZ_TOPE_VISITANTE` (2,500).
+- **Qué voz está sonando:** `mundo.capas.charla.voz.cual` dice `elevenlabs` o `navegador`; `.primera`, cuántos milisegundos tardó. `?voz=navegador` fuerza la del navegador.
+
+## 4b. Ir con alguien
+
+- **Invitar:** «¿me quieres acompañar al otro lado de la isla?», «ven conmigo», o con los botones. Cada quien decide (`seAnima` en `naturalidad.js`) según su carácter, su ánimo, la confianza que ya hay, la hora y si está trabajando. Si dice que no, explica por qué, a veces propone otro lugar, y la plática sigue.
+- **Te invitan:** quien ya platicó un rato contigo, y de vez en cuando alguien que va pasando, con «Sí, vamos» y «Ahorita no».
+- **Caminar:** quien guía va un paso adelante por las calles (`rutas.js` busca el camino) y tú caminas a su lado sin tocar nada, así puedes escribir o hablar. Si mueves las flechas, mandas tú; si te quedas atrás, te espera. A lo lejos se puede ir en carrito y caminar sólo el final. Si nadie habla en un rato, comenta algo.
+- **Entre ellos:** cerca de ti, dos habitantes que están juntos platican; a veces uno invita al otro y, si acepta, se van juntos (`capa_entre_ellos.js`). No gasta voz ni modelo.
 
 ## 5. Cambiar cosas
 
@@ -85,6 +93,12 @@ npx wrangler secret put ANTHROPIC_API_KEY          # pega la llave de la Consola
 | Cómo deciden o qué dicen sin modelo | `web/mundo/js/gente/naturalidad.js` (`decide`, `local`) |
 | El guion que recibe el modelo | `GUION_COMUN`, `guion()`, `apunte()` en el mismo archivo |
 | El chat, el micrófono, la tarjeta de la cuenta | `web/mundo/js/gente/capa_charla.js` y el bloque «Charla» de `web/mundo/mundo.css` |
+| A dónde se puede invitar y cómo se dice | `CITAS` y `PASEOS` en `naturalidad.js` |
+| Quién dice que sí y quién que no | `seAnima()` en `naturalidad.js` |
+| Paso, distancia y espera al caminar juntos | constantes de `web/mundo/js/gente/compania.js` |
+| Cada cuánto alguien te invita | `tPropuesta` en `capa_charla.js` |
+| De qué hablan entre ellos | `TEMAS` en `web/mundo/js/gente/capa_entre_ellos.js` |
+| Qué voz tiene cada quien | `VOCES` en `src/voz.js` |
 | Quién sale al mundo y con qué cuerpo | `reparte()` en `web/mundo/js/gente/capa_gente.js` |
 | Modelo o topes | `wrangler.jsonc` |
 

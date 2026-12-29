@@ -70,6 +70,9 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | El pasto · las rocas · los animales | `capa_pasto.js` · `suelo/capa_rocas.js` · `capa_fauna.js` | nada |
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
+| Ir caminando con alguien | `gente/compania.js` (caminar juntos) y `gente/rutas.js` (por dónde) | `node herramientas/pruebas/paseos.cjs` y `platica.cjs` |
+| Pláticas entre habitantes | `gente/capa_entre_ellos.js` | `platica.cjs` |
+| La voz de los habitantes | `gente/voz.js` (navegador) y `src/voz.js` (ElevenLabs) | [docs/14](14-habitantes-y-charla.md), sección 4 |
 | Cuerpo, ropa o cara de **una** persona | su ficha en `estudio/gente.py` | `$PY herramientas/estudio/gente.py --solo p03`, luego `python3 herramientas/estudio/multitud.py` y `node herramientas/estudio/minis.cjs p03` |
 | Facciones o músculo de **toda** la gente | tablas `CARA` y `CUERPO` en `estudio/escultura.py` | `$PY herramientas/estudio/gente.py --a-la-vez 4`, luego lo mismo |
 | Cejas, ojos y contorno de **toda** la gente | tablas `CEJA`, `CONTORNO`, `IRIS` en `estudio/rostro.py` | igual |
@@ -138,6 +141,9 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
 | ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |
 | ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
+| ¿Se puede ir a pie de cualquier lugar a cualquier otro? | `paseos.cjs` (1 segundo, sin abrir el mundo) |
+| ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
+| ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
 | ¿Cómo quedó una cara, antes de instalarla? | `retratos.cjs <carpeta> p03 cara,torso,cuerpo` |
 | ¿Se abre la ropa al sentarse? (de pie no se nota) | `retratos.cjs <carpeta> p03 sentado,cintura` |
@@ -157,7 +163,8 @@ El celular se **emula** en la computadora: sirve para comparar, no sustituye a u
 ## 6. Publicar
 
 1. `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` sin fallas y fotos revisadas a la altura de los ojos, de día y de noche.
-2. Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada).
+2. Si agregaste cosas al mundo: `ISLA_GPU=1 node herramientas/censo.cjs` (los números de la portada salen de ahí, nunca se escriben a mano) y, si cambió la forma de la isla, `node herramientas/maqueta.cjs` (la isla en 3D de la portada).
+   Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada).
 3. Guardar en Git y subir.
 4. Desde la computadora de Ricardo, en una copia limpia de lo subido:
 
