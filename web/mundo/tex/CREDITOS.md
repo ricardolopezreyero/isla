@@ -10,6 +10,7 @@
 | `escaneo/lino` `yute` `punto` | Poly Haven: rough_linen · hessian_230 · waffle_pique_cotton | CC0 |
 | `escaneo/hojarasca` | Poly Haven: forest_leaves_03 | CC0 |
 | `flora/` (hojas, cortezas) | Poly Haven; detalle en [`flora/CREDITOS.md`](flora/CREDITOS.md) | CC0 |
+| `fauna/` (alas de mariposa y plumajes) | Dibujo propio, hecho en código: `herramientas/fauna/mariposas.py` y `aves.py`. Ninguna foto ni textura ajena | del proyecto |
 | `agua_n.jpg` | `waternormals.jpg` de los ejemplos de three.js | MIT |
 
 El resto de las texturas del mundo (mosaico, mármol, cuadros, flores) se pintan en código

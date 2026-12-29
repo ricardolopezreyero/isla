@@ -40,7 +40,7 @@ function malla(fina) {
 }
 
 function material(U) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05, envMapIntensity: 0.9 }); m.name = 'mariposas'; m.defines = { ...m.defines, USE_UV: '' };
+  const m = new THREE.MeshStandardMaterial({ roughness: 0.62, metalness: 0, side: THREE.DoubleSide, transparent: true, alphaTest: 0.05, envMapIntensity: 0.9, forceSinglePass: true }); m.name = 'mariposas'; m.defines = { ...m.defines, USE_UV: '' };
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
@@ -146,10 +146,11 @@ export async function mariposas(mundo, H, S) {
   const especie = (m, x, z, filtro) => { let k = deCual(S.sortea(x, z, R())); if (k < 0) k = deCual(S.en(x, z)); if (k < 0) k = lam[0].tex ? 0 : 1; const L = lam[k]; if (!L.tex) return false; let mejor = null, mn = 1e9; for (let i = 0; i < 5; i++) { const e = L.lista[Math.floor(R() * L.lista.length)]; if (filtro && !filtro(e)) continue; let n = R(); for (const o of vivas) if (o !== m && o.e === e) n += 2; if (n < mn) { mn = n; mejor = e; } } if (!mejor) return false; m.lam = k; m.e = mejor; m.vu = VUELOS[mejor.v] || VUELOS.revuelo; m.tam = (0.034 + 1.28 * mejor.mm / 1000) / 2 * (0.92 + R() * 0.16); return true; };      // que no se repitan a la vista
   /** Se muda cerca del caminante sin que se note: lejos de sus ojos o a sus espaldas. */
   function nace(m, lejos) {
-    suelta(m); m.estado = 'nueva'; m.par = null; m.mision = ''; if (!cerca.length && !hojas.length && H.enj && !(suelo(ojo.x, ojo.z) > 0.6)) return; const a = busca(ojo.x, ojo.z, 1.6, R() < 0.7 ? 9 : 20, m) || busca(ojo.x, ojo.z, 1.6, 24, m); if (!a) return; lugar(a, P, N); if (!especie(m, P.x, P.z)) return;
-    if (!lejos) { toma(m, a); posa(m); m.t = 1 + R() * 14; m.abre = R() * 9; return; }
-    const an = Math.atan2(-frente.x, -frente.z) + (R() - 0.5) * 2.4, d = 5 + R() * 6; m.p.set(ojo.x + Math.sin(an) * d, 0, ojo.z + Math.cos(an) * d); m.p.y = Math.max(suelo(m.p.x, m.p.z), 0) + 1 + R() * 1.6; m.yaw = an + Math.PI; m.v.set(-Math.sin(an) * m.vu.vel, 0, -Math.cos(an) * m.vu.vel); if (R() < 0.35) porDelante(m, 2.4 + R() * 3); else vuela(m, a);      // llega volando desde atrás de ti
+    suelta(m); m.estado = 'nueva'; m.par = null; m.mision = ''; if (!cerca.length && !hojas.length && H.enj && !(suelo(ojo.x, ojo.z) > 0.6)) return; const a = busca(ojo.x, ojo.z, 1.6, R() < 0.7 ? 9 : 20, m) || busca(ojo.x, ojo.z, 1.6, 24, m); if (!a) { if (m.i > MAX * 0.35 || !especie(m, ojo.x, ojo.z)) return; detras(m); porDelante(m, 2.4 + R() * 5); return; }      // en la arena o la piedra pelona no hay dónde posarse: pasan unas cuantas
+    lugar(a, P, N); if (!especie(m, P.x, P.z)) return; if (!lejos) { toma(m, a); posa(m); m.t = 1 + R() * 14; m.abre = R() * 9; return; }
+    detras(m); if (R() < 0.35) porDelante(m, 2.4 + R() * 3); else vuela(m, a);      // llega volando desde atrás de ti
   }
+  const detras = m => { const an = Math.atan2(-frente.x, -frente.z) + (R() - 0.5) * 2.4, d = 5 + R() * 6; m.p.set(ojo.x + Math.sin(an) * d, 0, ojo.z + Math.cos(an) * d); m.p.y = Math.max(suelo(m.p.x, m.p.z), 0) + 1 + R() * 1.6; m.yaw = an + Math.PI; m.v.set(-Math.sin(an) * m.vu.vel, 0, -Math.cos(an) * m.vu.vel); };
   function posa(m) { m.estado = 'posada'; m.t = 4 + R() * R() * 22; m.u = 0; m.abre = R() * 4; m.yaw = R() * TAU; m.mision = ''; m.par = null; }
   /** A volar: `fin` a dónde va (un ancla) y con qué intención. */
   function vuela(m, ancla, mision = '') { const d = m.estado === 'posada'; if (ancla) toma(m, ancla); else suelta(m); m.estado = 'vuela'; m.mision = mision; m.t = 0; if (d) { m.v.set((R() - 0.5) * 0.8, 1.1, (R() - 0.5) * 0.8); } }
