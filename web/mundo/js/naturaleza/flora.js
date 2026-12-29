@@ -123,7 +123,8 @@ function materialesFlora(tex) {
         // de lejos las hojas brillan cada una a su lado: la copa se ve mate
         // Luz que atraviesa la hoja (sólo donde de verdad le da el sol: usa la sombra ya calculada)
         .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-        reflectedLight.directSpecular *= esCorteza ? 0.5 : mix(0.62, 0.22, smoothstep(0.5, 3.0, nivel)); reflectedLight.indirectSpecular *= esCorteza ? 0.25 : mix(0.42, 0.10, smoothstep(0.5, 3.0, nivel)); reflectedLight.indirectDiffuse *= esCorteza ? 1.15 : 1.32;
+        reflectedLight.directSpecular *= esCorteza ? 0.5 : mix(macizo > 0.75 ? 0.26 : 0.5, 0.20, smoothstep(0.5, 3.0, nivel));      // una rama son muchas hojas: no brilla toda junta como un vidrio
+        reflectedLight.indirectSpecular *= esCorteza ? 0.25 : mix(0.42, 0.10, smoothstep(0.5, 3.0, nivel)); reflectedLight.indirectDiffuse *= esCorteza ? 1.15 : 1.32;
         #if NUM_DIR_LIGHTS > 0
         if (pasaLuz > 0.02) {
           float atras = max(dot(-normal, directLight.direction), 0.0), halo = pow(max(dot(-geometryViewDir, directLight.direction), 0.0), 5.0);

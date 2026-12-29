@@ -179,7 +179,7 @@ def r_bambu(l):                                              # bambú: hojas ang
 
 
 def r_cafe(l):                                               # cafeto y cacao: hoja ovalada, lustrosa, de orilla ondulada, por pares
-    H = [hoja(100, 40, lambda t: OVAL(.8, .85)(t) * (.93 + .07 * math.sin(t * 60)), np.random.RandomState(70 + k), v, (120, 146, 72), venas=9, curva=.6, fuerza=.40, brillo=1.5, nervio=1.3) for k, v in enumerate([(38, 72, 28), (48, 84, 32), (34, 64, 28), (70, 102, 38)])]
+    H = [hoja(100, 40, lambda t: OVAL(.8, .85)(t) * (.93 + .07 * math.sin(t * 60)), np.random.RandomState(70 + k), v, (84, 116, 52), venas=9, curva=.6, fuerza=.30, brillo=1.25, nervio=1.0) for k, v in enumerate([(38, 72, 28), (48, 84, 32), (34, 64, 28), (70, 102, 38)])]
     rama(l, H, 8, 4, .74, (62, 22), .38, 4, separa=66, madera=(96, 82, 60), caida=(.62, 1.0))
 
 

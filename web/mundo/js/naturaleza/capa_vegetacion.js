@@ -609,7 +609,7 @@ export async function monta(mundo) {
     else if (q < 0.18) pon('bejuco', pe + x * 1.7, pn + y * 1.7, { h: h + sp.alto * s * 0.55 - 3.6, s: 0.9 + r() * 0.3 });
   }
   // Manglar: en los tramos de orilla quieta y sin nadie, con las raíces en el agua. Va en franjas, nunca un árbol suelto en la playa.
-  const lejosDeTodo = (e, n) => !D.piezas.some(p => (p.e - e) ** 2 + (p.n - n) ** 2 < 110 * 110);
+  const banistas = mundo.capas.playa?.despejes || [], lejosDeTodo = (e, n) => !D.piezas.some(p => (p.e - e) ** 2 + (p.n - n) ** 2 < 110 * 110) && !banistas.some(c => (c.e - e) ** 2 + (c.n - n) ** 2 < 70 * 70);      // donde hay camastros, la playa queda abierta al mar
   for (let n = -media + 60, pm = 4.6; n < media - 60; n += pm) for (let e = -media + 60; e < media - 60; e += pm) {
     const h = altura(e, n); if (h < -0.75 || h > 0.75 || ruido(e, n, 150, 22) < 0.70) continue;
     r.en('mangle', e, n);
