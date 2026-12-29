@@ -12,6 +12,7 @@ from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alturas
 import geo
+import plano as PL
 from plano import plano
 
 _RLR = "Ricardo López Reyero"
@@ -44,7 +45,7 @@ def main(hecho=None):
         for k, v in list(p.items()):
             if isinstance(v, float):
                 p[k] = round(v, 3)
-    (SAL / "plano.json").write_text(json.dumps(dict(meta=meta, piezas=P, caminos=C), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (SAL / "plano.json").write_text(json.dumps(dict(meta=meta, piezas=P, caminos=C, actividades=json.loads(PL.MUNDO.read_text("utf-8")).get("actividades", [])), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     # La carta del restaurante (del catálogo maestro de platillos), ligera para la web
     cat = json.loads((RAIZ / "data" / "platillos.json").read_text(encoding="utf-8"))
     menu = dict(titulo=cat["titulo"], secciones=[dict(titulo=s["titulo"], platos=[dict(nombre=x["nombre"], descripcion=x["descripcion"]) for x in s["piezas"][:8]]) for s in cat["secciones"]])

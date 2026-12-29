@@ -103,6 +103,9 @@ if __name__ == "__main__":
         mueve(a[1], float(a[2]), float(a[3]), float(a[4]) if len(a) > 4 else 0.0)
     elif a[0] == "revisa":
         mal = revisa(); print("\n".join(mal) if mal else "Sin choques: el mundo está sano."); sys.exit(1 if mal else 0)
+    elif a[0] == "actividades":                                                # sólo pasa la lista al mundo: no hace falta rehacer el terreno
+        f = RAIZ / "web/mundo/datos/plano.json"; d = json.loads(f.read_text("utf-8")); d["actividades"] = json.loads(PL.MUNDO.read_text("utf-8")).get("actividades", [])
+        f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8"); print(len(d["actividades"]), "actividades al día")
     elif a[0] == "rehaz":
         sys.exit(1 if rehaz() else 0)
     else:

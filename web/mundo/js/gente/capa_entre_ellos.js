@@ -1,10 +1,12 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Los habitantes platican entre ellos. Cerca del visitante, dos que están juntos conversan (se lee sobre sus cabezas);
+// Los habitantes platican entre ellos. Cerca del visitante, los que están juntos conversan (se lee sobre sus cabezas; qué dicen,
+// en platicas.js) y las manos acompañan lo que dicen (vida.js);
 // a veces uno invita al otro a caminar, el otro acepta o no según su carácter (naturalidad.js: seAnima), y si acepta se
 // van juntos por la calle. Una sola plática a la vez, para que se note sin estorbar. No gasta voz ni modelo de lenguaje.
 // Para probar: mundo.capas.entre_ellos.junta(idA, idB, 'playa')
 import * as N from './naturalidad.js';
 import { gesto } from './molde_gente.js';
+import { platicaPara } from './platicas.js';
 
 const CERCA = 13, JUNTOS = 2.7, A_CALLE = 45;      // metros: hasta dónde se busca, qué tan juntos y qué tan cerca de una calle para irse
 const DIA = Math.floor(Date.now() / 864e5);
@@ -13,20 +15,10 @@ export async function monta(mundo) {
   const gente = mundo.capas.gente, charla = mundo.capas.charla;
   if (!gente?.personas?.length || !charla?.sobre) return { actualiza() {} };
   const raiz = document.querySelector('.charla'), nube = () => { const g = document.createElement('div'); g.className = 'ch-globo ellos oculto'; raiz.prepend(g); return g; };
-  const globos = [nube(), nube()], yo = mundo.jugador.pos, vistos = new Map(), cercanos = [];
+  const globos = [nube(), nube(), nube()], vida = gente.vida, yo = mundo.jugador.pos, vistos = new Map(), cercanos = [];
   let platica = null, espera = 8, reloj = 0, vez = 0;
   const seSabe = p => N.seLeAntoja(p, DIA, ['otro_lado']);
 
-  // ── De qué hablan ──
-  const TEMAS = [
-    (a, b) => [[0, '¿Ya probaste algo rico?'], [1, `${b.antojo}. Pídelo, de veras.`], [0, `Yo ando con antojo de ${minus(a.antojo)}.`]],
-    (a, b) => [[0, '¿Y tú a qué te dedicas?'], [1, `Soy ${b.oficio}.`], [0, `Mira, yo soy ${a.oficio}.`]],
-    (a, b) => [[0, '¿Cuál es tu lugar favorito?'], [1, `Me quedo con ${b.rincon}.`], [0, 'Tienes buen ojo.']],
-    (a, b) => [[0, `Tomé ${a.bebida} y me cambió el día.`], [1, `Yo soy más de ${sinUn(b.bebida)}.`], [0, 'Pues salud.']],
-    (a, b) => [[0, `A mí me ${N.encanta(a.gustos[0])}.`], [1, `¿En serio? A mí, ${b.gustos[0]}.`], [0, 'Hay que hacer las dos cosas.']],
-    (a, b) => [[0, '¿Cómo dormiste?'], [1, 'Con el puro sonido del mar.'], [0, 'Es que aquí se descansa distinto.']],
-  ];
-  const minus = t => t[0].toLowerCase() + t.slice(1), sinUn = t => t.replace(/^(un|una|unos|unas) /, '');
   function invitacion(a, b, lugar) {
     const e = N.nuevoEstado(); e.confianza = 2 + (a.id + b.id) % 3;
     const q = N.seAnima(e, b, lugar, { dia: DIA, hora: mundo.amb.hora }), va = q.va, a_ = N.CITAS[lugar].a;
@@ -56,40 +48,54 @@ export async function monta(mundo) {
     a.pareja = b; b.pareja = a;
   }
 
-  const puede = o => o.obj && o.visible && o.persona && !o.atento && !o.con && !o.anfitrion && o.modo !== 'acompana' && o.modo !== 'baile' && o.modo !== 'yoga' && charla.propuesta?.o !== o && charla.abierta?.o !== o;
-  const dePie = o => o.modo === 'pie' || o.modo === 'camina';
+  const puede = o => o.obj && o.visible && o.persona && !o.atento && !o.con && !o.anfitrion && o.modo !== 'acompana' && charla.propuesta?.o !== o && charla.abierta?.o !== o;
+  const dePie = o => !o.actua && (o.modo === 'pie' || o.modo === 'camina');
+  const SITIO = { restaurante: 'mesa', club_playa: 'mesa', alberca: 'alberca', playa: 'playa', vegetacion: 'jardin', lobby: 'lobby', spa: 'spa', mirador: 'mirador', club_nautico: 'marina', horizonte: 'lobby', calle: 'calle', terraza: 'alberca' };
+  const donde = o => (o.modo === 'baile' ? 'playa' : o.modo === 'yoga' ? 'spa' : SITIO[o.ruta?.nombre] || (o.ruta ? 'calle' : SITIO[o.grupo?.lugar || o.lugar] || o.grupo?.lugar || 'jardin'));
   function empieza(a, b, lugar = null) {
     const A = a.persona, B = b.persona, seVa = dePie(a) && dePie(b) && !a.pareja && !b.pareja && !a.staff && !b.staff && !!(calleDe(a) || calleDe(b));
-    let lineas, van = false; vez++;
-    if (lugar || (seVa && vez % 2)) { const q = invitacion(A, B, lugar || seSabe(A)); lineas = q.lineas; van = q.va && (seVa || !!lugar); } else lineas = TEMAS[(A.id * 7 + B.id + vez) % TEMAS.length](A, B);
-    platica = { a, b, lineas, i: -1, t: 0, van }; vistos.set(a, reloj); vistos.set(b, reloj);
+    let lineas, van = false; vez++; const G = a.grupo && a.grupo === b.grupo ? a.grupo : null, quienes = [a, b];
+    if (lugar || (seVa && vez % 3 === 0)) { const q = invitacion(A, B, lugar || seSabe(A)); lineas = q.lineas; van = q.va && (seVa || !!lugar); }
+    else {
+      if (G) for (const o of G.gente) if (quienes.length < 3 && !quienes.includes(o) && puede(o)) quienes.push(o);                  // en una mesa hablan hasta tres
+      if (!a.staff && b.staff) quienes.splice(0, 2, b, a);                                                                      // quien atiende empieza
+      const aqui = { lugar: donde(a), hora: mundo.amb.hora, juego: a.modo === 'baile' || a.modo === 'yoga' ? a.modo : G?.juego, pareja: a.pareja === b || !!G?.pareja };
+      lineas = (platicaPara(quienes.map(o => o.persona), aqui, vez) || []).map(l => [l.q, l.texto, l.gesto]); if (!lineas.length) return;
+    }
+    platica = { a: quienes[0], b: quienes[1], quienes, lineas, i: -1, t: 0, van, G }; for (const o of quienes) vistos.set(o, reloj); if (G) { vida.callan(G); G.tomado = true; }
     if (dePie(a) && dePie(b) && a.pareja !== b) { a.con = b; b.con = a; }
   }
   function acaba(van = false) {
-    const p = platica; if (!p) return; platica = null; espera = 7;
+    const p = platica; if (!p) return; platica = null; espera = 5; if (p.G) { p.G.tomado = false; p.G.t = 4; }
     for (const g of globos) g.classList.add('oculto');
-    for (const o of [p.a, p.b]) { gesto(o.obj, { habla: false, sonrisa: null }); if (o.con) o.con = null; }
+    for (const o of p.quienes) { if (o.obj) gesto(o.obj, { habla: false, sonrisa: null }); o.con = null; o.mirando = null; }
     if (van && puede(p.a) && puede(p.b)) seVan(p.a, p.b);
   }
   function siguiente(p) {
     if (++p.i >= p.lineas.length) return acaba(p.van);
-    const [q, texto] = p.lineas[p.i], o = q ? p.b : p.a, otro = q ? p.a : p.b;
-    globos[q].textContent = texto; globos[1 - q].classList.add('oculto'); p.t = 1.5 + texto.length * 0.055; p.q = q;
-    gesto(o.obj, { habla: true, sonrisa: 0.4 }); gesto(otro.obj, { habla: false });
+    const [q, texto, g] = p.lineas[p.i], o = p.quienes[q], a = p.quienes[p.lineas[p.i + 1]?.[0] ?? (q ? 0 : 1)], otro = a === o ? p.quienes[q ? 0 : 1] : a;
+    globos.forEach((n, i) => n.classList.toggle('oculto', i !== q)); globos[q].textContent = texto; p.t = 1.5 + texto.length * 0.055; p.q = q;
+    gesto(o.obj, { habla: texto !== '…', sonrisa: 0.4 }); vida.dice(o, texto, { con: otro, g }); o.mirando = otro;
+    for (const x of p.quienes) if (x !== o) { gesto(x.obj, { habla: false }); x.mirando = o; vida.oye(x); }
   }
+  // Una frase suelta (el marcador del partido, un «¡jaque!»)
+  let suelta = null;
 
   return {
     get platica() { return platica; },
     /** Para pruebas: los pone a platicar (con `lugar`, uno invita al otro). */
     junta(ida, idb, lugar) { const a = gente.porId.get(ida), b = gente.porId.get(idb); if (!a?.obj || !b?.obj) return false; acaba(); empieza(a, b, lugar); return true; },
+    /** Alguien dice una frase suelta. */
+    dice(o, texto) { if (platica || !o.obj || !o.visible) return; suelta = { o, t: 1.4 + texto.length * 0.06 }; globos[0].textContent = texto; gesto(o.obj, { habla: true, sonrisa: 0.6 }); },
     actualiza(dt, t) {
       reloj = t;
+      if (suelta && !platica) { const { o } = suelta, ver = (suelta.t -= dt) > 0 && o.visible && charla.sobre(globos[0], o, 0.14); globos[0].classList.toggle('oculto', !ver); if (suelta.t <= 0) { gesto(o.obj, { habla: false, sonrisa: null }); suelta = null; } }
       const p = platica;
       if (p) {
         p.t -= dt;
-        if (!p.a.visible || !p.b.visible || p.a.atento || p.b.atento || !p.a.obj || !p.b.obj || p.a.pos.distanceToSquared(yo) > 26 * 26) return acaba();
+        if (p.quienes.some(o => !o.visible || o.atento || !o.obj || o.modo === 'acompana') || p.a.pos.distanceToSquared(yo) > 26 * 26) return acaba();
         if (p.t <= 0) siguiente(p);
-        if (platica) { const o = p.q ? p.b : p.a, g = globos[p.q]; g.classList.remove('oculto'); if (!charla.sobre(g, o, 0.14)) g.classList.add('oculto'); }
+        if (platica) { const o = p.quienes[p.q], g = globos[p.q]; g.classList.remove('oculto'); if (!charla.sobre(g, o, 0.14)) g.classList.add('oculto'); }
         return;
       }
       if ((espera -= dt) > 0) return; espera = 2.2;
@@ -98,7 +104,7 @@ export async function monta(mundo) {
       for (const o of gente.personas) if (puede(o) && o.pos.distanceToSquared(yo) < CERCA * CERCA && !(t - (vistos.get(o) ?? -999) < 70)) cercanos.push(o);
       for (let i = 0; i < cercanos.length; i++) for (let j = i + 1; j < cercanos.length; j++) {
         const a = cercanos[i], b = cercanos[j];
-        if (Math.abs(a.pos.y - b.pos.y) < 0.7 && a.pos.distanceToSquared(b.pos) < JUNTOS * JUNTOS) return empieza(a, b);
+        if (Math.abs(a.pos.y - b.pos.y) < 0.7 && (a.pos.distanceToSquared(b.pos) < JUNTOS * JUNTOS || (a.grupo && a.grupo === b.grupo && a.pos.distanceToSquared(b.pos) < 81))) return empieza(a, b);
       }
     },
   };

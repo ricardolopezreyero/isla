@@ -127,7 +127,7 @@ export async function monta(mundo) {
     if (abierta) cierra();
     const p = o.persona, rec = memoria.p[p.id];
     const c = abierta = { o, p, e: N.nuevoEstado(rec ? { veces: rec, nombre: memoria.v } : null), hist: [], ocupado: false };
-    o.atento = true; voz.despierta(); quitaPropuesta();
+    o.atento = true; voz.despierta(); quitaPropuesta(); gente.vida.atiende(o);
     panel.querySelector('.ch-punto').style.background = p.avatar?.camisa || '#d9b77a';
     panel.querySelector('.ch-quien b').textContent = `${p.nombre} ${p.apellidos.split(' ')[0]}`;
     panel.querySelector('.ch-quien span').textContent = p.rol === 'equipo' ? `${p.oficio} · equipo de la isla` : `${p.oficio} · ${p.ciudad}`;
@@ -183,10 +183,11 @@ export async function monta(mundo) {
       alCallar: () => { clearTimeout(c.boca); if (voz.activa) gesto(c.o.obj, { habla: false }); c.dicho = reloj; if (abierta === c && c.porVoz && !c.e.fin) escucha(); },
     }));
     let texto = FRASE_FIJA.has(d.acto) || d.acto === 'camino' ? null : await pideRemoto(c, d, parcial => { if (abierta === c) { b.classList.remove('escribe'); b.textContent = parcial; lista.scrollTop = lista.scrollHeight; habla().mas(parcial); } });
+    gente.vida.atiende(c.o);
     if (texto) c.e.seguidas = /\?\s*$/.test(texto) ? c.e.seguidas + 1 : 0;
     else { if (locutor) { calla(); locutor = null; } texto = N.local(c.e, d, c.p, I, ctx()); const falta = N.ritmo(texto) - (performance.now() - t0); if (falta > 0) await pausa(falta); }
     if (abierta !== c) { b.remove(); return; }
-    b.classList.remove('escribe'); b.textContent = texto; lista.scrollTop = lista.scrollHeight;
+    b.classList.remove('escribe'); b.textContent = texto; lista.scrollTop = lista.scrollHeight; gente.vida.dice(c.o, texto);
     c.hist.push({ de: 'h', texto });
     // La boca acompaña lo que se oye; con la voz apagada, lo que tardaría en decirlo
     if (!voz.activa) { const cuerpo = c.o.obj; clearTimeout(c.boca); gesto(cuerpo, { habla: true, sonrisa: null }); c.boca = setTimeout(() => gesto(cuerpo, { habla: false }), Math.min(14000, 500 + texto.length * 62)); }
@@ -359,6 +360,7 @@ export async function monta(mundo) {
     const recibe = o.anfitrion && !o.saludo, tu = (memoria.v || '').split(' ')[0];
     const lista = recibe ? [`${sh}${tu ? ', ' + tu : ''}. Te damos la bienvenida a Isla La Encantada.`] : p.rol === 'equipo' ? [`${sh}.`, `${sh}, bienvenido.`] : (p.entusiasmo ?? 0.6) > 0.72 ? ['¡Hola!', `¡${sh}!`, '¡Qué tal!'] : ['Hola.', `${sh}.`, 'Qué tal.'];
     globo.textContent = lista[(p.id + (t | 0)) % lista.length]; globo.classList.remove('oculto');
+    gente.vida.dice(o, globo.textContent, { g: recibe || p.rol === 'equipo' ? 'reverencia' : 'saluda' });
     duenoGlobo = o; tGlobo = recibe ? 7 : 3.2; ultimoSaludo = t; o.saludo = t;
   }
 
@@ -371,7 +373,7 @@ export async function monta(mundo) {
     globo.textContent = texto; globo.classList.add('invita'); globo.classList.remove('oculto'); duenoGlobo = o; tGlobo = 14;
     const f = el('div', 'ch-si'), si = el('button', 'oro', 'Sí, vamos'), no = el('button', '', 'Ahorita no'); si.type = no.type = 'button'; f.append(si, no); globo.append(f);
     si.onclick = acepta; no.onclick = () => { const q = propuesta; quitaPropuesta(); if (q) { globo.textContent = 'No te preocupes, otro día.'; globo.classList.remove('oculto'); duenoGlobo = q.o; tGlobo = 3; } };
-    gesto(o.obj, { habla: true, sonrisa: 0.6 }); setTimeout(() => gesto(o.obj, { habla: false }), 3200);
+    gente.vida.dice(o, texto, { g: 'pase_usted' }); gesto(o.obj, { habla: true, sonrisa: 0.6 }); setTimeout(() => gesto(o.obj, { habla: false }), 3200);
     voz.locutor(p).fin(texto);
     return true;
   }
@@ -421,7 +423,7 @@ export async function monta(mundo) {
           const dx = o.pos.x - yo.x, dz = o.pos.z - yo.z;
           if (dx > 5.5 || dx < -5.5 || dz > 5.5 || dz < -5.5 || Math.abs(o.pos.y - yo.y) > 2.4) continue;
           const d = Math.hypot(dx, dz), frente = d < 0.6 ? 1 : (dx * fx + dz * fz) / d;
-          if (d < 4.6 && frente > 0.2 && !o.mira && (o.persona.sociable ?? 0.6) > 0.35) { o.mira = true; mirando.add(o); }      // voltea a ver a quien pasa
+          if (d < 4.6 && frente > 0.2 && !o.mira && (o.persona.sociable ?? 0.6) > 0.35) { o.mira = true; mirando.add(o); gente.vida.notado(o); }      // voltea a ver a quien pasa
           if (o.anfitrion && !o.saludo && !abierta && d < 5.2 && frente > 0.1 && (document.querySelector('.ayuda')?.classList.contains('oculto') ?? true)) saludoAlPaso(o, t);   // recibe a quien acaba de llegar
           if (d > RADIO || frente < 0.15) continue;
           const nota = d * (1.7 - frente);

@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8">
+<!-- RLR · Isla La Encantada — Ricardo López Reyero · estudio de gestos (lo maneja gestos.cjs) -->
+<style>html,body{margin:0;background:#6d7f8c}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/mundo/lib/three/build/three.module.js", "three/addons/": "/mundo/lib/three/addons/" } }</script>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { modelo } from '/mundo/js/nucleo/carga.js';
+import { instalaTono } from '/mundo/js/luz/tono.js';
+import { huesosDe, posaSentado, guardaPose, devuelvePose, altoPelvis } from '/mundo/js/gente/pose.js';
+import { preparaModelo, vistePersona } from '/mundo/js/gente/molde_gente.js';
+import { GESTOS, dotaGestos, haz, aplicaGestos } from '/mundo/js/gente/gestos.js';
+import { Utileria } from '/mundo/js/gente/utileria.js';
+import { clone } from 'three/addons/utils/SkeletonUtils.js';
+const _RLR = 'Ricardo López Reyero'; instalaTono();
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.4; r.shadowMap.enabled = true;
+const escena = new THREE.Scene(); escena.background = new THREE.Color(0x8296a3);
+{ const e = new THREE.Scene(); e.add(new THREE.Mesh(new THREE.BoxGeometry(14, 9, 14), new THREE.MeshBasicMaterial({ color: 0x7a848c, side: THREE.BackSide }))); const m = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 5.6, 5), side: 2 })); m.position.set(3, 3, 4.5); m.lookAt(0, 1, 0); e.add(m); escena.environment = new THREE.PMREMGenerator(r).fromScene(e, 0.02).texture; }
+const sol = new THREE.DirectionalLight(0xffe9cf, 2.1); sol.position.set(1.7, 3.0, 2.6); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); sol.shadow.normalBias = 0.012; Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2.4, bottom: -1.6, near: 0.5, far: 9 }); sol.target.position.set(0, 0.9, 0); escena.add(sol, sol.target);
+const piso = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshStandardMaterial({ color: 0xb9b2a6, roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
+const cam = new THREE.PerspectiveCamera(24, 1, 0.05, 40), util = new Utileria(32); escena.add(util.grupo);
+const moldes = {}; let info = null;
+async function persona(id) {
+  info ??= await fetch('/mundo/modelos/gente/gente.json').then(x => x.json()); const ficha = info.personas.find(p => p.id === id), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
+  if (!moldes[id]) { const g = moldes[id] = await modelo('/mundo/modelos/gente/' + id + '.glb'); preparaModelo(g, ficha, { mundo }); }
+  const g = moldes[id], obj = clone(g.scene), c = ficha.tintables || {}; vistePersona(obj, { ficha, nombre: 'Isla', lentes: ficha.lentes, camisa: c.camisa || c.vestido, abajo: c.pantalon || c.falda, mundo });
+  obj.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; } });
+  const mz = new THREE.AnimationMixer(obj); mz.clipAction(g.animations.find(a => a.name === 'quieto')).play(); mz.setTime(1.2); escena.add(obj); obj.updateMatrixWorld(true);
+  const h = huesosDe(obj), lista = Object.values(h), pel = h.pelvis; lista.splice(lista.indexOf(pel), 1); lista.unshift(pel);
+  const o = { obj, huesos: h, lista, archivo: id + '.glb', completo: true, modo: 'pie', mezcla: mz, limpia: new Float32Array(lista.length * 4 + 3), pelvis: altoPelvis(obj, h) }; dotaGestos(o); return o;
+}
+/** Una hoja: por cada gesto, la persona a varios tiempos. `duo`: con alguien enfrente (o al lado). */
+window.hoja = async (nombres, op) => {
+  const { ids = ['p03', 'p05'], w = 150, h = 290, tiempos = [0.35, 0.75], sentado = [], ang = 28 } = op, gente = [await persona(ids[0]), await persona(ids[1])], [o, z] = gente, sal = [], malos = [];
+  const lienzo = document.createElement('canvas'); lienzo.width = w * tiempos.length; lienzo.height = h + 16; const c2 = lienzo.getContext('2d'); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+  for (const n of nombres) {
+    const g = GESTOS[n], duo = JSON.stringify([g.d?.pasos, g.i?.pasos]).match(/"su_|"entre/) || g.lado === 'suyo', lado = g.lado === 'suyo', sienta = sentado.includes(n) || /"mesa"/.test(JSON.stringify([g.d?.pasos, g.i?.pasos]));
+    z.obj.visible = !!duo; const sep = lado ? 0.62 : /abraza/.test(n) ? 0.36 : /pareja/.test(n) ? 0.46 : /mano$|choca/.test(n) ? 0.80 : 1.0;
+    o.obj.position.set(duo ? -sep / 2 : 0, 0, 0); z.obj.position.set(sep / 2, 0, 0); o.obj.rotation.set(0, duo && !lado ? Math.PI / 2 : 0, 0); z.obj.rotation.set(0, duo && !lado ? -Math.PI / 2 : 0, 0);
+    c2.fillStyle = '#fff'; c2.fillRect(0, 0, lienzo.width, lienzo.height); c2.fillStyle = '#111'; c2.font = '12px sans-serif'; c2.fillText(n, 4, h + 12);
+    const par = { baila_pareja_guia: 'baila_pareja_sigue', baila_pareja_sigue: 'baila_pareja_guia' }[n] || n;
+    for (const p of gente) { p.g.postura.g = p.g.gesto.g = null; p.g.postura.w = p.g.gesto.w = 0; }
+    o.modo = z.modo = sienta ? 'sentado' : 'pie'; const punto = new THREE.Vector3(-4, 3, 6);
+    haz(o, n, { con: duo ? z : null, punto }); if (duo) haz(z, par, { con: o, punto });
+    const dur = g.dura || 3; let t = 0;
+    for (let k = 0; k < tiempos.length; k++) {
+      while (t < dur * tiempos[k]) { t += 1 / 30; for (const p of gente) { if (!p.obj.visible) continue; if (p.sucia) devuelvePose(p.lista, p.limpia); p.mezcla.update(1 / 30); guardaPose(p.lista, p.limpia); p.sucia = true; const f = new THREE.Vector3(Math.sin(p.obj.rotation.y), 0, Math.cos(p.obj.rotation.y)); if (p.modo === 'sentado') { p.obj.position.y = 0.45 + 0.10 - p.pelvis; posaSentado(p.huesos, f, 1, 0.15); } else p.obj.position.y = 0; aplicaGestos(p, 1 / 30); p.obj.updateMatrixWorld(true); util.lleva(p); } }
+      const bajo = g.baja === 'suelo' || g.baja > 0.4 || sienta, alto = g.nombre.startsWith('yoga') || g.salta || /coronilla/.test(JSON.stringify(g.d?.pasos || '')), cy = bajo ? 0.62 : alto ? 1.10 : 0.98, d = (alto ? 5.9 : bajo ? 4.0 : 4.7), a = ang * Math.PI / 180 * (duo ? 0.4 : 1);
+      cam.position.set(Math.sin(a) * d, cy + 0.35, Math.cos(a) * d); cam.lookAt(0, cy, 0); r.render(escena, cam); c2.drawImage(r.domElement, k * w, 0);
+      for (const b of Object.values(o.huesos)) if (!Number.isFinite(b.quaternion.x + b.quaternion.w)) { malos.push(n); break; }
+    }
+    if (duo) util.lleva(z, false); util.lleva(o, false); sal.push([n, lienzo.toDataURL('image/png')]);
+  }
+  for (const p of gente) escena.remove(p.obj); return { sal, malos };
+};
+window.nombres = Object.keys(GESTOS); window.__lista = true;
+</script>

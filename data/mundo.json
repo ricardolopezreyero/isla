@@ -4,7 +4,8 @@
   "e = metros al este, n = metros al norte (0,0 = centro de la isla). mira = hacia dónde ve el frente: 0 norte, 90 este, 180 sur, 270 oeste.",
   "sube = metros sobre el terreno natural; h = altura fija sobre el mar. El terreno se aplana solo alrededor de cada pieza (tipos.plano) y crece su jardín (tipos.jardin).",
   "caminos: «por» son los puntos por donde pasa. [e, n] = punto fijo; [\"lobby\", x, y] = amarrado al lobby (x a su derecha, y hacia su frente): si el lobby se mueve, el camino lo sigue. «costa» = sigue la orilla entre dos rumbos, «atras» metros tierra adentro.",
-  "El orden de las piezas importa: donde dos plataformas se tocan, manda la de abajo."
+  "El orden de las piezas importa: donde dos plataformas se tocan, manda la de abajo.",
+  "actividades: lo que la gente hace junta (cómo se juega cada una: web/mundo/js/gente/actividades.js). hora = [de, a]; desde = a partir de qué calidad se arma; «en» = amarrada a un edificio (e, n en metros desde su centro). Después de mover una: python3 herramientas/mundo.py actividades"
  ],
  "tipos": {
   "ala": {"plano": [36, 62], "jardin": 85},
@@ -170,5 +171,24 @@
   {"nombre": "Camino norte", "ancho": 4, "por": [[-713.96, 792.94], [0, 1570]], "tramos": 60, "luz": false},
   {"nombre": "Enlace este", "ancho": 4, "por": [[1310.2, -45.75], [1296.99, -228.69]], "tramos": 40},
   {"nombre": "Calzada del aeropuerto", "ancho": 7, "por": [[1299.24, -159.53], ["pista", -82.5, 0]], "tramos": 30, "puente": 2.95}
+ ],
+ "actividades": [
+  {"id": "voli", "tipo": "voli", "e": -32, "n": -1322, "mira": 0, "hora": [8, 20], "desde": "baja"},
+  {"id": "disco", "tipo": "disco", "e": 34, "n": -1334, "mira": 0, "hora": [9, 19], "desde": "baja"},
+  {"id": "ajedrez", "tipo": "ajedrez", "e": 34, "n": -1238, "mira": 180, "hora": [9, 22], "desde": "media", "lugar": "jardin"},
+  {"id": "domino", "tipo": "domino", "e": -30, "n": -1236, "mira": 180, "hora": [10, 23], "desde": "baja", "lugar": "jardin"},
+  {"id": "cartas", "tipo": "cartas", "e": -36, "n": -1242, "mira": 200, "hora": [12, 23], "desde": "alta", "lugar": "jardin"},
+  {"id": "guitarra", "tipo": "guitarra", "e": 17, "n": -1304, "mira": 180, "hora": [16.5, 24], "desde": "media"},
+  {"id": "picnic", "tipo": "picnic", "e": -10, "n": -1318, "mira": 180, "hora": [10, 19], "desde": "baja"},
+  {"id": "pintura", "tipo": "pintura", "e": 14, "n": -1325, "mira": 205, "hora": [7, 19.5], "desde": "media"},
+  {"id": "castillo", "tipo": "castillo", "e": 2, "n": -1340, "mira": 180, "hora": [9, 18.5], "desde": "media"},
+  {"id": "conchas", "tipo": "conchas", "e": -28, "n": -1348, "mira": 180, "hora": [6, 19], "desde": "media"},
+  {"id": "atardecer", "tipo": "atardecer", "e": 26, "n": -1343, "mira": 235, "hora": [16.5, 20], "desde": "media"},
+  {"id": "foto", "tipo": "foto", "e": -2, "n": -1326, "mira": 0, "hora": [8, 19.5], "desde": "alta"},
+  {"id": "estira", "tipo": "estira", "e": -50, "n": -1326, "mira": 180, "hora": [6, 10], "desde": "alta"},
+  {"id": "cata", "tipo": "cata", "e": 46, "n": -1246, "mira": 180, "hora": [16, 21], "desde": "alta", "lugar": "jardin"},
+  {"id": "salsa", "tipo": "baile", "e": -16, "n": -1300, "mira": 180, "hora": [17, 19.2], "desde": "alta"},
+  {"id": "trio", "tipo": "trio", "e": -19, "n": -1292, "mira": 20, "hora": [19.2, 24], "desde": "alta"},
+  {"id": "estrellas", "tipo": "estrellas", "en": "mirador", "e": 0, "n": -1.8, "mira": 0, "sube": 0.4, "hora": [19, 5], "desde": "media", "lugar": "mirador"}
  ]
 }

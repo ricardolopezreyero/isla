@@ -3,7 +3,7 @@
 // Convención: mapa (e = este, n = norte, h = altura) ↔ three.js (x = e, y = h, z = −n).
 import * as THREE from 'three';
 
-export const D = { meta: null, H: null, k: 0, piezas: [], caminos: [], texAlturas: null };
+export const D = { meta: null, H: null, k: 0, piezas: [], caminos: [], actividades: [], texAlturas: null };
 
 export async function cargaDatos(base = './datos/') {
   const [plano, buf] = await Promise.all([
@@ -13,6 +13,7 @@ export async function cargaDatos(base = './datos/') {
   D.meta = plano.meta;
   D.piezas = plano.piezas;
   D.caminos = plano.caminos;
+  D.actividades = plano.actividades || [];
   D.k = plano.meta.k;
   const u16 = despliega(new Uint8Array(buf), D.k);
   const H = new Float32Array(u16.length);

@@ -28,27 +28,30 @@ function apunta(hueso, hijo, dir, peso = 1) {
   hueso.updateWorldMatrix(false, true);
 }
 
+const LADOS = [['i', -1], ['d', 1]];
 const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _v = new THREE.Vector3();
 
 /**
  * Sentado: muslos al frente (un poco abiertos), piernas hacia abajo, manos sobre los muslos.
- * `frente` es hacia dónde mira la persona (mundo, horizontal, unitario). `relajado` 0…1 recuesta el torso.
+ * `frente` es hacia dónde mira la persona (mundo, horizontal, unitario). `relajado` recuesta el torso (negativo: se inclina al frente).
+ * `cruza`: 1 la derecha sobre la izquierda, −1 al revés · `abre`: qué tan separadas las rodillas · `atras`: los pies metidos bajo la silla.
  */
-export function posaSentado(h, frente, peso = 1, relajado = 0) {
+export function posaSentado(h, frente, peso = 1, relajado = 0, cruza = 0, abre = 0.16, atras = 0) {
   _f.copy(frente); _l.set(-_f.z, 0, _f.x);                     // derecha de la persona
-  for (const [lado, s] of [['i', -1], ['d', 1]]) {
-    apunta(h['muslo_' + lado], h['pierna_' + lado], _v.copy(_f).addScaledVector(_l, 0.16 * s).setY(-0.06).normalize(), peso);
-    apunta(h['pierna_' + lado], h['pie_' + lado], _v.copy(_f).multiplyScalar(0.12 + 0.5 * relajado).addScaledVector(_l, 0.05 * s).setY(-1).normalize(), peso);
+  for (const [lado, s] of LADOS) {
+    const c = Math.max(0, cruza * s), ot = Math.max(0, -cruza * s);                        // c: esta pierna va encima · ot: es la de abajo
+    apunta(h['muslo_' + lado], h['pierna_' + lado], _v.copy(_f).addScaledVector(_l, (abre * (1 - c) - 0.17 * c - (abre - 0.02) * ot) * s).setY(-0.06 + 0.21 * c).normalize(), peso);
+    apunta(h['pierna_' + lado], h['pie_' + lado], _v.copy(_f).multiplyScalar(0.12 + 0.5 * Math.max(0, relajado) * (1 - c) - atras + 0.30 * c).addScaledVector(_l, (0.05 - 0.16 * c) * s).setY(-1).normalize(), peso);
     apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_f).multiplyScalar(0.30).addScaledVector(_l, 0.20 * s).setY(-1).normalize(), peso);
     apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, -0.17 * s).setY(-0.47).normalize(), peso);
   }
-  if (relajado > 0 && h.columna && h.columna1) apunta(h.columna, h.columna1, _v.copy(_f).multiplyScalar(-0.35 * relajado).setY(1).normalize(), peso);
+  if (relajado && h.columna && h.columna1) apunta(h.columna, h.columna1, _v.copy(_f).multiplyScalar((relajado > 0 ? -0.35 : -1.1) * relajado).setY(1).normalize(), peso);
 }
 
 /** Nadando boca abajo: se usa junto con el clip de caminar (patada) y el cuerpo acostado; estira los brazos al frente. */
 export function posaNado(h, frente, t, peso = 1) {
   _f.copy(frente); _l.set(-_f.z, 0, _f.x);
-  for (const [lado, s] of [['i', -1], ['d', 1]]) {
+  for (const [lado, s] of LADOS) {
     const br = Math.sin(t * 2.4 + (s > 0 ? Math.PI : 0));     // brazada alternada
     apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_f).addScaledVector(_l, 0.25 * s + 0.5 * s * Math.max(0, -br)).setY(-0.15 - 0.6 * Math.max(0, br)).normalize(), peso);
     apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, 0.1 * s).setY(-0.1 - 0.5 * Math.max(0, br)).normalize(), peso);
@@ -61,35 +64,15 @@ export function posaNado(h, frente, t, peso = 1) {
  * (INCLINA_RECOSTADO); aquí se estiran las piernas, se dejan caer los brazos y se levanta la cabeza.
  */
 export const INCLINA_RECOSTADO = -0.82;
-export function posaRecostado(h, frente, peso = 1) {
+export function posaRecostado(h, frente, peso = 1, rodD = 1, rodI = 0) {              // rodD, rodI: qué tan doblada trae cada rodilla
   _f.copy(frente); _l.set(-_f.z, 0, _f.x);
-  for (const [lado, s] of [['i', -1], ['d', 1]]) {
-    apunta(h['muslo_' + lado], h['pierna_' + lado], _v.copy(_f).addScaledVector(_l, 0.10 * s).setY(s > 0 ? 0.20 : 0.04).normalize(), peso);
-    apunta(h['pierna_' + lado], h['pie_' + lado], _v.copy(_f).addScaledVector(_l, 0.03 * s).setY(s > 0 ? -0.42 : -0.10).normalize(), peso);
+  for (const [lado, s] of LADOS) {
+    apunta(h['muslo_' + lado], h['pierna_' + lado], _v.copy(_f).addScaledVector(_l, 0.10 * s).setY(0.04 + 0.30 * (s > 0 ? rodD : rodI)).normalize(), peso);
+    apunta(h['pierna_' + lado], h['pie_' + lado], _v.copy(_f).addScaledVector(_l, 0.03 * s).setY(-0.10 - 0.62 * (s > 0 ? rodD : rodI)).normalize(), peso);
     apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_f).multiplyScalar(0.80).addScaledVector(_l, 0.26 * s).setY(-0.50).normalize(), peso);
     apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, -0.22 * s).setY(0.02).normalize(), peso);
   }
   if (h.cuello && h.cabeza) apunta(h.cuello, h.cabeza, _v.copy(_f).multiplyScalar(0.10).setY(1).normalize(), peso);
-}
-
-/** Bailando: brazos arriba que suben y bajan a destiempo (el llamador mece y hace rebotar el cuerpo). */
-export function posaBaile(h, frente, t, fase = 0) {
-  _f.copy(frente); _l.set(-_f.z, 0, _f.x);
-  for (const [lado, s] of [['i', -1], ['d', 1]]) {
-    const a = Math.sin(t * 3.1 + fase + (s > 0 ? 1.9 : 0)), b = Math.sin(t * 6.2 + fase * 1.7 + s);
-    apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_l).multiplyScalar(s * (0.9 - 0.25 * a)).addScaledVector(_f, 0.35).setY(0.15 + 0.55 * a).normalize());
-    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_l).multiplyScalar(s * 0.2 * b).addScaledVector(_f, 0.3).setY(0.95 + 0.2 * a).normalize());
-  }
-}
-
-/** Yoga al amanecer: brazos estirados sobre la cabeza, palmas juntas. */
-export function posaYoga(h, frente, t = 0) {
-  _f.copy(frente); _l.set(-_f.z, 0, _f.x);
-  const resp = Math.sin(t * 0.7) * 0.03;
-  for (const [lado, s] of [['i', -1], ['d', 1]]) {
-    apunta(h['brazo_' + lado], h['antebrazo_' + lado], _v.copy(_l).multiplyScalar(s * (0.22 + resp)).setY(1).normalize());
-    apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_l).multiplyScalar(-s * 0.20).setY(1).normalize());
-  }
 }
 
 /** Altura de la pelvis sobre el origen del personaje (para saber cuánto bajarlo al sentarse). */
@@ -99,21 +82,50 @@ export function altoPelvis(obj, h) {
   return _a.setFromMatrixPosition(h.pelvis.matrixWorld).y - _b.setFromMatrixPosition(obj.matrixWorld).y;
 }
 
+/**
+ * La pose limpia: lo que dejó el clip antes de que las poses por código movieran nada. El animador sólo reescribe un hueso cuando su
+ * clip cambia; si no se devuelve la pose limpia antes del siguiente cuadro, los giros se van sumando. `limpia`: Float32Array(huesos × 4 + 3).
+ */
+export function guardaPose(lista, limpia) {
+  let k = 0; for (const b of lista) { const q = b.quaternion; limpia[k++] = q.x; limpia[k++] = q.y; limpia[k++] = q.z; limpia[k++] = q.w; }
+  const p = lista[0].position; limpia[k++] = p.x; limpia[k++] = p.y; limpia[k] = p.z;
+}
+export function devuelvePose(lista, limpia) {
+  let k = 0; for (const b of lista) { b.quaternion.set(limpia[k], limpia[k + 1], limpia[k + 2], limpia[k + 3]); k += 4; }
+  lista[0].position.set(limpia[k], limpia[k + 1], limpia[k + 2]);
+}
+
+const _s = new THREE.Vector3(), _u = new THREE.Vector3(), _p = new THREE.Vector3(), _e = new THREE.Vector3(), _qs = new THREE.Quaternion();
+/**
+ * Lleva la punta de un brazo o una pierna (tres huesos en cadena) hasta `meta` (mundo), doblando el codo o la rodilla hacia `polo`.
+ * Si no alcanza, se estira hacia allá sin separarse del cuerpo. `peso` 0…1 lo mezcla con la pose que ya traía.
+ */
+export function alcanza(raiz, medio, punta, meta, polo, peso = 1) {
+  if (!raiz || !medio || !punta || peso <= 0.001) return;
+  punta.updateWorldMatrix(true, false);
+  _s.setFromMatrixPosition(raiz.matrixWorld); _e.setFromMatrixPosition(medio.matrixWorld); _p.setFromMatrixPosition(punta.matrixWorld);
+  const a = _s.distanceTo(_e), b = _e.distanceTo(_p);
+  _u.subVectors(meta, _s); const d = Math.min(Math.max(_u.length(), Math.abs(a - b) + 0.03), (a + b) * 0.995); _u.normalize();
+  _p.copy(polo).addScaledVector(_u, -polo.dot(_u)); if (_p.lengthSq() < 1e-5) _p.set(0, -1, 0).addScaledVector(_u, _u.y); _p.normalize();
+  const c = Math.min(1, Math.max(-1, (a * a + d * d - b * b) / (2 * a * d))), n = Math.sqrt(1 - c * c);
+  _e.copy(_u).multiplyScalar(c).addScaledVector(_p, n);                                  // hacia dónde queda el codo (unitario)
+  _s.copy(_u).multiplyScalar(d).addScaledVector(_e, -a).normalize();                     // y de ahí, hacia la meta
+  apunta(raiz, medio, _e, peso); apunta(medio, punta, _s, peso);
+}
+/** Gira un hueso alrededor de un eje del mundo, encima de como ya estaba. */
+export function giraHueso(hueso, eje, angulo) {
+  if (!hueso || !angulo) return;
+  hueso.updateWorldMatrix(true, false); hueso.getWorldQuaternion(_qw); _qw.premultiply(_q.setFromAxisAngle(eje, angulo));
+  hueso.parent.getWorldQuaternion(_qp).invert(); hueso.quaternion.copy(_qp.multiply(_qw));
+}
+/** Pone un hueso con esta orientación del mundo (con `peso`). */
+export function orienta(hueso, q, peso = 1) {
+  hueso.updateWorldMatrix(true, false); hueso.getWorldQuaternion(_qs); _qs.slerp(q, peso);
+  hueso.parent.getWorldQuaternion(_qp).invert(); hueso.quaternion.copy(_qp.multiply(_qs));
+}
+
 const _Y = new THREE.Vector3(0, 1, 0);
 /**
- * Voltea la cabeza `angulo` radianes alrededor de la vertical (positivo = hacia su izquierda), repartido entre cuello
- * y cabeza. `reposo` trae el giro de reposo de los huesos que el clip no anima, para no acumular giros cuadro a cuadro.
+ * Voltea la cabeza `angulo` radianes alrededor de la vertical (positivo = hacia su izquierda), repartido entre cuello y cabeza.
  */
-export function giraCabeza(h, angulo, reposo) {
-  for (const [n, k] of [['cuello', 0.4], ['cabeza', 0.6]]) {
-    const b = h[n];
-    if (!b) continue;
-    if (reposo?.[n]) b.quaternion.copy(reposo[n]);
-    b.updateWorldMatrix(true, false);
-    b.getWorldQuaternion(_qw);
-    _qw.premultiply(_q.setFromAxisAngle(_Y, angulo * k));
-    b.parent.getWorldQuaternion(_qp).invert();
-    b.quaternion.copy(_qp.multiply(_qw));
-    b.updateWorldMatrix(false, true);
-  }
-}
+export function giraCabeza(h, angulo) { giraHueso(h.cuello, _Y, angulo * 0.4); giraHueso(h.cabeza, _Y, angulo * 0.6); }

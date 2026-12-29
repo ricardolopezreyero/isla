@@ -12,6 +12,8 @@ corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs 
 corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
 corre "El servidor de voz" node herramientas/pruebas/voz.mjs
 corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
+corre "Las pláticas están bien escritas" node herramientas/pruebas/platicas.mjs
+corre "La gente juega, platica y se mueve" node herramientas/pruebas/convive.cjs
 corre "Los números de la portada están al día" node herramientas/censo.cjs revisa
 corre "Computadora" node herramientas/pruebas/mide.cjs alta
 corre "Celular (emulado)" node herramientas/pruebas/mide.cjs baja movil
