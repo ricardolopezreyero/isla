@@ -14,10 +14,14 @@ function sirve() {
     }).listen(0, '127.0.0.1', () => listo(s));
   });
 }
-async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes, pronto = false } = {}) {
+/** Un navegador listo: con ISLA_GPU=1, Chrome con la gráfica del equipo. */
+function lanza() {
   let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
+  return pw.chromium.launch(process.env.ISLA_GPU ? { channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info'] } : { args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+}
+async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes, pronto = false } = {}) {
   const srv = process.env.ISLA_URL ? null : await sirve(), base = process.env.ISLA_URL || `http://127.0.0.1:${srv.address().port}`;
-  const nav = await pw.chromium.launch(process.env.ISLA_GPU ? { channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info'] } : { args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const nav = await lanza();
   const ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: escala, isMobile: movil, hasTouch: movil }), pagina = await ctx.newPage(), errores = [];
   pagina.on('pageerror', e => errores.push(String(e).slice(0, 300)));
   pagina.on('console', m => { if (m.type() === 'error' && !/favicon|api\//.test(m.text() + m.location().url)) errores.push(m.text().slice(0, 300)); });
@@ -28,4 +32,4 @@ async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil
   const carga = (Date.now() - t0) / 1000; if (!pronto) await pagina.waitForFunction('window.__completo || window.__error', null, { timeout: tope });   // pronto: no esperar la segunda tanda
   return { nav, ctx, pagina, errores, carga, cierra: async () => { await nav.close(); srv?.close(); } };
 }
-module.exports = { abre, _RLR };
+module.exports = { abre, sirve, lanza, _RLR };

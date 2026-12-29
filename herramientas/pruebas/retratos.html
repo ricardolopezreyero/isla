@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8">
+<!-- RLR · Isla La Encantada — Ricardo López Reyero · estudio de retratos (lo maneja retratos.cjs) -->
+<style>html,body{margin:0;background:#6d7f8c}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/mundo/lib/three/build/three.module.js", "three/addons/": "/mundo/lib/three/addons/" } }</script>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { modelo } from '/mundo/js/nucleo/carga.js';
+import { instalaTono } from '/mundo/js/luz/tono.js';
+import { preparaModelo, vistePersona } from '/mundo/js/gente/molde_gente.js';
+const _RLR = 'Ricardo López Reyero'; instalaTono();
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+const escena = new THREE.Scene(); escena.background = new THREE.Color(0x8296a3);
+// estudio: ventana grande al frente, relleno y dos contras; se hornea en el reflejo
+{ const e = new THREE.Scene(), p = (x, y, z, w, h, c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: 2 })); m.position.set(x, y, z); m.lookAt(0, 1, 0); e.add(m); };
+  e.add(new THREE.Mesh(new THREE.BoxGeometry(14, 9, 14), new THREE.MeshBasicMaterial({ color: 0x59636b, side: THREE.BackSide })));
+  p(3, 3, 4.5, 3.4, 2.6, 0xfff0dc, 7); p(-4.5, 1.8, 3, 3.5, 3.5, 0xdfeaff, 1.6); p(-3, 3.2, -4, 1.6, 2.6, 0xfff6ee, 5); p(3.6, 2.8, -3.6, 1.6, 2.6, 0xeef4ff, 4);
+  const g = new THREE.PMREMGenerator(r); escena.environment = g.fromScene(e, 0.02).texture; }
+const sol = new THREE.DirectionalLight(0xffe9cf, 2.1); sol.position.set(1.7, 3.0, 2.6); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -0.0003; sol.shadow.normalBias = 0.012;
+Object.assign(sol.shadow.camera, { left: -1.2, right: 1.2, top: 1.6, bottom: -1.4, near: 0.5, far: 8 }); sol.target.position.set(0, 0.9, 0); escena.add(sol, sol.target);
+const piso = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshStandardMaterial({ color: 0xb9b2a6, roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
+const cam = new THREE.PerspectiveCamera(20, 1, 0.05, 40); let actual = null, info = null;
+window.retrata = async (id, vistas, w, h) => {
+  info ??= await fetch('/mundo/modelos/gente/gente.json?' + Date.now()).then(x => x.json()); const ficha = info.personas.find(p => p.id === id); if (actual) escena.remove(actual);
+  const g = await modelo('/mundo/modelos/gente/' + id + '.glb'), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
+  preparaModelo(g, ficha, { mundo }); actual = g.scene; const c = ficha.tintables || {};
+  vistePersona(actual, { ficha, nombre: 'Isla', lentes: ficha.lentes, camisa: c.camisa || c.vestido, abajo: c.pantalon || c.falda, mundo });
+  actual.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; } });
+  const mz = new THREE.AnimationMixer(actual), clip = g.animations.find(a => a.name === 'quieto'); if (clip) { mz.clipAction(clip).play(); mz.setTime(1.2); }
+  escena.add(actual); actual.updateMatrixWorld(true); const cab = actual.getObjectByName('cabeza').getWorldPosition(new THREE.Vector3()), sal = {};
+  const T = { cara: [0.095, 0.40, 12], tres: [0.095, 0.40, 42], perfil: [0.095, 0.40, 88], torso: [-0.28, 0.95, 18], cuerpo: [null, 1.98, 18], espalda: [null, 1.98, 180], lado: [null, 1.98, 80], piernas: [-1.05, 1.05, 25] };
+  await new Promise(f => setTimeout(f, 120)); const largo = w; 
+  for (const v of vistas) { const [dy, alto, ang] = T[v], a = ang * Math.PI / 180, cy = dy === null ? 0.93 : cab.y + dy, d = alto / 2 / Math.tan(cam.fov * Math.PI / 360); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    actual.rotation.y = -a; const c0 = dy === null ? new THREE.Vector3(0, cy, 0) : new THREE.Vector3(cab.x, cy, cab.z + 0.03).applyAxisAngle(new THREE.Vector3(0, 1, 0), -a); cam.position.set(c0.x, cy + 0.02, c0.z + d); cam.lookAt(c0); mz.update(0); actual.updateMatrixWorld(true);
+    r.render(escena, cam); r.render(escena, cam); sal[v] = r.domElement.toDataURL('image/png'); }
+  return sal;
+};
+window.__lista = true;
+</script>
