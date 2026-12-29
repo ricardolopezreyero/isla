@@ -182,7 +182,7 @@ def acomoda(tuv, ocup, grupos=None, n=256):
     return sal, notas
 
 
-def pinta(destino, fuente, viejo, nuevo):
+def pinta(destino, fuente, viejo, nuevo, ocup=None, margen=8):
     """Copia en `destino` (n×n×3) los téxeles de `fuente` que iban en el desplegado `viejo`, ahora en `nuevo`. Devuelve lo pintado (bool)."""
     n, m = destino.shape[0], fuente.shape[0]
     F, B = escultura.rasteriza(nuevo, np.arange(len(nuevo)), n)
@@ -192,10 +192,21 @@ def pinta(destino, fuente, viejo, nuevo):
     i, j = y.astype(int), x.astype(int)
     a, b = (y - i)[:, None], (x - j)[:, None]
     destino[en] = (fuente[i, j] * (1 - b) + fuente[i, j + 1] * b) * (1 - a) + (fuente[i + 1, j] * (1 - b) + fuente[i + 1, j + 1] * b) * a
+    hay = en.copy()                                          # margen: la orilla se extiende para que el filtrado no traiga otro color
+    libre = np.ones_like(en) if ocup is None else ~ocup
+    for _ in range(margen):
+        S, K = np.zeros_like(destino), np.zeros(en.shape, np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            h = np.roll(hay, (dy, dx), (0, 1))
+            K += h
+            S += np.roll(destino, (dy, dx), (0, 1)) * h[..., None]
+        q = (K > 0) & ~hay & libre
+        destino[q] = S[q] / K[q][:, None]
+        hay |= q
     return en
 
 
-def despeja(M, contorno, zs, cy, holgura=0.004):
+def despeja(M, contorno, zs, cy, holgura=0.004, arriba=0.05):
     """Empuja hacia afuera los puntos de M que quedan dentro del cuerpo. contorno(z) → radios por ángulo; zs: alturas a revisar."""
     R = [(z, contorno(z)) for z in zs]
     R = [(z, r) for z, r in R if r is not None]
@@ -210,7 +221,48 @@ def despeja(M, contorno, zs, cy, holgura=0.004):
     g = np.clip((co[:, 2] - za[i]) / (za[i + 1] - za[i]), 0, 1)
     en = lambda a: Q[a, j % n] * (1 - f) + Q[a, (j + 1) % n] * f
     lim = en(i) * (1 - g) + en(i + 1) * g + holgura
+    sube = 1 - escultura._sube(za[-1], za[-1] + arriba, co[:, 2])          # por encima de lo revisado se desvanece
     r = np.hypot(co[:, 0], co[:, 1] - cy)
-    k = np.where((co[:, 2] > za[0]) & (r < lim) & (r > 0.45 * lim), lim / np.maximum(r, 1e-4), 1)
+    k = np.where((co[:, 2] > za[0]) & (r < lim) & (r > 0.45 * lim), 1 + (lim / np.maximum(r, 1e-4) - 1) * sube, 1)
     co[:, 0] *= k
     co[:, 1] = cy + (co[:, 1] - cy) * k
+
+
+def bajo_tela(pieles, tela, sel=None, holgura=0.004, lejos=0.035, tope=0.024, orilla=0.012):
+    """Mete la piel de `pieles` (lista de piezas) lo justo para que nunca atraviese la prenda `tela` (caras `sel`).
+    Las piezas se tratan como una sola superficie: donde se tocan se mueven igual y no se abre ninguna rendija."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    f = np.nonzero(np.ones(len(tela["tv"]), bool) if sel is None else sel)[0]
+    P, T = tela["co"], tela["tv"][f]
+    arbol = BVHTree.FromPolygons([Vector(v) for v in P.tolist()], T.tolist())
+    nt = tela["cn"][f].mean(1)
+    nt /= np.maximum(np.linalg.norm(nt, axis=1, keepdims=True), 1e-9)
+    co = np.concatenate([q["co"] for q in pieles])
+    n0 = np.cumsum([0] + [len(q["co"]) for q in pieles])
+    tv = np.concatenate([q["tv"] + a for q, a in zip(pieles, n0)])
+    s = escultura._solda(co)
+    m = s.max() + 1
+    N = np.zeros((m, 3))
+    np.add.at(N, s[tv].ravel(), np.concatenate([q["cn"] for q in pieles]).reshape(-1, 3))
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    X = np.zeros((m, 3))
+    X[s] = co
+    d = np.zeros(m)
+    for i in range(m):
+        loc, _, k, dist = arbol.find_nearest(Vector(X[i]), lejos)
+        if loc is None or nt[k] @ N[i] < 0.2:
+            continue
+        v = X[i] - np.array(loc)
+        alto = v @ nt[k]
+        lado = np.linalg.norm(v - alto * nt[k])              # fuera de la orilla de la prenda: se desvanece
+        d[i] = np.clip(alto + holgura, 0, tope) * (1 - escultura._sube(orilla * 0.3, orilla, lado))
+    ar = np.concatenate([s[tv][:, [0, 1]], s[tv][:, [1, 2]], s[tv][:, [2, 0]]])
+    for _ in range(2):                                       # los vecinos acompañan: sin escalones
+        a, c = np.zeros(m), np.zeros(m)
+        np.add.at(a, ar[:, 0], d[ar[:, 1]]), np.add.at(a, ar[:, 1], d[ar[:, 0]])
+        np.add.at(c, ar[:, 0], 1), np.add.at(c, ar[:, 1], 1)
+        d = np.maximum(d, 0.75 * a / np.maximum(c, 1))
+    for q, a, b in zip(pieles, n0, n0[1:]):
+        q["co"] -= (N * d[:, None])[s[a:b]]
+    return int((d > 1e-4).sum())

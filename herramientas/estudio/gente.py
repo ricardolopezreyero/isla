@@ -2372,20 +2372,12 @@ def compone(p):
         cb_ = pb["co"][pb["tv"]].mean(1)
         fo_ = prendas.forro(pb, (pb["clase"] == "sup") & (pb["W"][:, i_br].sum(1)[pb["tv"]].mean(1) < 0.5) & (cb_[:, 1] < 0.06))
         panza = prendas.piel_bajo(base, i_br, None, zp_ + 0.005, h("Neck")[2] + 0.02, 0.008, 0.006, frente=0.118)
-        # la piel sólo está a flor en la abertura; bajo la tela se mete para que nunca la atraviese
-        n_ = np.zeros_like(panza["co"])
-        np.add.at(n_, panza["tv"].ravel(), panza["cn"].reshape(-1, 3))
-        n_ /= np.maximum(np.linalg.norm(n_, axis=1, keepdims=True), 1e-9)
-        fr_ = np.unique(pb["tv"][(pb["clase"] == "sup") & (cb_[:, 1] < 0.0) & (np.abs(cb_[:, 0]) < 0.16)])
-        q_, r_ = pb["co"][fr_], panza["co"]
-        for s_ in (1, -1):
-            zz_ = np.arange(zp_ - 0.02, h("Neck")[2], 0.03)
-            or_ = np.array([np.min((q_[:, 0] * s_)[(np.abs(q_[:, 2] - z) < 0.035) & (q_[:, 0] * s_ > -0.02)], initial=0.12) for z in zz_])
-            en_ = r_[:, 0] * s_ > 0
-            r_[en_] -= n_[en_] * (0.002 + 0.020 * _sube(0.004, 0.030, r_[en_, 0] * s_ - np.interp(r_[en_, 2], zz_, or_)))[:, None]
+        for q_ in (panza,):
+            q_["W"], q_["nombres"] = q_["W"][:, [base["nombres"].index(k) for k in B["nombres"]]], B["nombres"]
+        print("   piel bajo la camisa: %d puntos metidos" % prendas.bajo_tela([qc, panza], pb, (pb["clase"] == "sup") & (cb_[:, 2] < h("Neck")[2] - 0.02), 0.006))
         pb = _junta([pb, fo_])
         print("   camisa abierta: fuera %d caras de la playera (%.2f–%.2f m)" % (dentro_.sum(), zs_.min(), zs_.max()))
-    if panza is not None:
+    if panza is not None and panza["nombres"] is not B["nombres"]:
         panza["W"] = panza["W"][:, [base["nombres"].index(k) for k in B["nombres"]]]
         panza["nombres"] = B["nombres"]
     partes = [qa, qc, pb]
@@ -2447,6 +2439,11 @@ def compone(p):
             bt_ = base["tv"][tronco]
             prendas.despeja(q_inf, lambda z: _contorno(base["co"], bt_, z, 48, huesos["pelvis"][1]), np.arange(zp_ - 0.06, zp_ + 0.12, 0.012), huesos["pelvis"][1], 0.005)
             q_inf["cn"] = _normales_de(q_inf["co"], q_inf["tv"])
+            prendas.bajo_tela([pb] if desnudo else [panza], q_inf, q_inf["co"][q_inf["tv"]].mean(1)[:, 2] > zp_ - 0.10, 0.004, 0.05, 0.03, 0.02)
+            if p.get("abierta"):                              # la camisa va por fuera del pantalón
+                it_ = q_inf["tv"]
+                alto_ = np.percentile(q_inf["co"][:, 2], 99.5)
+                prendas.despeja(pb, lambda z: _contorno(q_inf["co"], it_, z, 48, huesos["pelvis"][1]), np.arange(alto_ - 0.16, alto_ - 0.004, 0.012), huesos["pelvis"][1], 0.007)
         elif C is not B or p.get("mete"):
             _mete_debajo(pb, q_inf, (zi == 0) | (zi == 1), huesos)
         partes.append(q_inf)
@@ -2537,6 +2534,14 @@ def _lee(fuente, clave, tipo, n=2048):
     if im.size != (n, n):
         im = im.resize((n, n), Image.LANCZOS)
     return np.asarray(im).astype(np.float32) / 255.0
+
+
+def _pareja(L, en, ref, cuanto=0.7, radio=26.0):
+    """Manchas anchas de la piel parejas (Lab): la unión entre islas del desplegado no se nota; el poro y la vena se quedan."""
+    e = en.astype(np.float32)
+    pes = np.maximum(_desenfoca(e, radio), 1e-3)
+    ancho = np.stack([_desenfoca((L[..., k] - ref[k]).astype(np.float32) * e, radio) / pes for k in range(3)], -1)
+    return L - cuanto * ancho * e[..., None]
 
 
 def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
@@ -2634,6 +2639,10 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
         col = col * (1 - w) + ancho * w
         w = _desenfoca(mt, 6.0)[..., None]                   # y su relieve
         nor = nor * (1 - w) + _desenfoca_rgb(nor, 30.0) * w
+    if B["fuente"].endswith("Sports_Male_01"):               # torso de piel completo: brazos, pecho y espalda del mismo tono
+        en_ = np.asarray(_mascara(pb["tuv"], range(len(pb["tuv"])), n)) > 0
+        L_ = _lab(col)
+        col = np.where(en_[..., None], np.clip(_lab_a_rgb(_pareja(L_, en_, np.median(L_[en_][::7], 0))), 0, 1), col).astype(np.float32)
     ocup = _marca_atlas(None, pb["tuv"], range(len(pb["tuv"])), n)
     for q, M in ((q_inf, C), (q_pie, dueno)):
         if q is None or not len(q["tv"]):
@@ -2659,9 +2668,11 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
             ref_ = np.median(L_[np.asarray(_mascara(q["_viejo"], range(len(q["tuv"])), n)) > 0][::7], 0)
             raro = np.clip(_desenfoca((_sube(12, 20, np.hypot(L_[..., 1] - ref_[1], L_[..., 2] - ref_[2])) * 1.0).astype(np.float32), 4.0) * 2, 0, 1)[..., None]
             ps_[0] = ps_[0] * (1 - raro) + np.clip(_lab_a_rgb(ref_[None])[0], 0, 1) * raro
-            ps_[0] = np.clip(_lab_a_rgb(_lab(ps_[0].astype(np.float32)) + (meta - ref_)), 0, 1).astype(np.float32)
+            en_ = np.asarray(_mascara(q["_viejo"], range(len(q["tuv"])), n)) > 0
+            ps_[0] = np.clip(_lab_a_rgb(_pareja(_lab(ps_[0].astype(np.float32)), en_, ref_) + (meta - ref_)), 0, 1).astype(np.float32)
         for a_, b_ in zip((col, nor, esp), ps_):
-            prendas.pinta(a_, b_, q["_viejo"], q["tuv"])
+            prendas.pinta(a_, b_, q["_viejo"], q["tuv"], ocup)
+        ocup = ocup | _marca_atlas(None, q["tuv"], range(len(q["tuv"])), n)
     os.makedirs(TMP, exist_ok=True)
     sal = {}
 
