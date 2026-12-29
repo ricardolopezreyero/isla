@@ -10,7 +10,7 @@
 import { eligeCalidad } from './ajustes.js';
 
 const CALLADA = 9000, INTENTOS = 6, A_LA_VEZ = 8, NUESTRO = /^\/mundo\/(modelos|datos|tex|lib)\//;     // ms sin que llegue nada para darla por muerta
-const real = window.fetch.bind(window), guardado = new Map(), pedidos = new Set();
+const real = window.fetch.bind(window), guardado = new Map(), pedidos = new Set(), leidos = new Map();
 const base = new URL('../../', import.meta.url), espera = ms => new Promise(r => setTimeout(r, ms));
 window.__latido = 0;
 
@@ -67,7 +67,7 @@ export async function adelanta() {
 /** Al abrir el telón: lo de la segunda tanda, con menos prisa para no estorbar al que ya camina. */
 export const adelantaResto = () => lista && adelantaEstos(lista.archivos.filter(a => !a[2]), 4);
 /** Con todo puesto, lo adelantado que nadie usó se suelta. */
-export const sueltaAdelanto = () => { guardado.clear(); lista = null; };
+export const sueltaAdelanto = () => { guardado.clear(); leidos.clear(); lista = null; };
 
 export async function imagenDe(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
@@ -75,7 +75,9 @@ export async function imagenDe(url) {
   try { await img.decode(); } finally { URL.revokeObjectURL(dir); }
   return img;
 }
-export async function pixeles(url) {
+/** Compartido: las máscaras del terreno las leen varias capas y se abren una sola vez (sólo lectura). */
+export function pixeles(url) { if (!leidos.has(url)) leidos.set(url, abrePixeles(url)); return leidos.get(url); }
+async function abrePixeles(url) {
   const img = await imagenDe(url), cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
   const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
   return { w: img.width, h: img.height, d: g.getImageData(0, 0, img.width, img.height).data };

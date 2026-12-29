@@ -7,7 +7,7 @@ Mundo 3D caminable en el navegador (three.js, WebGL, sin compilar), publicado en
 ## Reglas que no se rompen
 1. **Un cambio, un lugar.** Dónde está cada cosa: `data/mundo.json`. Cómo se ve: `materiales/materiales.js`. Cuánto pesa: `nucleo/ajustes.js`. Si para un cambio hay que tocar dos sitios, primero se arregla eso.
 2. **Un cambio sólo mueve lo que tiene junto.** Todo lo que se sortea pasa por `nucleo/sorteo.js`, con `r.en(lugar)` antes de cada cosa. Lo vigila `pruebas/vecindad.cjs`.
-3. **Nada entra a la escena en frío.** Con el mundo ya abierto, lo nuevo pasa por `mundo.estrena(objeto)`; lo que se baja, por `nucleo/carga.js`. Si no, se congela la imagen.
+3. **Nada entra a la escena en frío.** Con el mundo ya abierto, lo nuevo pasa por `mundo.estrena(objeto)`; lo que se baja, por `nucleo/carga.js` (y toda la red, por `nucleo/red.js`). Si no, se congela la imagen.
 4. **Ningún objeto nuevo por cuadro.** En `actualiza()` no hay `new`, ni listas, ni funciones que se creen cada vez. Movimiento siempre multiplicado por `dt`.
 5. **Lo repetido se dibuja una vez** (`nucleo/lotes.js` o `InstancedMesh`). Una sola luz con sombra: el sol.
 6. **Se mide, no se estima.** Antes y después, con `herramientas/pruebas/`. Un celular emulado no es un celular: decirlo.

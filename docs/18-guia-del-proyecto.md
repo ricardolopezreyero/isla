@@ -128,9 +128,10 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 
 | Pregunta | Orden |
 |---|---|
-| **¿Está todo bien?** (plano, vecindad, capas y velocidad en los dos equipos; 2 minutos) | `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` |
+| **¿Está todo bien?** (plano, vecindad, capas, mala red y velocidad en los dos equipos; 2 a 3 minutos) | `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` |
 | ¿Se ve igual o mejor? | `ISLA_GPU=1 GENTE=0 node herramientas/pruebas/fotos.cjs <carpeta>` antes y después; `HORA=21` para la noche |
 | ¿Se movió algo que no debía? | `node herramientas/pruebas/vecindad.cjs` · `huella.cjs antes.json` y `huella.cjs despues.json antes.json` |
+| ¿Abre aunque el internet falle? | `red.cjs baja` |
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
 | ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |
 | ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
@@ -199,6 +200,7 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | Qué se vio | Por qué | Cómo se evita |
 |---|---|---|
 | Alargar un camino 5 m cambió todas las plantas de la isla | Un solo sorteo en fila para todos | `sorteo().en(lugar)` y `vecindad.cjs` |
+| Publicado, una visita se quedó cargando para siempre, y entrar directo tardaba 22 s | Una descarga se quedó muda y nadie la volvió a pedir; además cada capa esperaba a la anterior para empezar a bajar lo suyo | `nucleo/red.js` pide todo en paralelo e insiste; un vigilante en `index.html` recarga si nada llega en 30 s. Lo prueba `red.cjs` |
 | La imagen se congelaba al aparecer la gente | Se preparaba al momento de mostrarse, y dos veces | `mundo.estrena()` |
 | Las personas no cargaban de cerca y las fotos no lo decían | El compresor dañaba los gestos y las fotos eran sin gente | `glb.py` reabre y verifica cada archivo; correr también `gente.cjs` |
 | Dos fotos «iguales» salían distintas | El viento avanzaba durante la carga | `captura=1` y `gente=7` |
