@@ -46,6 +46,7 @@ export class Buzo {
     const ojo = p.y + j.ojos, es = this.es(p.x, j.nadando ? ojo : p.y + 0.9, p.z); this.enPaso = es || (b.hay && this.enPaso && !(p.x < PUERTA && p.y > 12) && campo(p.x, ojo, p.z) >= 0.35);
     if (!this.enPaso) { b.hay = false; return; }
     if (!j.nadando) {
+      this.nivel = 0; this.rapidez = 0;                               // a pie sólo se anda en la gruta y su escalera
       for (let it = 0; it < 3; it++) { let movio = false;
         for (let q = 0; q < 3; q++) { const alto = q === 0 ? 0.62 : q === 1 ? 1.1 : 1.55, R = q === 2 ? 0.26 : 0.35, d = campo(p.x, p.y + alto, p.z); if (d <= -R) continue; normal(p.x, p.y + alto, p.z, n3, 0.2); const h = Math.hypot(n3[0], n3[2]); if (h < 0.25 || (q === 0 && Math.abs(n3[1]) > 0.72)) continue; const e = Math.min(0.4, d + R + 0.004); p.x -= n3[0] / h * e; p.z -= n3[2] / h * e; movio = true; }
         if (!movio) break; }

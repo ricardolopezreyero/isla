@@ -35,7 +35,7 @@ function focos(i) {
   const sobre = (a, d) => { const h = topa(i, a); return { ...h, q: [h.p[0] + h.n[0] * d, h.p[1] + h.n[1] * d, h.p[2] + h.n[2] * d] }; };
   if (i > 3 && i < N - 4) {
     if (t === 'cristales' && RX[i] > 5.0) { const a = r() < 0.55 ? -0.35 - r() * 0.75 : r() * TAU, s = r() < 0.5 ? a : Math.PI - a, h = sobre(s, 1.4), g = Math.floor(i / 9) % 4; foco(h.q, GEMAS[r() < 0.8 ? g : (g + 1) % 4], 1.5 + r() * 1.2, 9, 'gema', { h, tam: 1.5 + r() * r() * 4.6, tono: g }); }
-    if (t === 'viva') for (let w = 0; w < 2; w++) { const h = sobre(r() * TAU, 0.6); foco(h.q, VIVOS[(Math.floor(i / 7) + (r() < 0.25 ? 1 : 0)) % 5], 0.8 + r() * 0.9, 6, 'vivo', { h, tam: 0.8 + r() * 1.5 }); }
+    if (t === 'viva') for (let w = 0; w < 2; w++) { const h = sobre(r() * TAU, 0.6); foco(h.q, VIVOS[(Math.floor(i / 7) + (r() < 0.25 ? 1 : 0)) % 5], 0.5 + r() * 0.65, 6, 'vivo', { h, tam: 0.8 + r() * 1.5 }); }
     if (t === 'brasa' && i % 2 === 0) { const h = sobre((r() < 0.5 ? -0.55 : -2.6) + (r() - 0.5) * 0.5, 1.0); foco(h.q, [1.0, 0.30, 0.055], 2.3 + r() * 1.8, 10, 'brasa', { h, tam: 1 + r() * 1.6 }); }
     if ((t === 'raices' || t === 'columnas' || t === 'bruma' || t === 'nacar') && i % 4 === 0) {
       const h = sobre(-0.2 - r() * 0.6 - (r() < 0.5 ? Math.PI * 0.62 : 0), 0.7), col = { raices: [0.35, 1.0, 0.42], columnas: [1.0, 0.66, 0.30], bruma: [0.52, 0.80, 1.0], nacar: [1.0, 0.82, 0.62] }[t];
@@ -46,11 +46,12 @@ function focos(i) {
       if (y1 !== null && y0 !== null) { const col = t === 'raices' ? [0.62, 1.0, 0.52] : [0.62, 0.94, 1.0]; foco([x, y0 + 1.6, z], col, t === 'haces' ? 2.3 : 1.4, 9, 'haz', { y0, y1, ancho: 1.2 + r() * 1.7, k: t === 'haces' ? 1 : 0.6 }); foco([x, y1 - 1.5, z], col, 1.7, 8, 'nada'); }
     }
     // en cada estrechez, un anillo de pólipos: es lo que se alcanza a ver desde la sala anterior y dice por dónde se sigue
-    if (RX[i] < 4.9 && i % 2 === 0 && deBoca(X[i], Z[i]) > 6 && (Z[i] > 565 || Z[i] < 500)) { const h = sobre(r() * TAU, 0.6); foco(h.q, [0.20, 0.92, 0.86], 1.25, 7, 'anemona', { h, tam: 0.7 + r() * 0.6 }); }
+    if (RX[i] < 4.9 && i % 2 === 0 && deBoca(X[i], Z[i]) > 6 && (Z[i] > 565 || Z[i] < 500)) { const h = sobre(r() * TAU, 0.6); foco(h.q, [0.20, 0.92, 0.86], t === 'viva' ? 0.45 : 0.95, 7, 'anemona', { h, tam: 0.7 + r() * 0.6 }); }
   }
   if (Math.abs(Z[i] - 536) < 1.6) {
     foco([45.5, 3.6, 516], [1.0, 0.62, 0.30], 3.0, 13, 'nada'); foco([37, 3.4, 511.5], [1.0, 0.62, 0.30], 2.0, 11, 'nada'); foco([24, -3.6, 540], [0.12, 0.78, 0.82], 3.2, 16, 'nada'); foco([33, -2.4, 526], [0.14, 0.86, 0.80], 2.4, 12, 'nada');
-    for (const [x, z, y] of ESCALERA.slice(1, 8)) foco([x + 0.7, y + 0.6, z], [1.0, 0.64, 0.32], 1.15, 7, 'nada');
+    foco([46.5, 23.6, 548], [0.10, 0.62, 0.60], 1.5, 8, 'nada');
+    for (const [x, z, y] of ESCALERA.slice(1, 8)) foco([x + 0.7, y + 0.6, z], [1.0, 0.64, 0.32], y > 14 ? 0.34 : 1.0, 7, 'nada');
   }
   if (Math.abs(Z[i] - 1598) < 1.6) foco([BARCO.x + 1.0, BARCO.y + 2.6, BARCO.z - 4], [1.0, 0.62, 0.26], 2.6, 11, 'nada'), foco([X[i], Y[i] + 4, Z[i]], [0.24, 0.62, 0.72], 1.7, 17, 'nada');
   focosDe.set(i, L); return L;
@@ -109,8 +110,15 @@ class Masa {
   bola(c, r, tipo, tin, o = {}) {
     const A = o.a || 7, B = o.b || 5, i0 = this.p.length / 3, ay = o.ay || 1, s = o.s || 0;
     for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) {
-      const f = j / B * Math.PI, a = (i % A) / A * TAU, x = Math.sin(f) * Math.cos(a), y = Math.cos(f), z = Math.sin(f) * Math.sin(a), k = 1 + (o.rug || 0) * vn(x * 1.7 + s, y * 1.7 + s * 0.3, z * 1.7);
+      const f = j / B * Math.PI, a = (i % A) / A * TAU, x = Math.sin(f) * Math.cos(a), y = Math.cos(f), z = Math.sin(f) * Math.sin(a), k = 1 + (o.rug || 0) * (vn(x * 1.7 + s, y * 1.7 + s * 0.3, z * 1.7) + 0.35 * vn(x * 4.1 + s, y * 4.1, z * 4.1 + s));
       this.v(c[0] + x * r * k, c[1] + y * r * k * ay, c[2] + z * r * k, x, y / ay, z, tipo, tin);
+    }
+    if (o.rug > 0.3) {                                                // la luz sigue las abolladuras: normales de la forma, no de la esfera
+      const P = this.p, N_ = this.n, W = A + 1;
+      for (let j = 1; j < B; j++) for (let i = 0; i <= A; i++) {
+        const q = i % A, a = (i0 + j * W + (q + 1) % A) * 3, b = (i0 + j * W + (q + A - 1) % A) * 3, d = (i0 + (j - 1) * W + q) * 3, e = (i0 + (j + 1) * W + q) * 3, ux = P[a] - P[b], uy = P[a + 1] - P[b + 1], uz = P[a + 2] - P[b + 2], wx = P[d] - P[e], wy = P[d + 1] - P[e + 1], wz = P[d + 2] - P[e + 2];
+        let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const t = (i0 + j * W + i) * 3, l = Math.hypot(nx, ny, nz) || 1, sg = nx * N_[t] + ny * N_[t + 1] + nz * N_[t + 2] < 0 ? -1 / l : 1 / l; N_[t] = nx * sg; N_[t + 1] = ny * sg; N_[t + 2] = nz * sg;
+      }
     }
     for (let j = 0; j < B; j++) for (let i = 0; i < A; i++) { const a = i0 + j * (A + 1) + i, b = a + 1, d = a + A + 1; if (j > 0) this.ix.push(a, b, d); if (j < B - 1) this.ix.push(b, d + 1, d); }
   }
@@ -121,8 +129,9 @@ class Masa {
       let [nx, ny, nz] = [this.n[i * 3], this.n[i * 3 + 1], this.n[i * 3 + 2]]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
       const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
       let ao = 1; if (conAO) ao = fija(0.30 + 0.42 * fija(-campo(x + nx * 0.7, y + ny * 0.7, z + nz * 0.7) / 0.7, 0, 1) + 0.30 * fija(-campo(x + nx * 2.4, y + ny * 2.4, z + nz * 2.4) / 2.2, 0, 1), 0, 1);
+      if (y > 15 && z > 500 && z < 560) ao *= 0.28 + 0.72 * suave(PUERTA + 1, PUERTA + 13, x);                 // arriba la escalera se va oscureciendo: llega con la luz de la puerta de al lado
       n8[i * 4] = nx * 127; n8[i * 4 + 1] = ny * 127; n8[i * 4 + 2] = nz * 127; n8[i * 4 + 3] = ao * 127;
-      luzEn(x, y, z, nx, ny, nz, F, o); for (let q = 0; q < 3; q++) l8[i * 4 + q] = Math.sqrt(fija(o[q] * (0.45 + 0.55 * ao) / 4, 0, 1)) * 255; l8[i * 4 + 3] = claridad(x, y, z) * 255;
+      luzEn(x, y, z, nx, ny, nz, F, o); for (let q = 0; q < 3; q++) l8[i * 4 + q] = Math.sqrt(fija(o[q] * (y > 15 && z > 500 ? ao : 0.45 + 0.55 * ao) / 4, 0, 1)) * 255; l8[i * 4 + 3] = claridad(x, y, z) * 255;
       for (let q = 0; q < 4; q++) { t8[i * 4 + q] = fija(this.t[i * 4 + q], 0, 1) * 255; c8[i * 4 + q] = fija(this.c[i * 4 + q] / (q < 3 ? 1.6 : 1), 0, 1) * 255; }
     }
     return { pos, n8, l8, t8, c8, ix: m > 65535 ? new Uint32Array(this.ix) : new Uint16Array(this.ix) };
@@ -199,7 +208,7 @@ function siembra(k, dens, M, Q, H, peces) {
       gotera(M, x, y1, z, L, r0, true, r, cal, col); if (lejos && r() < 0.62) gotera(M, x, y0, z, Math.min(L * (0.3 + r() * 0.5), alto - L - 0.3), r0 * 1.35, false, r, cal, col);
     }
     // piedras sueltas al pie de las paredes
-    if (!enGruta || Z[i] > 560) for (let q = 0; q < 2 * dens; q++) { const o = (r() < 0.5 ? -1 : 1) * (0.62 + r() * 0.34) * RX[i], x = X[i] + sx * o, z = Z[i] + sz * o, y = vertical(x, Y[i], z, 0), R = 0.25 + r() * r() * 1.3; if (y !== null && Math.abs(o) > 2.8) M.bola([x, y + R * 0.18, z], R, [0.2, 0, 0, 0], tin(tr.tinte, 0.85 + r() * 0.2), { a: 8, b: 6, rug: 0.5, s: r() * 50, ay: 0.72 }); }
+    if (!enGruta || Z[i] > 560) for (let q = 0; q < 2 * dens; q++) { const o = (r() < 0.5 ? -1 : 1) * (0.62 + r() * 0.34) * RX[i], x = X[i] + sx * o, z = Z[i] + sz * o, y = vertical(x, Y[i], z, 0), R = 0.25 + r() * r() * 1.3; if (y !== null && Math.abs(o) > 2.8) M.bola([x, y + R * 0.18, z], R, [0.2, 0, 0, 0], tin(tr.tinte, 0.85 + r() * 0.2), { a: dens > 0.7 ? 16 : 10, b: dens > 0.7 ? 11 : 7, rug: 0.5, s: r() * 50, ay: 0.72 }); }
     for (const f of focos(i)) {
       const h = f.h, c = f.c, mx = Math.max(...c), col = c.map(v => v / mx);
       if (f.que === 'gema') racimo(Q, h, f, r, dens);
@@ -210,7 +219,7 @@ function siembra(k, dens, M, Q, H, peces) {
     }
     if (t === 'brasa' && RX[i] > 6) basalto(M, i, r, dens);
     if (t === 'raices') raices(M, i, r, dens);
-    if (t === 'canon' || t === 'garganta') if (!fuera) abanicos(M, i, r, dens, t);
+    if (t === 'canon' || t === 'garganta') if (deBoca(X[i], Z[i]) > -9) abanicos(M, i, r, dens, t);
     if (i % 9 === 4) { const que = { garganta: 'plata', barco: 'plata', columnas: 'ciego', haces: 'plata', raices: 'plata', cristales: 'faro', gruta: 'ciego', viva: 'faro', nacar: 'ciego', bruma: 'ciego', canon: 'plata' }[t]; if (que && RX[i] > 6) peces.push({ que, x: X[i] + sx * (r() - 0.5) * RX[i] * 0.7, y: Y[i] + (r() - 0.35) * RY[i] * 0.5, z: Z[i] + sz * (r() - 0.5) * RX[i] * 0.7, r: Math.min(RX[i], RY[i] * 1.3) * (0.32 + r() * 0.16), s: r() * 100 }); }
   }
   if (BARCO.z >= z0 && BARCO.z < z1) barco(M);
@@ -266,7 +275,7 @@ function raices(M, i, r, dens) {                                       // raíce
 function abanicos(M, i, r, dens, t) {                                  // cerca del mar: esponjas y abanicos de colores en las paredes
   if (t === 'garganta' && r() < 0.3) return;
   for (let q = 0; q < 1.6 * dens; q++) {
-    const h = topa(i, r() * TAU), n = h.n, c = [[0.9, 0.28, 0.20], [0.95, 0.60, 0.16], [0.62, 0.22, 0.60], [0.85, 0.80, 0.35]][Math.floor(r() * 4)];
+    const h = topa(i, r() * TAU); if (h.t > 9) continue; const n = h.n, c = [[0.9, 0.28, 0.20], [0.95, 0.60, 0.16], [0.62, 0.22, 0.60], [0.85, 0.80, 0.35]][Math.floor(r() * 4)];
     if (r() < 0.5) for (let e = 0; e < 4; e++) { const p = pega(h, r() * TAU, r() * 0.5); if (!p) continue; const L = 0.25 + r() * 0.6, R = 0.05 + r() * 0.07; M.tubo([0, 1, 2, 3].map(j => { const u = j / 3; return [p[0] + n[0] * L * u, p[1] + (n[1] * 0.5 + 0.6) * L * u, p[2] + n[2] * L * u, R * (0.8 + 0.5 * u)]; }), 8, [0, 0, 0, 1], [...c.map(v => v * 0.8), 0.9]); }
     else { const p = pega(h, 0, 0); if (!p) continue; const a0 = r() * TAU; for (let e = 0; e < 9; e++) { const a = a0 + (e - 4) * 0.2, L = 0.7 + r() * 0.9, ux = Math.cos(a), uy = Math.sin(a), P = []; const T1 = Math.abs(n[1]) < 0.9 ? [n[2], 0, -n[0]] : [1, 0, 0]; for (let j = 0; j <= 4; j++) { const u = j / 4; P.push([p[0] + (n[0] * 0.9 + T1[0] * ux * 0.7) * L * u, p[1] + (n[1] * 0.9 + uy * 0.6) * L * u, p[2] + (n[2] * 0.9 + T1[2] * ux * 0.7) * L * u, 0.022 * (1.2 - u)]); } M.tubo(P, 4, [0, 0, 0, 1], [...c, 0.9]); } }
   }

@@ -119,7 +119,7 @@ export async function monta(mundo) {
     g.setIndex(new THREE.BufferAttribute(d.ix, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = 'fondo:' + nombre; m.matrixAutoUpdate = false; return m;
   }
   const laminas = []; { const pon = (x, z, r, y, tono, cielo) => { const m = M.lamina.clone(); m.uniforms = { ...M.lamina.uniforms, uTono: { value: new THREE.Color(...tono) }, uCielo: { value: new THREE.Color(...cielo) } }; const g = new THREE.CircleGeometry(r, 40); g.rotateX(-Math.PI / 2); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = 3; o.name = 'agua quieta'; o.k = [Math.floor((z - r) / LADO), Math.floor((z + r) / LADO)]; o.visible = false; laminas.push(o); };
-    pon(GRUTA.x, GRUTA.z, GRUTA.r + 1.5, 0, [0.02, 0.42, 0.46], [0.62, 0.40, 0.20]); for (const c of CAMARAS) pon(c.x, c.z, c.r, c.nivel, [0.03, 0.34, 0.42], c.x === 121 ? [0.42, 0.46, 0.78] : [0.50, 0.46, 0.34]); }
+    pon(GRUTA.x, GRUTA.z, GRUTA.r + 1.5, 0, [0.02, 0.42, 0.46], [0.62, 0.40, 0.20]); for (const c of CAMARAS) pon(c.x, c.z, c.r, c.nivel, c.x === 121 ? [0.10, 0.055, 0.045] : [0.03, 0.34, 0.42], c.x === 121 ? [0.34, 0.095, 0.030] : [0.44, 0.40, 0.30]); }
   let conLaminas = false;
   /** Pide, uno por uno, los pedazos que hacen falta alrededor de k, y suelta los que quedaron atrás. */
   function ventana(k) {

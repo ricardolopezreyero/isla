@@ -184,7 +184,7 @@ export function materiales(baja) {
         vec3 anillos = vec3(0.0); { float q = distance(p, uLampPos.xz); float r = sin(q * 5.0 - uT * 5.0) * exp(-q * 0.7); N.xz += r * 0.05; N = normalize(N); }
         bool abajo = cameraPosition.y < vP.y; if (abajo) N = -N;
         float nv = max(dot(N, V), 0.0), F = 0.03 + 0.97 * pow(1.0 - nv, abajo ? 2.2 : 4.5); vec3 R = reflect(-V, N);
-        float bov = 0.35 + 0.65 * vn3(vec3(R.xz * 5.0 + p * 0.3, 3.0)); vec3 alto = uCielo * bov * bov * 1.7;
+        float bov = 0.55 + 0.45 * vn3(vec3(R.xz * 2.6 + p * 0.22 + N.xz * 5.0, 3.5)); vec3 alto = uCielo * bov * bov * 1.15;
         vec3 col; float a;
         if (!abajo) { float brinca = pow(max(R.y, 0.0), 1.5); col = alto * F * 1.6 + uTono * (0.10 + 0.16 * h) * (1.0 - F); col += uCielo * pow(max(dot(R, normalize(vec3(0.45, 0.6, -0.3))), 0.0), 120.0) * 3.0; a = clamp(0.30 + F * 0.8 + 0.018 * d, 0.0, 0.94); col += brinca * 0.0; }
         else { float vent = smoothstep(0.60, 0.72, nv); col = mix(uTono * (0.30 + 0.45 * h), uCielo * (0.7 + 0.6 * h) + 0.04, vent); a = mix(0.94, 0.62, vent); }

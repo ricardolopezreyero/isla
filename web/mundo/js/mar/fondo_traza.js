@@ -41,7 +41,7 @@ export const suave = (a, b, x) => { const t = fija((x - a) / (b - a), 0, 1); ret
 // agua: color de la lejanía (lineal) · turbia: qué tan rápido se pierde la vista · tinte: color de la piedra · luz: claridad mínima
 // rug: qué tan arrugada es la roca · piso: a qué fracción del medio alto queda la arena · dec: qué se le siembra (lo lee fondo_obrero.js)
 export const TRAMOS = [
-  { id: 'garganta',  agua: [0.012, 0.150, 0.235], turbia: 0.030, tinte: [0.78, 0.84, 0.86], luz: [0.050, 0.120, 0.150], rug: 1.3, piso: 0.62 },
+  { id: 'garganta',  agua: [0.012, 0.150, 0.235], turbia: 0.030, tinte: [0.78, 0.84, 0.86], luz: [0.050, 0.120, 0.150], rug: 1.9, piso: 0.62 },
   { id: 'barco',     agua: [0.008, 0.085, 0.135], turbia: 0.026, tinte: [0.80, 0.82, 0.78], luz: [0.030, 0.075, 0.090], rug: 2.0, piso: 0.55 },
   { id: 'columnas',  agua: [0.010, 0.090, 0.110], turbia: 0.025, tinte: [1.02, 0.94, 0.80], luz: [0.045, 0.080, 0.080], rug: 1.6, piso: 0.70 },
   { id: 'haces',     agua: [0.016, 0.170, 0.200], turbia: 0.022, tinte: [0.90, 0.90, 0.84], luz: [0.050, 0.110, 0.120], rug: 2.1, piso: 0.66 },
@@ -197,7 +197,7 @@ function hueco(x, y, z, fino) {
   const tr = TRAMOS[TR[qi] ?? 0], tr2 = TRAMOS[TR[Math.min(N - 1, qi + 1)] ?? 0], n = ruido(x, y, z), rug = tr.rug + (tr2.rug - tr.rug) * qt, ry = RY[qi] + ((RY[qi + 1] ?? RY[qi]) - RY[qi]) * qt;
   // capas de la piedra: repisas que corren parejas por las paredes
   // …y bloques: aristas donde la piedra se partió (esto sí lo siente quien choca)
-  const bloque = (0.24 - Math.abs(vn(x * 0.19 + 40, y * 0.26, z * 0.19))) * 1.5 * (tr.id === 'garganta' ? 0.6 : 1);
+  const bloque = (0.24 - Math.abs(vn(x * 0.19 + 40, y * 0.26, z * 0.19))) * 1.5 * (tr.id === 'garganta' ? 1.2 : 1);
   const capas = bloque + (fino ? (Math.abs(vn(x * 0.03 + 9, y * 0.55, z * 0.03)) - 0.28) * 1.0 + vn(x * 0.62 + 3, y * 0.9, z * 0.62) * 0.26 + vn(x * 1.35, y * 1.5, z * 1.35) * 0.12 : 0);
   let g = d + (rug * n + capas) * fija((Math.min(RX[qi], ry) - 1.6) * 0.42, 0.25, 1);
   let piso = Y[qi] + ((Y[qi + 1] ?? Y[qi]) - Y[qi]) * qt - ry * (tr.piso + (tr2.piso - tr.piso) * qt), w = 0, sp = 0;
