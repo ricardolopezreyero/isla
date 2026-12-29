@@ -2,7 +2,7 @@
 // Estudio de retratos: cada cuerpo de la isla con el mismo motor, tono y molde del mundo, siempre con la misma luz. Para comparar antes y después.
 //   ISLA_GPU=1 node herramientas/pruebas/retratos.cjs <carpeta> "p01,p02" "cara,perfil,cuerpo" [ancho] [alto]
 //   GENTE_SALIDA=<carpeta>: toma de ahí los pNN.glb recién hechos, sin tocar los del mundo
-//   vistas: cara · tres (tres cuartos) · perfil · torso · cuerpo · lado · espalda · piernas · sentado · cintura (sentado, de cerca) · pretina (de pie, de cerca)      Hoja: hoja.html en la misma carpeta
+//   vistas: cara · tres (tres cuartos) · perfil · torso · cuerpo · lado · espalda · piernas · sentado · cintura (sentado, de cerca) · pretina (de pie, de cerca) · escote      Hoja: hoja.html en la misma carpeta
 const fs = require('fs'), path = require('path'), { sirve, lanza } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero';
 (async () => {

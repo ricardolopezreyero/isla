@@ -6,6 +6,7 @@
 #   acomoda      le busca lugar libre en el atlas de texturas a una pieza ajena · pinta: la copia ahí
 #   acompana     la pretina se mueve con el abdomen (al sentarse no se abre)
 #   tapa_hoyos   cierra los hoyos chicos que traiga una prenda
+#   solapa       ceja de piel bajo la pieza vecina cuando las orillas no casan
 #   forro_dentro el forro del dobladillo no se asoma por fuera
 #   muslo_dentro la pierna sigue por dentro del short hasta la cadera
 #   despeja      empuja una prenda hacia afuera hasta librar el cuerpo que tapa
@@ -395,6 +396,55 @@ def forro_dentro(M, alto=0.16, hueco=0.004):
                 M["co"][v] -= n * (d + hueco)
                 movidos += 1
     return movidos
+
+
+def solapa(M, otra, cerca=0.008, largo=0.008, bajo=0.0012):
+    """Donde la orilla de M toca la pieza `otra` sin casar punto a punto, le agrega una ceja de piel que se mete debajo: no queda rendija."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    s = escultura._solda(M["co"])
+    ar = {}
+    for i, t in enumerate(M["tv"]):
+        for a in range(3):
+            ar.setdefault(tuple(sorted((s[t[a]], s[t[(a + 1) % 3]]))), []).append((i, a))
+    arbol = BVHTree.FromPolygons([Vector(q) for q in otra["co"].tolist()], otra["tv"].tolist())
+    orilla = [v[0] for v in ar.values() if len(v) == 1]
+    orilla = [(i, a) for i, a in orilla if arbol.find_nearest(Vector(M["co"][M["tv"][i][[a, (a + 1) % 3]]].mean(0)), cerca)[0] is not None]
+    if not orilla:
+        return 0
+    fuera = {}
+    for i, a in orilla:                                      # hacia dónde sale la ceja en cada punto: promedio de sus dos lados
+        t = M["tv"][i]
+        p, q, r = M["co"][t[a]], M["co"][t[(a + 1) % 3]], M["co"][t[(a + 2) % 3]]
+        e = (q - p) / max(np.linalg.norm(q - p), 1e-9)
+        d = -((r - p) - e * ((r - p) @ e))
+        d /= max(np.linalg.norm(d), 1e-9)
+        for v, n in ((t[a], M["cn"][i][a]), (t[(a + 1) % 3], M["cn"][i][(a + 1) % 3])):
+            x = fuera.setdefault(s[v], [np.zeros(3), np.zeros(3)])
+            x[0] += d
+            x[1] += n
+    co, W, tv, tuv, cn, base = [], [], [], [], [], []
+    n0 = len(M["co"])
+    for i, a in orilla:
+        t = M["tv"][i]
+        b = (a + 1) % 3
+        for k in (a, b):
+            d, n = fuera[s[t[k]]]
+            d, n = d / max(np.linalg.norm(d), 1e-9), n / max(np.linalg.norm(n), 1e-9)
+            co += [M["co"][t[k]], M["co"][t[k]] + d * largo - n * bajo]
+            W += [M["W"][t[k]]] * 2
+        o = n0 + len(co) - 4
+        tv += [[o + 2, o, o + 1], [o + 2, o + 1, o + 3]]
+        U, C = M["tuv"][i], M["cn"][i]
+        tuv += [[U[b], U[a], U[a]], [U[b], U[a], U[b]]]
+        cn += [[C[b], C[a], C[a]], [C[b], C[a], C[b]]]
+        base += [i, i]
+    M["co"], M["W"] = np.concatenate([M["co"], co]), np.concatenate([M["W"], np.array(W, M["W"].dtype)])
+    for k, x in (("tv", tv), ("tuv", tuv), ("cn", cn)):
+        M[k] = np.concatenate([M[k], np.array(x, M[k].dtype)])
+    for k in ("mat", "clase", "piel"):
+        M[k] = np.concatenate([M[k], M[k][base]])
+    return len(tv)
 
 
 def muslo_dentro(M, caderas, muslos, anillos=4):
