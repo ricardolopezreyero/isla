@@ -284,6 +284,8 @@ def cuadro(e):
     try: c, ar, ab, co, cb, pa = globals()[e["id"]](sem)
     finally: ala = original
     a, k = alas_["arriba"]; pl = plegada(sem + 7, *a[:3])
+    if e["id"] == "garza":                                                 # en lo blanco la sombra entre pluma y pluma casi no se nota
+        for t in (pl, ar, ab, co, cb): t[..., :3] = 1 - (1 - t[..., :3]) * np.float32([.36, .33, .30])
     for n, im in (("cuerpo", c.acaba()), ("parches", pa), ("ala", ar), ("ala_abajo", ab), ("plegada", pl), ("cola", co), ("cola_abajo", cb)): x, y, w, al = AREAS[n]; T[y:y + al, x:x + w] = im[:al, :w]
     return (np.clip(T, 0, 1) * 255 + .5).astype(np.uint8)
 

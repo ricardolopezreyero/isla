@@ -183,6 +183,6 @@ export async function volario(mundo, cupo) {
       const k = filas[i] * 8; vuelo[k] = fase % TAU; vuelo[k + 1] = amp; vuelo[k + 2] = plie; vuelo[k + 3] = diedro; vuelo[k + 4] = pose.cabeza; vuelo[k + 5] = pose.mira; vuelo[k + 6] = pose.parpado; vuelo[k + 7] = pose.patas; pose.cabeza = pose.mira = pose.parpado = pose.patas = 0; pose.pie = false;
     },
     cierra() { for (let i = n; i < antes; i++) lote.setVisibleAt(filas[i], false); antes = n; lote.visible = n > 0; tex.needsUpdate = true; },
-    listo: () => mapa.userData.llega, desmonta() { tex.dispose(); lote.dispose(); },
+    listo: () => mapa.userData.llega, desmonta() { tex.dispose(); },
   };
 }

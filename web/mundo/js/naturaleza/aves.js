@@ -8,7 +8,7 @@ import { DE_SIEMPRE, DE_LAS_TRES_TREINTA_Y_TRES, cuantas, enRato, enLaHora, desp
 import { dado } from './habitat.js';
 
 const TAU = Math.PI * 2, lim = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, vuelta = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
-const TALLA = { golondrina: 1.35, loro: 1.15, tucan: 1.15, gaviota: 1.1 };                 // las chicas, un pelo más grandes: allá arriba se pierden
+const TALLA = { golondrina: 1.35, loro: 1.15, tucan: 1.15, gaviota: 1.1 };                 // las chicas, un pelo más grandes; y todas crecen un poco con la distancia (en `vuela`): allá arriba se pierden
 /** Lugar de cada quien en su parvada: metros [hacia atrás, al lado, hacia arriba]. s: separación. */
 const FORMACION = {
   fila: (i, n, s) => [i * s * 1.15, 0.25 * s * Math.sin(i * 2.1), i * 0.10],
@@ -21,7 +21,7 @@ const FORMACION = {
 };
 
 export function aves(mundo, H, V, k) {
-  const { suelo, costa, NC, costaCerca, puntoCosta } = H, ojo = mundo.camara.position, R = sorteo(911), grupos = [], P = new THREE.Vector3(), P2 = new THREE.Vector3();
+  const { suelo, costa, NC, costaCerca, puntoCosta } = H, ojo = mundo.camara.position, R = sorteo(911), grupos = [], P = new THREE.Vector3(), P2 = new THREE.Vector3(), frente = new THREE.Vector3();
   const nuevo = (esp, n, ruta, alto, radio, pausa, forma, lectura) => {
     const e = V.esp.get(esp), sep = e.ala.sec.at(-1)[0] * 2.3 * (TALLA[esp] || 1), g = { esp, e, ruta, alto, radio, pausa, forma, lectura, voz: e.voz, id: `${esp}${grupos.length}`, pos: new THREE.Vector3(0, -999, 0), vuela: false, m: [], cx: 0, cz: 0, ang: R() * TAU, sent: R() < 0.5 ? 1 : -1, activo: false, espera: pausa * R() * 0.6, u: 0, y: null, a: new THREE.Vector3(), b: new THREE.Vector3(), fi: R() * 9, kc: 0, fin: 0, fuera: 0, ant: false, lejos: true };
     for (let i = 0; i < n; i++) { const [atras, lado, sube] = FORMACION[forma](i, n, sep, R); g.m.push({ i, atras: ruta === 'gira' && (forma === 'suelta' || forma === 'enjambre') ? atras / (forma === 'suelta' ? 400 : 300) * TAU * radio : atras, lado, sube, x: 0, y: 0, z: 0, yaw: 0, alab: 0, cab: 0, fase: R() * TAU, amp: 0, f: 0.9 + R() * 0.2, k: (0.93 + R() * 0.14) * (TALLA[esp] || 1), az: R(), nuevo: true, p: 0 }); }
@@ -35,7 +35,7 @@ export function aves(mundo, H, V, k) {
   function camino(g, dt, t, kc, dCosta, grande) {
     const vel = g.e.vuelo[0], cerca = g.ruta === 'costa' && dCosta > 620 ? 'cruza' : g.ruta;
     if (g.ruta === 'gira') {
-      let ox = ojo.x, oz = ojo.z; if (g.pausa === 0 && g.voz !== 'golondrina' && g.radio && (g.esp === 'gaviota' || g.esp === 'fragata' || g.esp === 'aguila') && dCosta < 700 && g.lectura.length === 1) { puntoCosta(kc, 25, P); ox = P.x; oz = P.z; }
+      let ox = ojo.x, oz = ojo.z; if (g.lectura.length > 1) { ox += frente.x * g.radio * 0.55; oz += frente.z * g.radio * 0.55; }                 // las de la hora grande dan su vuelta más bien del lado que miras if (g.pausa === 0 && g.voz !== 'golondrina' && g.radio && (g.esp === 'gaviota' || g.esp === 'fragata' || g.esp === 'aguila') && dCosta < 700 && g.lectura.length === 1) { puntoCosta(kc, 25, P); ox = P.x; oz = P.z; }
       if (!g.activo || (ox - g.cx) ** 2 + (oz - g.cz) ** 2 > 640000) { g.cx = ox; g.cz = oz; g.activo = true; for (const m of g.m) m.nuevo = true; } const q = Math.min(1, dt * 0.12); g.cx += (ox - g.cx) * q; g.cz += (oz - g.cz) * q; g.ang += g.sent * vel / g.radio * dt; return true;
     }
     if (!g.activo) {
@@ -68,7 +68,7 @@ export function aves(mundo, H, V, k) {
         m.alab += (lim(-giro * Math.min(1, dt * 6) / Math.max(dt, 1e-3) * vel / 9.8, -0.85, 0.85) - m.alab) * Math.min(1, dt * 3); m.cab += (lim((y - m.y) / Math.max(l, 0.02), -0.6, 0.6) - m.cab) * Math.min(1, dt * 3);
       }
       const c = (t + (g.forma === 'fila' ? -m.i * 0.34 + 40 : m.az * ciclo * 3)) % ciclo, aletea = pr < 0.9 || m.cab > 0.14 || c < bate ? 1 : 0; m.amp += ((aletea ? amp : 0) - m.amp) * Math.min(1, dt * 3.5); m.fase += dt * TAU * hz * m.f; m.x = P.x; m.y = y; m.z = P.z;
-      const chico = suave(0, 0.12, pr), quieta = 1 - m.amp / amp, diedro = { fragata: 0.06, aguila: 0.03, pelicano: 0.05, tucan: 0.0 }[g.esp] ?? 0.08, recoge = g.esp === 'tucan' || g.esp === 'golondrina' ? quieta * 0.35 : 0; V.pon(g.esp, m.x, y, m.z, m.yaw, m.cab * 0.8, m.alab, m.k * chico, m.fase, m.amp, recoge, diedro * quieta + 0.04);
+      const chico = suave(0, 0.12, pr), quieta = 1 - m.amp / amp, diedro = { fragata: 0.06, aguila: 0.03, pelicano: 0.05, tucan: 0.0 }[g.esp] ?? 0.08, recoge = g.esp === 'tucan' || g.esp === 'golondrina' ? quieta * 0.35 : 0; V.pon(g.esp, m.x, y, m.z, m.yaw, m.cab * 0.8, m.alab, m.k * chico * (1 + 1.2 * suave(20, 110, Math.hypot(m.x - ojo.x, y - ojo.y, m.z - ojo.z))), m.fase, m.amp, recoge, diedro * quieta + 0.04);
       if (pr >= 0.5) { enAire++; cuenta[g.esp] = (cuenta[g.esp] || 0) + 1; } if (!visto) { visto = true; g.pos.set(m.x, y, m.z); }
     }
     if (!visto) g.pos.y = -999;
@@ -88,7 +88,7 @@ export function aves(mundo, H, V, k) {
     /** Que pasen ya todas las que descansan (pruebas). */
     llama() { for (const g of grupos) g.espera = 0; },
     actualiza(dt, t, h, noche) {
-      enAire = 0; dormidas = 0; for (const q in cuenta) cuenta[q] = 0; const kc = costaCerca(ojo.x, ojo.z), dCosta = Math.abs(Math.hypot(ojo.x, ojo.z) - costa[kc].rr), dia = despiertas(h), grande = horaGrande(h);
+      mundo.camara.getWorldDirection(frente); frente.y = 0; frente.normalize(); enAire = 0; dormidas = 0; for (const q in cuenta) cuenta[q] = 0; const kc = costaCerca(ojo.x, ojo.z), dCosta = Math.abs(Math.hypot(ojo.x, ojo.z) - costa[kc].rr), dia = despiertas(h), grande = horaGrande(h);
       if (dia) for (const g of grupos) vuela(g, dt, t, h, kc, dCosta, grande); else for (const g of grupos) { g.vuela = g.activo = false; g.pos.y = -999; }
       if ((espera -= dt) <= 0) { espera = 0.8; garzasCerca.length = 0; for (const g of garzas) if ((g._d = (g.x - ojo.x) ** 2 + (g.z - ojo.z) ** 2) < 176400 && garzasCerca.length < 8) garzasCerca.push(g); H.plantas('ramas', ojo.x, ojo.z, 60, arboles); for (const v of PERCHEROS) if (v.planta < 0 || v.pos.distanceToSquared(ojo) > 95 * 95) acomoda(v); }
       const o = V.pose;

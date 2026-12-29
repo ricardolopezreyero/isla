@@ -2,7 +2,7 @@
 // El calendario de vuelo: quién anda en el aire a cada hora del mundo (mundo.amb.hora, 0…24). Es el ÚNICO lugar donde se deciden las horas.
 // Cada especie tiene sus ratos, distintos de los de las demás; y a las 15:33 están todas arriba al mismo tiempo: es el máximo del día, exacto.
 // De noche nadie vuela (los búhos viven aparte, en buhos.js). Todo sale de la hora, sin sorteos ni memoria: a la misma hora, las mismas aves.
-//   volando(15.55, 1) → 178        node herramientas/pruebas/fauna.cjs lo comprueba minuto por minuto
+//   volando(15.55, 1) → 181        node herramientas/pruebas/fauna.cjs lo comprueba minuto por minuto
 export const PICO = 15 + 33 / 60, AMANECE = 6, ANOCHECE = 20.4;
 
 /**
@@ -26,8 +26,8 @@ export const DE_SIEMPRE = [
  * Suben y bajan de una en una: la última que sube lo hace justo antes de las 15:33 y la primera que baja, justo después. Por eso el máximo es a esa hora y a ninguna otra.
  */
 export const DE_LAS_TRES_TREINTA_Y_TRES = [
-  ['garza', 9, 33, 27, 120, 34, 've'], ['pelicano', 8, 31, 25, 165, 26, 'fila'], ['espatula', 12, 29, 26, 145, 52, 've'], ['fragata', 7, 28, 24, 110, 110, 'suelta'], ['guacamaya', 12, 26, 23, 95, 38, 'parejas'], ['gaviota', 13, 24, 22, 75, 24, 'suelta'],
-  ['tucan', 7, 22, 20, 85, 22, 'hilera'], ['loro', 14, 20, 19, 70, 30, 'nube'], ['aguila', 2, 18, 17, 190, 74, 'suelta'], ['loro', 14, 16, 15, 130, 46, 'nube'], ['golondrina', 30, 14, 12, 55, 17, 'enjambre'],
+  ['garza', 9, 33, 27, 64, 25, 've'], ['pelicano', 8, 31, 25, 82, 19, 'fila'], ['espatula', 12, 29, 26, 74, 33, 've'], ['fragata', 7, 28, 24, 66, 56, 'suelta'], ['guacamaya', 12, 26, 23, 46, 21, 'parejas'], ['gaviota', 13, 24, 22, 40, 16, 'suelta'],
+  ['tucan', 7, 22, 20, 52, 17, 'hilera'], ['loro', 14, 20, 19, 36, 19, 'nube'], ['aguila', 2, 18, 17, 88, 46, 'suelta'], ['loro', 14, 16, 15, 62, 28, 'nube'], ['golondrina', 30, 14, 12, 27, 11, 'enjambre'],
 ];
 
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)), suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

@@ -3,7 +3,7 @@
 //   mariposas.js (150 especies, por secciones.js) · colibries.js (4) · aves.js (10 en el cielo, a la hora que diga calendario.js) ·
 //   pajaritos.js (los que se posan cerca) · buhos.js (3 especies, de noche) · luciernagas.js · plumas.js (cuerpo y plumaje de todas las aves)
 //   habitat.js (flores, ramas y orilla de verdad)
-// Una especie = un renglón: data/mariposas.json y data/aves.json. Todo son tres llamadas de dibujo. Nada incómodo: ni mosquitos ni moscas.
+// Una especie = un renglón: data/mariposas.json y data/aves.json. Todo son tres llamadas de dibujo (y una más cuando hay charco). Nada incómodo: ni mosquitos ni moscas.
 // `emisores()` le dice a la capa de sonido dónde está cada animal que canta, para que el canto salga de ahí.
 import * as THREE from 'three';
 import { D } from '../nucleo/datos.js';
@@ -24,7 +24,7 @@ export async function monta(mundo) {
   const { escena, amb, calidad } = mundo, cual = calidad.nombre, K = { alta: 1, media: 0.75, baja: 0.5 }[cual] ?? 0.75;
   const [H, V] = await Promise.all([habitat(mundo), volario(mundo, { alta: 270, media: 210, baja: 150 }[cual] ?? 210)]), S = secciones(H, D);
   const mar = await creaMariposas(mundo, H, S), cielo = creaAves(mundo, H, V, K), paj = await creaPajaritos(mundo, H, V, K), col = creaColibries(mundo, H, V, S, { alta: 6, media: 5, baja: 3 }[cual] ?? 5), buh = creaBuhos(mundo, H, V), luc = creaLuciernagas(mundo, H, { alta: 1, media: 0.7, baja: 0.42 }[cual] ?? 0.7);
-  const grupo = new THREE.Group(); grupo.name = 'fauna'; grupo.add(V.lote, mar.obj, luc.obj); escena.add(grupo); await Promise.all([V.listo(), mar.lista()]);
+  const grupo = new THREE.Group(); grupo.name = 'fauna'; grupo.add(V.lote, mar.obj, mar.agua, luc.obj); escena.add(grupo); await Promise.all([V.listo(), mar.lista()]);
   let lista = [], espera = 0, retrato = null;
   console.info(`[fauna] ${H.total.flores} plantas con flor, ${H.total.ramas} con ramas · ${mar.nombres.length} mariposas · ${V.esp.size} aves · búhos en su rama: ${buh.lista.filter(b => b.rama).length}`);
   const enAire = () => cielo.enAire + paj.enAire + col.enAire;
