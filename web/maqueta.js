@@ -9,7 +9,7 @@ import { cargaDatos, D, altura } from '/mundo/js/nucleo/datos.js';
 import { LUGARES } from '/mundo/js/nucleo/lugares.js';
 
 const MEDIA = 2600, ALZA = 1.25;                 // media isla fotografiada (m) y cuánto se exagera la altura para que se lea de lejos
-const SE_VEN = { playa: 'img/mundo-playa.jpg', restaurante: 'img/mundo-restaurante.jpg', horizonte: 'img/mundo-horizonte.jpg', villa: 'img/mundo-villa-noche.jpg', alberca: 'img/mundo-gente.jpg' };
+const SE_VEN = { lobby: 'img/mundo-lobby.jpg', suite: 'img/mundo-suite.jpg', spa: 'img/mundo-spa.jpg', marina: 'img/mundo-marina.jpg', mirador: 'img/mundo-mirador.jpg', pista: 'img/mundo-pista.jpg', playa: 'img/mundo-playa.jpg', restaurante: 'img/mundo-restaurante.jpg', horizonte: 'img/mundo-horizonte-noche.jpg', villa: 'img/mundo-villa-noche.jpg', alberca: 'img/mundo-gente.jpg' };
 const FRASE = { alberca: 'La alberca principal, con el volcán de fondo', lobby: 'La recepción del hotel de 800 habitaciones', playa: 'Palapas, camastros y arena blanca', suite: 'La suite más grande del hotel', restaurante: 'La carta completa, frente al mar', horizonte: 'La villa más especial de la isla', villa: 'Una de las 80 villas de ultra lujo', spa: 'Masajes y cabinas entre jardines', marina: 'Veleros, yates y el club náutico', pista: 'La pista donde aterrizas', mirador: 'La orilla del cráter' };
 
 const imagen = url => new Promise((si, no) => new THREE.TextureLoader().load(url, si, undefined, no));
