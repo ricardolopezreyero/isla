@@ -3,6 +3,7 @@
 # conjuntos/*.py y deja listo lo que la web necesita:
 #   web/mundo/modelos/objetos/<conjunto>.<variante>.glb   un GLB chico por conjunto (una malla por material)
 #   web/mundo/modelos/objetos/indice.json                 qué conjuntos hay, con qué radio se dibujan y cuánto pesan
+#   web/mundo/modelos/objetos/usos.json                   dónde quedó cada objeto dentro de cada conjunto (para poder usarlo: capa_usos.js)
 #   web/mundo/modelos/objetos/muestrario.<familia>.glb    todos los objetos sueltos (para las miniaturas del catálogo)
 #   web/mundo/modelos/objetos/impreso_<familia>.webp      atlas de etiquetas, menús y letreros de la familia
 #   web/mundo/datos/catalogo.json                         el catálogo (lo muestra web/catalogo/)
@@ -11,10 +12,12 @@
 #   <python> herramientas/objetos/fabrica_objetos.py --familia mesa     → sólo esa familia (las demás no se tocan)
 #   <python> herramientas/objetos/fabrica_objetos.py --solo copa_tinto,puesto_cena   → informe de esos ids (y exporta su familia)
 #   <python> herramientas/objetos/fabrica_objetos.py --lista            → ids registrados
+#   <python> herramientas/objetos/fabrica_objetos.py --usos             → sólo vuelve a escribir usos.json (no toca ningún modelo)
 # Cualquier Python 3.10+ con numpy y pillow sirve (p. ej. el mismo de Blender que usa fabrica.py).
 import argparse
 import importlib
 import json
+import math
 import pathlib
 import re
 import sys
@@ -25,14 +28,16 @@ AQUI = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(AQUI))
 
 import lib  # noqa: E402
+import numpy as np  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 META = 600                                   # cuántos tipos de objeto queremos tener en total
 CATALOGO = lib.RAIZ / "web" / "mundo" / "datos" / "catalogo.json"
 INDICE = lib.SAL / "indice.json"
-MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales.js"
+USOS = lib.SAL / "usos.json"
+MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales" / "materiales.js"
 NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación", "bano": "Baño", "exterior": "Alberca, playa, spa, marina y jardín",
-                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte"}
+                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte", "usos": "Lo que se abre, gira y se sirve"}
 
 
 def carga_modulos():
@@ -70,11 +75,37 @@ def escribe_json(ruta, datos, por_linea):
     ruta.write_text(txt + "\n")
 
 
+def escribe_usos():
+    """usos.json = { cajas: {objeto: [x0, y0, z0, x1, y1, z1]}, puestos: {"conjunto.variante": [[objeto, x, y, z, giro, escala], …]} }.
+    Con esto la web sabe dónde está la lámpara o la cafetera de cada mueble sin que nadie lo escriba a mano. Lo que va ladeado
+    (una prenda colgada, un cuchillo recargado) se omite: no es algo que se use."""
+    cajas, puestos = {}, {}
+    for id_, reg in lib.CONJUNTOS.items():
+        if reg["familia"] == "usos":
+            continue
+        for v in reg["variantes"]:
+            lista = []
+            for ob, M, _ in lib.construye_conjunto(id_, v).puestos:
+                s = float(np.linalg.norm(M[:3, 0]))
+                if s < 1e-6 or M[2, 2] / s < 0.999 or abs(np.linalg.norm(M[:3, 2]) - s) > 1e-3:
+                    continue
+                if ob not in cajas:
+                    lo, hi = lib.construye(ob).caja_de()
+                    cajas[ob] = [round(float(x), 3) for x in (*lo, *hi)]
+                lista.append([ob, *(round(float(x), 3) for x in M[:3, 3]), round(math.degrees(math.atan2(M[1, 0], M[0, 0])), 1), round(s, 3)])
+            if lista:
+                puestos[f"{id_}.{v}"] = lista
+    txt = json.dumps(dict(cajas=dict(sorted(cajas.items())), puestos=dict(sorted(puestos.items()))), ensure_ascii=False, separators=(",", ":"))
+    USOS.write_text(txt.replace(']],"', ']],\n"').replace('"puestos":', '\n"puestos":') + "\n")
+    print(f"✓ usos.json: {len(cajas)} objetos en {len(puestos)} arreglos, {USOS.stat().st_size / 1024:.0f} KB")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Fábrica de objetos de Isla La Encantada")
     ap.add_argument("--familia", default="", help="familia(s) a regenerar, separadas por coma (por omisión, todas)")
     ap.add_argument("--solo", default="", help="ids de objetos o conjuntos de los que se quiere el informe detallado")
     ap.add_argument("--lista", action="store_true", help="lista los ids registrados y termina")
+    ap.add_argument("--usos", action="store_true", help="sólo escribe usos.json (dónde está cada objeto) y termina")
     a = ap.parse_args()
     t0 = time.time()
     rotas, atlas = carga_modulos()
@@ -86,6 +117,8 @@ def main():
             print(f"── {f}: conjuntos")
             print("  " + " ".join(f"{k}[{''.join(c['variantes'])}]" for k, c in lib.CONJUNTOS.items() if c["familia"] == f))
         return
+    if a.usos:
+        return escribe_usos()
     solo = {s for s in a.solo.split(",") if s}
     pedir = {s for s in a.familia.split(",") if s}
     if solo and not pedir:
@@ -174,6 +207,8 @@ def main():
     escribe_json(INDICE, dict(conjuntos=dict(sorted(indice.items()))), "conjuntos")
     nc = [c for c in indice.values() if c["familia"] in pedir]
     print(f"✓ conjuntos: {len(nc)} ({sum(len(c['variantes']) for c in nc)} variantes, {sum(sum(c['kb'].values()) for c in nc):.0f} KB)")
+
+    escribe_usos()
 
     # 3 · Catálogo (las familias que no se regeneraron conservan sus fichas)
     objetos = [o for o in viejos.values() if o["familia"] not in pedir]

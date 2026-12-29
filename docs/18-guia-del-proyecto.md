@@ -44,6 +44,8 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | Cambiar un edificio | su `def` en `estudio/arquitectura.py` | `$PY herramientas/estudio/fabrica.py villa` y `python3 herramientas/estudio/luz.py` |
 | Cambiar un mueble | `estudio/kit.py` | lo mismo, con cada edificio que lo use |
 | Cambiar o agregar un objeto chico | `objetos/familias/` y `objetos/conjuntos/` ([guía](../herramientas/objetos/LEEME.md)) | `python3 herramientas/objetos/fabrica_objetos.py --familia mesa` |
+| **Que algo se pueda usar** (abrir, prender, servir, tocar) | un renglón de `objetos/usos_tabla.js` | `node herramientas/pruebas/usos.cjs <id>` |
+| Cómo se mueve lo que se usa · su sonido · lo que trae adentro | `objetos/usos_obras.js` · `sonido/toques.js` · `objetos/conjuntos/usos.py` | la misma; si cambió lo de adentro, antes `python3 herramientas/objetos/fabrica_objetos.py --familia usos` |
 | Volver a colgar los cuadros de un edificio | — | `python3 herramientas/arte/muros.py villa` |
 | Una escultura nueva | su función y su ficha en la sala que le toque, `arte/salas/` (las herramientas de modelar están en `arte/taller.py`; las 113 primeras, en `arte/esculturas.py`) | `python3 herramientas/arte/esculturas.py <id>` y luego `python3 herramientas/arte/reparto.py` |
 | Qué escultura va en qué lugar | `GUSTO`, `LEJOS` y `TEMAS` en `arte/reparto.py` | `python3 herramientas/arte/reparto.py` (respeta lo que ya estaba bien; `revisa` sólo comprueba) |
@@ -90,6 +92,17 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | Botones, fichas y textos en pantalla | `interfaz/ui.js` y `web/mundo/mundo.css` |
 | Teclas | `nucleo/jugador.js` |
 | Que pese menos o se vea mejor por equipo | una celda de `nucleo/ajustes.js` |
+
+### Las cosas que se usan
+
+Te acercas a algo, lo miras y sale un aviso («Abrir el cajón») con un puntito dorado encima. Se usa con **E**, con clic o con un toque,
+y se queda como lo dejaste durante toda la visita. Es un solo sistema: todo entra por `mundo.interacciones`, igual que los asientos y las regaderas.
+
+- **Agregar un uso es copiar un renglón** de `usos_tabla.js`: qué objeto, qué dice el aviso, qué obra lo mueve y qué suena. Todas las copias de ese objeto en la isla responden desde ese momento.
+- **No cuesta si nadie usa nada.** Cada cuarto de segundo se pregunta sólo por lo que hay a 3 metros. Al usar algo se saca esa copia de su lote, se arma su pieza suelta (pasa por `estrena`) y se esconde a los 15 metros sin olvidar cómo quedó.
+- **Un cajón o una puerta que venía pintado en el mueble** no se rehace: el material borra el frente dentro de una caja (`recortes`, en `materiales/mando.js`) y ahí aparece el cajón de verdad. Hay seis lugares a la vez; al alejarse se liberan.
+- **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco.
+- Si cambian las medidas de un mueble en `estudio/kit.py`, se cambian también en `objetos/conjuntos/usos.py` y en la `caja` de su renglón.
 
 ## 3. Probar valores en vivo: el panel
 
@@ -147,6 +160,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se puede ir a pie de cualquier lugar a cualquier otro? | `paseos.cjs` (1 segundo, sin abrir el mundo) |
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
 | ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
+| ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |

@@ -39,7 +39,7 @@ los catálogos de este repo se pueden llevar allá sin rehacerlos. Lo de Unreal 
   la carta del restaurante (E), minimapa y selector de calidad.
 
 Controles: **↑ ↓** caminar y **← →** girar (también **W A S D**) · **ratón** mirar · **Shift** correr · **F** volar · **M** mapa · **H** hora ·
-**V** verte desde otro ángulo · **E** o clic platicar, sentarse, encender luces · **N** sonido · en el mar **C** baja y **Espacio** sube.
+**V** verte desde otro ángulo · **E** o clic platicar, sentarse y usar las cosas (abrir, prender, servirse, poner música) · **N** sonido · en el mar **C** baja y **Espacio** sube.
 En celular: un dedo a la izquierda camina, a la derecha mira.
 
 ## 3. Cómo está armado y cómo se cambia

@@ -162,18 +162,22 @@ export function montaUI(mundo) {
   raiz.append(tarjeta);
   let cercana = null;
 
-  // ── Interacciones: sentarse, apagadores, lo que cada capa registre en mundo.interacciones ──
-  const pide = el('button', 'pide oculto');
-  raiz.append(pide);
+  // ── Interacciones: sentarse, apagadores, abrir un cajón… lo que cada capa registre en mundo.interacciones ──
+  // Las de `punto: true` son cosas chicas (capa_usos.js): se eligen con la mirada y llevan un puntito dorado encima, que en el celular también se toca.
+  const pide = el('button', 'pide oculto'), punto = el('button', 'punto oculto');
+  punto.setAttribute('aria-hidden', 'true'); punto.tabIndex = -1;
+  raiz.append(punto, pide);
   let actual = null, esperaI = 0;
+  const _pp = new mundo.THREE.Vector3();
   const usa = () => {
     const yo = mundo.capas.yo;
-    if (yo?.sentado) { yo.levanta(); esperaI = 0; return; }
+    if (yo?.sentado && !actual) { yo.levanta(); esperaI = 0; return; }
     if (!actual) return;
     try { actual.accion(actual); } catch (err) { console.error('[interacción]', err); }
     esperaI = 0;
   };
-  pide.onclick = e => { e.stopPropagation(); usa(); };
+  pide.onclick = punto.onclick = e => { e.stopPropagation(); usa(); };
+  const teclea = tactil ? '' : '<kbd>E</kbd>';
   mundo.renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement && (actual || mundo.capas.yo?.sentado)) usa(); });
   function buscaInteraccion() {
     const yo = jugador.mapa, r = yo.rumbo * Math.PI / 180, fx = Math.sin(r), fz = -Math.cos(r);
@@ -183,16 +187,32 @@ export function montaUI(mundo) {
       if (dx > R || dx < -R || dz > R || dz < -R || Math.abs(it.pos.y - yo.h) > 2.6) continue;
       const d = Math.hypot(dx, dz);
       if (d > R) continue;
-      const frente = d < 0.6 ? 1 : (dx * fx + dz * fz) / d;
-      if (frente < 0.15) continue;
-      const nota = d * (1.7 - frente);
+      let nota;
+      if (it.punto) {                                                 // cosa chica: qué tan cerca está de donde miras (de lado cuenta más que de alto)
+        const lado = Math.abs(Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz)) * Math.min(1, d / 0.5), alto = Math.abs(Math.atan2(it.pos.y - mundo.camara.position.y, Math.max(0.3, d)) - jugador.incl);
+        const ang = Math.hypot(lado, alto * 0.55); if (ang > 0.62) continue;
+        nota = 0.12 * d + ang * 1.25;
+      } else {
+        const frente = d < 0.6 ? 1 : (dx * fx + dz * fz) / d;
+        if (frente < 0.15) continue;
+        nota = d * (1.7 - frente);
+      }
+      if (it === actual) nota *= 0.86;                                // lo que ya se está ofreciendo aguanta un poco: el aviso no brinca de uno a otro
       if (nota < pm) { pm = nota; mejor = it; }
     }
     actual = mejor;
-    const sentado = mundo.capas.yo?.sentado;
-    const txt = sentado ? 'Levantarse' : mejor ? (typeof mejor.texto === 'function' ? mejor.texto(mejor) : mejor.texto) : '';
+    const sentado = mundo.capas.yo?.sentado && !(mejor?.punto && pm < 0.45);      // sentado también se puede prender la lámpara de junto si la miras
+    if (sentado) actual = null;
+    const txt = sentado ? 'Levantarte' : mejor ? (typeof mejor.texto === 'function' ? mejor.texto(mejor) : mejor.texto) : '';
     pide.classList.toggle('oculto', !txt);
-    if (txt && pide.dataset.t !== txt) { pide.dataset.t = txt; pide.innerHTML = `${tactil ? '' : '<kbd>E</kbd>'}${txt}`; }
+    if (txt && pide.dataset.t !== txt) { pide.dataset.t = txt; pide.innerHTML = teclea + txt; }
+    punto.classList.toggle('oculto', !txt || !actual?.punto);
+  }
+  /** El puntito dorado sigue a la cosa en la pantalla. */
+  function siguePunto() {
+    if (!actual?.punto) return;
+    _pp.copy(actual.pos).project(mundo.camara); if (_pp.z > 1 || Math.abs(_pp.x) > 1.05 || Math.abs(_pp.y) > 1.05) { punto.classList.add('oculto'); return; }
+    punto.style.transform = `translate(${((_pp.x + 1) / 2 * innerWidth).toFixed(1)}px, ${((1 - _pp.y) / 2 * innerHeight).toFixed(1)}px)`;
   }
 
   // ── Abrir / cerrar hojas ─────────────────────────────────────────────────────────────────
@@ -231,6 +251,7 @@ export function montaUI(mundo) {
       if (corre) { amb.fijaHora(amb.hora + dt * 0.05); desliza.value = amb.hora < 5 ? 24 : amb.hora; salida.textContent = horaTexto(amb.hora); }
       esperaI -= dt;
       if (esperaI <= 0) { esperaI = 0.12; buscaInteraccion(); }
+      siguePunto();
       espera -= dt;
       if (espera > 0) return;
       espera = 0.25;

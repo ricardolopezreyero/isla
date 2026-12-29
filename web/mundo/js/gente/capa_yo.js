@@ -23,7 +23,9 @@ export async function monta(mundo) {
   const url = /\.glb($|\?)/.test(cual) ? cual : `./modelos/gente/${cual}.glb`;
 
   const yo = { obj: null, huesos: null, mezcla: null, caminar: null, quieto: null, pelvis: 0.95, velocidad: 1.3 };
-  let sentado = null;               // { pos, rumbo, frente, relajado }
+  let sentado = null;               // { pos, rumbo, frente, relajado, asiento, mece, k, ojos, desde }
+  const parado = { k: 1, ojos: new THREE.Vector3() };          // al levantarse, la vista sube desde donde estaba
+  const suave = u => u * u * (3 - 2 * u), TARDA = 0.65;        // segundos que toma sentarse
   let distancia = 3.2, aviso = null, tAviso = 0;
 
   // El cuerpo se carga sin detener la entrada al mundo
@@ -73,6 +75,7 @@ export async function monta(mundo) {
     return d;
   }
 
+  const suelta = () => { if (sentado?.asiento) sentado.asiento.ocupado = false; };
   const api = {
     get vista() { return vista; },
     get sentado() { return !!sentado; },
@@ -84,17 +87,20 @@ export async function monta(mundo) {
       if (aviso) { aviso.textContent = NOMBRE[v]; aviso.style.opacity = 1; tAviso = 1.6; }
     },
     cambiaVista() { api.ponVista(VISTAS[(VISTAS.indexOf(vista) + 1) % VISTAS.length]); },
-    /** Sienta al visitante: `pos` es el punto del asiento donde va la cadera; `rumbo` (grados) hacia dónde mira; `relajado` 1 = recostado (camastro). */
-    sienta(pos, rumbo = 0, relajado = 0) {
+    /** Sienta al visitante: `pos` es el punto del asiento donde va la cadera; `rumbo` (grados) hacia dónde mira; `relajado` 1 = recostado (camastro).
+     *  `asiento` = su ficha en la capa de gente: queda ocupado mientras lo use, para que nadie se le siente encima. `mece` = 1 si se columpia (hamaca). */
+    sienta(pos, rumbo = 0, relajado = 0, { asiento = null, mece = 0 } = {}) {
+      if (sentado) suelta();
       const r = THREE.MathUtils.degToRad(rumbo);
-      sentado = { pos: new THREE.Vector3(pos.x, pos.y, pos.z), rumbo: r, frente: new THREE.Vector3(Math.sin(r), 0, -Math.cos(r)), relajado, de: jugador.pos.clone() };
-      jugador.rumbo = r; jugador.incl = 0; jugador.libre = false;
+      sentado = { pos: new THREE.Vector3(pos.x, pos.y, pos.z), rumbo: r, frente: new THREE.Vector3(Math.sin(r), 0, -Math.cos(r)), relajado, de: jugador.pos.clone(), asiento, mece, k: 0, t: 0, ojos: cam.position.clone(), desde: jugador.rumbo, giro: Math.atan2(Math.sin(r - jugador.rumbo), Math.cos(r - jugador.rumbo)), incl: jugador.incl };
+      if (asiento) asiento.ocupado = true;
+      jugador.libre = false;
     },
     levanta() {
       if (!sentado) return;
-      const s = sentado; sentado = null;
+      const s = sentado; suelta(); sentado = null;
       jugador.pos.set(s.pos.x + s.frente.x * 0.55, s.pos.y + 0.3, s.pos.z + s.frente.z * 0.55);
-      jugador.vel?.set(0, 0); jugador.velY = 0;
+      jugador.vel?.set(0, 0); jugador.velY = 0; parado.k = 0; parado.ojos.set(s.pos.x, s.pos.y + ASIENTO_OJOS, s.pos.z);
     },
 
     actualiza(dt, t) {
@@ -107,8 +113,16 @@ export async function monta(mundo) {
           jugador.pos.set(sentado.pos.x, sentado.pos.y - 0.42, sentado.pos.z);
           jugador.vel?.set(0, 0); jugador.velY = 0; jugador.enSuelo = true;
           cam.position.set(sentado.pos.x, sentado.pos.y + ASIENTO_OJOS, sentado.pos.z);
+          if (sentado.k < 1) {                                        // se acomoda: la vista baja y gira hacia el frente del asiento
+            sentado.k = Math.min(1, sentado.k + dt / TARDA); const u = suave(sentado.k);
+            cam.position.lerpVectors(sentado.ojos, cam.position, u); jugador.rumbo = sentado.desde + sentado.giro * u; jugador.incl = sentado.incl * (1 - u);
+            cam.rotation.set(jugador.incl, -jugador.rumbo, 0, 'YXZ');
+          } else if (sentado.mece) {                                  // la hamaca se columpia: fuerte al acostarse, luego apenas
+            sentado.t += dt; const a = sentado.mece * (0.035 + 0.16 * Math.exp(-sentado.t / 9)) * Math.sin(sentado.t * 1.55);
+            cam.position.x += Math.cos(sentado.rumbo) * a; cam.position.z += Math.sin(sentado.rumbo) * a; cam.position.y += a * a * 0.8;
+          }
         }
-      }
+      } else if (parado.k < 1) { parado.k = Math.min(1, parado.k + dt / 0.45); cam.position.lerpVectors(parado.ojos, cam.position, suave(parado.k)); }
       const volando = jugador.libre, nadando = !!jugador.nadando && !sentado;
       const sr = Math.sin(jugador.rumbo), cr = Math.cos(jugador.rumbo), ci = Math.cos(jugador.incl);
       _f.set(sr * ci, Math.sin(jugador.incl), -cr * ci); _fh.set(sr, 0, -cr);

@@ -16,6 +16,7 @@ export class Colisiones {
     this.copias = [];                                      // [{ bvh, m, inv, k, x, z, r, de }] k = escala; (x, z, r) = círculo que la encierra
     this.de = null;
     this.recuerda = false;                                 // el panel de desarrollo lo prende: así se puede quitar una capa y rehacer el árbol
+    this._mira = new THREE.Ray();
     this._rayo = new THREE.Ray(new THREE.Vector3(), new THREE.Vector3(0, -1, 0));
     this._caja = new THREE.Box3();
     this._p = new THREE.Vector3();
@@ -53,6 +54,17 @@ export class Colisiones {
       if (h) { const a = h.point.applyMatrix4(c.m).y; if (alto === null || a > alto) alto = a; }
     }
     return alto;
+  }
+
+  /** ¿Hay muro entre dos puntos? `cerca` = metros antes de llegar que ya no cuentan (el mueble sobre el que está la cosa). */
+  tapado(a, b, cerca = 0.5) {
+    const largo = _d.subVectors(b, a).length() - cerca; if (largo <= 0) return false;
+    for (const c of this.copias) {
+      if ((a.x - c.x) ** 2 + (a.z - c.z) ** 2 > (c.r + largo) ** 2) continue;
+      this._mira.origin.copy(a).applyMatrix4(c.inv); this._mira.direction.copy(b).applyMatrix4(c.inv).sub(this._mira.origin).normalize();
+      if (c.bvh.raycastFirst(this._mira, THREE.DoubleSide, 0, largo / c.k)) return true;
+    }
+    return false;
   }
 
   /** Empuja un cilindro (pies en y, radio r, alto) fuera de los muros. Devuelve {x, z}. */

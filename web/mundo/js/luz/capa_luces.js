@@ -38,6 +38,8 @@ export async function monta(mundo) {
   const estado = new Map();                                  // lugar → índice de escena
   const escenaDe = lugar => ESCENAS[estado.get(lugar) || 0];
   const nivelDe = lugar => { const e = escenaDe(lugar); return e.nivel ?? mundo.amb.luces; };
+  /** Nivel de una lámpara: el que alguien le puso a mano (capa_usos.js) o el de su cuarto. Las de interior ya vienen horneadas de noche: ahí la luz en vivo casi no suma. */
+  const nivelA = a => a.fijo == null ? (a.baja ? mundo.amb.luces : nivelDe(a.lugar)) : a.fijo * (a.diurna ? 1 - 0.85 * mundo.amb.luces : 1);
   mundo.amb.interior = { nivel: null };                      // lo leen los materiales de luz interior (null = según la hora)
 
   // ── Dónde hay lámparas ──
@@ -92,6 +94,13 @@ export async function monta(mundo) {
     pon(lugar, i) { estado.set(lugar, i % ESCENAS.length); espera = 0; },
     /** Otra capa declara una lámpara (p. ej. una fogata): pos (Vector3) y fuerza. Se enciende con la hora. */
     agrega(pos, fuerza = 1, baja = false) { const v = pos.clone(); v.lugar = ''; v.fuerza = fuerza; v.baja = baja; anclas.push(v); },
+    /** Prende (1), apaga (0) o devuelve a la hora (null) la luz que da UNA lámpara o fogata: la que ya hubiera en ese punto o, si no hay, una nueva.
+     *  No agrega luces a la escena: compite por las pocas que hay, como todas. Devuelve su ficha: `ficha.fijo` se puede animar; `ficha.nueva` = ahí no había luz. */
+    fija(pos, nivel, { fuerza = 0.075, alcance = 6 } = {}) {
+      let a = null; for (const x of anclas) if (x.distanceToSquared(pos) < 0.8) { a = x; break; }
+      if (!a) { if (nivel == null) return null; a = pos.clone(); a.lugar = ''; a.fuerza = fuerza; a.alcance = alcance; a.diurna = a.nueva = true; anclas.push(a); }
+      a.fijo = nivel; espera = 0; return a;
+    },
     actualiza(dt, t = 0) {
       const k = mundo.amb.luces;
       { // la luz de las lámparas rebota en el cuarto y rellena las sombras (también en calidad baja, que no lleva lámparas reales)
@@ -111,7 +120,7 @@ export async function monta(mundo) {
         aqui = mejor;
         mundo.amb.interior.nivel = mejor && estado.get(mejor) ? escenaDe(mejor).nivel : null;
         if (!n) return;
-        cerca = anclas.map(a => [a.distanceToSquared(cam) / (a.baja ? 0.6 : 1), a]).filter(x => x[0] < 90 * 90 && (x[1].baja ? k : nivelDe(x[1].lugar)) > 0.02)
+        cerca = anclas.map(a => [a.distanceToSquared(cam) / (a.baja ? 0.6 : 1), a]).filter(x => x[0] < 90 * 90 && nivelA(x[1]) > 0.02)
           .sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
         // cada luz conserva su ancla si sigue entre las cercanas; las libres toman las nuevas
         const libres = cerca.filter(a => !luces.some(l => l.userData.ancla === a));
@@ -122,7 +131,7 @@ export async function monta(mundo) {
         const a = l.userData.ancla;
         if (!a) { l.intensity = 0; continue; }
         if (a.baja) { l.intensity = 9 * k * l.userData.sube; l.distance = 8; l.color.setHex(0xffa55a); continue; }
-        const e = escenaDe(a.lugar), objetivo = 95 * nivelDe(a.lugar) * (a.fuerza || 1) * l.userData.sube;
+        const e = escenaDe(a.lugar), objetivo = 95 * nivelA(a) * (a.fuerza || 1) * l.userData.sube;
         l.intensity += (objetivo - l.intensity) * Math.min(1, dt * 6);          // las escenas cambian con suavidad
         l.color.lerp(_c.setHex(e.color), Math.min(1, dt * 6));
         l.distance = a.alcance || 30;

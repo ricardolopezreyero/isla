@@ -17,6 +17,8 @@
 //     objetos no suma llamadas. Si el equipo no tiene WEBGL_multi_draw (o con ?objetos=inst) se usa
 //     InstancedMesh por conjunto y material.
 // Otras capas pueden sumar los suyos: mundo.capas.objetos.agrega([{ id, var, pos: Vector3, rumbo }]).
+// Para USAR un objeto (capa_usos.js): `cercanos` dice qué conjuntos hay alrededor y `aparta` saca un solo objeto de su conjunto
+// —la campanilla de la mesa, el coco de la charola— para moverlo suelto, mientras lo demás se sigue dibujando en su lote.
 import * as THREE from 'three';
 import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
@@ -109,26 +111,28 @@ export async function monta(mundo) {
   /** Lista de anclas de un modelo lista para recorrerse: posición local, radio y a qué cuarto pertenece. */
   function plantillaDe(anclas) {
     const cuartos = anclas.cuarto, lista = [];
-    let radio = 0;
+    let radio = 0, alcance = 0;
     for (const a of anclas.conjunto) {
       const info = infoDe(a.id);
       if (!info) continue;
       const pt = { x: a.x, y: a.y, z: a.z + 0.05 }, c0 = cuartoEn(cuartos, pt), c = c0 >= 0 ? c0 : cuartoEn(cuartos, pt, 0.15), q = cuartos?.[c];
-      if (!nivel.todo && !info.esencial && c < 0) continue;    // en baja: lo esencial, y lo del cuarto donde uno está
+      const oculto = !nivel.todo && !info.esencial && c < 0;    // en baja: lo esencial, y lo del cuarto donde uno está. Lo demás no se dibuja, pero su mueble sí está y se puede usar (`cercanos`)
       let fuera = false, balcon = false;                        // ¿se ve desde fuera del cuarto? (puerta o terraza)
       if (q) { balcon = frenteEn(q, a) > q.y1 - 2.1; fuera = balcon || /^(placa|puerta|pasillo)_/.test(a.id); }
-      const r = info.radio * nivel.radio;
-      lista.push({ a, info, c, piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
-      radio = Math.max(radio, Math.hypot(a.x, a.y) + r * 1.12);
+      const r = oculto ? 0 : info.radio * nivel.radio;
+      lista.push({ a, info, c, oculto, piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
+      if (!oculto) radio = Math.max(radio, Math.hypot(a.x, a.y) + r * 1.12); else alcance = Math.max(alcance, Math.hypot(a.x, a.y));
     }
-    return { cuartos, lista, radio };
+    return { cuartos, lista, radio, alcance: Math.max(radio, alcance) };
   }
+  /** Qué variante le toca a la ancla `i` de un edificio. */
+  const varianteDe = (par, i) => { const { a, info } = par.plantilla.lista[i], vs = info.variantes; return vs.includes(a.var) ? a.var : vs[(par.k * 7 + i * 13 + (i >> 2)) % vs.length]; };
+  const matrizEn = (par, a) => new THREE.Matrix4().compose(_e.set(a.x, a.z, -a.y).clone(), _q.setFromAxisAngle(_y, THREE.MathUtils.degToRad(a.rz || 0)), _e.setScalar(a.esc || 1)).premultiply(par.m);
   /** El objeto de una ancla concreta: se crea al acercarse y se olvida al alejarse. */
   function nace(par, i) {
-    const { a, info } = par.plantilla.lista[i], vs = info.variantes;
-    const v = vs.includes(a.var) ? a.var : vs[(par.k * 7 + i * 13 + (i >> 2)) % vs.length];
-    const m = new THREE.Matrix4().compose(_e.set(a.x, a.z, -a.y).clone(), _q.setFromAxisAngle(_y, THREE.MathUtils.degToRad(a.rz || 0)), _e.setScalar(a.esc || 1)).premultiply(par.m);
-    const it = { clave: `${a.id}.${v}`, m, tris: info.tris?.[v] || 0, manijas: null, turno: -1, pri: 0, par, i };
+    const { a, info } = par.plantilla.lista[i], v = varianteDe(par, i);
+    const m = matrizEn(par, a);
+    const it = { clave: par.refs?.get(i)?.puesta || `${a.id}.${v}`, m, tris: info.tris?.[v] || 0, manijas: null, turno: -1, pri: 0, par, i };
     par.vivos.set(i, it);
     return it;
   }
@@ -193,6 +197,97 @@ export async function monta(mundo) {
     it.par?.vivos.delete(it.i);
   }
 
+  // ── Usar un objeto ─────────────────────────────────────────────────────────────────────────
+  const _c = {};
+  const refDe = (par, i) => { let ref = (par.refs ??= new Map()).get(i); if (!ref) { const a = par.plantilla.lista[i].a; par.refs.set(i, ref = { clave: `${a.id}.${varianteDe(par, i)}`, id: `${par.k}.${i}`, par, i, m: matrizEn(par, a), oculto: par.plantilla.lista[i].oculto }); } return ref; };
+  const refSuelta = it => it.ref ??= { clave: it.clave, id: `s${it.pos.x.toFixed(1)}_${it.pos.y.toFixed(1)}_${it.pos.z.toFixed(1)}`, it, m: it.m };
+  /** Recorre los conjuntos a menos de `radio` metros de `pos` (los de otro cuarto no cuentan): cada({ clave: «id.variante», id, m }).
+   *  La referencia es estable durante toda la visita y sirve para `aparta`. */
+  function cercanos(pos, radio, cada) {
+    const r2 = radio * radio;
+    for (const par of parcelas) {
+      const { lista, cuartos, alcance: R } = par.plantilla, l = aLocal(par.p, pos, _c);
+      if (l.x * l.x + l.y * l.y > (R + radio) ** 2) continue;
+      const aqui = cuartoEn(cuartos, l);
+      for (let i = 0; i < lista.length; i++) {
+        const t = lista[i], a = t.a, dx = a.x - l.x, dy = a.y - l.y, dz = a.z - l.z;
+        if (dx * dx + dy * dy > r2 || dz > 2.4 || dz < -2.2 || (t.c >= 0 && t.c !== aqui)) continue;
+        cada(refDe(par, i));
+      }
+    }
+    for (let cx = Math.floor((pos.x - radio) / CELDA); cx <= Math.floor((pos.x + radio) / CELDA); cx++) for (let cz = Math.floor((pos.z - radio) / CELDA); cz <= Math.floor((pos.z + radio) / CELDA); cz++) {
+      const celda = rejilla.get(`${cx},${cz}`); if (!celda) continue;
+      for (const it of celda) if (it.pos.distanceToSquared(pos) < r2) cada(refSuelta(it));
+    }
+  }
+  /** Cambia el dibujo de un conjunto en el mismo cuadro (sin que parpadee). */
+  function reviste(ref, clave) {
+    ref.puesta = clave;
+    const it = ref.it || ref.par.vivos.get(ref.i);
+    if (!it) return;
+    const puesto = !!it.manijas; if (puesto) { retira(it); if (it.par) it.par.vivos.set(it.i, it); }
+    it.clave = clave; if (puesto && !coloca(it)) sucio = true;
+  }
+  const crudos = new Map();            // clave → mallas originales de los conjuntos a los que alguien les tomó algo
+  const cortes = new Map();            // «clave~marca» → cómo se reconoce el objeto: { inversa, caja, mats, holgura, piezas }
+  const _p = new THREE.Vector3();
+  /** ¿Este triángulo es del objeto? Su centro cae en la caja del objeto (en su propio marco). La fábrica reordena los triángulos al comprimir: por eso se busca por lugar y no por número. */
+  function esSuyo(q, nm, p, a, b, c) {
+    if (q.mats && !q.mats.includes(nm)) return false;
+    const k = q.caja, g = q.holgura;
+    _p.set((p.getX(a) + p.getX(b) + p.getX(c)) / 3, (p.getY(a) + p.getY(b) + p.getY(c)) / 3, (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3).applyMatrix4(q.inversa);
+    return _p.x > k[0] - g && _p.x < k[3] + g && -_p.z > k[1] - g && -_p.z < k[4] + g && _p.y > k[2] - 0.0005 && _p.y < k[5] + g;
+  }
+  /** Los triángulos de una malla que cumplen, como geometría nueva que comparte los vértices. */
+  function escoge(geo, cumple) {
+    const ix = geo.index, p = geo.attributes.position, l = [];
+    for (let k = 0; k < ix.count; k += 3) { const a = ix.getX(k), b = ix.getX(k + 1), c = ix.getX(k + 2); if (cumple(p, a, b, c)) l.push(a, b, c); }
+    if (!l.length) return null;
+    if (l.length === ix.count) return geo;
+    const n = new THREE.BufferGeometry(); for (const k in geo.attributes) n.setAttribute(k, geo.attributes[k]); n.setIndex(l); return n;
+  }
+  /** Al lote sólo van los vértices que se usan: si no, cada objeto tomado repetiría el conjunto entero. */
+  function compacta(geo) {
+    const de = new Map(), ix = geo.index, l = new Uint32Array(ix.count), n = new THREE.BufferGeometry();
+    for (let k = 0; k < ix.count; k++) { const v = ix.getX(k); let i = de.get(v); if (i === undefined) de.set(v, i = de.size); l[k] = i; }
+    for (const k in geo.attributes) { const o = geo.attributes[k], q = new THREE.BufferAttribute(new o.array.constructor(de.size * o.itemSize), o.itemSize, o.normalized); for (const [v, i] of de) for (let c = 0; c < o.itemSize; c++) q.setComponent(i, c, o.getComponent(v, c)); n.setAttribute(k, q); }
+    n.setIndex(new THREE.BufferAttribute(l, 1)); return n;
+  }
+  /** Clave del conjunto sin los objetos de `marcas`; la primera vez arma sus mallas. */
+  function claveSin(clave, marcas) {
+    if (!marcas.length) return clave;
+    const nueva = [clave, ...marcas].join('~');
+    if (!modelos.has(nueva)) {
+      const mo = { listo: true, partes: [] }, qs = marcas.map(m => cortes.get(`${clave}~${m}`));
+      for (const { geo, nm } of crudos.get(clave)) {
+        const resto = escoge(geo, (p, a, b, c) => !qs.some(q => esSuyo(q, nm, p, a, b, c))); if (!resto) continue;
+        const lote = lotes.get(nm); mo.partes.push({ lote, gid: lote.geometria(resto === geo ? geo : compacta(resto)) });
+      }
+      modelos.set(nueva, mo);
+    }
+    return nueva;
+  }
+  /** Prepara un objeto para salir de su conjunto. `marca` = su nombre dentro del conjunto, `lugar` = su matriz ahí, `caja` = sus límites en su
+   *  propio marco, `mats` = sólo esos materiales. Da { piezas: [{ geo, mat }] en el marco del OBJETO, quita(), pon() }: quien lo usa decide el cuadro exacto. */
+  async function aparta(ref, marca, lugar, caja, { mats = null, holgura = 0.002 } = {}) {
+    const clave = ref.clave, id = `${clave}~${marca}`;
+    if (!crudos.has(clave)) {
+      const gltf = await cargaGLB(`${RUTA}${clave}.glb`), l = [];
+      gltf.scene.traverse(o => { if (o.isMesh) { const nm = o.material.name; l.push({ geo: o.geometry, nm }); if (!lotes.has(nm)) lotes.set(nm, new Lote(mundo, nm)); } });
+      crudos.set(clave, l);
+    }
+    if (!cortes.has(id)) {
+      const q = { inversa: lugar.clone().invert(), caja, mats, holgura, piezas: [] }; cortes.set(id, q);
+      for (const { geo, nm } of crudos.get(clave)) { const g = escoge(geo, (p, a, b, c) => esSuyo(q, nm, p, a, b, c)); if (g) q.piezas.push({ geo: compacta(g).applyMatrix4(q.inversa), mat: nm }); }
+    }
+    ref.fuera ??= new Set();
+    return {
+      piezas: cortes.get(id).piezas,
+      quita() { if (!ref.fuera.has(marca)) { ref.fuera.add(marca); reviste(ref, claveSin(clave, [...ref.fuera].sort())); } },
+      pon() { if (ref.fuera.delete(marca)) reviste(ref, claveSin(clave, [...ref.fuera].sort())); },
+    };
+  }
+
   const candidatos = [], _l = {};
   function revisa(cam) {
     turno++; candidatos.length = 0;
@@ -211,6 +306,7 @@ export async function monta(mundo) {
       const aqui = cuartoEn(cuartos, l), enTerraza = aqui >= 0 && frenteEn(cuartos[aqui], l) > cuartos[aqui].y1 - 2.1;
       for (let i = 0; i < lista.length; i++) {
         const t = lista[i], a = t.a;
+        if (t.oculto) continue;
         let r2 = t.r2;
         if (aqui >= 0) {                                        // desde un cuarto: lo suyo; de los demás, sólo la terraza de junto
           if (t.c >= 0 && t.c !== aqui && !(enTerraza && t.balcon && Math.abs(cuartos[aqui].z - t.piso) < 1)) continue;
@@ -248,7 +344,7 @@ export async function monta(mundo) {
       if (!plantillas.has(mo)) plantillas.set(mo, plantillaDe(anclas));
       const plantilla = plantillas.get(mo);
       parcelas.push({ p, k, plantilla, m: matrizDe(p.e, p.n, p.h, p.mira), vivos: new Map() });
-      total += plantilla.lista.length;
+      total += plantilla.lista.reduce((n, t) => n + !t.oculto, 0);
     });
   } catch (err) { console.error('[objetos] anclas', err); }
 
@@ -259,7 +355,11 @@ export async function monta(mundo) {
   let espera = 0;
   const ultima = new THREE.Vector3(1e9, 0, 0);
   return {
-    agrega, quita, indice,
+    agrega, quita, indice, cercanos, aparta,
+    /** Todos los conjuntos del mundo, uno por uno, sin dibujarlos (para contar y para las pruebas). */
+    todos(cada) { for (const par of parcelas) par.plantilla.lista.forEach((_, i) => cada(refDe(par, i))); for (const l of rejilla.values()) for (const it of l) cada(refSuelta(it)); },
+    /** Cajas de los cuartos cerca de un punto (para cortinas y lo que sea de todo el cuarto): cada(edificio, cuarto, número). */
+    cuartos(pos, cada) { for (const par of parcelas) { const l = aLocal(par.p, pos, _c), i = cuartoEn(par.plantilla.cuartos, l); if (i >= 0) cada(par, par.plantilla.cuartos[i], i); } },
     actualiza(dt) {
       espera -= dt;
       if (espera > 0) return;

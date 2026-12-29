@@ -21,11 +21,19 @@ export async function monta(mundo) {
   const fijas = partes.base.map(hace), giran = partes.det.map(hace);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), uno = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0);
   const fase = anclas.map((a, i) => (Math.imul(i + 1, 2654435761) >>> 0) / 4294967296 * 6.283);
-  let cerca = [], espera = 0;
+  // Alguien puede apagar uno (capa_usos.js): ése lleva su propio ángulo y pierde vuelo poco a poco, como los de verdad.
+  const propios = new Map();                                   // número de ventilador → { prendido, ritmo (0…1), angulo }
+  const pasoDe = i => RITMO * (0.9 + 0.2 * (fase[i] % 1));
+  let cerca = [], espera = 0, ahora = 0;
   return {
-    ventiladores: anclas.length,
+    ventiladores: anclas.length, anclas,
+    /** ¿Está girando el ventilador `i`? */
+    prendido: i => propios.get(i)?.prendido ?? true,
+    /** Prende o apaga el ventilador `i`: arranca y se detiene con inercia. */
+    pon(i, si) { let v = propios.get(i); if (!v) propios.set(i, v = { prendido: true, ritmo: 1, angulo: fase[i] + ahora * pasoDe(i) }); v.prendido = !!si; },
     actualiza(dt, t) {
-      const cam = mundo.camara.position;
+      const cam = mundo.camara.position; ahora = t;
+      for (const [i, v] of propios) { v.ritmo += ((v.prendido ? 1 : 0) - v.ritmo) * Math.min(1, dt * (v.prendido ? 0.9 : 0.55)); if (v.ritmo > 0.004) v.angulo += dt * pasoDe(i) * v.ritmo; }
       if ((espera -= dt) <= 0) {
         espera = 0.4;
         cerca = [];
@@ -42,7 +50,7 @@ export async function monta(mundo) {
         }
       }
       for (const im of giran) {
-        cerca.forEach((i, k) => im.setMatrixAt(k, m.compose(anclas[i].pos, q.setFromAxisAngle(Y, fase[i] + t * RITMO * (0.9 + 0.2 * (fase[i] % 1))), uno)));
+        cerca.forEach((i, k) => im.setMatrixAt(k, m.compose(anclas[i].pos, q.setFromAxisAngle(Y, propios.get(i)?.angulo ?? fase[i] + t * pasoDe(i)), uno)));
         im.count = cerca.length; im.visible = cerca.length > 0; im.instanceMatrix.needsUpdate = true;
       }
     },

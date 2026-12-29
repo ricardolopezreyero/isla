@@ -4,6 +4,7 @@
 // Las UV de los modelos vienen en metros: `m` = cuántos metros cubre una repetición de la textura.
 import * as THREE from 'three';
 import { textura } from '../nucleo/carga.js';
+import { obedece, recortable, seRecorta, UNIFORMES, GLSL as MANDO, UNIFORMES_CORTINA, CORTINA_PARS, CORTINA_VERTICE } from './mando.js';
 
 const cache = new Map();
 const vivos = [];          // materiales que reaccionan a la hora (luces) o al tiempo (agua, fuego)
@@ -273,10 +274,10 @@ function fuego() {
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, side: THREE.DoubleSide,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uT: { value: 0 }, uF: { value: 1 } },
+    uniforms: { uT: { value: 0 }, uF: { value: 1 }, ...UNIFORMES },
     vertexShader: `#include <common>
       #include <batching_pars_vertex>
-      varying vec2 vU; varying vec3 vP, vN; varying float vS;
+      varying vec2 vU; varying vec3 vP, vN, vW; varying float vS;
       void main() {
         #include <batching_vertex>
         vU = uv; vec4 p = vec4( position, 1.0 ); vec3 n = normal;
@@ -286,15 +287,16 @@ function fuego() {
         #ifdef USE_BATCHING
           p = batchingMatrix * p; n = mat3( batchingMatrix ) * n;
         #endif
-        vec4 w = modelMatrix * p; vS = floor( w.x * 0.7 ) * 3.17 + floor( w.z * 0.7 ) * 5.31;
+        vec4 w = modelMatrix * p; vW = w.xyz; vS = floor( w.x * 0.7 ) * 3.17 + floor( w.z * 0.7 ) * 5.31;
         vec4 mv = viewMatrix * w; vP = - mv.xyz; vN = normalMatrix * n; gl_Position = projectionMatrix * mv;
       }`,
-    fragmentShader: `uniform float uT, uF; varying vec2 vU; varying vec3 vP, vN; varying float vS;
+    fragmentShader: `uniform float uT, uF; varying vec2 vU; varying vec3 vP, vN, vW; varying float vS; ${MANDO}
       float h2( vec2 p ) { p = fract( p * vec2( 123.34, 345.45 ) ); p += dot( p, p + 34.345 ); return fract( p.x * p.y ); }
       float vn( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( h2( i ), h2( i + vec2( 1, 0 ) ), f.x ), mix( h2( i + vec2( 0, 1 ) ), h2( i + vec2( 1, 1 ) ), f.x ), f.y ); }
       float fb( vec2 p ) { return vn( p ) * 0.55 + vn( p * 2.1 + 7.3 ) * 0.29 + vn( p * 4.3 + 3.1 ) * 0.16; }
       void main() {
-        float v = clamp( vU.y, 0.0, 1.0 ), x = ( vU.x - 0.5 ) * 2.0, s = mod( vS, 61.0 ), t = uT * 1.25 + s;
+        float nM = mandoDe( vW ); if ( nM < 0.0 ) nM = 1.0; if ( vU.y > nM ) discard;          // al apagarla se va achicando desde arriba
+        float v = clamp( vU.y / nM, 0.0, 1.0 ), x = ( vU.x - 0.5 ) * 2.0, s = mod( vS, 61.0 ), t = uT * 1.25 + s;
         float n = fb( vec2( x * 1.7 + s, v * 2.3 - t * 1.9 ) ), q = fb( vec2( x * 3.4 - s, v * 3.6 - t * 3.1 ) );
         x += ( n - 0.5 ) * ( 0.25 + 1.5 * v ) + 0.10 * sin( t * 2.3 + v * 4.0 ) * v;
         float ancho = 0.80 * pow( 1.0 - v, 0.62 ) * smoothstep( -0.10, 0.16, v ) + 0.02;
@@ -518,11 +520,11 @@ function suma(nombre, mapa, noche, tarde) {
 }
 const BRISA = { value: 0 };                                        // reloj de la brisa (lo mueve actualizaMateriales)
 /** Tela colgada: la brisa la mece de abajo (la V cuenta los metros desde el riel) y la luz de afuera la atraviesa; donde
- *  la onda queda de canto hay más tela y pasa menos. `mece` = metros de vaivén por metro² de caída, `pasa` = translucidez. */
-function colgada(m, mece, pasa, capa) {
+ *  la onda queda de canto hay más tela y pasa menos. `corre` = se puede cerrar a mano (mando.js). `mece` = metros de vaivén por metro² de caída, `pasa` = translucidez. */
+function colgada(m, mece, pasa, capa, corre = false) {
   m.onBeforeCompile = sh => {
-    sh.uniforms.uBrisa = BRISA;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBrisa;').replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uBrisa = BRISA; if (corre) Object.assign(sh.uniforms, UNIFORMES_CORTINA);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBrisa;' + (corre ? CORTINA_PARS : '')).replace('#include <begin_vertex>', `#include <begin_vertex>
       { float cae = max( 0.0, uv.y - 1.0 ); vec3 pB = position;
       #ifdef USE_INSTANCING
         pB = ( instanceMatrix * vec4( position, 1.0 ) ).xyz;
@@ -533,7 +535,7 @@ function colgada(m, mece, pasa, capa) {
         float fB = pB.x * 0.9 + pB.z * 1.1, racha = 0.45 + 0.55 * sin( uBrisa * 0.31 + fB * 0.13 );
         float vB = 0.62 * sin( uBrisa * 0.95 + fB ) + 0.28 * sin( uBrisa * 1.9 + fB * 2.3 - cae * 1.4 ) + 0.10 * sin( uBrisa * 3.7 + fB * 5.0 - cae * 3.0 );
         transformed.z += ${mece.toFixed(4)} * cae * cae * racha * ( vB + 0.35 );
-        transformed.x += ${(mece * 0.25).toFixed(4)} * cae * cae * racha * sin( uBrisa * 1.3 + fB * 1.7 - cae ); }`);
+        transformed.x += ${(mece * 0.25).toFixed(4)} * cae * cae * racha * sin( uBrisa * 1.3 + fB * 1.7 - cae ); }${corre ? CORTINA_VERTICE : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       float canB = clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.12, 1.0 );
       ${capa ? `diffuseColor.a = 1.0 - pow( 1.0 - diffuseColor.a, 1.0 / canB );` : ''}
@@ -546,7 +548,7 @@ function colgada(m, mece, pasa, capa) {
       #endif
       irradiancePasa += getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal ) * 0.32 * techoLuz;`);
   };
-  m.customProgramCacheKey = () => `colgada${mece}_${pasa}_${capa}`;
+  m.customProgramCacheKey = () => `colgada${mece}_${pasa}_${capa}_${corre}`;
   return m;
 }
 
@@ -638,7 +640,7 @@ const RECETAS = {
   foco: () => luz('foco', col(1, 1, 1), col(1.0, 0.80, 0.52), 0.35, 4.2, { map: t('foco', () => pinta(64, 1, foco, true, true)), emissiveMap: t('foco_luz', () => pinta(64, 1, focoLuz, true, true)), alphaTest: 0.5 }, 'int', 4.6),
   sombra_suave: () => new THREE.MeshBasicMaterial({ color: 0x120a05, map: t('sombra', () => pinta(64, 1, sombra)), transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   capitone: () => S({ color: col(0.74, 0.66, 0.55), roughness: 0.95, map: t('capitone', () => pinta(256, 0.5, capitone)), bumpMap: t('capitone', () => pinta(256, 0.5, capitone)), bumpScale: 3 }),
-  cortina: () => colgada(luz('cortina', col(1.50, 1.42, 1.28), CALIDO, 0.0, 0.16, { roughness: 0.95, side: THREE.DoubleSide, ...mapas('lino', 0.34, 1.5) }, 'int', 0.22), 0.0018, 0.10, false),
+  cortina: () => colgada(luz('cortina', col(1.50, 1.42, 1.28), CALIDO, 0.0, 0.16, { roughness: 0.95, side: THREE.DoubleSide, ...mapas('lino', 0.34, 1.5) }, 'int', 0.22), 0.0018, 0.10, false, true),
   gasa: () => colgada(S({ color: col(0.97, 0.96, 0.93), roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.60, depthWrite: false, map: trama() }), 0.016, 0.9, true),
   tapete: () => lana(S({ map: t('tapete', () => pinta(CHICO ? 512 : 1024, 1, tapete)), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })),
   flecos: () => S({ map: t('flecos', () => pinta(256, 1, flecos, true, true)), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),
@@ -809,10 +811,18 @@ export function material(nombre) {
   if (!m) {
     const receta = RECETAS[nombre] || (nombre.startsWith('impreso_') ? () => impreso(nombre) : null);
     if (!receta) console.warn('[materiales] falta la receta de', nombre);
-    m = receta ? receta() : S({ color: 0x999999, roughness: 0.8 });
+    m = receta ? obedece(receta(), nombre) : S({ color: 0x999999, roughness: 0.8 });
     m.name = nombre;
     cache.set(nombre, m);
   }
+  return m;
+}
+
+/** El material para una pieza suelta (el cajón que sale, la puerta que gira): el mismo, pero a ella no la borra ningún recorte. */
+export function materialSuelto(nombre) {
+  if (!seRecorta(nombre)) return material(nombre);
+  const k = nombre + '|suelto'; let m = cache.get(k);
+  if (!m) { m = recortable(RECETAS[nombre](), true); m.name = k; cache.set(k, m); }
   return m;
 }
 
