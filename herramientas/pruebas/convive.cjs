@@ -28,16 +28,20 @@ const VISTAS = { voli: [-25, 1.9, -1331, -32, -1322, 1.3], disco: [34, 1.8, -134
   } else {
     await ir([-4, 2, -1318, 20, -1330, 1]);
     const r = await pagina.evaluate(async () => {
-      const L = V.g.juegos.lista, de = t => L.find(A => A.tipo === t), en = {}, gestos = new Set(), donde = new Map(), modos = { pausa: 0, vuelta: 0, alza: 0 }; let ms = 0, n = 0, hundidos = 0, puntos = 0, antes = 0; const a = V.g.actualiza.bind(V.g);
+      const L = V.g.juegos.lista, de = t => L.find(A => A.tipo === t), en = {}, gestos = new Set(), donde = new Map(); let ms = 0, n = 0, hundidos = 0, puntos = 0, antes = 0; const a = V.g.actualiza.bind(V.g);
       V.g.actualiza = (dt, t) => { const t0 = performance.now(); a(dt, t); ms += performance.now() - t0; n++; };
-      const mira = () => { for (const o of V.g.personas) { if (!o.visible || !o.obj) continue; if (!donde.has(o)) donde.set(o, o.pos.clone()); const G = o.g; if (G.gesto.g) gestos.add(G.gesto.g.nombre); if (G.postura.g) gestos.add(G.postura.g.nombre); if (o.pausa > 0) modos.pausa++; if (o.fase2) modos.vuelta++; if (o.alza > 0.5) modos.alza++; const m = (o.lista[0].updateWorldMatrix(true, false), o.lista[0].matrixWorld.elements), p = { x: m[12], y: m[13], z: m[14] }; if (!Number.isFinite(p.y) || p.y < V.altura(p.x, -p.z) - 0.2) hundidos++; } const v = de('voli'); if (v?.puntos) { const s = v.puntos[0] + v.puntos[1]; if (s !== antes) { puntos++; antes = s; } } };
+      const mira = () => { for (const o of V.g.personas) { if (!o.visible || !o.obj) continue; if (!donde.has(o)) donde.set(o, o.pos.clone()); const G = o.g; if (G.gesto.g) gestos.add(G.gesto.g.nombre); if (G.postura.g) gestos.add(G.postura.g.nombre); if (o.fase2) o.dioVuelta = true; const m = (o.lista[0].updateWorldMatrix(true, false), o.lista[0].matrixWorld.elements), p = { x: m[12], y: m[13], z: m[14] }; if (!Number.isFinite(p.y) || p.y < V.altura(p.x, -p.z) - 0.2) hundidos++; } const v = de('voli'); if (v?.puntos) { const s = v.puntos[0] + v.puntos[1]; if (s !== antes) { puntos++; antes = s; } } };
       await V.pasa(3); ms = n = 0; let k = 0; await V.pasa(70, () => { if (k++ % 6 === 0) mira(); });
-      let movidos = 0; for (const [o, p] of donde) if (o.pos.distanceTo(p) > 0.6) movidos++;
-      return { juegos: L.map(A => [A.id, A.activo, !!A.nace, A.gente.length]), ms: ms / n, visibles: donde.size, movidos, gestos: [...gestos], modos, hundidos, puntos, jugada: de('ajedrez')?.idx, cosas: V.g.util.grupo.children.length };
+      const libres = [0, 0]; for (const [o, p] of donde) if (!o.actua && (o.modo === 'pie' || o.modo === 'camina')) { libres[1]++; if (o.pos.distanceTo(p) > 0.6 || o.dioVuelta) libres[0]++; }
+      return { juegos: L.map(A => [A.id, A.activo, !!A.nace, A.gente.length]), ms: ms / n, visibles: donde.size, libres, gestos: [...gestos], hundidos, puntos, jugada: de('ajedrez')?.idx, cosas: V.g.util.grupo.children.length };
     });
     dice(r.juegos.every(j => j[1]), `${r.juegos.length} juegos armados: ${r.juegos.map(j => j[0] + (j[2] ? '' : ' (lejos)')).join(', ')}`);
     dice(r.puntos > 0 || calidad === 'baja' && r.puntos >= 0, `voleibol: ${r.puntos} puntos en 70 s`); dice(r.gestos.length > 40, `${r.gestos.length} gestos distintos: ${r.gestos.join(' ')}`);
-    dice(r.movidos > r.visibles * 0.3, `${r.movidos} de ${r.visibles} cambiaron de lugar · ${JSON.stringify(r.modos)}`); dice(!r.hundidos, `hundidos o rotos: ${r.hundidos}`); console.log(`  trabajo de la gente: ${r.ms.toFixed(2)} ms por cuadro`);
+    dice(r.libres[0] > r.libres[1] * 0.4, `de los que andan sueltos, ${r.libres[0]} de ${r.libres[1]} cambiaron de lugar`);
+    await ir([-14, 2, -1150, 10, -1180, 1]);          // segunda parada: la alberca
+    const c = await pagina.evaluate(async () => { const s = { pausan: new Set(), levantan: new Set(), cambian: new Set(), platican: new Set(), visto: new Set(), sentados: new Set() }, era = new Map(); let k = 0; await V.pasa(60, () => { if (k++ % 6) return; for (const o of V.g.personas) { if (!o.visible || !o.obj || o.d2 > 1600) continue; s.visto.add(o); if (o.modo === 'sentado') s.sentados.add(o); if (o.pausa > 0) s.pausan.add(o); if (o.alza > 0.5) s.levantan.add(o); const i = o.sit?.i; if (era.has(o) && era.get(o) !== i) s.cambian.add(o); era.set(o, i); if (o.grupo?.q >= 0) s.platican.add(o); } }); return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.size])); });
+    dice(c.platican > 1 && c.cambian + c.levantan + c.pausan > 1, `en la alberca, de ${c.visto}: ${c.platican} platican, ${c.pausan} se detienen a algo, ${c.cambian} de ${c.sentados} sentados cambian de postura y ${c.levantan} se levantan`);
+    dice(!r.hundidos, `hundidos o rotos: ${r.hundidos}`); console.log(`  trabajo de la gente: ${r.ms.toFixed(2)} ms por cuadro`);
   }
   await cierra(); dice(!errores.length, `errores: ${errores.length} ${errores.slice(0, 6).join(' | ')}`); process.exit(mal ? 1 : 0);
 })().catch(e => { console.error(String(e).slice(0, 900)); process.exit(2); });
