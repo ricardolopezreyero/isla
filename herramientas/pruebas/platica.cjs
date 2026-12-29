@@ -54,7 +54,7 @@ const _RLR = 'Ricardo López Reyero';
   // 3 · alguien te invita y aceptas
   const f = await pagina.evaluate(async () => {
     P.ch.cierra(); const o = P.g.personas.find(o => o.persona && o.persona.rol !== 'equipo' && o.modo === 'pie' && !o.horario && !o.atento); P.g.encarna(o); P.ch.llegaCon(o); await P.pasa(1.2);
-    const ok = P.ch.propon(o, 'playa'); await P.pasa(0.6); return { ok, t: document.querySelector('.ch-globo.invita')?.textContent };
+    const ok = !!P.ch.propuesta || P.ch.propon(o, 'playa'); await P.pasa(0.6); return { ok, t: document.querySelector('.ch-globo.invita')?.textContent };
   });
   dice(f.ok && /acompañar/.test(f.t || ''), `te invitan: «${f.t}»`); await foto('5_te_invitan');
   const g = await pagina.evaluate(async () => { P.toca(/Sí, vamos/); await P.ya(4500); return { abierta: !!P.ch.abierta, paseo: !!P.ch.compania.paseo, botones: P.botones(), dijo: [...document.querySelectorAll('.ch-m')].map(x => x.textContent) }; });
@@ -64,7 +64,7 @@ const _RLR = 'Ricardo López Reyero';
     P.ch.cierra(); const o = P.g.personas.filter(o => o.persona && o.persona.rol !== 'equipo' && o.modo === 'pie' && !o.horario && !o.atento)[1]; await P.con(o.persona.id); P.ch.abierta.e.confianza = 5;
     const r = await P.di('¿Me quieres acompañar a una cueva?'); await P.ya(300); if (!P.toca(/carrito/)) return { r, no: P.botones() }; await P.ya(1200); const c = P.ch.compania; let max = 0, seg = 0;
     await P.pasa(420, s => { seg = s; if (!c.paseo) return false; max = Math.max(max, o.pos.distanceTo(P.j.pos)); }); await P.ya(3500);
-    return { r, seg, falta: Math.round(c.falta), llego: !c.paseo, max: +max.toFixed(1), dentro: mundo.capas.cuevas.dentro, dy: +(o.pos.y - P.j.pos.y).toFixed(2), dijo: document.querySelector('.ch-mensajes .ch-h:last-of-type')?.textContent };
+    return { r, seg, falta: Math.round(c.falta), llego: !c.paseo, max: +max.toFixed(1), dentro: mundo.capas.cuevas.dentro, otros: P.g.personas.filter(q => q !== o && q.visible && q.pos.distanceTo(o.pos) < 3).map(q => [q.persona?.nombre, q.modo, q.lugar]), dy: +(o.pos.y - P.j.pos.y).toFixed(2), dijo: document.querySelector('.ch-mensajes .ch-h:last-of-type')?.textContent };
   });
   dice(h.llego && !!h.dentro, `lugar secreto: ${JSON.stringify(h)}`); await foto('6_secreto');
   // 5 · entre ellos
@@ -73,7 +73,8 @@ const _RLR = 'Ricardo López Reyero';
     for (const a of L) for (const b of L) if (a !== b && !par && a.pos.distanceTo(b.pos) < 2.7) par = [a, b]; if (!par) return { sin: true };
     const [a, b] = par; P.g.encarna(a); P.g.encarna(b); P.ch.llegaCon(a); await P.pasa(1.5); const ok = E.junta(a.persona.id, b.persona.id, 'playa'), T = []; await P.pasa(1);
     await P.pasa(20, () => { const g = [...document.querySelectorAll('.ch-globo.ellos:not(.oculto)')].map(x => x.textContent)[0]; if (g && T.at(-1) !== g) T.push(g); return !!E.platica; });
-    return { ok, T, modos: [a.modo, b.modo] };
+    const calle = o => Math.min(...P.g.rutas.flatMap(r => r.pts.map(p => Math.hypot(p[0] - o.pos.x, p[1] + o.pos.z)))); let pares = 0; for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (L[i].pos.distanceTo(L[j].pos) < 2.7 && Math.min(calle(L[i]), calle(L[j])) < 8) pares++;
+    return { ok, T, pares, calle: Math.round(calle(a)), modos: [a.modo, b.modo] };
   });
   dice(k.ok && k.T.length > 1, `entre ellos: ${JSON.stringify(k)}`); await foto('7_entre_ellos');
   dice(!errores.length, errores.length ? 'errores: ' + errores.slice(0, 4).join(' · ') : 'sin errores'); await cierra(); process.exit(mal ? 1 : 0);

@@ -250,6 +250,8 @@ export function llegada(e) {
 }
 
 // ── Respuesta local (sin modelo de lenguaje) ─────────────────────────────────────────────────
+/** «me encanta el mar», «me encantan los boleros». */
+export const encanta = g => (/^(los|las) /.test(g) ? 'encantan ' : 'encanta ') + g;
 const G = (p, m, f) => p.sexo === 'f' ? f : m;
 function azar(e, p) { e.n++; const x = Math.sin((p.id || 1) * 12.9898 + e.n * 78.233) * 43758.5453; return x - Math.floor(x); }
 const toma = (e, p, lista) => lista[Math.floor(azar(e, p) * lista.length) % lista.length];
@@ -369,7 +371,7 @@ export function local(e, d, p, I, ctx = {}) {
     case 'retoma': P.push(toma(e, p, ['Va, sigamos.', 'Vamos, por aquí.'])); break;
     case 'invita_entrada': P.push(`${alto ? '¡Hola!' : 'Hola.'} Soy ${p.nombre}. Oye, ${fraseInvita(d.lugar)}`); e.dijo.push('nombre'); break;
     case 'camino': {
-      const x = azar(e, p), noche = hora >= 19.5 || hora < 5.5, falta = ctx.minutos;
+      const x = azar(e, p), noche = hora >= 20.3 || hora < 5.5, falta = ctx.minutos;
       const V = noche ? ['Mira qué cielo. En la ciudad no se ven tantas estrellas.', 'De noche la isla huele distinto, ¿ya lo notaste?', 'Escucha los grillos.'] : hora < 10 ? ['A esta hora la luz está preciosa.', 'Qué fresco se siente en la mañana.', 'Mira, ya andan los colibríes.'] : ['Mira nada más qué verde está todo.', 'Se oye el mar desde aquí.', 'Me gusta caminar por aquí, siempre corre airecito.'];
       if (falta >= 2 && !e.dijo.includes('falta') && x < 0.3) { e.dijo.push('falta'); P.push(`Vamos bien, faltan como ${falta} minutos.`); }
       else if (x < 0.42) { const v = V.find((t, i) => !e.dijo.includes('v' + hora.toFixed(0) + i)); if (v) { e.dijo.push('v' + hora.toFixed(0) + V.indexOf(v)); P.push(v); } else P.push(compartir(e, p) || preguntar(e, p)); }

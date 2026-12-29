@@ -23,7 +23,7 @@ export async function monta(mundo) {
     (a, b) => [[0, '¿Y tú a qué te dedicas?'], [1, `Soy ${b.oficio}.`], [0, `Mira, yo soy ${a.oficio}.`]],
     (a, b) => [[0, '¿Cuál es tu lugar favorito?'], [1, `Me quedo con ${b.rincon}.`], [0, 'Tienes buen ojo.']],
     (a, b) => [[0, `Tomé ${a.bebida} y me cambió el día.`], [1, `Yo soy más de ${sinUn(b.bebida)}.`], [0, 'Pues salud.']],
-    (a, b) => [[0, `A mí me encanta ${a.gustos[0]}.`], [1, `¿En serio? A mí, ${b.gustos[0]}.`], [0, 'Hay que hacer las dos cosas.']],
+    (a, b) => [[0, `A mí me ${N.encanta(a.gustos[0])}.`], [1, `¿En serio? A mí, ${b.gustos[0]}.`], [0, 'Hay que hacer las dos cosas.']],
     (a, b) => [[0, '¿Cómo dormiste?'], [1, 'Con el puro sonido del mar.'], [0, 'Es que aquí se descansa distinto.']],
   ];
   const minus = t => t[0].toLowerCase() + t.slice(1), sinUn = t => t.replace(/^(un|una|unos|unas) /, '');
