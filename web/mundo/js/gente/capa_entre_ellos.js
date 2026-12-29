@@ -6,7 +6,7 @@
 import * as N from './naturalidad.js';
 import { gesto } from './molde_gente.js';
 
-const CERCA = 13, JUNTOS = 2.7, A_CALLE = 8;      // metros: hasta dónde se busca, qué tan juntos y qué tan cerca de una calle para irse
+const CERCA = 13, JUNTOS = 2.7, A_CALLE = 45;      // metros: hasta dónde se busca, qué tan juntos y qué tan cerca de una calle para irse
 const DIA = Math.floor(Date.now() / 864e5);
 
 export async function monta(mundo) {
@@ -38,7 +38,16 @@ export async function monta(mundo) {
   function calleDe(o) {
     let m = null, dm = A_CALLE;
     for (const R of gente.rutas) for (let i = 0; i < R.pts.length; i++) { const d = Math.hypot(R.pts[i][0] - o.pos.x, R.pts[i][1] + o.pos.z); if (d < dm) { dm = d; m = { ruta: R, s: i / (R.pts.length - 1) * R.largo }; } }
-    return m;
+    return m && libre(o.pos, m) ? m : null;
+  }
+  /** ¿Hay paso en línea recta hasta la calle, sin muros ni muebles? */
+  function libre(p, m) {
+    const f = m.s / m.ruta.largo * (m.ruta.pts.length - 1) | 0, q = m.ruta.pts[f], dx = q[0] - p.x, dz = -q[1] - p.z, n = Math.ceil(Math.hypot(dx, dz) / 0.8); let y = p.y;
+    for (let i = 1; i <= n; i++) {
+      const x = p.x + dx * i / n, z = p.z + dz * i / n, s = mundo.jugador._suelo(x, z, y + 0.55); if (Math.abs(s - y) > 0.75) return false; y = s;
+      const c = mundo.colisiones.empuja(x, y, z, 0.3, 1.7); if (Math.abs(c.x - x) + Math.abs(c.z - z) > 0.03) return false;
+    }
+    return true;
   }
   function seVan(a, b) {
     const c = calleDe(a) || calleDe(b); if (!c) return;
@@ -48,12 +57,13 @@ export async function monta(mundo) {
   }
 
   const puede = o => o.obj && o.visible && o.persona && !o.atento && !o.con && !o.anfitrion && o.modo !== 'acompana' && o.modo !== 'baile' && o.modo !== 'yoga' && charla.propuesta?.o !== o && charla.abierta?.o !== o;
+  const dePie = o => o.modo === 'pie' || o.modo === 'camina';
   function empieza(a, b, lugar = null) {
-    const A = a.persona, B = b.persona, seVa = a.modo === 'pie' && b.modo === 'pie' && !a.staff && !b.staff && !!(calleDe(a) || calleDe(b));
+    const A = a.persona, B = b.persona, seVa = dePie(a) && dePie(b) && !a.pareja && !b.pareja && !a.staff && !b.staff && !!(calleDe(a) || calleDe(b));
     let lineas, van = false; vez++;
     if (lugar || (seVa && vez % 2)) { const q = invitacion(A, B, lugar || seSabe(A)); lineas = q.lineas; van = q.va && (seVa || !!lugar); } else lineas = TEMAS[(A.id * 7 + B.id + vez) % TEMAS.length](A, B);
     platica = { a, b, lineas, i: -1, t: 0, van }; vistos.set(a, reloj); vistos.set(b, reloj);
-    if (a.modo === 'pie' && b.modo === 'pie') { a.con = b; b.con = a; }
+    if (dePie(a) && dePie(b) && a.pareja !== b) { a.con = b; b.con = a; }
   }
   function acaba(van = false) {
     const p = platica; if (!p) return; platica = null; espera = 7;

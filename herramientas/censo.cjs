@@ -1,0 +1,51 @@
+// RLR · Isla La Encantada — Ricardo López Reyero
+// El censo de la isla: abre el mundo, le pregunta a cada capa cuánto tiene y lo deja clasificado en
+// web/mundo/datos/censo.json, que es lo que enseña la portada. Nadie escribe esos números a mano: crecen solos.
+//   ISLA_GPU=1 node herramientas/censo.cjs            cuenta y guarda (se corre antes de publicar)
+//   ISLA_GPU=1 node herramientas/censo.cjs revisa     falla si lo guardado ya no es lo que hay
+// Una especie u objeto nuevo entra solo; si quieres que salga con acento y bonito, agrégalo a NOMBRES.
+const fs = require('fs'), path = require('path'), { abre } = require('./pruebas/navegador.cjs');
+const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '..'), SALE = path.join(RAIZ, 'web/mundo/datos/censo.json');
+const json = f => JSON.parse(fs.readFileSync(path.join(RAIZ, f), 'utf8'));
+const NOMBRES = {
+  palmaReal: 'palma real', flamboyan: 'flamboyán', pastoAlto: 'pasto alto', palmita: 'palmita de sombra', selva: 'árboles de la selva', seto: 'seto de jardín', ave: 'ave del paraíso', orquidea: 'orquídea', croton: 'crotón', hibisco: 'hibisco', flores: 'flores de jardín', platanera: 'plátano', datilera: 'palma datilera', primavera: 'árbol de primavera', arbusto: 'arbusto tropical',
+  morfoazul: 'morfo azul', 'coladegolondrina': 'cola de golondrina', colibries: 'colibrí', luciernagas: 'luciérnaga', guacamayas: 'guacamaya', loros: 'loro', gaviotas: 'gaviota', pelicanos: 'pelícano', fragatas: 'fragata', garzas: 'garza', buhos: 'búho',
+  loro: 'pez loro', angel: 'pez ángel', idolo: 'ídolo moro', mariposa: 'pez mariposa', payaso: 'pez payaso', cirujano: 'pez cirujano', sargento: 'pez sargento', tortuga: 'tortuga marina', manta: 'mantarraya',
+};
+const bonito = (n, mapa = NOMBRES) => mapa[n] || n.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+const VARIANTE = /(Joven|Playa|Trepa|Techo|\d+)$/;             // el mismo cocotero, joven o de playa, es una sola especie
+
+async function cuenta() {
+  const { pagina, cierra, errores } = await abre({ consulta: 'calidad=alta&captura=1' });
+  const m = await pagina.evaluate(() => { const C = mundo.capas; return { flora: C.vegetacion.cuenta, plantas: C.vegetacion.total, mariposas: C.fauna.especies.mariposas, cantores: C.fauna.especies.pajaros, vuelan: Object.keys(C.fauna.cuenta()).filter(k => k !== 'mariposas' && k !== 'pajaritos'), mar: Object.keys(C.arrecife.peces.fondos), delfines: !!C.arrecife.delfines, arrecifes: C.arrecife.sitios.length, arte: C.arte.estado(), puestos: C.objetos.estado().anclas, piezas: mundo.D.piezas.map(p => p.tipo), calles: mundo.D.caminos.length }; });
+  await cierra(); if (errores.length) throw new Error('el mundo abrió con errores: ' + errores[0]);
+  const cat = json('web/mundo/datos/catalogo.json'), gente = json('web/mundo/datos/personas.json').personas, unicos = l => [...new Set(l)];
+  const flora = unicos(Object.keys(m.flora).map(k => k.replace(VARIANTE, ''))).map(k => bonito(k)).sort((a, b) => a.localeCompare(b, 'es'));
+  const aire = [...m.cantores, ...m.vuelan.filter(k => k !== 'luciernagas')].map(k => bonito(k)), insectos = [...m.mariposas, ...m.vuelan.filter(k => k === 'luciernagas')].map(k => bonito(k)), mar = [...m.mar, ...(m.delfines ? ['delfín'] : [])].map(k => bonito(k));
+  const n = f => { const d = json(f); return Array.isArray(d) ? d.length : Math.max(...Object.values(d).filter(Array.isArray).map(l => l.length)); };
+  const tipo = t => m.piezas.filter(x => x === t).length;
+  return { grupos: [
+    { id: 'naturaleza', titulo: 'Naturaleza', cifras: [
+      { id: 'plantas', n: m.plantas, que: 'plantas sembradas' }, { id: 'flora', n: flora.length, que: 'especies de flora', lista: flora },
+      { id: 'mar', n: mar.length, que: 'especies del mar', lista: mar }, { id: 'aves', n: aire.length, que: 'especies de aves', lista: aire }, { id: 'insectos', n: insectos.length, que: 'mariposas y luciérnagas', lista: insectos }, { id: 'arrecifes', n: m.arrecifes, que: 'arrecifes para bucear' }] },
+    { id: 'arte', titulo: 'Arte', cifras: [
+      { id: 'cuadros', n: m.arte.colgadas, que: 'cuadros colgados' }, { id: 'obras', n: m.arte.obras, que: 'pinturas distintas' }, { id: 'esculturas', n: m.arte.esculturas, que: 'esculturas puestas' }, { id: 'piezas', n: m.arte.distintas, que: 'esculturas distintas' }] },
+    { id: 'objetos', titulo: 'Objetos', cifras: [
+      { id: 'puestos', n: m.puestos, que: 'objetos en su lugar' }, { id: 'distintos', n: cat.total, que: 'objetos distintos' }, ...Object.entries(cat.familias).map(([k, f]) => ({ id: 'o_' + k, n: f.objetos, que: f.nombre.toLowerCase().replace('villa horizonte', 'Villa Horizonte'), lista: f.subs }))] },
+    { id: 'gente', titulo: 'Gente', cifras: [
+      { id: 'habitantes', n: gente.length, que: 'habitantes con nombre e historia' }, { id: 'equipo', n: gente.filter(p => p.rol === 'equipo').length, que: 'del equipo de la isla' }, { id: 'huespedes', n: gente.filter(p => p.rol !== 'equipo').length, que: 'huéspedes' }, { id: 'paises', n: unicos(gente.map(p => p.pais)).length, que: 'países de origen', lista: unicos(gente.map(p => p.pais)) }, { id: 'oficios', n: unicos(gente.map(p => p.oficio)).length, que: 'oficios' }] },
+    { id: 'vivir', titulo: 'Para vivirla', cifras: [
+      { id: 'experiencias', n: n('data/experiencias.json'), que: 'experiencias' }, { id: 'platillos', n: n('data/platillos.json'), que: 'platillos' }, { id: 'masajes', n: n('data/masajes.json'), que: 'masajes' }, { id: 'tiendas', n: n('data/tiendas.json'), que: `piezas en ${tipo('tienda')} tiendas` }, { id: 'villas', n: tipo('villa'), que: 'villas' }, { id: 'edificios', n: m.piezas.length, que: 'edificios y lugares' }] },
+  ] };
+}
+
+(async () => {
+  const nuevo = await cuenta(), viejo = fs.existsSync(SALE) ? JSON.parse(fs.readFileSync(SALE, 'utf8')) : null;
+  const plano = c => Object.fromEntries(c.grupos.flatMap(g => g.cifras).map(x => [x.id, x.n])), a = viejo ? plano(viejo) : {}, b = plano(nuevo);
+  const cambios = Object.keys({ ...a, ...b }).filter(k => a[k] !== b[k]);
+  if (process.argv[2] === 'revisa') { console.log(cambios.length ? 'el censo está atrasado: ' + cambios.map(k => `${k} ${a[k]} → ${b[k]}`).join(', ') + '\n(corre: node herramientas/censo.cjs)' : `el censo está al día (${Object.keys(b).length} cifras)`); process.exit(cambios.length ? 1 : 0); }
+  // historia: lo que había en cada conteo, para enseñar cuánto creció
+  const hoy = new Date().toISOString().slice(0, 10), historia = (viejo?.historia || []).filter(h => h.fecha !== hoy); if (cambios.length || !historia.length) historia.push({ fecha: hoy, n: b }); else if (viejo) historia.splice(0, historia.length, ...viejo.historia);
+  fs.writeFileSync(SALE, JSON.stringify({ _: 'RLR · lo escribe herramientas/censo.cjs; no se edita a mano', fecha: hoy, grupos: nuevo.grupos, historia: historia.slice(-40) }));
+  console.log(nuevo.grupos.map(g => `${g.titulo}: ` + g.cifras.map(c => `${c.n.toLocaleString('es-MX')} ${c.que}`).join(' · ')).join('\n'));
+})().catch(e => { console.error(String(e).slice(0, 600)); process.exit(1); });

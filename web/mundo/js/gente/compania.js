@@ -44,7 +44,7 @@ export function creaCompania(mundo) {
     const d = destino(id); if (!d) return null;
     red ||= redDe(D.caminos);
     const a = yo(), k = red.P[nudoCerca(red, [d.e, d.n])], t = trayecto(red, a, [d.e, d.n]), pts = t.pts.slice();
-    if (d.sendero) pts.push(...puntosDe(d.sendero).slice(1), ...d.luego);
+    if (d.sendero) { pts.push(...puntosDe(d.sendero).slice(1), ...d.luego); const u = pts[pts.length - 1], v = pts[pts.length - 2], l = Math.hypot(u[0] - v[0], u[1] - v[1]) || 1, f = Math.min(0.6, 1.6 / l); pts[pts.length - 1] = [u[0] + (v[0] - u[0]) * f, u[1] + (v[1] - u[1]) * f]; }
     const largo = largoDe(pts);
     return { id, destino: d, pts, largo, minutos: Math.max(1, Math.round(largo / PASO / 60)), apie: !!d.sendero || largo < 60 || Math.hypot(k[0] - d.e, k[1] - d.n) < A_PIE };
   }

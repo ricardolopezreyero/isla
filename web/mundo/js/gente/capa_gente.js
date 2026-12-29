@@ -423,7 +423,7 @@ export async function monta(mundo) {
     alPaseo(o, ruta, s, dir, lado) {
       if (!this.acompana(o)) return false;
       const desde = o.pos.clone(); Object.assign(o, { modo: 'camina', ruta, s, dir, lado, rapidez: 1.2, ritmo: 1.2 / o.velClip });
-      enRuta(ruta, s, lado, dir, o); o.salto = desde.sub(o.pos); return true;
+      o.piso = desde.y; enRuta(ruta, s, lado, dir, o); o.salto = desde.sub(o.pos).setY(0); return true;
     },
     /** Echa a andar a alguien con el visitante: desde aquí su lugar lo decide compania.js (o.pos, o.giro, o.anda, o.vel). */
     acompana(o) {
@@ -456,7 +456,9 @@ export async function monta(mundo) {
       const cuadro = mundo.cuadro | 0; mundo.camara.getWorldDirection(vista);
       for (const o of personas) {
         const atento = o.modo === 'acompana' ? !o.anda : o.atento || o.pareja?.atento || !!o.con;      // alguien le habla (a él o a quien va con él)
-        if (o.modo === 'camina' && !atento) {
+        if (o.salto && !atento) {                                    // va de donde estaba parado a la calle, en línea recta
+          const l = o.salto.length(); if (l < 0.05) o.salto = null; else o.salto.setLength(Math.max(0, l - 1.2 * dt * (1 - (o.parado || 0))));
+        } else if (o.modo === 'camina' && !atento) {
           o.s += (o.rapidez ?? 1.25) * o.dir * dt * (1 - (o.parado || 0));
           if (o.s > o.ruta.largo - 2) { o.s = o.ruta.largo - 2; o.dir = -1; } else if (o.s < 2) { o.s = 2; o.dir = 1; }
         }
@@ -465,7 +467,7 @@ export async function monta(mundo) {
         let ver = o.visible ? d2 < (lim + 20) * (lim + 20) : d2 < lim * lim;
         if (o.horario && !(o.horario === 'noche' ? noche : manana)) ver = false;
         if (o.modo === 'camina' && atento) { /* se queda donde está */ }
-        else if (o.modo === 'camina' && (ver || o.visible)) { enRuta(o.ruta, o.s, o.lado, o.dir, o); if (o.salto) { o.pos.add(o.salto); const l = o.salto.length(); if (l < 0.02) o.salto = null; else o.salto.setLength(Math.max(0, l - 0.7 * dt)); } }
+        else if (o.modo === 'camina' && (ver || o.visible)) { enRuta(o.ruta, o.s, o.lado, o.dir, o); if (o.salto) { o.pos.add(o.salto); o.giro = Math.atan2(-o.salto.x, -o.salto.z); o.pos.y = o.piso = mundo.jugador._suelo(o.pos.x, o.pos.z, o.piso + 0.55); } }
         else if (o.modo === 'camina' && (o.k + (mundo.reloj.t * 2 | 0)) % 8 === 0) enRuta(o.ruta, o.s, o.lado, o.dir, o);   // de lejos, de vez en cuando
         if (!o.obj) { if (!ver || cupo <= 0 || !encarna(o)) continue; cupo--; }
         const recien = ver && !o.visible;

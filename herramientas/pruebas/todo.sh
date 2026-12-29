@@ -6,9 +6,12 @@ cd "$(dirname "$0")/../.." || exit 1
 mal=0
 corre() { echo; echo "── $1"; shift; "$@" || { echo "✗ FALLÓ"; mal=$((mal + 1)); }; }
 corre "El plano no tiene choques" python3 herramientas/mundo.py revisa
+corre "De cualquier lugar se llega a cualquier otro" node herramientas/pruebas/paseos.cjs
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
 corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
+corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
+corre "Los números de la portada están al día" node herramientas/censo.cjs revisa
 corre "Computadora" node herramientas/pruebas/mide.cjs alta
 corre "Celular (emulado)" node herramientas/pruebas/mide.cjs baja movil
 echo; [ $mal -eq 0 ] && echo "TODO BIEN" || echo "FALLARON $mal"
