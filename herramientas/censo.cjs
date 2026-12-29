@@ -4,6 +4,7 @@
 //   ISLA_GPU=1 node herramientas/censo.cjs            cuenta y guarda (se corre antes de publicar)
 //   ISLA_GPU=1 node herramientas/censo.cjs revisa     falla si lo guardado ya no es lo que hay
 // Una especie u objeto nuevo entra solo; si quieres que salga con acento y bonito, agrégalo a NOMBRES.
+// Las del mar ya traen su nombre: se cuentan las filas de web/mundo/js/mar/especies.js.
 const fs = require('fs'), path = require('path'), { abre } = require('./pruebas/navegador.cjs');
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '..'), SALE = path.join(RAIZ, 'web/mundo/datos/censo.json');
 const json = f => JSON.parse(fs.readFileSync(path.join(RAIZ, f), 'utf8'));
@@ -14,7 +15,6 @@ const NOMBRES = {
   agave: 'agave', nopal: 'nopal', organo: 'cactus órgano', biznaga: 'biznaga', rinonina: 'riñonina', lirio: 'lirio de playa', papiro: 'papiro', adelfa: 'adelfa', ixora: 'ixora', copaOro: 'copa de oro', floripondio: 'floripondio', cordilina: 'cordilina', baston: 'bastón del emperador', costus: 'costus',
   costilla: 'costilla de Adán', filodendro: 'filodendro', anturio: 'anturio', nido: 'nido de ave (helecho)', oreja: 'oreja de elefante', calatea: 'calatea', bromelia: 'bromelia', cuerno: 'cuerno de alce', vinca: 'vinca', gazania: 'gazania',
   morfoazul: 'morfo azul', 'coladegolondrina': 'cola de golondrina', colibries: 'colibrí', luciernagas: 'luciérnaga', guacamayas: 'guacamaya', loros: 'loro', gaviotas: 'gaviota', pelicanos: 'pelícano', fragatas: 'fragata', garzas: 'garza', buhos: 'búho',
-  loro: 'pez loro', angel: 'pez ángel', idolo: 'ídolo moro', mariposa: 'pez mariposa', payaso: 'pez payaso', cirujano: 'pez cirujano', sargento: 'pez sargento', tortuga: 'tortuga marina', manta: 'mantarraya',
 };
 const DONDE = { bano: 'para el baño', habitacion: 'para la habitación', mesa: 'para mesa, bar y cocina', resort: 'para el resort', villa: 'para las villas y Villa Horizonte' };
 const bonito = (n, mapa = NOMBRES) => mapa[n] || n.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
@@ -22,11 +22,11 @@ const VARIANTE = /(Joven|Playa|Trepa|Techo|\d+)$/;             // el mismo cocot
 
 async function cuenta() {
   const { pagina, cierra, errores } = await abre({ consulta: 'calidad=alta&captura=1&gente=0&solo=terreno,mar,edificios,caminos,playa,luces,arte,cuevas,rocas,arrecife,vegetacion,casas,objetos,fauna', ancho: 160, alto: 100, tope: 900000 });   // sólo se cuenta: la imagen va chiquita
-  const m = await pagina.evaluate(() => { const C = mundo.capas; return { flora: C.vegetacion.cuenta, plantas: C.vegetacion.total, mariposas: C.fauna.especies.mariposas, cantores: C.fauna.especies.pajaros, vuelan: Object.keys(C.fauna.cuenta()).filter(k => k !== 'mariposas' && k !== 'pajaritos'), mar: Object.keys(C.arrecife.peces.fondos), delfines: !!C.arrecife.delfines, arrecifes: C.arrecife.sitios.length, arte: C.arte.estado(), puestos: C.objetos.estado().anclas, piezas: mundo.D.piezas.map(p => p.tipo), calles: mundo.D.caminos.length }; });
+  const m = await pagina.evaluate(() => { const C = mundo.capas; return { flora: C.vegetacion.cuenta, plantas: C.vegetacion.total, mariposas: C.fauna.especies.mariposas, cantores: C.fauna.especies.pajaros, vuelan: Object.keys(C.fauna.cuenta()).filter(k => k !== 'mariposas' && k !== 'pajaritos'), mar: C.arrecife.especies.map(e => e.nombre), arrecifes: C.arrecife.sitios.length, arte: C.arte.estado(), puestos: C.objetos.estado().anclas, piezas: mundo.D.piezas.map(p => p.tipo), calles: mundo.D.caminos.length }; });
   await cierra(); if (errores.length) throw new Error('el mundo abrió con errores: ' + errores[0]);
   const cat = json('web/mundo/datos/catalogo.json'), gente = json('web/mundo/datos/personas.json').personas, unicos = l => [...new Set(l)];
   const flora = unicos(Object.keys(m.flora).map(k => k.replace(VARIANTE, ''))).map(k => bonito(k)).sort((a, b) => a.localeCompare(b, 'es'));
-  const aire = [...m.cantores, ...m.vuelan.filter(k => k !== 'luciernagas')].map(k => bonito(k)), insectos = [...m.mariposas, ...m.vuelan.filter(k => k === 'luciernagas')].map(k => bonito(k)), mar = [...m.mar, ...(m.delfines ? ['delfín'] : [])].map(k => bonito(k));
+  const aire = [...m.cantores, ...m.vuelan.filter(k => k !== 'luciernagas')].map(k => bonito(k)), insectos = [...m.mariposas, ...m.vuelan.filter(k => k === 'luciernagas')].map(k => bonito(k)), mar = unicos(m.mar);
   const { PLATICAS } = await import(path.join(RAIZ, 'web/mundo/js/gente/platicas.js')), gestos = fs.readFileSync(path.join(RAIZ, 'web/mundo/js/gente/gestos.js'), 'utf8').match(/^ {2}\w+: +\{/gm).length;
   const n = f => json(f).secciones.reduce((t, x) => t + Object.values(x).find(Array.isArray).length, 0);
   const tipo = t => m.piezas.filter(x => x === t).length;

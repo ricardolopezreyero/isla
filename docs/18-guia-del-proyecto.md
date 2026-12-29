@@ -62,7 +62,7 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | Sol, cielo, niebla y tono según la hora | `luz/cielo.js` | nada |
 | Los interiores más claros o más oscuros | `HORNO.ajuste` en `luz/horneada.js` | nada |
 | El acabado de cámara (halo, grano, contraste) | `luz/revelado.js` y `luz/tono.js` | nada |
-| El mar | `mar/mar.js` | nada |
+| El agua del mar (color, olas, luz bajo el agua) | `mar/mar.js` | nada |
 | Una textura escaneada nueva | `materiales/prepara.py` | `python3 herramientas/materiales/prepara.py <id>` y `node herramientas/materiales/ktx2.mjs` |
 
 ### Naturaleza, gente y sonido
@@ -73,6 +73,11 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | Una hoja, fronda o flor nueva para las plantas | `herramientas/materiales/flora_hojas.py` | `python3 herramientas/materiales/flora_hojas.py` |
 | Cómo se dibujan las plantas (distancias, cambio de detalle) | `naturaleza/enjambre.js` y los radios en `capa_vegetacion.js` | `mide.cjs` y `capas.cjs baja vegetacion` |
 | Dónde crece cada cosa | `naturaleza/capa_vegetacion.js` (las listas por ambiente, en `MONTE`) | `vecindad.cjs` |
+| Una especie del mar (pez, raya, tortuga, coral, estrella…) | una fila en `mar/especies.js`; si es coral o animal de fondo, también su figura con el mismo nombre en `mar/corales.js` o `mar/invertebrados.js` | nada |
+| Dónde hay arrecife, arena o pasto marino, y los grandes cardúmenes | `mar/sitios.js` | `capas.cjs baja arrecife` |
+| El Jardín de Coral (especies de otros mares: filas con `mar` en `mar/especies.js`) | qué hay y cuánto: `PLANTEL` en `mar/coleccion.js`, con la figura ahí mismo · dónde y sus peces: `COLECCION` en `mar/sitios.js` | `capas.cjs baja arrecife` |
+| Cuánto color se come el agua (el rojo primero) · la arena del fondo | `atenua` y `traga` · `fondoMar`, en `mar/mar.js`: lo usan arena, piedra, coral y peces | fotos en alta, a 1 m y a 15 m |
+| Cómo se mueven los peces · cómo se siembra el fondo | `mar/peces.js` · `mar/jardin.js` | `capas.cjs baja arrecife` |
 | El pasto · las rocas · los animales | `capa_pasto.js` · `suelo/capa_rocas.js` · `capa_fauna.js` | nada |
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
@@ -206,7 +211,7 @@ web/mundo/js/
   main.js · capas.js         arranque y lista de capas
   nucleo/                    contrato de capas, carga, lotes, choques, jugador, lugares, ajustes, sorteo
   luz/                       sol y cielo, sombras, luz horneada, cámara, espejos
-  suelo/ mar/ naturaleza/    terreno, caminos, playa, rocas · mar y arrecife · plantas, pasto, animales
+  suelo/ mar/ naturaleza/    terreno, caminos, playa, rocas · mar y arrecife (115 especies en mar/especies.js) · plantas, pasto, animales
   edificios/ objetos/        edificios, casas del árbol, agua y brisa · objetos chicos y arte
   gente/ sonido/ interfaz/   personas y pláticas · sonido espacial · botones y fichas
   materiales/                la única biblioteca de materiales

@@ -5,8 +5,8 @@
 //              Vista desde abajo es la «ventana de Snell»: el cielo en un círculo que tiembla y, alrededor, espejo.
 //   Submarino  el mundo bajo el agua: niebla azul-turquesa que se oscurece al bajar, fondo abisal, rayos de luz,
 //              cáusticas que bailan sobre la arena, partículas en suspensión, burbujas y, de noche, bioluminiscencia.
-//   AGUA / GLSL_AGUA  luz submarina compartida (dirección ya refractada, color, cáusticas) para las capas que
-//              pintan cosas bajo el agua (arrecife, peces).
+//   AGUA / GLSL_AGUA  luz submarina compartida (dirección ya refractada, color, cáusticas, y cuánto rojo se come el agua) para
+//              las capas que pintan cosas bajo el agua (arrecife, peces).   FONDO / GLSL_FONDO  la arena, para quien se junte con ella.
 import * as THREE from 'three';
 import { textura } from '../nucleo/carga.js';
 import { D, alturaXZ } from '../nucleo/datos.js';
@@ -35,16 +35,26 @@ float causticas(vec3 p){
   float prof = max(-p.y, 0.0);
   vec2 q = p.xz + uLuzDir.xz * (prof / max(uLuzDir.y, 0.3));
   float lod = 0.7 + min(prof * 0.14, 2.2);
-  float esc = 0.44 / (1.0 + prof * 0.09);                     // la red se abre al bajar
+  const float esc = 0.36;                                     // fijo: si cambiara con la hondura, en las pendientes la red se estiraría en rayas
   vec2 a = q * esc + vec2(uT * 0.045, uT * 0.026);
   vec2 b = mat2(0.80, -0.60, 0.60, 0.80) * q * esc * 1.23 + vec2(-uT * 0.034, uT * 0.040);
   float c = min(texture2D(tCaust, a, lod).r, texture2D(tCaust, b, lod).r);
   c = mix(c, 0.14, smoothstep(6.0, 26.0, distance(cameraPosition, p)));     // de lejos la red se funde en luz pareja
   return c * smoothstep(0.0, 0.45, prof) * exp(-prof * 0.075);
 }
-// Lo que el agua le quita a la luz al bajar: el rojo se va primero
-vec3 atenua(float prof){ return exp(-max(prof, 0.0) * vec3(0.095, 0.030, 0.021)); }
+// ── Lo que el agua se come ── El rojo se va primero, luego el naranja y el amarillo; el azul casi no. Es el ÚNICO lugar donde se
+// decide: lo usan la arena, la piedra, el coral, los animales de fondo, las medusas y los peces.
+vec3 atenua(float prof){ return exp(-max(prof, 0.0) * vec3(0.110, 0.036, 0.021)); }        // la luz, al bajar desde la superficie
+// …y otra vez el color, en el camino de la cosa al ojo (sólo el tramo bajo el agua): por eso un coral rojo es rojo a un metro y pardo a diez
+vec3 traga(vec3 col, vec3 p){
+  float d = distance(cameraPosition, p) * (cameraPosition.y > 0.0 ? clamp(-p.y / max(cameraPosition.y - p.y, 0.01), 0.0, 1.0) : 1.0);
+  return col * exp(-min(d, 60.0) * vec3(0.078, 0.021, 0.010));
+}
 `;
+
+// ── El fondo de arena, compartido: la sábana del mar y la piedra del arrecife lo pintan igual, y así la arena que se le sube a la
+// piedra es la misma que la de al lado y no se ve dónde se juntan. GLSL_FONDO va después de GLSL_AGUA.
+export const FONDO = { tArr: { value: null }, tArena: { value: null }, tArenaN: { value: null }, uLado: { value: 1 } };
 
 /** Textura de cáusticas, repetible, calculada una vez (la clásica red de luz por iteración de senos). */
 function texturaCausticas(n = 256) {
@@ -76,6 +86,40 @@ float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); 
 float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
   return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
 float fbm(vec2 p){ float s = 0.0, a = 0.5; for(int i=0;i<4;i++){ s += a*vnoise(p); p = p*2.03 + 7.1; a *= 0.5; } return s; }
+`;
+export const GLSL_FONDO = /* glsl */`${RUIDO}
+uniform sampler2D tArr, tArena, tArenaN; uniform float uLado;
+void granoArena(vec3 p, out vec3 tx, out vec3 nt){
+  vec2 uv = vec2(p.x, -p.z);
+  tx = mix(texture2D(tArena, uv / 2.3).rgb, texture2D(tArena, uv / 19.0).rgb, 0.18);
+  nt = texture2D(tArenaN, uv / 3.1).xyz * 2.0 - 1.0;
+}
+/** Arena ya iluminada en el punto p; n = inclinación del fondo, d = metros al ojo. */
+vec3 fondoMar(vec3 p, vec3 n, vec3 tx, vec3 nt, float d){
+  vec2 uv = vec2(p.x, -p.z);
+  float prof = -p.y;
+  // Arena de coral: clara, con grano y rizaduras de fondo
+  float tono = 0.55 + 0.9 * dot(tx, vec3(0.3333));
+  float g1 = fbm(uv * 0.03);
+  vec3 arena = tono * mix(vec3(0.95, 0.88, 0.74), vec3(0.88, 0.82, 0.70), g1);
+  float fz = (uv.x * 0.83 + uv.y * 0.56) * 15.0 + fbm(uv * 0.30) * 12.0;
+  float cerca = 1.0 - smoothstep(5.0, 20.0, d);
+  float riz = sin(fz);
+  // Manchas de arrecife: pavimento de coral viejo y césped de algas
+  float m = texture2D(tArr, uv / uLado + 0.5).r;
+  m = smoothstep(0.22, 0.62, m + (fbm(uv * 0.11) - 0.5) * 0.55);
+  m *= 0.30 + 0.70 * smoothstep(0.38, 0.62, fbm(uv * 0.33 + 5.0));      // entre los corales quedan canales de arena blanca
+  float mo = fbm(uv * 1.7);
+  vec3 pav = mix(vec3(0.30, 0.27, 0.18), vec3(0.56, 0.47, 0.34), mo) * (0.55 + 0.55 * tono);
+  pav = mix(pav, vec3(0.52, 0.30, 0.36) * tono, smoothstep(0.60, 0.72, fbm(uv * 0.9 + 31.0)) * 0.6);     // alga coralina rosada
+  vec3 alb = mix(arena * (0.97 + 0.03 * riz * cerca), pav, m * 0.8);
+  // Relieve: grano de la arena y rizaduras (más planas donde hay pavimento)
+  float kr = 0.10 * (1.0 - m) * cerca;
+  vec3 N = normalize(n + vec3(nt.x * 0.22 + cos(fz) * 0.83 * kr, 0.0, -nt.y * 0.22 - cos(fz) * 0.56 * kr));
+  float ndl = max(dot(N, uLuzDir), 0.0);
+  float c = causticas(p);
+  return alb * (uLuzCol * ndl * (0.55 + 1.6 * c) * atenua(prof) + uAmbCol * atenua(prof * 0.6) * (0.75 + 0.25 * N.y));
+}
 `;
 
 // ── La superficie ───────────────────────────────────────────────────────────────────────────
@@ -509,10 +553,10 @@ export class Submarino {
     g.setIndex(idx);
     const { media, paso } = D.meta;
     const tex = (ruta, srgb) => textura(ruta, { color: !!srgb });
+    FONDO.tArena.value = tex('./tex/arena.jpg', true); FONDO.tArenaN.value = tex('./tex/arena_n.jpg', false); FONDO.uLado.value = 2 * media + paso;
     this.uCau = {
-      tAlt: { value: D.texAlturas }, tArr: { value: null }, tArena: { value: tex('./tex/arena.jpg', true) }, tArenaN: { value: tex('./tex/arena_n.jpg', false) },
-      uCelda: { value: new THREE.Vector2() }, uMedia: { value: media }, uPaso: { value: paso }, uLado: { value: 2 * media + paso },
-      uRadio: { value: N / 2 * paso }, ...AGUA, ...THREE.UniformsLib.fog,
+      tAlt: { value: D.texAlturas }, uCelda: { value: new THREE.Vector2() }, uMedia: { value: media }, uPaso: { value: paso },
+      uRadio: { value: N / 2 * paso }, ...FONDO, ...AGUA, ...THREE.UniformsLib.fog,
     };
     const m = new THREE.ShaderMaterial({
       uniforms: this.uCau, transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide,
@@ -539,44 +583,19 @@ export class Submarino {
       fragmentShader: /* glsl */`
         precision highp float;
         varying vec3 vW; varying float vH; varying vec3 vN;
-        uniform sampler2D tArr, tArena, tArenaN;
-        uniform float uRadio, uLado;
+        uniform float uRadio;
         #include <common>
         #include <fog_pars_fragment>
-        ${RUIDO}
         ${GLSL_AGUA}
+        ${GLSL_FONDO}
         void main(){
           float entra = smoothstep(-0.22, -0.75, vH);            // en la orilla manda la arena del terreno
           float borde = 1.0 - smoothstep(uRadio * 0.80, uRadio * 0.98, distance(cameraPosition.xz, vW.xz));
           float a = entra * borde;
           if (a < 0.004) discard;
-          vec2 uv = vec2(vW.x, -vW.z);
-          vec3 p = vec3(vW.x, vH, vW.z);
-          float prof = -vH;
-          // Arena de coral: clara, con grano y rizaduras de fondo
-          vec3 tx = mix(texture2D(tArena, uv / 2.3).rgb, texture2D(tArena, uv / 19.0).rgb, 0.18);
-          float tono = 0.55 + 0.9 * dot(tx, vec3(0.3333));
-          float g1 = fbm(uv * 0.03);
-          vec3 arena = tono * mix(vec3(0.95, 0.88, 0.74), vec3(0.88, 0.82, 0.70), g1);
-          float fz = (uv.x * 0.83 + uv.y * 0.56) * 15.0 + fbm(uv * 0.30) * 12.0;
-          float cerca = 1.0 - smoothstep(5.0, 20.0, distance(cameraPosition, vW));
-          float riz = sin(fz);
-          // Manchas de arrecife: pavimento de coral viejo y césped de algas
-          float m = texture2D(tArr, uv / uLado + 0.5).r;
-          m = smoothstep(0.22, 0.62, m + (fbm(uv * 0.11) - 0.5) * 0.55);
-          m *= 0.30 + 0.70 * smoothstep(0.38, 0.62, fbm(uv * 0.33 + 5.0));      // entre los corales quedan canales de arena blanca
-          float mo = fbm(uv * 1.7);
-          vec3 pav = mix(vec3(0.30, 0.27, 0.18), vec3(0.56, 0.47, 0.34), mo) * (0.55 + 0.55 * tono);
-          pav = mix(pav, vec3(0.52, 0.30, 0.36) * tono, smoothstep(0.60, 0.72, fbm(uv * 0.9 + 31.0)) * 0.6);     // alga coralina rosada
-          vec3 alb = mix(arena * (0.97 + 0.03 * riz * cerca), pav, m * 0.8);
-          // Relieve: grano de la arena y rizaduras (más planas donde hay pavimento)
-          vec3 nt = texture2D(tArenaN, uv / 3.1).xyz * 2.0 - 1.0;
-          float kr = 0.10 * (1.0 - m) * cerca;
-          vec3 N = normalize(vN + vec3(nt.x * 0.22 + cos(fz) * 0.83 * kr, 0.0, -nt.y * 0.22 - cos(fz) * 0.56 * kr));
-          float ndl = max(dot(N, uLuzDir), 0.0);
-          float c = causticas(p);
-          vec3 luz = uLuzCol * ndl * (0.55 + 1.6 * c) * atenua(prof) + uAmbCol * atenua(prof * 0.6) * (0.75 + 0.25 * N.y);
-          gl_FragColor = vec4(alb * luz, a);
+          vec3 p = vec3(vW.x, vH, vW.z), tx, nt;
+          granoArena(p, tx, nt);
+          gl_FragColor = vec4(traga(fondoMar(p, vN, tx, nt, distance(cameraPosition, vW)), vW), a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           #include <fog_fragment>
