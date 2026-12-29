@@ -14,7 +14,9 @@ def persona(B, o, h, cadera, pecho, cabeza, brazos, piernas=(), falda=None, k=0.
     o = V(*o); P = lambda q: o + V(*q) * h; c, p, t = P(cadera), P(pecho), P(cabeza)
     B.hueso(c, p, 0.088 * h * ancho, 0.100 * h * ancho, k=k * h); B.hueso(p, t + (p - t) * 0.25, 0.060 * h, 0.034 * h, k=0.07 * h)
     for (a, b, m) in brazos: B.hueso(p + (P(a) - p) * 0.55, P(a), 0.055 * h, 0.050 * h, k=0.05 * h); B.hueso(P(a), P(b), 0.047 * h * manga, 0.040 * h * manga, k=0.03 * h); B.hueso(P(b), P(m), 0.036 * h * manga, 0.026 * h, k=0.02 * h); B.elipse(P(m), 0.027 * h, k=0.015 * h)
-    for (a, b, m) in piernas: B.hueso(P(a), P(b), 0.072 * h, 0.056 * h, k=0.05 * h); B.hueso(P(b), P(m), 0.055 * h, 0.044 * h, k=0.025 * h); B.elipse(P(m) + V(0, -0.030, -0.010) * h, V(0.034, 0.066, 0.026) * h, k=0.02 * h)
+    for (a, b, m) in piernas: r, t9 = P(b), P(b) + (P(m) - P(b)) * 0.72; B.hueso(P(a), r, 0.076 * h, 0.064 * h, k=0.05 * h); B.hueso(r, t9, 0.064 * h, 0.060 * h, k=0.025 * h); B.hueso(t9, P(m), 0.034 * h, 0.032 * h, k=0.004 * h); B.elipse(P(m) + V(0, -0.030, -0.010) * h, V(0.034, 0.066, 0.026) * h, k=0.02 * h)
+    if piernas and not falda:                                                    # la camisa, suelta por fuera del pantalón, con su orilla
+        e = unitario(p - c); f = c - e * 0.055 * h; B.hueso(f + e * 0.02 * h, p, 0.112 * h * ancho, 0.102 * h * ancho, k=0.02 * h); B.elipse(f, V(0.122, 0.116, 0.020) * h * ancho, hacia(e), k=0.012 * h)
     if falda: q = [(r, P((cadera[0], cadera[1], z))) for r, z in falda]; [B.hueso(q[i][1], q[i + 1][1], q[i][0] * h, q[i + 1][0] * h, k=0.02 * h) for i in range(len(q) - 1)]
     B.elipse(t, V(0.062, 0.070, 0.080) * h, k=0.012 * h); return t
 
@@ -23,7 +25,7 @@ def persona(B, o, h, cadera, pecho, cabeza, brazos, piernas=(), falda=None, k=0.
 def pescador(D):
     B = D.masa((-0.52, 0.12), (-0.30, 0.30), (0, 0.98), 150)
     persona(B, (-0.22, 0, 0.03), 0.86, (-0.02, 0, 0.50), (0.05, 0, 0.735), (0.075, -0.005, 0.925), [((0.03, -0.12, 0.775), (0.16, -0.13, 0.80), (0.27, -0.09, 0.90)), ((0.03, 0.12, 0.775), (0.13, 0.17, 0.70), (0.26, 0.12, 0.735))], [((0.03, -0.055, 0.49), (0.12, -0.08, 0.27), (0.10, -0.09, 0.035)), ((-0.05, 0.055, 0.49), (-0.12, 0.08, 0.26), (-0.26, 0.09, 0.035))])
-    B.elipse((-0.215, 0, 0.435), (0.092, 0.092, 0.040), k=0.02); D.talla(B, 4600)
+    D.talla(B, 4800)
     D.pon(torno([(0.145, 0), (0.140, 0.010), (0.075, 0.030), (0.062, 0.075), (0.040, 0.092), (0.002, 0.095)], D.n(28)), (-0.155, -0.004, 0.862), gira(0, 14))       # sombrero de palma
     cen, G = V(0.42, -0.02, 0.62), hacia(unitario(V(0.80, -0.35, 0.42))); R = 0.40; cae = lambda q: -0.11 * q ** 2 + 0.03 * np.cos(q * 9)
     def red(q, a): q, a = np.broadcast_arrays(np.asarray(q, float), np.asarray(a, float)); return cen + np.stack([R * q * np.cos(a), R * q * np.sin(a) * (1 + 0.05 * np.sin(3 * a)), cae(q) * R * 1.6 + 0.035 * np.sin(a * 6) * q ** 2], -1) @ G.T

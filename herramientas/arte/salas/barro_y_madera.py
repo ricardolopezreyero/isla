@@ -30,8 +30,8 @@ def vecinos(D):
 @obra("caserio", "Todos quieren ver el mar", "barro_claro+azul", "M", 0.72, "Cada quien subió su casa un poquito más que el vecino.", "mar honor")
 def caserio(D):
     r = D.r; B = D.masa((-0.42, 0.42), (-0.34, 0.34), (0, 0.72), 130); B.forma(lambda X, Y, Z: np.maximum(np.hypot(X * 0.95, Y * 1.1) - (0.40 - 0.42 * Z + 0.022 * np.sin(np.arctan2(Y, X) * 7 + Z * 9)), Z - 0.62), (-0.42, -0.34, 0), (0.42, 0.34, 0.66), k=0.0); B.graba(lambda X, Y, Z: 0.006 * np.sin(Z * 70 + 3 * np.sin(X * 9))); B.piso(); D.talla(B, 1600)
-    for i in range(23 if D.cerca else 15):
-        t = i / 22; a = 2.399 * i + 0.3; R = 0.375 * (1 - t) ** 0.62 * (0.94 + 0.06 * np.cos(i)); z = 0.08 + 0.60 * t; w, d, h = 0.105 + 0.035 * r.random(), 0.105 + 0.03 * r.random(), 0.095 + 0.055 * r.random(); G = gira(0, 0, np.degrees(a) + 90 + 9 * np.sin(i * 2.0)); o = V(R * 0.86 * np.cos(a), R * 0.80 * np.sin(a), z); pon = lambda m, e, H=None, **k: D.pon(m, o + G @ V(*e), G if H is None else G @ H, **k)
+    for i in range(19 if D.cerca else 13):
+        t = i / 18; a = 2.399 * i + 0.3; R = 0.375 * (1 - t) ** 0.62 * (0.94 + 0.06 * np.cos(i)); z = 0.08 + 0.60 * t; w, d, h = 0.105 + 0.035 * r.random(), 0.105 + 0.03 * r.random(), 0.095 + 0.055 * r.random(); G = gira(0, 0, np.degrees(a) + 90 + 9 * np.sin(i * 2.0)); o = V(R * 0.86 * np.cos(a), R * 0.80 * np.sin(a), z); pon = lambda m, e, H=None, **k: D.pon(m, o + G @ V(*e), G if H is None else G @ H, **k)
         pon(bloque(w, d, h * 1.7, 0.006), (0, 0, -h * 0.35)); tipo = i % 3
         if tipo == 0: pon(hoja(lambda u, v: ((u - 0.5) * w * 1.0, d * 0.5 * np.cos(PI * v), d * 0.42 * np.sin(PI * v)), 3, D.n(8, 4), 0.010), (0, 0, h * 0.5))      # bóveda
         elif tipo == 1: pon(lleva(placa([(-d * 0.60, 0), (d * 0.60, 0), (0, d * 0.42)], w * 1.12, 0.003), (0, 0, -w * 0.56), gira(90, 0, 90)), (0, 0, h * 0.495))
@@ -62,21 +62,21 @@ def tres_bocas(D):
 
 @obra("canasta", "Canasta que aprendió a pararse", "bronce+cuerda", "M", 0.66, "La tejieron al revés y le gustó.", "")
 def canasta(D):
-    perfil = lambda z: 0.17 + 0.17 * np.sin(PI * np.clip(z, 0, 1) ** 0.85) ** 1.1 + 0.055 * np.clip(z - 0.78, 0, 1) / 0.22; n = 15
-    for s in (-1, 1):                                                           # quince tiras de ida y quince de vuelta, por arriba y por abajo
+    perfil = lambda z: 0.17 + 0.17 * np.sin(PI * np.clip(z, 0, 1) ** 0.85) ** 1.1 + 0.055 * np.clip(z - 0.78, 0, 1) / 0.22; n = 13
+    for s in (-1, 1):                                                           # trece tiras de ida y trece de vuelta, por arriba y por abajo
         for i in range(n):
-            z = reparte(D.n(46, 14)); a = 2 * PI * i / n + s * 1.35 * z; f = 0.0125 * s * np.cos((2 * 1.35 * z / (2 * PI / n) * 0.5 * 2 + i * (1 if s > 0 else -1) * 0) * PI); R = perfil(z) + f; c = np.stack([R * np.cos(a), R * np.sin(a), 0.03 + 0.93 * z], -1); D.pon(tubo(c, 1.0, seccion=[(0.0062, 0.0185), (-0.0062, 0.0185), (-0.0062, -0.0185), (0.0062, -0.0185)], arriba=np.stack([np.cos(a), np.sin(a), 0 * a], -1), punta=False), ac=1 if (i % 5 == 0) else 0, liso=30)
+            z = reparte(D.n(34, 14)); a = 2 * PI * i / n + s * 1.35 * z; f = 0.0125 * s * np.cos(1.35 * n * z); R = perfil(z) + f; c = np.stack([R * np.cos(a), R * np.sin(a), 0.03 + 0.93 * z], -1); D.pon(tubo(c, 1.0, seccion=[(0.0062, 0.0185), (-0.0062, 0.0185), (-0.0062, -0.0185), (0.0062, -0.0185)], arriba=np.stack([np.cos(a), np.sin(a), 0 * a], -1), punta=False), ac=1 if (i % 5 == 0) else 0, liso=30)
     for z in (0.02, 0.965): R = perfil(np.clip((z - 0.03) / 0.93, 0, 1)); a = aro(D.n(60, 20)); [D.pon(tubo(np.stack([(R + 0.012 * np.cos(a * 15 + p)) * np.cos(a), (R + 0.012 * np.cos(a * 15 + p)) * np.sin(a), z + 0.012 * np.sin(a * 15 + p)], -1), 0.0125, D.n(6, 3), cerrada=True)) for p in ((0, PI) if D.cerca else (0,))]
 
 
 @obra("dos_sillas", "Silla para dos lunas", "parota+oro", "G", 2.5, "Una para la que se va y otra para la que llega.", "noche calma")
 def dos_sillas(D):
     for s in (-1, 1):
-        G = gira(0, 0, s * 17); o = V(s * 0.215, 0.05 * 0, 0); pon = lambda m, e, H=None, **k: D.pon(m, o + G @ V(*e), G if H is None else G @ H, **k)
+        G = gira(0, 0, s * 17); o = V(s * 0.215, 0, 0); pon = lambda m, e, H=None, **k: D.pon(m, o + G @ V(*e), G if H is None else G @ H, **k)
         for x in (-1, 1): pon(tubo(curva([(x * 0.125, -0.135, 0.0), (x * 0.118, -0.125, 0.16), (x * 0.120, -0.120, 0.285)], D.n(7, 4)), [0.017 + 0.007 * q for q in reparte(D.n(7, 4))], D.n(9, 4)), (0, 0, 0)); pon(tubo(curva([(x * 0.130, 0.155, 0.0), (x * 0.116, 0.125, 0.28), (x * 0.108, 0.150, 0.52), (x * 0.055, 0.185, 0.70)], D.n(14, 6)), np.interp(reparte(D.n(14, 6)), [0, 0.4, 1], [0.017, 0.024, 0.016]), D.n(9, 4)), (0, 0, 0))
         pon(hoja(lambda u, v: ((v - 0.5) * 0.31 * (1 - 0.08 * u), -0.155 + 0.31 * u, 0.300 - 0.020 * np.sin(PI * u) * np.sin(PI * v)), D.n(9, 4), D.n(9, 4), 0.032), (0, 0, 0)); [pon(tubo([(x0, y0, z), (x1, y1, z)], 0.0095, D.n(6, 4)), (0, 0, 0)) for x0, y0, x1, y1, z in ((-0.12, -0.127, 0.12, -0.127, 0.13), (-0.12, 0.135, 0.12, 0.135, 0.17), (-0.121, -0.127, -0.121, 0.140, 0.10), (0.121, -0.127, 0.121, 0.140, 0.10))]
         c = V(0, 0.190, 0.830 if s < 0 else 0.795); q = reparte(D.n(26, 9), 0.42, 2 * PI - 0.42); R = 0.165; ext = np.stack([R * np.cos(q), R * np.sin(q)], -1); k0 = np.arctan2(R * np.sin(0.42), R * np.cos(0.42) - 0.060); r1 = np.hypot(R * np.sin(0.42), R * np.cos(0.42) - 0.060); q2 = reparte(D.n(26, 9), 2 * PI - k0, k0)[1:-1]; inte = np.stack([0.060 + r1 * np.cos(q2), r1 * np.sin(q2)], -1)
-        pon(lleva(placa(np.concatenate([ext, inte]) * (1, 1), 0.034, 0.006), (0, 0, -0.017), gira(82, 0, 0)), c, gira(0, -34 if s < 0 else 34, 0) @ (np.diag([1.0, 1, 1]) if s < 0 else gira(0, 180, 0) @ np.eye(3))); pon(bola(0.017, D.n(10, 5)), c + (0.03 * -s, -0.028, 0.0), ac=1)
+        pon(lleva(placa(np.concatenate([ext, inte]) * (1, 1), 0.034, 0.006), (0, 0, -0.017), gira(82, 0, 0)), c, gira(0, -34 if s < 0 else 34, 0) @ gira(0, 0 if s < 0 else 180, 0)); pon(bola(0.017, D.n(10, 5)), c + (0.03 * -s, -0.028, 0.0), ac=1)
     D.pon(torno([(0.44, -0.03), (0.44, 0.0), (0.42, 0.010), (0.02, 0.010)], D.n(50, 16)), esc=(1, 0.62, 1))
 
 
@@ -88,6 +88,7 @@ def llave(D):
     a = [(-0.150, 0.66), (0.150, 0.66), (0.150, 0.86), (0.190, 0.86), (0.0, 1.0), (-0.190, 0.86), (-0.150, 0.86)]; b = V(*[(x, 0, z) for x, z in a]); m = len(b)                             # el ojo de la llave es una casa
     for i in range(m): p, q = b[i], b[(i + 1) % m]; pon(tubo([p, q], 0.0215, D.n(9, 5)))
     [pon(bola(0.0245, D.n(9, 5)), p) for p in b]; pon(tubo([(0.095, 0, 0.93), (0.095, 0, 1.0)], 0.017, D.n(8, 4))); pon(lleva(placa([(-0.034, 0), (0.034, 0), (0.034, 0.095), (0.0, 0.125), (-0.034, 0.095)], 0.020, 0.003), giro=gira(90)), (0, 0.010, 0.675), ac=1)
+    pon(tubo([(-0.150, 0, 0.790), (0.150, 0, 0.790)], 0.0045, 4), ac=1)
     for x in (-0.085, 0.085): [pon(tubo([(x - 0.026, 0, z), (x + 0.026, 0, z)], 0.0060, 4), ac=1) for z in (0.765, 0.815)]; [pon(tubo([(x + s * 0.026, 0, 0.765), (x + s * 0.026, 0, 0.815)], 0.0060, 4), ac=1) for s in (-1, 1)]
     D.pon(bloque(0.40, 0.24, 0.07, 0.012), (0.03, 0, 0.0)); D.pon(torno([(0.055, 0.03), (0.050, 0.045), (0.034, 0.050)], D.n(16, 6)))
 
@@ -97,9 +98,9 @@ def libro_ola(D):
     for s in (-1, 1):
         for k in range(9 if D.cerca else 4):                                       # las hojas de la derecha se levantan y rompen como ola
             t = k / (8 if D.cerca else 3); L = 0.56
-            if s < 0: fn = lambda u, v: (-L * u, (v - 0.5) * 0.72, 0.070 + 0.022 * k * (9 / 9 if D.cerca else 2.6) * (1 - 0.35 * u) + 0.050 * np.sin(PI * np.clip(u * 1.1, 0, 1)) - 0.030 * u)
+            if s < 0: fn = lambda u, v: (-L * u, (v - 0.5) * 0.72, 0.070 + 0.022 * k * (1 if D.cerca else 2.6) * (1 - 0.35 * u) + 0.050 * np.sin(PI * np.clip(u * 1.1, 0, 1)) - 0.030 * u)
             else:
-                w = 0.10 + 2.75 * t ** 1.4; fn = lambda u, v: (lambda a: (L * u * (1 - 0.28 * t) * np.cos(a * u) * (1 - 0.18 * t * u) + 0.018 * k * 0, (v - 0.5) * 0.72 * (1 - 0.05 * t * u), 0.075 + 0.010 * k + L * u * np.sin(np.minimum(a * u, 2.2) * 0.86) * (0.96) + 0.030 * np.sin(PI * u) + 0.012 * t * np.sin(v * 9) * u))(w)
+                w = 0.10 + 2.75 * t ** 1.4; fn = lambda u, v: (lambda a: (L * u * (1 - 0.28 * t) * np.cos(a * u) * (1 - 0.18 * t * u), (v - 0.5) * 0.72 * (1 - 0.05 * t * u), 0.075 + 0.010 * k + L * u * np.sin(np.minimum(a * u, 2.2) * 0.86) * (0.96) + 0.030 * np.sin(PI * u) + 0.012 * t * np.sin(v * 9) * u))(w)
             D.pon(hoja(fn, D.n(17, 7), D.n(6, 3), 0.0125), liso=60)
     D.pon(bloque(1.22, 0.78, 0.030, 0.008), (0, 0, 0.050)); D.pon(bloque(0.09, 0.78, 0.060, 0.014), (0, 0, 0.045)); D.pon(bloque(1.02, 0.60, 0.05, 0.010), (0, 0, 0.012))
 
@@ -119,9 +120,9 @@ def mazorca(D):
     rad = lambda t: 0.115 * np.sin(PI * (0.20 + 0.76 * t)) ** 0.62; D.pon(torno([(rad(t) * 0.93, 0.13 + 0.80 * t) for t in reparte(D.n(16, 7))], D.n(20, 8))); f, m = (21, 12) if D.cerca else (8, 6)
     for i in range(f):
         t = (i + 0.5) / f; R = rad(t); z = 0.13 + 0.80 * t; h = 0.80 / f
-        for j in range(m): a = 2 * PI * j / m + 0.10 * np.sin(i * 1.7) * 0; w = R * 2 * PI / m; d = V(np.cos(a), np.sin(a), 0); D.pon(GRANO, d * R * 0.90 + (0, 0, z), gira(0, 0, np.degrees(a)), (0.026, w * 0.50, h * 0.52), liso=180)
+        for j in range(m): a = 2 * PI * j / m; w = R * 2 * PI / m; d = V(np.cos(a), np.sin(a), 0); D.pon(GRANO, d * R * 0.90 + (0, 0, z), gira(0, 0, np.degrees(a)), (0.026, w * 0.50, h * 0.52), liso=180)
     for k in range(6):
-        a = 2 * PI * k / 6 + 0.3; L = 0.60 - 0.09 * (k % 3); G = gira(0, 0, np.degrees(a)); abre = 0.16 + 0.17 * (k % 3); D.pon(hoja(lambda u, v: (0.05 + 0.095 * np.sin(PI * 0.5 * np.clip(u * 3, 0, 1)) + abre * u ** 2.2 - 0.05 * (np.abs(2 * v - 1)) ** 2 * (1 - u), (0.115 * np.sin(PI * np.clip(0.16 + 0.83 * u, 0, 1)) ** 0.7) * (v - 0.5) * 2, 0.07 + L * u - 0.16 * abre * u ** 5 + 0.0045 * np.cos(v * 26) * 0), D.n(14, 6), D.n(9, 4), 0.010), (0, 0, 0), G, ac=1, liso=70)
+        a = 2 * PI * k / 6 + 0.3; L = 0.60 - 0.09 * (k % 3); G = gira(0, 0, np.degrees(a)); abre = 0.16 + 0.17 * (k % 3); D.pon(hoja(lambda u, v: (0.05 + 0.095 * np.sin(PI * 0.5 * np.clip(u * 3, 0, 1)) + abre * u ** 2.2 - 0.05 * (np.abs(2 * v - 1)) ** 2 * (1 - u), (0.115 * np.sin(PI * np.clip(0.16 + 0.83 * u, 0, 1)) ** 0.7) * (v - 0.5) * 2, 0.07 + L * u - 0.16 * abre * u ** 5), D.n(14, 6), D.n(9, 4), 0.010), (0, 0, 0), G, ac=1, liso=70)
     for k in range(16 if D.cerca else 5): a = 2.4 * k; D.pon(tubo(curva([(0.012 * np.cos(a), 0.012 * np.sin(a), 0.92), (0.03 * np.cos(a), 0.03 * np.sin(a), 0.98), (0.09 * np.cos(a), 0.09 * np.sin(a), 0.985 - 0.02 * (k % 3))], 5), 0.0036, 3), ac=0)
     D.pon(torno([(0.17, 0), (0.17, 0.02), (0.10, 0.04), (0.055, 0.075), (0.050, 0.12)], D.n(30, 10)), ac=1)
 
@@ -198,7 +199,7 @@ def bambu(D):
 def siesta(D):
     for s in (-1, 1): D.pon(tubo(curva([(s * 0.86, 0, 0.0), (s * 0.80, 0.01, 0.35), (s * 0.76, -0.01, 0.70), (s * 0.77, 0, 0.98)], D.n(12, 5)), np.interp(reparte(D.n(12, 5)), [0, 1], [0.040, 0.026]), D.n(10, 5), relieve=lambda t, a: 1 + 0.05 * np.sin(5 * a + 9 * t))); D.pon(torno([(0.16, 0), (0.16, 0.022), (0.05, 0.05)], D.n(22, 8)), (s * 0.86, 0, 0)); [D.pon(tubo(np.stack([s * 0.765 + 0.036 * np.cos(a := aro(D.n(12, 6))), 0.036 * np.sin(a), 0 * a + 0.72 + 0.016 * k], -1), 0.0085, 4, cerrada=True), ac=1) for k in range(3)]
     def tela(u, v): x = -0.55 + 1.10 * u; q = 2 * v - 1; c = np.cos(PI * x / 1.24); w = 0.05 + 0.24 * c ** 0.6; return x, q * w * (1 - 0.12 * q * q), 0.555 - 0.300 * c + (0.21 * np.abs(q) ** 2.4) * c ** 0.5 + 0.004 * np.sin(q * 30)
-    D.pon(hoja(tela, D.n(30, 10), D.n(17, 7), 0.012), ac=1, liso=70, mv=15)
+    D.pon(hoja(tela, D.n(30, 10), D.n(17, 7), 0.012), ac=1, liso=70)
     for s in (-1, 1): [D.pon(tubo([V(*[float(t) for t in tela(np.array(0.0 if s < 0 else 1.0), np.array(v))]), (s * 0.74, 0, 0.735)], 0.0042, 3), ac=1) for v in reparte(D.n(9, 4))]
     B = D.masa((-0.52, 0.56), (-0.26, 0.26), (0.20, 0.72), 140); B.hueso((-0.20, 0, 0.385), (0.06, 0, 0.335), 0.092, 0.090, k=0.05); B.elipse((-0.375, 0, 0.490), (0.075, 0.068, 0.072), k=0.03); B.hueso((0.07, 0.03, 0.345), (0.26, 0.055, 0.475), 0.074, 0.056, k=0.05); B.hueso((0.26, 0.055, 0.475), (0.42, 0.05, 0.42), 0.054, 0.036, k=0.02); B.hueso((0.07, -0.04, 0.340), (0.30, -0.055, 0.375), 0.072, 0.052, k=0.05); B.hueso((0.30, -0.055, 0.375), (0.46, -0.03, 0.455), 0.050, 0.036, k=0.02); [B.elipse((x, y, z), (0.032, 0.030, 0.056), gira(0, 24), k=0.02) for x, y, z in ((0.445, 0.05, 0.450), (0.485, -0.03, 0.485))]
     B.cuerda([(-0.24, -0.095, 0.415), (-0.10, -0.215, 0.440), (0.00, -0.255, 0.330)], [0.045, 0.036, 0.028], k=0.03); B.cuerda([(-0.24, 0.095, 0.415), (-0.12, 0.135, 0.470), (-0.06, 0.02, 0.455)], [0.045, 0.038, 0.030], k=0.03); D.talla(B, 3000)
@@ -219,6 +220,6 @@ def velero(D):
     G = gira(9, 0, 0); pon = lambda m, e=(0, 0, 0), H=None, **k: D.pon(m, G @ V(*e) + (0, 0, 0.16), G if H is None else G @ H, **k)
     man = lambda x: 0.085 * np.clip(1 - ((x + 0.06) / 0.42) ** 2, 0, 1) ** 0.62 + 0.002; pon(hoja(lambda u, v: (lambda x, a: (x, man(x) * np.sin(a), 0.085 + 0.05 * (x / 0.36) ** 2 - (0.105 * np.clip(1 - (x / 0.40) ** 2, 0, 1) ** 0.6) * np.cos(a) ** 0.7))(-0.40 + 0.76 * u, (v - 0.5) * PI * 0.998), D.n(26, 10), D.n(13, 6), 0.012), liso=70)
     pon(hoja(lambda u, v: (-0.395 + 0.745 * u, man(-0.395 + 0.745 * u) * (2 * v - 1) * 0.97, 0.078 + 0.05 * ((-0.40 + 0.76 * u) / 0.36) ** 2), D.n(20, 8), 4, 0.008)); pon(tubo([(0.02, 0, 0.06), (0.02, 0, 0.45), (0.02, 0, 0.84)], [0.0095, 0.008, 0.005], D.n(7, 4))); pon(tubo([(0.02, 0, 0.165), (-0.335, 0.10, 0.175)], 0.0070, D.n(6, 4)))
-    pon(hoja(lambda u, v: (lambda b: (0.012 - b * v, 0.10 * v * (1 - u) + 0.075 * np.sin(PI * v) * (0.45 + 0.55 * np.sin(PI * np.clip(u + 0.1, 0, 1))), 0.180 + 0.645 * u + 0.0 * v))(0.350 * (1 - u) ** 0.80 + 0.004), D.n(18, 7), D.n(10, 5), 0.0065), ac=1, liso=70); pon(hoja(lambda u, v: (0.355 * (1 - u) + 0.028 * u - (0.285 * (1 - u) ** 0.9) * v, 0.085 * np.sin(PI * v) * (1 - u) + 0.050 * v * (1 - u), 0.135 + 0.61 * u + 0.02 * v * (1 - u)), D.n(14, 6), D.n(8, 4), 0.0065), ac=1, liso=70)
+    pon(hoja(lambda u, v: (lambda b: (0.012 - b * v, 0.10 * v * (1 - u) + 0.075 * np.sin(PI * v) * (0.45 + 0.55 * np.sin(PI * np.clip(u + 0.1, 0, 1))), 0.180 + 0.645 * u))(0.350 * (1 - u) ** 0.80 + 0.004), D.n(18, 7), D.n(10, 5), 0.0065), ac=1, liso=70); pon(hoja(lambda u, v: (0.355 * (1 - u) + 0.028 * u - (0.285 * (1 - u) ** 0.9) * v, 0.085 * np.sin(PI * v) * (1 - u) + 0.050 * v * (1 - u), 0.135 + 0.61 * u + 0.02 * v * (1 - u)), D.n(14, 6), D.n(8, 4), 0.0065), ac=1, liso=70)
     pon(tubo([(0.352, 0, 0.13), (0.026, 0, 0.77)], 0.0026, 3)); pon(tubo([(-0.395, 0, 0.14), (0.018, 0, 0.83)], 0.0026, 3)); pon(lleva(placa([(0, 0), (-0.085, 0.022), (0, 0.045)], 0.004), giro=gira(90)), (0.02, 0, 0.80), ac=0)
     D.pon(hoja(lambda u, v: (-0.44 + 0.88 * u, -0.17 + 0.34 * v, 0.120 + 0.030 * np.sin(u * 13 + v * 2.2) * np.sin(PI * np.clip(u, 0, 1)) ** 0.4 + 0.012 * np.sin(v * 9 + u * 4)), D.n(30, 10), D.n(10, 5), 0.030), liso=80); [D.pon(tubo([(s * 0.25, 0, 0.02), (s * 0.24, 0, 0.115)], 0.0125, D.n(7, 4))) for s in (-1, 1)]; D.pon(bloque(0.72, 0.24, 0.036, 0.008), (0, 0, 0.0))

@@ -3,7 +3,8 @@
 //   · CUADROS: datos/arte.json dice en qué paños de muro cabe cada uno (lo decide muros.py con rayos) y aquí se escoge la
 //     obra, el marco, el paspartú y la luz. Cuatro llamadas de dibujo para todos: marcos+lienzos, sombra+resplandor en el
 //     muro, lámparas de latón y su tubo de luz. De lejos salen de una hoja de miniaturas; al acercarse se baja la buena.
-//   · ESCULTURAS: jardines y pedestales. Materiales de piedra, bronce, vidrio… con la pátina, el canto gastado y la
+//   · ESCULTURAS: jardines y pedestales. Cuál va en cada sitio lo dice datos/arte.json (lo decide herramientas/arte/reparto.py;
+//     aquí no se sortea nada). Materiales de piedra, bronce, vidrio… con la pátina, el canto gastado y la
 //     sombra de los huecos que cada pieza trae medidos en sus vértices.
 // Acercarse a una obra enseña su cédula; E (o el botón) la abre en grande.
 import * as THREE from 'three';
@@ -15,10 +16,10 @@ import { matrizDe } from '../nucleo/modelos.js';
 import { material, deriva } from '../materiales/materiales.js';
 
 const RUTA = new URL('../../tex/arte/', import.meta.url).href, RUTA3D = new URL('../../modelos/arte/', import.meta.url).href;
-const NIVELES = {                         // cuantos: cuadros a la vez · cerca: obras en buena resolución y su lado en píxeles
-  alta: { cuantos: 420, cerca: 18, lado: 1024, alcance: 1, bajas: 3, esculturas: 26 },
-  media: { cuantos: 260, cerca: 12, lado: 768, alcance: 0.8, bajas: 2, esculturas: 18 },
-  baja: { cuantos: 110, cerca: 7, lado: 512, alcance: 0.55, bajas: 1, esculturas: 10 },
+const NIVELES = {                         // cuantos: cuadros a la vez · cerca: obras en buena resolución y su lado en píxeles · guardadas: esculturas que se quedan en memoria
+  alta: { cuantos: 420, cerca: 18, lado: 1024, alcance: 1, bajas: 3, esculturas: 26, guardadas: 80 },
+  media: { cuantos: 260, cerca: 12, lado: 768, alcance: 0.8, bajas: 2, esculturas: 18, guardadas: 50 },
+  baja: { cuantos: 110, cerca: 7, lado: 512, alcance: 0.55, bajas: 1, esculturas: 10, guardadas: 28 },
 };
 const PAPEL = new Set(['tinta', 'botanica', 'cianotipo', 'geometria', 'acuarela', 'carbon', 'fotografia', 'topografia']);
 const DORADAS = new Set(['hoja_oro', 'marmoleado', 'topografia']);
@@ -212,14 +213,14 @@ export function materiaDe(nombre, u) {
   if (nombre === 'teca' || nombre === 'travertino') { const v = deriva(nombre), x = c => c.map((y, i) => y * v[i]); d.a = x(d.a); d.b = x(d.b); d.k = [x(d.k[0]), d.k[1]]; d.e = [x(d.e[0]), d.e[1]]; }   // sigue a la paleta de la isla
   const m = new THREE.MeshStandardMaterial({ roughness: d.r, metalness: d.m || 0, envMapIntensity: d.m ? 1.15 : 1 });
   if (d.o) { m.transparent = true; m.opacity = d.o; }
-  m.name = 'arte:' + nombre; m.customProgramCacheKey = () => m.name;                    // cada materia es su propio programa
+  m.name = 'arte:' + nombre; const programa = `arte:${base}${ac ? (ac.agua ? '+agua' : ac.luz ? '+luz' : '+') : ''}`; m.customProgramCacheKey = () => programa;      // un programa por materia; el color del acento va aparte
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u, ac && { uAcento: { value: new THREE.Vector3(...ac.c) }, uAcBrillo: { value: new THREE.Vector2(ac.r, ac.m) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aMat; uniform float uBrisa; varying vec4 vMat; varying vec3 vOb; varying vec3 vNo; varying float vAl;' + MUEVE)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 _pm = position; float _cl = floor( aMat.a * 255.0 + 0.5 ); mueveArte( _pm, floor( _cl / 16.0 ) ); objectNormal = giraArte( objectNormal );')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = _pm; vMat = vec4( aMat.rgb, 1.0 - mod( _cl, 16.0 ) / 15.0 ); float _k = length( modelMatrix[ 1 ].xyz ); vec4 _o = vec4( position, 1.0 ); vOb = position; vNo = normalize( mat3( modelMatrix ) * objectNormal ); vAl = _k;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-varying vec4 vMat; varying vec3 vOb; varying vec3 vNo; varying float vAl; uniform float uNoche, uLuz, uBrisa; float _ao = 1.0, _g = 0.0, _r = 0.0; vec3 _sss = vec3( 0.0 ); float _onda = 0.0;
+varying vec4 vMat; varying vec3 vOb; varying vec3 vNo; varying float vAl; uniform float uNoche, uLuz, uBrisa; uniform vec3 uAcento; uniform vec2 uAcBrillo; float _ao = 1.0, _g = 0.0, _r = 0.0; vec3 _sss = vec3( 0.0 ); float _onda = 0.0;
 ${RUIDO}`)
       .replace('#include <map_fragment>', `{
   vec3 q = vOb * vEsc; _ao = vMat.r; float ca = vMat.g * 2.0 - 1.0, fino = 1.0 - vMat.b;
@@ -233,13 +234,13 @@ ${RUIDO}`)
   c = mix( c, ${v3(d.e[0])}, ${f1(d.e[1])} * smoothstep( 0.16, 0.62, ca + 0.25 * ( n - 0.5 ) ) );
   _r += 0.10 * ( n - 0.5 ) - ${d.m ? '0.10' : '0.04'} * smoothstep( 0.2, 0.7, ca );
   diffuseColor.rgb = c; _sss = ${d.t ? `${v3(d.l || [1, 0.9, 0.8])} * c * ${f1(d.t)} * ( 0.25 + 0.75 * fino * fino )` : 'vec3( 0.0 )'};
-  ${ac ? `{ vec3 a = ${v3(ac.c)};${ac.agua ? `
+  ${ac ? `{ vec3 a = uAcento;${ac.agua ? `
     float cae = smoothstep( 0.75, 0.35, abs( vNo.y ) ), t = uBrisa, hilo = fbm( vec3( q.x * 26.0, q.y * 2.2 + t * 2.6, q.z * 26.0 ) ), onda = fbm( vec3( q.x * 7.0 + t * 0.35, t * 0.5, q.z * 7.0 - t * 0.27 ) );
     if ( vMat.a > 0.5 && cae * smoothstep( 0.46, 0.36, hilo ) > 0.5 ) discard;                    // el chorro se deshebra al caer
     a = mix( a, vec3( 0.62, 0.72, 0.72 ), cae * smoothstep( 0.42, 0.72, hilo ) * 0.85 + ( 1.0 - cae ) * 0.22 * smoothstep( 0.60, 0.78, onda ) ); _onda = onda * ( 1.0 - cae ) + hilo * cae * 0.4;` : ''}
     diffuseColor.rgb = mix( diffuseColor.rgb, a * mix( 0.45, 1.0, _ao ), vMat.a ); _sss = mix( _sss, ${ac.luz ? 'a * ( 0.55 + 1.6 * uNoche )' : ac.agua ? 'a * 0.10' : 'vec3( 0.0 )'}, vMat.a ); }` : ''}
 }`.replace('vEsc', 'max( vAl, 0.35 )'))
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( ${ac ? `mix( roughness + _r, ${f1(ac.r)}, vMat.a )` : 'roughness + _r'}, 0.03, 1.0 );`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = metalness${d.patina ? ' * ( 1.0 - 0.85 * _g )' : ''};${ac ? ` metalnessFactor = mix( metalnessFactor, ${f1(ac.m)}, vMat.a );` : ''}`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( ${ac ? `mix( roughness + _r, uAcBrillo.x, vMat.a )` : 'roughness + _r'}, 0.03, 1.0 );`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = metalness${d.patina ? ' * ( 1.0 - 0.85 * _g )' : ''};${ac ? ` metalnessFactor = mix( metalnessFactor, uAcBrillo.y, vMat.a );` : ''}`)
       .replace('#include <normal_fragment_maps>', (d.g ? `{ float lod = length( fwidth( vOb ) ) * vAl; float k = ${f1(d.g)} * 0.0022 * smoothstep( 0.012, 0.0015, lod ); if ( k > 0.0 ) { vec3 q = vOb * vAl; float b = fbm( q * 62.0 ) + 0.5 * n3( q * 260.0 ); normal = relieveDe( - vViewPosition, normal, dFdx( b ) * k, dFdy( b ) * k ); } }` : '')
         + (ac?.agua ? `if ( vMat.a > 0.5 ) { float k = 0.03 * smoothstep( 0.03, 0.004, length( fwidth( vOb ) ) * vAl ); normal = relieveDe( - vViewPosition, normalize( vNormal ), dFdx( _onda ) * k, dFdy( _onda ) * k ); }` : ''))
       .replace('#include <emissivemap_fragment>', `{ float y = vOb.y * vAl, foco = exp( - y / ( 0.55 * vAl + 0.25 ) ) * ( 0.35 + 0.65 * max( 0.0, 0.55 - 0.45 * vNo.y ) );
@@ -343,20 +344,16 @@ export async function monta(mundo) {
   const _tr = new THREE.Matrix4(), _sc = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 
   // ── Esculturas ──
-  const sitios = [], despejes = [], porTalla = { G: [], M: [], C: [] }; for (const t of tallas || []) porTalla[t.talla].push(t);
-  const baraja = (l, s) => l.map((x, i) => [azar(s, i, 5), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]), G = baraja(porTalla.G, 1), M = baraja(porTalla.M, 2), Cc = baraja(porTalla.C, 3), chicas = [...M, ...Cc];
-  if (chicas.length) {
-    let ig = 0, im = 0;
-    for (const [e, n, h, mira, via] of datos.jardin || []) {
-      const grande = ig < G.length && !/^Villas/.test(via), t = grande ? G[ig++] : M[im++ % M.length], b = grande ? 0.16 : 0.62;
-      sitios.push({ t, pos: new THREE.Vector3(e, mundo.altura(e, n) - 0.05, -n), giro: Math.PI - mira * Math.PI / 180, base: [grande ? Math.max(0.5, (t.rb || t.r * 0.62) * t.alto + 0.16) : Math.max(0.24, (t.rb || 0) * t.alto + 0.05), b, grande ? 'G' : 'P'], tono: Math.floor(azar(e | 0, n | 0) * 4), fuera: true }); despejes.push({ e, n, r: grande ? 2.6 : 1.8 });
-    }
-    let ic = 0;
-    D.piezas.forEach((p, k) => (datos.pedestales[modeloDe(p)] || []).forEach(([x, y, z, rz], i) => {
-      const t = chicas[(ic++) % chicas.length], m = matrizDe(p.e, p.n, p.h, p.mira);
-      sitios.push({ t, pos: new THREE.Vector3(x, z, -y).applyMatrix4(m), giro: -p.mira * Math.PI / 180 + (rz + 180) * Math.PI / 180, base: [Math.max(t.talla === 'C' ? 0.15 : 0.21, (t.rb || 0) * t.alto + 0.035), t.talla === 'C' ? 1.08 : 0.72, 'P'], tono: Math.floor(azar(k, i, 9) * 4), fuera: false, pieza: p });
-    }));
+  const sitios = [], despejes = [], ficha = new Map((tallas || []).map(t => [t.id, t])), HUNDE = 0.6;      // HUNDE: cuánto baja la base bajo el jardín, para que en lo inclinado no quede en el aire
+  const conoce = (id, donde) => ficha.get(id) || (ficha.size && console.warn(`[arte] «${id}» no está en la colección (${donde}): corre herramientas/arte/reparto.py`), null);
+  for (const [e, n, , mira, via, id] of datos.jardin || []) {
+    const t = conoce(id, via); if (!t) continue; const grande = t.talla === 'G', pie = t.rb * t.alto;
+    sitios.push({ t, pos: new THREE.Vector3(e, mundo.altura(e, n) - 0.05, -n), giro: Math.PI - mira * Math.PI / 180, base: [grande ? Math.max(0.5, pie + 0.16) : Math.max(0.24, pie + 0.05), grande ? 0.16 : 0.62, grande ? 'G' : 'P'], tono: Math.floor(azar(e | 0, n | 0) * 4), fuera: true }); despejes.push({ e, n, r: grande ? Math.max(2.6, t.r * t.alto + 0.7) : 1.8 });
   }
+  D.piezas.forEach((p, k) => (datos.pedestales[modeloDe(p)] || []).forEach(([x, y, z, rz], i) => {
+    const t = conoce(datos.esculturas?.[p.id]?.[i], p.id), m = matrizDe(p.e, p.n, p.h, p.mira); if (!t) return;
+    sitios.push({ t, pos: new THREE.Vector3(x, z, -y).applyMatrix4(m), giro: -p.mira * Math.PI / 180 + (rz + 180) * Math.PI / 180, base: [Math.max(t.talla === 'C' ? 0.15 : 0.21, t.rb * t.alto + 0.035), t.talla === 'C' ? 1.08 : 0.72, 'P'], tono: Math.floor(azar(k, i, 9) * 4), fuera: false, pieza: p });
+  }));
   const materias = new Map(), dameMateria = n => { if (!materias.has(n)) materias.set(n, materiaDe(n, u)); return materias.get(n); };
   // Bases: un prisma con canto matado por cada piedra
   const geoBase = (() => { const s = new THREE.Shape(), a = 0.94; s.moveTo(-a, -1); s.lineTo(a, -1); s.quadraticCurveTo(1, -1, 1, -a); s.lineTo(1, a); s.quadraticCurveTo(1, 1, a, 1); s.lineTo(-a, 1); s.quadraticCurveTo(-1, 1, -1, a); s.lineTo(-1, -a); s.quadraticCurveTo(-1, -1, -a, -1); const g = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false, curveSegments: 3 }).rotateX(-Math.PI / 2); return g; })();
@@ -364,25 +361,32 @@ export async function monta(mundo) {
   const grupos = new Map(), _s = new THREE.Vector3();
   for (const s of sitios) {
     const mat = BASES[s.base[2]][s.tono % BASES[s.base[2]].length], cl = s.base[2] + mat; if (!grupos.has(cl)) grupos.set(cl, { mat, g: s.base[2] === 'G' ? geoDisco : geoBase, l: [] });
-    const m = new THREE.Matrix4().compose(s.pos, _q.setFromAxisAngle(_y, s.giro), _s.set(s.base[0], s.base[1], s.base[0])); grupos.get(cl).l.push(m);
+    const hunde = s.fuera ? HUNDE : 0, m = new THREE.Matrix4().compose(_e.copy(s.pos).setY(s.pos.y - hunde), _q.setFromAxisAngle(_y, s.giro), _s.set(s.base[0], s.base[1] + hunde, s.base[0])); grupos.get(cl).l.push(m);
     s.m = new THREE.Matrix4().compose(_e.copy(s.pos).setY(s.pos.y + s.base[1] - 0.002), _q, _s.setScalar(s.t.alto)); s.centro = s.pos.clone().setY(s.pos.y + s.base[1] + s.t.alto * 0.5);
     const r = Math.max(s.base[0], Math.min(0.9, s.t.r * s.t.alto * 0.5)), caja = new THREE.CylinderGeometry(r, r, s.base[1] + s.t.alto, 8).translate(s.pos.x, s.pos.y + (s.base[1] + s.t.alto) / 2, s.pos.z); mundo.colisiones.agrega(caja);
     if (s.fuera) { const a = new THREE.Vector3(Math.sin(s.giro), 0, Math.cos(s.giro)); mundo.capas.luces?.agrega?.(s.pos.clone().addScaledVector(a, 0.9 + s.base[0]).setY(s.pos.y + 0.35), 1, true); }
   }
   const bases = [...grupos.values()].map(({ mat, g, l }) => { const x = new THREE.InstancedMesh(g, dameMateria(mat), l.length); l.forEach((m, i) => x.setMatrixAt(i, m)); Object.assign(x, { receiveShadow: true, castShadow: true, name: 'arte:base' }); x.computeBoundingSphere(); mundo.escena.add(x); return x; });
-  const tallada = new Map();
+  const tallada = new Map(); let pasada = 0;
   function trae(id, mat) {
-    let q = tallada.get(id); if (q) return q; q = { cerca: null, lejos: null }; tallada.set(id, q);
-    cargaGLB(`${RUTA3D}${id}.glb`).then(async g => { const nuevas = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!o.isMesh) return; const src = o.geometry, geo = new THREE.BufferGeometry(); const P = src.attributes.position, pos = new Float32Array(P.count * 3), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(pos, i * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', src.attributes.normal); geo.setAttribute('aMat', src.attributes.color); geo.setIndex(src.index); nuevas[/lejos/.test(o.name) ? 'lejos' : 'cerca'] = geo; }); const muestra = new THREE.Mesh(nuevas.cerca, dameMateria(mat)); muestra.receiveShadow = true; await mundo.estrena(muestra); Object.assign(q, nuevas); sucio = true; }).catch(e => { console.error('[arte]', id, e); });
+    let q = tallada.get(id); if (q) { q.uso = pasada; return q; } q = { cerca: null, lejos: null, uso: pasada }; tallada.set(id, q);
+    cargaGLB(`${RUTA3D}${id}.glb`).then(async g => { const nuevas = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (!o.isMesh) return; const src = o.geometry, geo = new THREE.BufferGeometry(); const P = src.attributes.position, pos = new Float32Array(P.count * 3), v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld).toArray(pos, i * 3); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', src.attributes.normal); geo.setAttribute('aMat', src.attributes.color); geo.setIndex(src.index); let R = 0; for (let i = 0; i < pos.length; i += 3) R = Math.max(R, pos[i] ** 2 + (pos[i + 1] - 0.5) ** 2 + pos[i + 2] ** 2); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), Math.sqrt(R) + 0.05);      // cabe también cuando gira
+      nuevas[/lejos/.test(o.name) ? 'lejos' : 'cerca'] = geo; }); const muestra = new THREE.Mesh(nuevas.cerca, dameMateria(mat)); muestra.receiveShadow = true; await mundo.estrena(muestra); Object.assign(q, nuevas); sucio = true; }).catch(e => { console.error('[arte]', id, e); });
     return q;
   }
+  /** Las que hace más que no se ven sueltan su memoria; si vuelves, el navegador las trae de su propia copia. */
+  function suelta() {
+    let vieja = null; for (const [id, q] of tallada) if (q.cerca && q.uso < pasada && (!vieja || q.uso < tallada.get(vieja).uso)) vieja = id;
+    if (vieja) { const q = tallada.get(vieja); q.cerca.dispose(); q.lejos?.dispose(); tallada.delete(vieja); }
+  }
   function esculturas(cam) {
-    const l = []; for (const s of sitios) { const d = s.centro.distanceTo(cam), R = (s.fuera ? (s.t.talla === 'G' ? 260 : 90) : 24) * nivel.alcance; s.d = d / s.t.alto; if (d < R) l.push(s); else if (s.malla) { mundo.escena.remove(s.malla); s.malla = null; } }
+    pasada++; const l = []; for (const s of sitios) { const d = s.centro.distanceTo(cam), R = (s.fuera ? (s.t.talla === 'G' ? 190 : 90) : 24) * nivel.alcance; s.d = d / s.t.alto; if (d < R) l.push(s); else if (s.malla) { mundo.escena.remove(s.malla); s.malla = null; } }
     l.sort((a, b) => a.d - b.d); l.forEach((s, i) => {
       if (i >= nivel.esculturas) { if (s.malla) { mundo.escena.remove(s.malla); s.malla = null; } return; }
       const q = trae(s.t.id, s.t.m); if (!q.cerca) return; const g = s.d > 16 && q.lejos ? q.lejos : q.cerca;
       if (!s.malla) { s.malla = new THREE.Mesh(g, dameMateria(s.t.m)); s.malla.matrixAutoUpdate = false; s.malla.matrix.copy(s.m); s.malla.matrixWorldNeedsUpdate = true; Object.assign(s.malla, { castShadow: s.fuera, receiveShadow: true, name: 'arte:' + s.t.id }); mundo.escena.add(s.malla); } else if (s.malla.geometry !== g) s.malla.geometry = g;
     });
+    if (tallada.size > nivel.guardadas) suelta();
   }
 
   // ── Cédula y vista en grande: una sola interacción que se muda a la obra que se está mirando ──
@@ -390,14 +394,14 @@ export async function monta(mundo) {
   const toque = { pos: new THREE.Vector3(0, -1e4, 0), radio: 3.2, texto: () => mirada ? `«${mirada.t}»` : '', accion() {
     if (hoja) return cierra(); if (!mirada) return; document.exitPointerLock?.(); hoja = document.createElement('div'); hoja.className = 'obra'; hoja.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:4vh 5vw;background:rgba(14,11,9,.93);color:#efe6d6;font-family:Georgia,serif;cursor:zoom-out;text-align:center';
     if (mirada.src) { const f = document.createElement('div'); f.style.cssText = `aspect-ratio:${mirada.a};max-width:88vw;max-height:74vh;${mirada.a > 1.2 ? 'width:88vw' : 'height:74vh'};background:url(${mirada.src}) center/100% 100%;box-shadow:0 20px 70px #000`; hoja.append(f); }
-    const p = document.createElement('p'); p.style.cssText = 'margin:0;line-height:1.5'; const b = document.createElement('b'); b.style.cssText = 'font-size:1.35em;font-weight:500;font-style:italic'; b.textContent = mirada.t; p.append(b, document.createElement('br'), mirada.pie); hoja.append(p); hoja.onclick = cierra; document.body.append(hoja);
+    const p = document.createElement('p'); p.style.cssText = 'margin:0;line-height:1.5'; const b = document.createElement('b'); b.style.cssText = 'font-size:1.35em;font-weight:500;font-style:italic'; b.textContent = mirada.t; p.append(b, document.createElement('br')); if (mirada.idea) { const i = document.createElement('span'); i.style.cssText = 'display:block;max-width:34em;margin:.5em auto .9em;font-size:1.1em'; i.textContent = mirada.idea; p.append(i); } p.append(mirada.pie); hoja.append(p); hoja.onclick = cierra; document.body.append(hoja);
   } };
   mundo.interacciones.push(toque); addEventListener('keydown', e => { if (e.key === 'Escape') cierra(); });
   const _f = new THREE.Vector3(), medida = v => `${Math.round(v * 100)}`;
   function mira(cam) {
     mundo.camara.getWorldDirection(_f); let mejor = null, pm = 0.80;
     for (const c of cand) { if (c.d2 > 12) break; _v.subVectors(c.pos, cam); const d = _v.length(), a = _v.dot(_f) / d - d * 0.02; if (a > pm) { pm = a; mejor = { t: c.o.t, a: c.o.a, src: `${RUTA}${c.o.id}.webp`, pos: c.pos, pie: `${c.o.tec} · ${medida(c.T[0])} × ${medida(c.T[1])} cm · Colección Isla La Encantada` }; } }
-    for (const s of sitios) { if (!s.malla) continue; _v.subVectors(s.centro, cam); const d = _v.length(); if (d > 3 + s.t.alto) continue; const a = _v.dot(_f) / d - d * 0.02; if (a > pm) { pm = a; mejor = { t: s.t.t, pos: s.pos, pie: `${TECNICA[s.t.m] || ''} · ${medida(s.t.alto)} cm de alto · Colección Isla La Encantada` }; } }
+    for (const s of sitios) { if (!s.malla) continue; _v.subVectors(s.centro, cam); const d = _v.length(); if (d > 3 + s.t.alto) continue; const a = _v.dot(_f) / d - d * 0.02; if (a > pm) { pm = a; mejor = { t: s.t.t, pos: s.pos, idea: s.t.idea, pie: `${tecnicaDe(s.t.m)} · ${medida(s.t.alto)} cm de alto · Colección Isla La Encantada` }; } }
     mirada = mejor; if (mejor) toque.pos.set(mejor.pos.x, mundo.jugador.pos.y, mejor.pos.z); else toque.pos.y = -1e4;
   }
 

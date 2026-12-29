@@ -57,7 +57,7 @@ def scherk(D):
 def girasol(D):
     G = hacia(V(-0.10, -0.92, 0.36)); o = V(0, -0.03, 0.66); n = 150 if D.cerca else 90; i = np.arange(n) + 0.5; r = 0.245 * np.sqrt(i / n); a = i * PI * (3 - 5 ** 0.5)
     D.pon(torno([(0.255, -0.045), (0.268, -0.010), (0.258, 0.008), (0.12, 0.022), (0.002, 0.012)], D.n(40)), o, G)
-    for k in range(n): t = 0.35 + 0.65 * r[k] / 0.245; h = 0.020 + 0.030 * (r[k] / 0.245) ** 2; g = 0.245 / np.sqrt(n) * 0.88; D.pon(torno([(g * 0.9, 0), (g * 0.80, h * 0.7), (g * 0.05, h * 1.25)], 5 if D.cerca else 4), o + G @ V(r[k] * np.cos(a[k]), r[k] * np.sin(a[k]), 0.018 - 0.012 * (r[k] / 0.245) ** 2), G, liso=180)
+    for k in range(n): t = 0.35 + 0.65 * r[k] / 0.245; h = 0.020 + 0.030 * (r[k] / 0.245) ** 2; g = 0.245 / np.sqrt(n) * 0.88; D.pon(torno([(g * 0.95, 0), (g * 0.52, h * 1.15)], 5 if D.cerca else 4), o + G @ V(r[k] * np.cos(a[k]), r[k] * np.sin(a[k]), 0.018 - 0.012 * (r[k] / 0.245) ** 2), G, liso=180)
     for k in range(21): b = 2 * PI * k / 21; l = 0.105 + 0.018 * (k % 3); H = G @ gira(0, 0, np.degrees(b)); D.pon(hoja(lambda u, v: (0.250 + l * u, 0.040 * np.sin(PI * np.clip(0.18 + 0.80 * u, 0, 1)) * (v - 0.5) * 2, 0.022 * np.sin(PI * u) - 0.02 * u + (0.012 if k % 2 else -0.004)), 4, 3, 0.008), o, H)
     D.pon(tubo(curva([(0.04, 0.05, 0), (0.05, 0.05, 0.24), (0.0, 0.08, 0.50), (0, 0.02, 0.655)], D.n(16)), 0.020, D.n(9, 5))); D.pon(torno([(0.18, 0), (0.18, 0.018), (0.14, 0.032), (0.02, 0.036)], D.n(30)), (0.04, 0.05, 0))
     D.pon(hoja(lambda u, v: (0.26 * u, 0.085 * np.sin(PI * u ** 0.8) * (v - 0.5) * 2, 0.10 * np.sin(PI * u * 0.8) + 0.05 * np.abs(v - 0.5) * np.sin(PI * u)), D.n(9, 5), 5, 0.009), (0.045, 0.05, 0.27), gira(0, 0, 20))
@@ -67,7 +67,7 @@ def girasol(D):
 def cinco_solidos(D):
     R = 0.40; o = V(0, 0, 0.55); r = R
     for k, (cual, e) in enumerate((("dodecaedro", 1), ("icosaedro", 0.755), ("octaedro", 0.72), ("cubo", 0.60), ("tetraedro", 0.60))):
-        r = R if k == 0 else r * e; v, ar = solido(cual); G = gira(0, 0, 18 * k) @ (hacia(v[0]).T if k in (0,) else gira(12 * k, 9 * k)); p = o + v @ G.T * r; g = 0.0105 * (0.62 + 0.38 * r / R); [D.pon(tubo([p[i], p[j]], g, 5 if D.cerca else 3, punta=False), ac=k % 2) for i, j in ar]; [D.pon(bola(g * 1.7, 6 if k else 7), q, ac=k % 2) for q in (p if D.cerca else [])]
+        r = R if k == 0 else r * e; v, ar = solido(cual); G = gira(0, 0, 18 * k) @ (hacia(v[0]).T if k in (0,) else gira(12 * k, 9 * k)); p = o + v @ G.T * r; g = 0.0105 * (0.62 + 0.38 * r / R); [D.pon(tubo([p[i], p[j]], g, 5 if D.cerca else 3, punta=False), ac=k % 2) for i, j in ar]; [D.pon(bola(g * 1.7, 6 if k else 7), q, ac=k % 2) for q in (p if D.cerca and k < 2 else [])]
     D.pon(bola(0.030, D.n(12, 6)), o, ac=1); D.pon(tubo([(0, 0, 0.02), (0, 0, 0.155)], 0.012, D.n(8, 4))); D.pon(torno([(0.16, 0), (0.16, 0.02), (0.13, 0.035), (0.015, 0.04)], D.n(30)))
 
 

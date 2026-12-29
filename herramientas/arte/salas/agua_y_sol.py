@@ -52,7 +52,7 @@ def muro_llora(D):
     def cara(x, z): return -0.060 - 0.030 * np.sin(z * 26 + 2.2 * np.sin(x * 5 + z * 3)) * (0.6 + 0.4 * np.cos(x * 7)) - 0.012 * np.sin(x * 34 + z * 5)
     lomo = lambda u: 0.93 + 0.055 * np.sin(u * PI * 1.3 + 0.4)                                # losa ondulada como duna; el filo de arriba también
     def losa(u, v): a = v * 2 * PI; x = 0.36 * np.sign(np.cos(a)) * np.abs(np.cos(a)) ** 0.28; frente = np.sin(a) < 0; z = 0.05 + (lomo((x + 0.36) / 0.72) - 0.05) * u; return x, np.where(frente, cara(x, z) * np.abs(np.sin(a)) ** 0.28, 0.06 * np.abs(np.sin(a)) ** 0.28), z
-    D.pon(hoja(losa, D.n(44, 14), D.n(56, 16), 0.012, cierra_v=True), liso=60); x = reparte(D.n(14, 6), -0.345, 0.345); D.pon(hoja(lambda u, v: (-0.345 + 0.69 * v, 0.055 - 0.115 * u - 0.0 * v, lomo((-0.345 + 0.69 * v + 0.36) / 0.72) - 0.004), 4, D.n(16, 6), 0.012))
+    D.pon(hoja(losa, D.n(44, 14), D.n(56, 16), 0.012, cierra_v=True), liso=60); x = reparte(D.n(14, 6), -0.345, 0.345); D.pon(hoja(lambda u, v: (-0.345 + 0.69 * v, 0.055 - 0.115 * u, lomo((-0.345 + 0.69 * v + 0.36) / 0.72) - 0.004), 4, D.n(16, 6), 0.012))
     for k in range(3): a, b = ((-0.31, -0.13), (-0.075, 0.10), (0.155, 0.315))[k]; D.pon(hoja(lambda u, v: (a + (b - a) * v, cara(a + (b - a) * v, 0.05 + (lomo((a + (b - a) * v + 0.36) / 0.72) - 0.05) * (1 - u)) - 0.012, 0.05 + (lomo((a + (b - a) * v + 0.36) / 0.72) - 0.045) * (1 - u)), D.n(30, 9), D.n(7, 3), 0.004), ac=1, liso=70)
     D.pon(bloque(0.90, 0.44, 0.035, 0.010), (0, -0.06, 0.0)); [D.pon(bloque(*m, 0.008), p) for m, p in (((0.90, 0.035, 0.075), (0, -0.265, 0.045)), ((0.035, 0.44, 0.075), (-0.435, -0.06, 0.045)), ((0.035, 0.44, 0.075), (0.435, -0.06, 0.045)), ((0.90, 0.035, 0.075), (0, 0.145, 0.045)))]; D.pon(lleva(espejo(D, 0.5, 0.060), esc=(0.83, 0.38, 1)), (0, -0.06, 0), ac=1)
 
@@ -60,7 +60,6 @@ def muro_llora(D):
 @obra("reloj_ecuatorial", "Aquí son las que diga el sol", "bronce_patina+oro", "G", 2.3, "Atrasa cuando hay nubes. Adelanta cuando estás contento.", "sol llegada")
 def reloj_ecuatorial(D):
     o = V(0, 0, 0.60); eje = unitario(V(0, 0.94, 0.342)); G = hacia(eje); R = 0.335        # el estilo apunta al norte y se inclina lo que la latitud: 20°
-    q = reparte(D.n(46, 16), PI * 1.0, PI * 2.0); b = [(0.013, 0.070), (-0.013, 0.070), (-0.013, -0.070), (0.013, -0.070)]; D.pon(tubo(np.stack([R * np.cos(q), R * np.sin(q), 0 * q], -1) @ G.T + o, 1.0, seccion=b, arriba=eje, punta=False), liso=30) if False else None
     D.pon(hoja(lambda u, v: tuple(np.moveaxis(np.stack([R * np.cos(PI + PI * u), R * np.sin(PI + PI * u), (v - 0.5) * 0.150], -1) @ G.T + o, -1, 0)), D.n(46, 14), 3, 0.024))
     for h in range(13):                                                          # las horas, de seis a seis, por dentro de la banda
         a = PI + PI * h / 12; p = V(np.cos(a), np.sin(a), 0) * (R - 0.017); largo = 0.110 if h % 3 == 0 else 0.066; D.pon(bloque(0.010, 0.012 if h % 3 else 0.017, largo, 0.003), o + G @ p, G @ gira(0, 0, np.degrees(a)), ac=1)
@@ -82,7 +81,7 @@ def cuenco_horas(D):
 @obra("reloj_arena", "Lo que tarda un abrazo", "vidrio_ambar+madera", "C", 0.28, "Tres minutos, si nadie tiene prisa.", "calma mesa")
 def reloj_arena(D):
     for z, s in ((0.0, 1), (0.93, 1)): D.pon(lleva(placa([(0.235 * (1 + 0.06 * np.cos(5 * a)) * np.cos(a), 0.235 * (1 + 0.06 * np.cos(5 * a)) * np.sin(a)) for a in np.arange(D.n(50, 20)) / D.n(50, 20) * 2 * PI], 0.07, 0.014)), (0, 0, z), ac=1)
-    z = reparte(D.n(34, 12)); r = 0.018 + 0.150 * np.abs(np.sin(PI * (z - 0.0) * 1.0 - PI / 2)) ** 1.0 * 0 + 0.018; r = 0.020 + 0.152 * np.sin(np.clip(np.abs(z - 0.5) * 2, 0, 1) * PI * 0.80) ** 0.80 / 0.98; D.pon(torno(np.stack([r, 0.075 + 0.85 * z], -1), D.n(32, 10)))
+    z = reparte(D.n(34, 12)); r = 0.020 + 0.152 * np.sin(np.clip(np.abs(z - 0.5) * 2, 0, 1) * PI * 0.80) ** 0.80 / 0.98; D.pon(torno(np.stack([r, 0.075 + 0.85 * z], -1), D.n(32, 10)))
     for i in range(5): a = 2 * PI * i / 5; p = V(0.195 * np.cos(a), 0.195 * np.sin(a), 0); D.pon(torno([(0.013, 0.05), (0.022, 0.12), (0.012, 0.20), (0.016, 0.36), (0.026, 0.50), (0.016, 0.64), (0.012, 0.80), (0.022, 0.88), (0.013, 0.95)], D.n(9, 4)), p, ac=1)
 
 

@@ -75,7 +75,7 @@ def organo_bambu(D):
 
 @obra("campanas", "Cinco campanas para llamar a comer", "terracota+madera", "M", 0.86, "La de en medio desafina. Es la que más queremos.", "calma")
 def campanas(D):
-    for s in (-1, 1): D.pon(tubo(curva([(s * 0.42, 0, 0.03), (s * 0.40, 0, 0.45), (s * 0.375, 0, 0.93)], D.n(9, 4)), [0.030, 0.026, 0.024] if False else 0.026, D.n(10, 5)), ac=1); D.pon(tubo([(s * 0.42, -0.15, 0.022), (s * 0.42, 0.15, 0.022)], 0.024, D.n(8, 4)), ac=1)
+    for s in (-1, 1): D.pon(tubo(curva([(s * 0.42, 0, 0.03), (s * 0.40, 0, 0.45), (s * 0.375, 0, 0.93)], D.n(9, 4)), 0.026, D.n(10, 5)), ac=1); D.pon(tubo([(s * 0.42, -0.15, 0.022), (s * 0.42, 0.15, 0.022)], 0.024, D.n(8, 4)), ac=1)
     D.pon(tubo(curva([(-0.50, 0, 0.885), (-0.2, 0, 0.905), (0.2, 0, 0.905), (0.50, 0, 0.885)], D.n(16, 5)), 0.024, D.n(10, 5)), ac=1); D.pon(tubo([(-0.41, 0, 0.17), (0.41, 0, 0.17)], 0.016, D.n(7, 4)), ac=1); D.pon(bola(0.022, D.n(8, 5)), (-0.375, 0, 0.978), ac=1); D.pon(bola(0.022, D.n(8, 5)), (0.375, 0, 0.978), ac=1)
     for i, (x, e) in enumerate(((-0.29, 0.72), (-0.155, 0.92), (0.0, 1.18), (0.165, 0.98), (0.295, 0.78))):
         mv = (PENDULO, PENDULO_B, PENDULO_C)[i % 3]; top = 0.88 - 0.13 - 0.05 * (i % 2); D.pon(tubo([(x, 0, 0.90), (x, 0, top - 0.01)], 0.0055, 4), ac=1, mv=mv)
@@ -96,11 +96,11 @@ def silbato(D):
 @obra("tambor", "Tambor de tronco", "parota+cuerda", "M", 0.58, "Dos lenguas, dos tonos y todo el pueblo enterado.", "selva honor")
 def tambor(D):
     B = D.masa((-0.62, 0.62), (-0.28, 0.28), (0.12, 0.80), 160); o = 0.50; B.forma(lambda X, Y, Z: np.maximum(np.hypot(Y, Z - o) - (0.215 + 0.012 * np.cos(X * 5) + 0.006 * np.sin(np.arctan2(Y, Z - o) * 5 + X * 7)), np.abs(X) - 0.56), (-0.62, -0.28, 0.2), (0.62, 0.28, 0.78), k=0.0)
-    B.caja((0, 0, 0.54), (0.42, 0.135, 0.145), redondo=0.05, k=0.01, quita=True); B.forma(lambda X, Y, Z: np.hypot(Y, Z - o) - 0.205, (-0.45, -0.13, 0.60), (0.45, 0.13, 0.80), k=0.0) if False else None
+    B.caja((0, 0, 0.54), (0.42, 0.135, 0.145), redondo=0.05, k=0.01, quita=True)
     B.caja((0, 0, 0.695), (0.44, 0.150, 0.022), redondo=0.01, k=0.01)              # la tapa, y en ella la H que hace las dos lenguas
     for y in (-0.085, 0.085): B.caja((0, y, 0.72), (0.36, 0.013, 0.12), redondo=0.004, k=0.004, quita=True)
     B.caja((0.05, 0, 0.72), (0.013, 0.085, 0.12), redondo=0.004, k=0.004, quita=True)
-    for s in (-1, 1): B.graba(lambda X, Y, Z: -0.007 * np.clip(np.cos(np.arctan2(Y, Z - o) * 14 + np.where(np.abs(X) > 0.485, PI, 0)), 0, 1) * (np.abs(np.abs(X) - 0.485) < 0.045) - 0.006 * (np.abs(np.abs(np.abs(X) - 0.485) - 0.052) < 0.006)) if s > 0 else None; B.graba(lambda X, Y, Z: -0.007 * (np.cos(np.hypot(Y, Z - o) * 95) > 0.55) * (np.abs(X) > 0.545))
+    B.graba(lambda X, Y, Z: -0.007 * np.clip(np.cos(np.arctan2(Y, Z - o) * 14 + np.where(np.abs(X) > 0.485, PI, 0)), 0, 1) * (np.abs(np.abs(X) - 0.485) < 0.045) - 0.006 * (np.abs(np.abs(np.abs(X) - 0.485) - 0.052) < 0.006)); B.graba(lambda X, Y, Z: -0.007 * (np.cos(np.hypot(Y, Z - o) * 95) > 0.55) * (np.abs(X) > 0.545))
     D.talla(B, 6000)
     for s in (-1, 1):
         for y in (-1, 1): D.pon(tubo(curva([(s * 0.40, y * 0.25, 0.0), (s * 0.36, y * 0.21, 0.20), (s * 0.34, y * 0.13, 0.33)], D.n(7, 4)), 0.026, D.n(8, 4)))

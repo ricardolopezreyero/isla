@@ -1,7 +1,7 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
 # El taller de escultura: cada pieza es un volumen continuo (campo de distancias) que se talla, se adelgaza y se guarda en
 # web/mundo/modelos/arte/<id>.glb con dos mallas (cerca y lejos). Por vértice lleva en COLOR_0 lo que hace creíble a la
-# materia: R sombra de los huecos · G canto gastado · B grosor (para ónix, alabastro y vidrio) · A libre.
+# materia: R sombra de los huecos · G canto gastado · B grosor (para ónix, alabastro y vidrio) · A qué se mueve y qué lleva acento (ver taller.py).
 # Aquí están las 113 primeras (familias de una misma forma). Las que siguen son una por una y viven en salas/; las herramientas, en taller.py.
 #   python herramientas/arte/esculturas.py [id… | sala… | nuevas]    (numpy, scipy, scikit-image, fast-simplification, embreex)
 import json
@@ -391,7 +391,9 @@ def guarda(ruta, mallas, fino=True):
 def ficha(e, mallas):
     """Lo que el mundo necesita saber de una pieza antes de bajarla: r es su radio y rb el de su apoyo, ambos para 1 de alto."""
     p = mallas[0][0]; lejos = np.hypot(p[:, 0], p[:, 1]); d = {k: e[k] for k in ("id", "t", "m", "talla", "alto")} | dict(r=round(float(lejos.max()), 3), rb=round(float(lejos[p[:, 2] < 0.05].max()), 3))
-    return d | ({k: e[k] for k in ("idea", "tema") if e[k]} if "sala" in e else {})
+    d["fo"] = round(float(max(p[:, 1].max(), 0.05)), 3)                       # cuánto sale por detrás, para saber si cabe junto a un muro
+    if "sala" not in e: return d
+    return d | ({"mv": 1} if (np.round(mallas[0][3][:, 3] * 255) < 240).any() else {}) | {k: e[k] for k in ("idea", "tema") if e[k]}      # mv: algo se mueve
 
 
 def una(k):

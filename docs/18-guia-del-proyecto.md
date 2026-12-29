@@ -45,7 +45,9 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | Cambiar un mueble | `estudio/kit.py` | lo mismo, con cada edificio que lo use |
 | Cambiar o agregar un objeto chico | `objetos/familias/` y `objetos/conjuntos/` ([guía](../herramientas/objetos/LEEME.md)) | `python3 herramientas/objetos/fabrica_objetos.py --familia mesa` |
 | Volver a colgar los cuadros de un edificio | — | `python3 herramientas/arte/muros.py villa` |
-| Una escultura | `arte/esculturas.py` | `python3 herramientas/arte/esculturas.py <id>` |
+| Una escultura nueva | su función y su ficha en la sala que le toque, `arte/salas/` (las herramientas de modelar están en `arte/taller.py`; las 113 primeras, en `arte/esculturas.py`) | `python3 herramientas/arte/esculturas.py <id>` y luego `python3 herramientas/arte/reparto.py` |
+| Qué escultura va en qué lugar | `GUSTO`, `LEJOS` y `TEMAS` en `arte/reparto.py` | `python3 herramientas/arte/reparto.py` (respeta lo que ya estaba bien; `revisa` sólo comprueba) |
+| De qué se ve hecha una escultura | `MATERIAS` y `ACENTOS` en `objetos/capa_arte.js` | nada; para verlas juntas, `herramientas/arte/vitrina.html?ids=…` |
 | Las casas del árbol | `CASAS` en `edificios/capa_casas.js` | nada |
 
 Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` → `mundo.py rehaz`, en ese orden.
@@ -203,7 +205,7 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 ## 8. Preparar el equipo
 
 - **Casi todo:** `pip install numpy pillow meshoptimizer embreex opencv-python-headless`.
-- **Esculturas:** además `scipy scikit-image fast-simplification`.
+- **Esculturas:** además `scipy scikit-image fast-simplification` (y `embreex`, de arriba). Cada una pesa a lo más 84, 68 o 54 KB según su tamaño (jardín, pedestal, mesa): si se pasa, el taller le baja la finura solo.
 - **Edificios y gente** (`$PY` en las tablas): un Python 3.11 con Blender adentro: `python3.11 -m venv .venv && .venv/bin/pip install bpy numpy pillow meshoptimizer` y `PY=.venv/bin/python`.
 - **Pruebas:** Node y Playwright. **Texturas de celular:** `npm i --no-save ktx2-encoder sharp`.
 - **Ver la isla en la computadora:** `cd web && python3 -m http.server 8765` y abrir `http://localhost:8765/mundo/`.
