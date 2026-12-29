@@ -66,7 +66,7 @@ function bambu(semilla, det) {
 /** Helecho arborescente: tronco de fibras oscuras y una sombrilla de frondas dos veces divididas. */
 function helechoArbor(semilla, det) {
   const r = azarDe(semilla), M = new Malla(), H = 1.7 + r() * 2.6, ix = (r() - 0.5) * 0.5, n = det ? 15 : 9;
-  tubo(M.tile('oscura'), [{ x: 0, y: -0.15, z: 0, r: 0.15 }, { x: ix * 0.4, y: H * 0.5, z: 0, r: 0.085 }, { x: ix, y: H, z: 0, r: 0.075 }], det ? 8 : 3, { vm: 0.5, col: [0.62, 0.50, 0.42] });
+  tubo(M.tile('oscura'), [{ x: 0, y: -0.15, z: 0, r: 0.15 }, { x: ix * 0.4, y: H * 0.5, z: 0, r: 0.085 }, { x: ix, y: H, z: 0, r: 0.075 }], det ? 8 : 3, { vm: 0.5, col: [0.50, 0.46, 0.44] });
   for (let i = 0; i < n; i++) { const t = i / (n - 1), a = i * AUREO + r() * 0.3, tierna = i < 2; hoja(M.tile('frondaArbor'), { x: ix, y: H, z: 0, rumbo: a, elev: lerp(1.25, 0.12, Math.pow(t, 0.7)), largo: (tierna ? 0.9 : 1.9) + r() * 0.4, ancho: det ? 0.36 : 0.44, segs: det ? 5 : 2, caida: 0.75 + t * 0.55, quilla: 0.12, plano: !det, tuerce: det ? (r() - 0.5) * 0.4 : 0, col: por(tierna ? [1.35, 1.35, 0.85] : [1.0, 1.06, 0.90], 1.08 - t * 0.28), viento: 0.6, vientoBase: 0.06 }); }
   if (det) for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(), L = 0.22; const pts = [0, 1, 2, 3, 4, 5].map(k => { const q = k * 1.05, R = 0.09 * (1 - k * 0.13); return { x: ix + Math.cos(a) * (0.05 + (k < 2 ? 0 : R * Math.sin(q))), y: H + L + (k < 2 ? k * 0.12 - 0.12 : 0.07 + R * Math.cos(q)), z: Math.sin(a) * (0.05 + (k < 2 ? 0 : R * Math.sin(q))), r: 0.016 - k * 0.0015 }; }); tubo(M.tile('tallo'), pts, 5, { col: [0.75, 0.85, 0.35] }); }       // brotes en báculo
   return { M, alto: H + 0.8, copa: 1.7, tronco: H > 2 ? 0.13 : 0 };

@@ -242,6 +242,8 @@ export async function monta(mundo) {
   tiende(mundo.camara.position, 1500);
   console.info(`[pasto] ${Object.values(losetas).reduce((s, m) => s + m.size, 0)} losetas sembradas`);
   return {
+    /** Las texturas de datos no las suelta three solo. */
+    desmonta() { for (const c of Object.values(campo)) c.tex.dispose(); for (const t of tramas) t.lista.tex.dispose(); },
     actualiza(dt, t) {
       const c = U.comun, cam = mundo.camara, amb = mundo.amb;
       c.uT.value = t; c.uPix.value = 2 * Math.tan(cam.fov * Math.PI / 360) / mundo.renderer.domElement.height;

@@ -245,7 +245,7 @@ function arbol(semilla, o, det) {
     tubo(M.tile(corteza), pts, 9, { vm: 1.6, col: o.enrejado ? por(terna(ct), 0.55) : ct, costillas: nc, fase: fz });
     for (let i = 0; i < (o.zancos || 0); i++) {                         // mangle: raíces en arco que lo sostienen sobre el lodo
       const a = i * 2.39996 + r() * 0.5, ca = Math.cos(a), sa = Math.sin(a), y = 0.6 + 1.0 * r(), d = 0.55 + y * (0.55 + r() * 0.4);
-      tubo(M, [{ x: ca * 0.05, y, z: sa * 0.05, r: 0.040 }, { x: ca * d * 0.45, y: y * 0.96, z: sa * d * 0.45, r: 0.034 }, { x: ca * d * 0.85, y: y * 0.5, z: sa * d * 0.85, r: 0.030 }, { x: ca * d, y: -0.35, z: sa * d, r: 0.026 }], 5, { vm: 1.2, col: por(terna(ct), 0.86) });
+      tubo(M, [0, 0.2, 0.42, 0.62, 0.8, 0.93, 1].map(q => ({ x: ca * d * (0.06 + 0.94 * q), y: -0.35 + (y + 0.35) * (1 - Math.pow(q, 2.6)), z: sa * d * (0.06 + 0.94 * q), r: 0.040 - 0.014 * q })), 5, { vm: 1.2, col: por(terna(ct), 0.86) });
     }
     for (let i = 0; i < (o.enrejado || 0); i++) {                       // matapalo: la reja de raíces que ya se comió al árbol que abrazaba
       const s = i % 2 ? 1 : -1, a0 = i / o.enrejado * 6.283 + r() * 0.4, vuelta = s * (0.5 + r() * 1.1), g = rt * (0.16 + r() * 0.12), en = t => { const p = eje(t), a = a0 + vuelta * t + Math.sin(t * 9 + i) * 0.16, R = rt * (1.0 + 1.0 * Math.exp(-t * alto / 0.9) - 0.32 * t); return { x: p.x + Math.cos(a) * R, y: p.y - (t ? 0 : 0.3), z: p.z + Math.sin(a) * R, r: g * (1 + 0.8 * Math.exp(-t * 7)) * (1 - 0.35 * t) }; };
@@ -345,7 +345,7 @@ const ARBOLES = {
   cacao: [{ alto: [1.4, 2.0], rx: [1.9, 2.5], ry: [1.2, 1.6], rt: 0.09, ramas: 5, tarjetas: 13, tam: 0.78, hojas: 'ramaLarga', corteza: 'liquen', colHoja: [1.0, 1.02, 0.95], brote: { frac: 0.2, col: [1.9, 0.72, 0.55] }, enTronco: { tipo: 'cacao', n: 15 }, centro: 0.6, inclina: 0.8 }],
   // Costa
   almendro: [{ alto: [3.6, 5.0], rx: [3.8, 4.8], ry: [1.7, 2.1], rt: 0.20, ramas: 7, tarjetas: 13, tam: 0.95, hojas: 'ramaAlmendro', corteza: 'rugosa', colTronco: [0.92, 0.86, 0.80], pisos: 3, centro: 0.25, colHoja: [1.05, 1.08, 0.95], racimos: 24 }],
-  uvaMar: [{ alto: [0.9, 1.5], rx: [2.1, 2.9], ry: [1.2, 1.6], rt: 0.13, ramas: 6, tarjetas: 12, tam: 0.80, hojas: 'ramaUva', corteza: 'lisa', colTronco: [0.98, 0.88, 0.76], inclina: 1.7, horquilla: 0.45, centro: 0.5, colHoja: [1.08, 1.12, 1.02], fruto: { tipo: 'uva', n: 12, tallo: 0.05 } }],
+  uvaMar: [{ alto: [0.9, 1.5], rx: [2.1, 2.9], ry: [1.2, 1.6], rt: 0.13, ramas: 7, tarjetas: 18, tam: 0.60, hojas: 'ramaUva', corteza: 'lisa', colTronco: [0.98, 0.88, 0.76], inclina: 1.7, horquilla: 0.45, centro: 0.5, colHoja: [1.08, 1.12, 1.02], fruto: { tipo: 'uva', n: 12, tallo: 0.05 } }],
   mangle: [{ alto: [2.3, 3.2], rx: [2.2, 3.0], ry: [1.6, 2.2], rt: 0.10, ramas: 6, tarjetas: 14, tam: 0.82, hojas: 'ramaMangle', corteza: 'lisa', colTronco: [0.92, 0.66, 0.52], zancos: 13, colHoja: [1.02, 1.08, 0.92], inclina: 0.8, centro: 0.55 }],
 };
 FRUTOS.uva = (M, rd, x, y, z, w) => { for (let i = 0; i < 9; i++) { const a = i * 2.4, d = 0.028 * (1 - i / 14); esfera(M, x + Math.cos(a) * d, y - i * 0.021, z + Math.sin(a) * d, 0.016, 0.018, 0.016, rd() < 0.55 ? [0.30, 0.05, 0.13] : [0.36, 0.44, 0.10], w, 0, 5, 2); } };
@@ -578,7 +578,7 @@ function troncoCaido(semilla) {
 /** Renuevo: árbol joven de la selva, vara delgada con dos o tres pisos de hojas. */
 function renuevo(semilla) {
   const r = azarDe(semilla), M = new Malla(), H = 1.7 + r() * 1.4, ix = (r() - 0.5) * 0.4, iz = (r() - 0.5) * 0.4, hojas = ['ramaGrande', 'ramaAncha', 'ramaChica'][semilla % 3];
-  tubo(M.tile('lisa'), [{ x: 0, y: -0.1, z: 0, r: 0.026 }, { x: ix * 0.4, y: H * 0.5, z: iz * 0.4, r: 0.018 }, { x: ix, y: H, z: iz, r: 0.007, w: 0.3 }], 5, { col: 0.9 });
+  tubo(M.tile('lisa'), [{ x: 0, y: -0.1, z: 0, r: 0.026 }, { x: ix * 0.4, y: H * 0.5, z: iz * 0.4, r: 0.018 }, { x: ix, y: H, z: iz, r: 0.007, w: 0.3 }], 5, { col: [0.56, 0.55, 0.38] });
   for (let i = 0; i < 15; i++) { const t = 0.38 + 0.62 * (i + r() * 0.6) / 15, a = i * 2.39996 + r() * 0.5, s = lerp(0.75, 0.36, t) * (0.8 + r() * 0.4), k = t < 0.5 ? t * 0.8 : lerp(0.4, 1, (t - 0.5) * 2); rama(M.tile(hojas), ix * k, H * t, iz * k, Math.cos(a), 0.35 + t * 0.5, Math.sin(a), s, (r() - 0.5) * 0.7, mez([0.78, 0.86, 0.72], [1.15, 1.2, 0.9], t), 0.35 + 0.3 * t, [ix * k, H * t - 0.7, iz * k], { hondo: 0.62, vence: 0.24, segs: 2 }); }
   return { M, alto: H + 0.4, copa: 0.9 };
 }

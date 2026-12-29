@@ -584,13 +584,13 @@ export async function monta(mundo) {
       else if (k < 0.07 * dens + 0.045) { nombre = ['buganvilia', 'hibisco', 'buganvilia', 'copaOro', 'adelfa'][r() * 5 | 0]; if (nombre !== 'copaOro') nombre += r() * (nombre === 'adelfa' ? 2 : 4) | 0; o.tinte = BLANCO; s = 0.8 + r() * 0.4; }
     } else if (se > 0.25) {                            // selva: dosel, estrato medio (el sotobosque lo pone el tapiz)
       const alto = h > 240, alt = alto ? 0.6 : 1;
-      if (k < se * 0.33 * alt) {
+      if (k < se * 0.312 * alt) {
         const q = r();
         if (q < 0.80) { nombre = delGrupo(alto ? MONTE.ladera : MONTE.dosel, pe, pn, 34, 16); s = (0.85 + r() * 0.6) * (alto ? 0.75 : 1); if (nombre === 'guarumo') s = 0.8 + r() * 0.4; }
         else if (q < 0.92) { nombre = delGrupo(MONTE.palmas, pe, pn, 40, 17); s = 0.9 + r() * 0.4; }
         else if (q < 0.955) { nombre = MONTE.enFlor[r() * 4 | 0]; s = 1.1 + r() * 0.4; o.tinte = BLANCO; }
         else { nombre = delGrupo(MONTE.fruta, pe, pn, 50, 18); s = 0.95 + r() * 0.3; o.tinte = BLANCO; }
-      } else if (k < se * 0.33 * alt + 0.21 * dens) {
+      } else if (k < se * 0.312 * alt + 0.187 * dens) {
         nombre = h < 110 && ruido(pe, pn, 31, 19) > 0.80 ? 'bambu' : delGrupo(MONTE.medio, pe, pn, 20, 8); s = 0.95 + r() * (/^(platanera|palmita|heliconia|jengibre)/.test(nombre) ? 0.75 : 0.4);
       }
     } else if (k < 0.05) { const q = r(); nombre = q < 0.30 ? 'paloMulato' : q < 0.44 ? 'parota' : q < 0.58 ? 'rosaMorada' : q < 0.70 ? 'primavera' : q < 0.86 ? 'palmaAbanico' : 'cocotero'; s = 0.7 + r() * 0.4; }   // llano: manchones
@@ -601,20 +601,20 @@ export async function monta(mundo) {
     // Lo que vive prendido de los troncos: orquídeas y bromelias, cuernos de alce, nidos de ave, el teléfono que trepa y los bejucos que cuelgan de la copa
     const sp = V[PV[i]]; if (!DOSEL.has(nombre) || nombre === 'guarumo') continue;
     const q = r(), a = r() * 6.283, x = Math.cos(a), y = Math.sin(a), pega = (que, alto, talla, hondo = 0.92) => pon(que, pe + x * sp.tronco * s * hondo, pn + y * sp.tronco * s * hondo, { h: h + alto, giro: giroHacia(x, y), tinte: BLANCO, s: talla });
-    if (q < 0.055) pega('orquidea' + (r() * 3 | 0), 1.2 + r() * 1.1, 0.9 + r() * 0.5);
-    else if (q < 0.105) pega('bromelia' + (r() * 3 | 0), 1.3 + r() * 1.6, 0.8 + r() * 0.5);
-    else if (q < 0.13) pega('cuerno', 1.5 + r() * 1.2, 0.9 + r() * 0.4);
-    else if (q < 0.15) pega('nido', 1.8 + r() * 1.4, 0.6 + r() * 0.3);
-    else if (q < 0.20) pon('telefono', pe, pn, { h: h - 0.1, tinte: BLANCO, s: sp.tronco * s / 0.34 });
-    else if (q < 0.27) pon('bejuco', pe + x * 1.7, pn + y * 1.7, { h: h + sp.alto * s * 0.55 - 3.6, s: 0.9 + r() * 0.3 });
+    if (q < 0.05) pega('orquidea' + (r() * 3 | 0), 1.2 + r() * 1.1, 0.9 + r() * 0.5);
+    else if (q < 0.085) pega('bromelia' + (r() * 3 | 0), 1.3 + r() * 1.6, 0.8 + r() * 0.5);
+    else if (q < 0.10) pega('cuerno', 1.5 + r() * 1.2, 0.9 + r() * 0.4);
+    else if (q < 0.112) pega('nido', 1.8 + r() * 1.4, 0.6 + r() * 0.3);
+    else if (q < 0.145) pon('telefono', pe, pn, { h: h - 0.1, tinte: BLANCO, s: sp.tronco * s / 0.34 });
+    else if (q < 0.18) pon('bejuco', pe + x * 1.7, pn + y * 1.7, { h: h + sp.alto * s * 0.55 - 3.6, s: 0.9 + r() * 0.3 });
   }
   // Manglar: en los tramos de orilla quieta y sin nadie, con las raíces en el agua. Va en franjas, nunca un árbol suelto en la playa.
   const lejosDeTodo = (e, n) => !D.piezas.some(p => (p.e - e) ** 2 + (p.n - n) ** 2 < 110 * 110);
   for (let n = -media + 60, pm = 4.6; n < media - 60; n += pm) for (let e = -media + 60; e < media - 60; e += pm) {
-    const h = altura(e, n); if (h < -0.75 || h > 0.75 || ruido(e, n, 150, 22) < 0.66) continue;
+    const h = altura(e, n); if (h < -0.75 || h > 0.75 || ruido(e, n, 150, 22) < 0.70) continue;
     r.en('mangle', e, n);
     const pe = e + (r() - 0.5) * pm, pn = n + (r() - 0.5) * pm, hp = altura(pe, pn);
-    if (hp < -0.7 || hp > 0.7 || r() > 0.72 || despejado(pe, pn, 6) || enCalle(pe, pn, 9) || !lejosDeTodo(pe, pn)) continue;
+    if (hp < -0.7 || hp > 0.7 || r() > 0.6 || despejado(pe, pn, 6) || enCalle(pe, pn, 9) || !lejosDeTodo(pe, pn)) continue;
     pon('mangle', pe, pn, { h: hp, s: 0.7 + r() * 0.5, tinte: verdeAzar(), libre: 1.4 });
   }
 

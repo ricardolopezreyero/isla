@@ -30,3 +30,6 @@ Material escaneado de [Poly Haven](https://polyhaven.com), licencia **CC0** (dom
 **Hoja o flor escaneada tal cual:** helecho, anturio, calatea, oreja de elefante, vinca, gazania, ursinia.
 **Armado con hojas escaneadas de una especie parecida** (la especie exacta no está escaneada): mango y aguacate, ceiba, cítricos e higuera, hibisco, buganvilia (hojas acorazonadas blanqueadas como brácteas), crotón, flamboyán y jacaranda (fronda de jacaranda), plumeria y orquídea (pétalos de acedera y gazania), papaya.
 **Construido con tiras escaneadas:** hojas de palma y datilera (briznas de zacate como folíolos), hoja de platanera (tallo verde), racimo de dátiles (geometría).
+
+**Segunda lámina (`hojas2*.webp`)**: dibujada por código aquí mismo con `herramientas/materiales/flora_hojas.py` (hoja de abanico, guarumo, uva de mar,
+mangle, almendro, bambú, café, costilla de Adán, cuerno de alce, lluvia de oro, agave…). No se bajó nada: la piel de las hojas sale de los escaneos CC0 de la tabla.

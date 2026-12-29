@@ -154,7 +154,7 @@ def r_guarumo(l):                                            # guarumo: nueve l√
 
 
 def r_uva(l):                                                # uva de mar: hoja redonda, gruesa, de venas rojas
-    H = [hoja(104, 100, REDONDA, np.random.RandomState(20 + k), v, (172, 82, 62), venas=5, curva=.9, fuerza=.62, nervio=1.9, orilla=(120, 110, 60)) for k, v in enumerate([(70, 104, 48), (84, 116, 54), (62, 96, 48), (128, 88, 46)])]
+    H = [hoja(104, 100, REDONDA, np.random.RandomState(20 + k), v, (172, 82, 62), venas=5, curva=.9, fuerza=.62, nervio=1.9, orilla=(120, 110, 60)) for k, v in enumerate([(70, 104, 48), (84, 116, 54), (62, 96, 48), (96, 106, 46)])]
     rama(l, [H[0], H[1], H[2]] * 4 + [H[3]], 7, 3, .92, (60, 20), .36, 3, separa=70, madera=(122, 100, 80), caida=(.72, 1.0))
 
 

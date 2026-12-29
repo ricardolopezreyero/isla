@@ -8,7 +8,11 @@ const fs = require('fs'), path = require('path'), { abre } = require('./pruebas/
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '..'), SALE = path.join(RAIZ, 'web/mundo/datos/censo.json');
 const json = f => JSON.parse(fs.readFileSync(path.join(RAIZ, f), 'utf8'));
 const NOMBRES = {
-  palmaReal: 'palma real', flamboyan: 'flamboyán', pastoAlto: 'pasto alto', palmita: 'palmita de sombra', selva: 'árboles de la selva', seto: 'seto de jardín', ave: 'ave del paraíso', orquidea: 'orquídea', croton: 'crotón', hibisco: 'hibisco', flores: 'flores de jardín', platanera: 'plátano', datilera: 'palma datilera', primavera: 'árbol de primavera', arbusto: 'arbusto tropical',
+  palmaReal: 'palma real', flamboyan: 'flamboyán', pastoAlto: 'pasto alto', palmita: 'palmita de sombra', seto: 'seto de jardín', ave: 'ave del paraíso', orquidea: 'orquídea', croton: 'crotón', hibisco: 'hibisco', platanera: 'plátano', datilera: 'palma datilera', primavera: 'árbol de primavera',
+  palmaAbanico: 'palma de abanico', coquito: 'palma de coquito', cica: 'cica (palma de sagú)', areca: 'palma areca', viajero: 'árbol del viajero', pandano: 'pándano', bambu: 'bambú', helechoArbor: 'helecho arborescente', bejuco: 'bejuco de selva', telefono: 'teléfono trepador',
+  ramon: 'ramón', laurel: 'laurel de la selva', paloMulato: 'palo mulato', guarumo: 'guarumo', rosaMorada: 'rosa morada', lluviaOro: 'lluvia de oro', almendro: 'almendro de playa', uvaMar: 'uva de mar', mangle: 'mangle rojo', cacao: 'cacao', cafeto: 'cafeto', yaca: 'yaca', pina: 'piña',
+  agave: 'agave', nopal: 'nopal', organo: 'cactus órgano', biznaga: 'biznaga', rinonina: 'riñonina', lirio: 'lirio de playa', papiro: 'papiro', adelfa: 'adelfa', ixora: 'ixora', copaOro: 'copa de oro', floripondio: 'floripondio', cordilina: 'cordilina', baston: 'bastón del emperador', costus: 'costus',
+  costilla: 'costilla de Adán', filodendro: 'filodendro', anturio: 'anturio', nido: 'nido de ave (helecho)', oreja: 'oreja de elefante', calatea: 'calatea', bromelia: 'bromelia', cuerno: 'cuerno de alce', vinca: 'vinca', gazania: 'gazania',
   morfoazul: 'morfo azul', 'coladegolondrina': 'cola de golondrina', colibries: 'colibrí', luciernagas: 'luciérnaga', guacamayas: 'guacamaya', loros: 'loro', gaviotas: 'gaviota', pelicanos: 'pelícano', fragatas: 'fragata', garzas: 'garza', buhos: 'búho',
   loro: 'pez loro', angel: 'pez ángel', idolo: 'ídolo moro', mariposa: 'pez mariposa', payaso: 'pez payaso', cirujano: 'pez cirujano', sargento: 'pez sargento', tortuga: 'tortuga marina', manta: 'mantarraya',
 };
