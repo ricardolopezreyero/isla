@@ -89,9 +89,19 @@ button kbd { margin-left: 8px; }
 }
 
 /* Interacciones (sentarse, apagadores…) y sitios de buceo */
-.pide { position: absolute; left: 50%; bottom: max(22%, 120px); transform: translateX(-50%); padding: 10px 20px; border-radius: 999px; background: #0d1517c9; border: 1px solid var(--oro); color: #fff; font: 600 15px/1.2 system-ui, sans-serif; letter-spacing: .03em; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); box-shadow: 0 6px 24px #0007; cursor: pointer; transition: opacity .18s, transform .18s; }
-.pide.oculto { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(8px); }
-.pide kbd { margin: 0 10px 0 0; }
+.pide { position: absolute; left: 50%; bottom: max(15%, 96px); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 10px; border: 0; border-radius: 999px; background: #0d151799; color: #fff; font: 500 15px/1.2 system-ui, sans-serif; letter-spacing: .01em; white-space: nowrap; max-width: 92vw; backdrop-filter: blur(10px) saturate(1.2); -webkit-backdrop-filter: blur(10px) saturate(1.2); box-shadow: 0 2px 14px #0005, inset 0 0 0 1px #ffffff1f; cursor: pointer; transition: opacity .18s, transform .18s; }
+#ui > .pide.oculto { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(6px); }
+.pide kbd { margin: 0; min-width: 24px; padding: 4px 0; text-align: center; border-radius: 999px; background: var(--oro); border: 0; color: #1a1408; font: 700 12px/1.35 system-ui, sans-serif; }
+@media (pointer: coarse) { .pide { bottom: max(17%, 118px); min-height: 48px; padding: 0 24px; font-size: 16px; } }
+/* Puntito dorado sobre lo que se puede usar; el botón es más grande que lo que se ve, para el dedo */
+.punto { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; background: none; cursor: pointer; transition: opacity .18s; }
+.punto::before { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px #d9b77acc, 0 0 10px 2px #0006; }
+#ui > .punto.oculto { opacity: 0; pointer-events: none; }
+/* Lo que contestan al llamar (recepción, la cocina) y el ojo en el telescopio */
+#ui > .dicho, #ui > .lente { pointer-events: none; }
+.dicho { position: absolute; left: 50%; bottom: max(calc(15% + 58px), 160px); transform: translateX(-50%) translateY(6px); max-width: min(440px, 88vw); padding: 0 8px; text-align: center; color: #fff; font: 400 16px/1.4 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 3px #000c, 0 0 14px #0009; opacity: 0; transition: opacity .35s, transform .35s; }
+.dicho.ve { opacity: 1; transform: translateX(-50%); }
+.lente { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 50%, transparent min(39vw, 39vh), #000000d9 calc(min(39vw, 39vh) + 14px), #000 calc(min(39vw, 39vh) + 44px)); }
 .pin.mar { background: #39c6d6; }
 .lista button.mar { border-color: #39c6d6aa; }
 

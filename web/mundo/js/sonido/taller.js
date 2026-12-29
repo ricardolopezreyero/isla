@@ -2,6 +2,7 @@
 // Taller de sonidos continuos (oleaje, fuego, murmullo, fiesta…): cada receta calcula sus muestras una vez y se repiten sin costura.
 // Las cuentas son pesadas (hasta 0.2 s), así que corren en un hilo aparte: este mismo archivo es la página y el ayudante.
 //   lista(nombre) ¿ya está?   pide(nombre) promesa   textura(nombre) la calcula aquí mismo si falta (pruebas)
+import { toques } from './toques.js';
 export const TAU = Math.PI * 2, SR = 44100;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const lim = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -290,6 +291,7 @@ export const TEX = {
     return nivela(o, 0.085);
   },
 };
+Object.assign(TEX, toques({ SR, TAU, lim, blanco, rosa, pasa, cose, nivela, chirrido, soplo, cuerda, vaiven }));      // al final: el azar de cada receta sale de su lugar en la lista
 const texturas = new Map(), esperan = new Map();
 const calcula = nombre => TEX[nombre](azarDe(7001 + Object.keys(TEX).indexOf(nombre) * 131));
 export const lista = nombre => texturas.has(nombre);

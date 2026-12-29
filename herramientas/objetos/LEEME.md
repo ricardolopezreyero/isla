@@ -57,6 +57,14 @@ K.conjunto(D, "centro_lineal", x, y, z + 0.75, rz=giro, var="A")     # sin var, 
 
 Luego: `fabrica_objetos.py` y `herramientas/estudio/fabrica.py <modelo>` (ver «Regenerar un edificio»).
 
+## Lo que se abre, se prende y se sirve: la familia `usos`
+
+`conjuntos/usos.py` modela lo que sólo se ve cuando alguien usa algo: el cajón con sus cosas, la puerta del minibar, la regadera. No son
+anclas de ningún edificio; las pone `web/mundo/js/objetos/capa_usos.js` según su tabla. Su marco es **el mismo del mueble u objeto** sobre el que se abren.
+
+La fábrica escribe además `modelos/objetos/usos.json`: la caja de cada objeto y en qué punto de cada conjunto quedó. Con eso el mundo sabe
+qué objeto tienes enfrente sin abrir los `.glb`. Se rehace solo en cada corrida; `--usos` escribe únicamente ese archivo.
+
 ## Convenciones
 
 - **Metros.** Origen del objeto **en su base** (z = 0 es donde se apoya), **+Z arriba, frente hacia +Y**.

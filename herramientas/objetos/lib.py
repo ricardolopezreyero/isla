@@ -67,6 +67,7 @@ MATERIALES = {
     "follaje": (True, "hojas y ramitas ESCANEADAS del atlas de la flora (sólo con o.follaje: necesita sus UV; el color es tinte)"),
     "comida_brillo": (True, "comida brillante (salsas, glaseados, yema, pescado crudo, aceitunas)"),
     "cera": (True, "cera de vela o jabón (ligeramente translúcida, tibia de noche)"),
+    "nogal": (False, "nogal escaneado de los muebles (el mismo de los edificios: frentes de cajón y puertas)"),
     "luz_vela": (False, "llama o pabilo encendido (ya existía: se enciende de noche)"),
     "luz_pantalla": (True, "pantalla o piloto encendido de un aparato (emite su color)"),
 }
@@ -278,6 +279,7 @@ class Obra:
         self.partes = {}                 # material → dict(P, N, UV, C, I listas, n)
         self._pila = [np.eye(4)]
         self.usados = {}                 # id de objeto → cuántas veces se puso (para el catálogo)
+        self.puestos = []                # dónde quedó cada objeto: (id, matriz, {material: (triángulo inicial, cuántos)}); de aquí sale usos.json
         self.ligero = False              # True = versión con menos segmentos (para repisas con decenas de piezas)
 
     # — marco —
@@ -364,8 +366,13 @@ class Obra:
         versión de menos triángulos (las revoluciones bajan ~40 % de segmentos): para repisas y fondos."""
         ob = construye(id_, ligero or self.ligero)
         M = self._pila[-1] @ _mat4(x, y, z, rz, rx, ry, s)
-        for mat, (P, N, UV, C, I) in ob.arreglos().items():
+        antes = {mat: sum(len(i) for i in p["I"]) for mat, p in self.partes.items()}
+        arr = ob.arreglos()
+        for mat, (P, N, UV, C, I) in arr.items():
             self._crudo(mat, P, N, UV, C, I, M)
+        self.puestos.append((id_, M, {mat: (antes.get(mat, 0), len(a[4])) for mat, a in arr.items()}))
+        for k, Mk, tramos in ob.puestos:      # lo que ese objeto trae adentro (las botellas de un carrito)
+            self.puestos.append((k, M @ Mk, {mat: (antes.get(mat, 0) + i0, n) for mat, (i0, n) in tramos.items()}))
         self.usados[id_] = self.usados.get(id_, 0) + 1
         for k, v in ob.usados.items():
             self.usados[k] = self.usados.get(k, 0) + v

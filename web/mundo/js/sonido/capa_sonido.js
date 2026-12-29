@@ -190,7 +190,8 @@ const TIPOS = {
   hojas: { tex: 'hojas', ref: 9, vol: 0.55, tope: 3 }, grillos: { tex: 'grillos', ref: 5, vol: 0.34, tope: 4 }, murmullo: { tex: 'murmullo', ref: 6, vol: 0.40, tope: 2, aire: true },
   charla: { tex: 'charla', ref: 2.5, vol: 0.30, tope: 2 }, marina: { tex: 'marina', ref: 7, vol: 0.6, tope: 2 }, fiesta: { tex: 'fiesta', ref: 9, vol: 0.32, tope: 1, aire: true },
   regadera: { tex: 'regadera', ref: 1.6, vol: 0.55, tope: 2 }, llave: { tex: 'llave', ref: 1.0, vol: 0.42, tope: 2 }, llenado: { tex: 'llenado', ref: 1.3, vol: 0.5, tope: 1 }, desague: { tex: 'desague', ref: 1.0, vol: 0.42, tope: 2 },
-  laguna: { tex: 'alberca', ref: 6, vol: 0.5, tope: 1, tono: 0.78 }, burbujas: { tex: 'burbujas', ref: 3, vol: 0.3, tope: 2, sub: true }, arrecife: { tex: 'arrecife', ref: 6, vol: 0.35, tope: 2, sub: true },
+  laguna: { tex: 'alberca', ref: 6, vol: 0.5, tope: 1, tono: 0.78 }, burbujas: { tex: 'burbujas', ref: 3, vol: 0.3, tope: 2, sub: true },
+  disco: { tex: 'disco', ref: 1.8, vol: 0.62, tope: 1, fiel: true }, bocina: { tex: 'bocina', ref: 1.8, vol: 0.62, tope: 1, fiel: true }, secadora: { tex: 'secadora', ref: 0.8, vol: 0.45, tope: 1 }, tele: { tex: 'arrecife', ref: 1.2, vol: 0.4, tope: 1 }, jacuzzi: { tex: 'jacuzzi', ref: 2.2, vol: 0.55, tope: 1 }, hervor: { tex: 'hervor', ref: 0.8, vol: 0.4, tope: 1 }, arrecife: { tex: 'arrecife', ref: 6, vol: 0.35, tope: 2, sub: true },
 };
 const DE_CUEVA = new Set(['gotas', 'agua', 'cascada', 'fuente', 'viento']);
 const ALIAS = { alberca: 'agua', chorro: 'fuente', brasero: 'fuego', fogata: 'fuego', antorcha: 'fuego', gente: 'murmullo', bar: 'murmullo', musica: 'fiesta', gota: 'gotas', crujido: 'arrecife', coral: 'arrecife', burbuja: 'burbujas', arroyo: 'fuente', rio: 'cascada', palmas: 'hojas' };
@@ -324,7 +325,7 @@ export async function monta(mundo) {
     const T = f.T, nombre = T.tex === 'grillos' ? 'grillos' + (f.n % 3) : T.tex;
     if (!lista(nombre)) { pide(nombre); return; }
     const s = ctx.createBufferSource(), g = ctx.createGain(), pan = panner(T.ref, f.pos.x, f.pos.y, f.pos.z);
-    s.buffer = bufer(nombre); s.loop = true; s.playbackRate.value = (T.tono || 1) * (T.tex === 'fiesta' ? 1 : 0.93 + dado(f.n, 9) * 0.14);
+    s.buffer = bufer(nombre); s.loop = true; s.playbackRate.value = (T.tono || 1) * (T.tex === 'fiesta' || T.fiel ? 1 : 0.93 + dado(f.n, 9) * 0.14);
     g.gain.value = 0;
     let lp = null;
     if (T.aire) { lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900; lp.Q.value = 0.4; s.connect(lp).connect(g); } else s.connect(g);
@@ -513,8 +514,27 @@ export async function monta(mundo) {
     setTimeout(() => pan.disconnect(), 1500);
   }
 
+  // ── Toques: lo que suena una sola vez en su lugar (un cajón, una campanilla, un sorbo). Los pide capa_usos.js ──
+  const sonando = new Set();
+  let toques = 0;
+  function toca(nombre, pos, { vol: v = 0.6, tono = 1, ref = 1.4, espera = 0 } = {}) {
+    toques++;
+    if (!TEX[nombre]) { console.warn('[sonido] no conozco el toque', nombre); return false; }
+    if (!lista(nombre)) { const t0 = performance.now(); pide(nombre).then(() => { if (performance.now() - t0 < 700) toca(nombre, pos, { vol: v, tono, ref, espera }); toques--; }); return false; }
+    if (!ctx || ctx.state !== 'running' || mudo || sonando.size > 9) return false;
+    const s = ctx.createBufferSource(), g = ctx.createGain(), pan = panner(ref, pos.x, pos.y, pos.z);
+    s.buffer = bufer(nombre); s.playbackRate.value = tono; g.gain.value = v; s.connect(g).connect(pan).connect(M.mundo);
+    sonando.add(s); s.onended = () => { sonando.delete(s); pan.disconnect(); }; s.start(ctx.currentTime + 0.005 + espera);
+    return true;
+  }
+
   return {
     agrega,
+    /** Toca una vez un sonido del taller en un punto del mundo: toca('cajon_abre', pos, { vol, tono, ref, espera }). */
+    toca,
+    /** Lo calcula desde antes, en el otro hilo, para que al tocarlo salga al instante. */
+    prepara: nombre => { if (TEX[nombre]) pide(nombre); },
+    get toques() { return toques; },
     /** true si el audio está sonando (ya hubo un gesto y no está silenciado). */
     get activo() { return !!ctx && ctx.state === 'running' && !mudo; },
     get listo() { return !!ctx && ctx.state === 'running'; },
