@@ -4,6 +4,10 @@
 #   forro        le pone interior a una prenda abierta, para que por la solapa no se vea a través
 #   piel_bajo    el torso de piel del cuerpo base que asoma bajo un top corto o una camisa abierta
 #   acomoda      le busca lugar libre en el atlas de texturas a una pieza ajena · pinta: la copia ahí
+#   acompana     la pretina se mueve con el abdomen (al sentarse no se abre)
+#   tapa_hoyos   cierra los hoyos chicos que traiga una prenda
+#   forro_dentro el forro del dobladillo no se asoma por fuera
+#   muslo_dentro la pierna sigue por dentro del short hasta la cadera
 #   despeja      empuja una prenda hacia afuera hasta librar el cuerpo que tapa
 import math
 
@@ -283,6 +287,163 @@ def bajo_tela(pieles, tela, sel=None, holgura=0.004, lejos=0.035, tope=0.024, or
     for q, a, b in zip(pieles, n0, n0[1:]):
         q["co"] -= (N * d[:, None])[s[a:b]]
     return int((d > 1e-4).sum())
+
+
+def acompana(tela, piel, z0, z1):
+    """La pretina se mueve con el cuerpo que ciñe: de z0 a z1 los pesos de la prenda pasan a ser los de la piel más cercana.
+    Sin esto, al sentarse el pantalón sigue al muslo, el abdomen a la espalda, y la piel se asoma por la cintura."""
+    z = tela["co"][:, 2]
+    v = np.nonzero(z > z0)[0]
+    q = np.unique(piel["tv"])
+    P = piel["co"][q]
+    q, P = q[P[:, 2] > z0 - 0.05], P[P[:, 2] > z0 - 0.05]
+    for t in np.array_split(v, max(1, len(v) // 400)):
+        d = ((tela["co"][t][:, None] - P[None]) ** 2).sum(-1)
+        k = np.argsort(d, 1)[:, :4]
+        w = 1 / (np.take_along_axis(d, k, 1) + 1e-6)
+        W = (piel["W"][q[k]] * (w / w.sum(1, keepdims=True))[..., None]).sum(1)
+        a = escultura._sube(z0, z1, z[t])[:, None]
+        tela["W"][t] = tela["W"][t] * (1 - a) + W * a
+    # y al revés: la piel que queda debajo toma los de la prenda, así las dos capas se doblan igual
+    z = piel["co"][:, 2]
+    brazo = piel["W"][:, [i for i, n in enumerate(piel["nombres"]) if any(k in n for k in ("Arm", "arm", "Hand", "Finger", "Clavicle"))]].sum(1)
+    v = np.nonzero((z < z1 + 0.05) & (z > z0 - 0.25) & (brazo < 0.05))[0]
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    arbol = BVHTree.FromPolygons([Vector(c) for c in tela["co"].tolist()], tela["tv"].tolist())
+    for i in v:                                              # en el punto exacto de la tela (tiene pocos vértices: el más cercano no basta)
+        loc, _, k, dist = arbol.find_nearest(Vector(piel["co"][i]), 0.045)
+        if loc is None:
+            continue
+        T = tela["tv"][k]
+        A, B, C = tela["co"][T]
+        b, *_ = np.linalg.lstsq(np.array([A, B, C]).T.tolist() + [[1.0, 1.0, 1.0]], np.append(np.array(loc), 1.0), rcond=None)
+        b = np.clip(b, 0, 1)
+        a = 1 - escultura._sube(z1 + 0.030, z1 + 0.050, z[i])
+        piel["W"][i] = piel["W"][i] * (1 - a) + (b / b.sum()) @ tela["W"][T] * a
+
+
+def tapa_hoyos(M, sel, lados=16, largo=0.45):
+    """Cierra los hoyos chicos de una prenda (los de cuello, mangas, cintura y ruedo son más largos). Devuelve cuántos."""
+    s = np.asarray(escultura._solda(M["co"])).astype(int)
+    pi, pd = [M["W"][:, [k for k, n in enumerate(M["nombres"]) if (" %s " % l) in n and any(q in n for q in ("Thigh", "Calf"))]].sum(1) for l in "LR"]
+    s = s * 3 + np.where(np.abs(pi - pd) < 0.02, 0, np.where(pi > pd, 1, 2))          # las dos piernas se tocan en la entrepierna: no son la misma orilla
+    f = np.nonzero(sel)[0]
+    cuenta, sig = {}, {}
+    for i in f:
+        t = M["tv"][i]
+        for a in range(3):
+            e = (s[t[a]], s[t[(a + 1) % 3]])
+            cuenta[tuple(sorted(e))] = cuenta.get(tuple(sorted(e)), 0) + 1
+            sig.setdefault(e, (i, a))
+    libre = {e[1]: (e[0], *ia) for e, ia in sig.items() if cuenta[tuple(sorted(e))] == 1}       # se recorre al revés que la cara vecina
+    nuevas, hechos = [], 0
+    while libre:
+        ini = p = next(iter(libre))
+        lazo = []
+        while p in libre:
+            q, i, a = libre.pop(p)
+            lazo.append((i, (a + 1) % 3))
+            p = q
+            if p == ini:
+                break
+        V = np.array([M["tv"][i][a] for i, a in lazo])
+        P = M["co"][V]
+        if p != ini or not 3 <= len(lazo) <= lados or np.linalg.norm(P - np.roll(P, -1, 0), axis=1).sum() > largo:
+            continue
+        hechos += 1
+        for k in range(1, len(lazo) - 1):
+            nuevas.append((lazo[0], lazo[k], lazo[k + 1]))
+    if nuevas:
+        g = lambda c_: np.array([[M[c_][i][a] for i, a in t] for t in nuevas], M[c_].dtype)
+        base = [t[0][0] for t in nuevas]
+        T = np.array([[M["tv"][i][a] for i, a in t] for t in nuevas], M["tv"].dtype)
+        uv = g("tuv")
+        uv[:] = M["tuv"][base]                                  # la tela es lisa: toma el color de la cara de junto
+        cn, ex = g("cn"), {k: M[k][base] for k in ("mat", "clase", "piel")}
+        M["tv"], M["tuv"], M["cn"] = np.concatenate([M["tv"], T]), np.concatenate([M["tuv"], uv]), np.concatenate([M["cn"], cn])
+        for k, v in ex.items():
+            M[k] = np.concatenate([M[k], v])
+    return hechos
+
+
+def forro_dentro(M, alto=0.16, hueco=0.004):
+    """El forro del ruedo (la vuelta de la tela hacia adentro) queda siempre por dentro. Devuelve cuántos puntos metió."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    z0, movidos = np.percentile(M["co"][:, 2], 1), 0
+    cen = M["co"][M["tv"]].mean(1)
+    for lado in (1, -1):
+        f = np.nonzero((cen[:, 0] * lado > 0) & (cen[:, 2] < z0 + alto))[0]
+        if not len(f):
+            continue
+        eje = (cen[f, :2].min(0) + cen[f, :2].max(0)) / 2
+        hacia = ((cen[f, :2] - eje) * M["cn"][f].mean(1)[:, :2]).sum(1)
+        fuera, forro = f[hacia > 0], f[hacia < 0]
+        if not len(fuera) or not len(forro):
+            continue
+        arbol = BVHTree.FromPolygons([Vector(q) for q in M["co"].tolist()], M["tv"][fuera].tolist())
+        orilla = set(np.round(M["co"][np.unique(M["tv"][fuera])], 4).tobytes()[i:i + 24] for i in range(0, 24 * len(np.unique(M["tv"][fuera])), 24))
+        for v in np.unique(M["tv"][forro]):
+            if np.round(M["co"][v], 4).tobytes() in orilla:        # el filo del dobladillo es de las dos: no se mueve
+                continue
+            loc, _, k, _ = arbol.find_nearest(Vector(M["co"][v]))
+            n = M["cn"][fuera[k]].mean(0) * [1, 1, 0]
+            n /= max(np.linalg.norm(n), 1e-9)
+            d = (M["co"][v] - np.array(loc)) @ n
+            if d > -hueco:
+                M["co"][v] -= n * (d + hueco)
+                movidos += 1
+    return movidos
+
+
+def muslo_dentro(M, caderas, muslos, anillos=4):
+    """Prolonga la pierna por dentro del short, desde donde se corta hasta la cadera: al sentarse no se ve hueco por el ruedo.
+    caderas: el punto de la articulación de cada lado; muslos: su columna en W. Toma el color de la orilla."""
+    s = escultura._solda(M["co"])
+    ar = {}
+    for i, t in enumerate(M["tv"]):
+        for a in range(3):
+            ar.setdefault(tuple(sorted((s[t[a]], s[t[(a + 1) % 3]]))), []).append((i, a))
+    zs = M["co"][M["tv"]][:, :, 2].max()
+    borde = [v[0] for v in ar.values() if len(v) == 1]
+    borde = [(i, a) for i, a in borde if M["co"][M["tv"][i]][:, 2].max() > zs - 0.10 and M["co"][M["tv"][i][[a, (a + 1) % 3]], 2].min() > zs - 0.14]
+    co, W, tv, tuv, cn = [], [], [], [], []
+    n = len(M["co"])
+    for cad, hueso in zip(caderas, muslos):
+        lado = [(i, a) for i, a in borde if M["co"][M["tv"][i][a], 0] * cad[0] > 0]
+        if len(lado) < 6:
+            continue
+        pts = np.array([M["co"][M["tv"][i][[a, (a + 1) % 3]]] for i, a in lado])
+        cen = pts.reshape(-1, 3).mean(0)
+        for (i, a), (p0, p1) in zip(lado, pts):
+            v = M["tv"][i][[a, (a + 1) % 3]]
+            uv = M["tuv"][i][[a, (a + 1) % 3]]
+            dentro = (M["tuv"][i][(a + 2) % 3] - uv.mean(0)) * 0.2       # hacia adentro de la piel: con un solo punto de color el relieve sale negro
+            rad = np.array([p0 - cen, p1 - cen]) * [1, 1, 0]
+            rad /= np.maximum(np.linalg.norm(rad, axis=1, keepdims=True), 1e-9)
+            for k in range(anillos + 1):
+                t = k / anillos
+                for j, q in enumerate((p0, p1)):
+                    co.append(q * (1 - t) + (np.asarray(cad) + (q - cen) * [0.8, 0.8, 0.0]) * t)
+                    w = np.zeros(M["W"].shape[1])
+                    w[hueso] = 1
+                    W.append(M["W"][v[j]] * (1 - min(1, 3 * t)) + w * min(1, 3 * t))
+            b = n + len(co) - 2 * (anillos + 1)
+            for k in range(anillos):
+                A0, A1, B0, B1 = b + 2 * k, b + 2 * k + 1, b + 2 * k + 2, b + 2 * k + 3
+                tv += [[A1, A0, B0], [A1, B0, B1]]                       # al revés que la cara vecina: misma orientación
+                u0, u1 = uv + dentro * k, uv + dentro * (k + 1)
+                tuv += [[u0[1], u0[0], u1[0]], [u0[1], u1[0], u1[1]]]
+                cn += [[rad[1], rad[0], rad[0]], [rad[1], rad[0], rad[1]]]
+    if not tv:
+        return 0
+    m = len(tv)
+    M["co"], M["W"], M["tv"] = np.concatenate([M["co"], co]), np.concatenate([M["W"], np.array(W, M["W"].dtype)]), np.concatenate([M["tv"], np.array(tv, M["tv"].dtype)])
+    M["tuv"], M["cn"] = np.concatenate([M["tuv"], np.array(tuv, M["tuv"].dtype)]), np.concatenate([M["cn"], np.array(cn, M["cn"].dtype)])
+    M["mat"], M["clase"] = np.concatenate([M["mat"], np.array(["body"] * m, dtype=M["mat"].dtype)]), np.concatenate([M["clase"], np.array(["cuerpo"] * m, dtype=M["clase"].dtype)])
+    M["piel"] = np.concatenate([M["piel"], np.ones(m, bool)])
+    return m
 
 
 def cine_manga(tela, peso, base, sel, deja=0.005, afloja=0.35, tope=0.03):

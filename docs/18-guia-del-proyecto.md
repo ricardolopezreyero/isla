@@ -140,6 +140,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
 | ¿Cómo quedó una cara, antes de instalarla? | `retratos.cjs <carpeta> p03 cara,torso,cuerpo` |
+| ¿Se abre la ropa al sentarse? (de pie no se nota) | `retratos.cjs <carpeta> p03 sentado,cintura` |
 
 Topes que se respetan:
 

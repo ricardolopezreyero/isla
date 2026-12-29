@@ -2492,6 +2492,8 @@ def compone(p):
             ajuste(q_inf["co"], q_inf["W"])
         zap_ = np.unique(q_pie["tv"][~q_pie["piel"]]) if len(q_pie["tv"]) else []
         plancha(q_inf, np.ones(len(q_inf["tv"]), bool), huesos, zapato=dict(co=q_pie["co"], vs=zap_) if len(zap_) else None, **dict(dict(ancho=0.86, tobillo=0.80) if sx == "m" else dict(ancho=0.92, tobillo=0.84), **(p.get("plancha") or {})))
+    if q_inf is not None:
+        print("   hoyos tapados en el pantalón: %d" % prendas.tapa_hoyos(q_inf, np.ones(len(q_inf["tv"]), bool)))
     if q_inf is not None and p.get("sube"):                   # cintura más alta
         q_inf["co"][:, 2] += p["sube"] * _sube(zp_ - 0.09, zp_ + 0.02, q_inf["co"][:, 2])
     if q_inf is not None and p.get("short"):                  # pantalón → short: corte recto a esa altura sobre el piso
@@ -2510,6 +2512,10 @@ def compone(p):
             e_ = 1 - w_ * (1 - np.minimum(0.70 * med_ / ra_, 1.0))
             e_ *= 1 - 0.30 * _sube(z0_ + 0.015, z0_ + 0.07, c_[v_, 2])[:, None]
             c_[v_, :2] = eje_ + (cen_ - eje_) * w_ + (c_[v_, :2] - eje_) * e_
+        p["_ruedo"] = z0_
+        print("   forro metido: %d puntos" % prendas.forro_dentro(q_inf))
+        mu_ = [i for i, k in enumerate(B["nombres"]) if k.endswith("Thigh")]
+        print("   muslo por dentro del short: %d caras" % prendas.muslo_dentro(q_pie, [h(B["nombres"][i].replace("Bip01 ", "")) - np.array([0, 0, 0.05]) for i in mu_], mu_))
     dens = [np.linalg.norm(np.cross(pb["co"][pb["tv"][:, 1]] - pb["co"][pb["tv"][:, 0]], pb["co"][pb["tv"][:, 2]] - pb["co"][pb["tv"][:, 0]]), axis=1).sum(),
             np.abs(np.linalg.det(np.stack([pb["tuv"][:, 1] - pb["tuv"][:, 0], pb["tuv"][:, 2] - pb["tuv"][:, 0]], 1))).sum()]
     if p.get("falda"):
@@ -2529,14 +2535,16 @@ def compone(p):
             bt_ = base["tv"][tronco]
             prendas.despeja(q_inf, lambda z: _contorno(base["co"], bt_, z, 48, huesos["pelvis"][1]), np.arange(zp_ - 0.06, zp_ + 0.12, 0.012), huesos["pelvis"][1], 0.005)
             q_inf["cn"] = _normales_de(q_inf["co"], q_inf["tv"])
-            prendas.bajo_tela([pb] if desnudo else [panza], q_inf, q_inf["co"][q_inf["tv"]].mean(1)[:, 2] > zp_ - 0.24, 0.004, 0.05, 0.03, 0.02)
+            prendas.bajo_tela([pb] if desnudo else [panza], q_inf, q_inf["co"][q_inf["tv"]].mean(1)[:, 2] > zp_ - 0.24, 0.010, 0.05, 0.036, 0.02)
             if p.get("abierta"):                              # la camisa va por fuera del pantalón
                 it_ = q_inf["tv"]
                 alto_ = np.percentile(q_inf["co"][:, 2], 99.5)
                 prendas.despeja(pb, lambda z: _contorno(q_inf["co"], it_, z, 48, huesos["pelvis"][1]), np.arange(min(alto_ - 0.16, np.percentile(pb["co"][np.unique(pb["tv"][pb["clase"] == "sup"]), 2], 1) - 0.02), alto_ - 0.004, 0.012), huesos["pelvis"][1], 0.007)
                 su_ = (pb["clase"] == "sup") & (pb["co"][pb["tv"]].mean(1)[:, 2] < alto_ + 0.03)
                 print("   pantalón bajo la camisa: %d puntos metidos" % prendas.bajo_tela([q_inf], pb, su_, 0.008, 0.06, 0.045, 0.02))
-                prendas.bajo_tela([panza], q_inf, q_inf["co"][q_inf["tv"]].mean(1)[:, 2] > zp_ - 0.24, 0.004, 0.06, 0.05, 0.02)
+                prendas.bajo_tela([panza], q_inf, q_inf["co"][q_inf["tv"]].mean(1)[:, 2] > zp_ - 0.24, 0.010, 0.06, 0.05, 0.02)
+            zt_ = np.percentile(q_inf["co"][:, 2], 99.5)
+            prendas.acompana(q_inf, pb if desnudo else panza, zt_ - 0.13, zt_ - 0.045)
         elif C is not B or p.get("mete"):
             _mete_debajo(pb, q_inf, (zi == 0) | (zi == 1), huesos)
         partes.append(q_inf)
@@ -3504,6 +3512,8 @@ def quita_ocultas(p, arm, malla):
     z_c = arm.data.bones["Bip01 Neck"].head_local[2] if "Bip01 Neck" in arm.data.bones else 1.5
     cuello = (mats == "head") & (co[tv][:, :, 2].max(1) > z_c - 0.05)      # el cuello se queda: tras las solapas se abrían rendijas
     piel = np.isin(mats, ("body", "head")) & ~ojo & ~boca & ~cuello
+    if p.get("_ruedo"):                                      # el muslo dentro del short se queda: sentado, se ve por el ruedo
+        piel &= ~((W[:, [i for i, k in enumerate(nombres) if k.endswith("Thigh")]].sum(1)[tv].min(1) > 0.6) & (cb[:, 2] > p["_ruedo"] - 0.02))
     fondo = (np.array([cb[(mats == "head") & (np.abs(cb[:, 0]) < 0.012)][:, 0].mean(), labio[:, 1].min() + 0.017, np.median(labio[:, 2])]), d["tuv"][np.nonzero(boca & ~ojo)[0][0]].mean(0), cb[(mats == "head") & ~boca & ~ojo & (np.abs(cb[:, 2] - np.median(labio[:, 2])) < 0.012)]) if len(labio) else None
     for f in np.nonzero(piel)[0]:
         P = co[tv[f]]
@@ -3887,7 +3897,7 @@ LISOS = {
 }
 
 
-def parchea_glb(ruta, colores, alfa, fin, lentes=None):
+def parchea_glb(ruta, colores, alfa, fin, lentes=None, reves=()):
     """Deja el GLB como lo quiere la web: sus texturas definitivas (color en WebP, normales y
     rugosidad en JPEG 4:4:4), factor de color en las prendas, pelo con recorte alfa, bordado
     con mezcla alfa, sin pistas de escala ni de traslación (salvo la pelvis), el atributo
@@ -3935,7 +3945,7 @@ def parchea_glb(ruta, colores, alfa, fin, lentes=None):
                 m["alphaMode"] = modo
         if nombre in colores:
             pbr["baseColorFactor"] = [round(c, 4) for c in colores[nombre]] + [1.0]
-        m["doubleSided"] = nombre in alfa or nombre == "cristal" or interno != nombre
+        m["doubleSided"] = nombre in alfa or nombre == "cristal" or interno != nombre or nombre in reves
         m.pop("alphaCutoff", None)
         if nombre in alfa:
             m["alphaMode"] = "MASK"
@@ -4182,7 +4192,7 @@ def construye(p, canon, depura=False):
         if n in materiales:
             colores[n] = hexa_lineal(p["colores"].get("vivo", "bronce"))
     alfa = [n for n in materiales if n == "pelo"]
-    js = parchea_glb(ruta, colores, alfa, fin, lentes=p.get("lentes"))
+    js = parchea_glb(ruta, colores, alfa, fin, lentes=p.get("lentes"), reves=("pantalon",) if p.get("_ruedo") else ())     # el short se ve por dentro
     tris = len(me.polygons)
     ficha = dict(
         id=p["id"], archivo=p["id"] + ".glb", sexo=p["sexo"], rol=p["rol"], altura=round(altura, 3),

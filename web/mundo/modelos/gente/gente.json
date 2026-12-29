@@ -185,7 +185,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 17265,
+   "triangulos": 17302,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -194,7 +194,7 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_01",
-   "kb": 833
+   "kb": 834
   },
   {
    "id": "p02",
@@ -287,7 +287,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 16596,
+   "triangulos": 16609,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -338,7 +338,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 14925,
+   "triangulos": 15476,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -347,7 +347,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_01",
-   "kb": 860
+   "kb": 867
   },
   {
    "id": "p05",
@@ -437,7 +437,7 @@
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 15259,
+   "triangulos": 15286,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -446,7 +446,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_12",
-   "kb": 568
+   "kb": 569
   },
   {
    "id": "p07",
@@ -539,7 +539,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 14241,
+   "triangulos": 14249,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -590,7 +590,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 15376,
+   "triangulos": 15388,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -599,7 +599,7 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_17",
-   "kb": 862
+   "kb": 863
   },
   {
    "id": "p10",
@@ -641,7 +641,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 16364,
+   "triangulos": 16929,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -650,7 +650,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Medical_Male_01",
-   "kb": 893
+   "kb": 901
   },
   {
    "id": "p11",
@@ -738,7 +738,7 @@
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 15263,
+   "triangulos": 15818,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -747,7 +747,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_16",
-   "kb": 583
+   "kb": 591
   },
   {
    "id": "p13",
@@ -896,7 +896,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 17465,
+   "triangulos": 17928,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -905,7 +905,7 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_12",
-   "kb": 818
+   "kb": 826
   },
   {
    "id": "p16",
@@ -995,7 +995,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 17626,
+   "triangulos": 17643,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1004,7 +1004,7 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Female_Adult_08",
-   "kb": 836
+   "kb": 837
   },
   {
    "id": "p18",
@@ -1097,7 +1097,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 15519,
+   "triangulos": 15529,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1145,7 +1145,7 @@
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 16431,
+   "triangulos": 16957,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1154,7 +1154,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Sports_Male_01",
-   "kb": 597
+   "kb": 604
   },
   {
    "id": "p21",
@@ -1242,7 +1242,7 @@
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 15916,
+   "triangulos": 16482,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1251,7 +1251,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Police_Male_06",
-   "kb": 587
+   "kb": 595
   },
   {
    "id": "p23",
@@ -1341,7 +1341,7 @@
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 13564,
+   "triangulos": 13565,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1350,7 +1350,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_05",
-   "kb": 566
+   "kb": 567
   },
   {
    "id": "p25",
@@ -1392,7 +1392,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 16475,
+   "triangulos": 16910,
    "huesos": 22,
    "clips": {
     "caminar": 1.2333,
@@ -1401,7 +1401,7 @@
    "velocidad": 1.295,
    "zancada": 1.597,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Sports_Female_02",
-   "kb": 876
+   "kb": 883
   },
   {
    "id": "p26",
@@ -1440,7 +1440,7 @@
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 15090,
+   "triangulos": 15117,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1657,7 +1657,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 13795,
+   "triangulos": 13796,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1983,7 +1983,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 13948,
+   "triangulos": 13949,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
