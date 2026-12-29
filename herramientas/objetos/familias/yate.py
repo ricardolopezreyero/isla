@@ -6,7 +6,7 @@ import math
 
 import numpy as np
 
-from lib import PI, Atlas, circulo, curva, fuente, objeto, rect_redondo, texto_centrado
+from lib import PI, Atlas, circulo, curva, fuente, objeto, rect_redondo
 
 _RLR = "Ricardo López Reyero"
 ATLAS = Atlas("yate", lado=1024)
@@ -17,16 +17,15 @@ NOMBRES = {"a": "Luna Encantada", "b": "Laguna", "c": "Coral", "d": "Obsidiana",
 
 def _nombre(txt):
     def pinta(d, w, h):
-        d.rectangle([0, 0, w, h], fill=NOCHE); d.rectangle([5, 5, w - 6, h - 6], outline=ORO, width=2); px = int(h * 0.56); f = fuente("serif", px)
+        d.rectangle([0, 0, w, h], fill=NOCHE); d.rectangle([5, 5, w - 6, h - 6], outline=ORO, width=2); px = int(h * 0.54); f = fuente("serif", px)
         while d.textlength(txt, font=f) > w * 0.86: px -= 1; f = fuente("serif", px)
-        texto_centrado(d, w / 2, h * 0.40, txt, f, HUESO)
-        texto_centrado(d, w / 2, h * 0.82, "ISLA  LA  ENCANTADA", fuente("sans", int(h * 0.13)), ORO)
-        for s in (-1, 1): d.line([w / 2 + s * w * 0.20, h * 0.82, w / 2 + s * w * 0.34, h * 0.82], fill=ORO, width=2)
+        d.text((w / 2, h * 0.39), txt, font=f, fill=HUESO, anchor="mm"); d.text((w / 2, h * 0.82), "ISLA  LA  ENCANTADA", font=fuente("sans", int(h * 0.12)), fill=ORO, anchor="mm")
+        for s in (-1, 1): d.line([w / 2 + s * w * 0.16, h * 0.82, w / 2 + s * w * 0.30, h * 0.82], fill=ORO, width=2)
     return pinta
 
 
 def _pagina(d, w, h):
-    d.rectangle([0, 0, w, h], fill="#f7f1e2"); texto_centrado(d, w / 2, h * 0.07, "Bitácora de navegación", fuente("serif", int(h * 0.055)), NOCHE)
+    d.rectangle([0, 0, w, h], fill="#f7f1e2"); d.text((w / 2, h * 0.065), "Bitácora de navegación", font=fuente("serif", int(h * 0.05)), fill=NOCHE, anchor="mm")
     for i in range(14):
         y = h * (0.16 + i * 0.056); d.line([w * 0.07, y, w * 0.93, y], fill="#cfc3a6")
         if i < 9: d.text((w * 0.09, y - h * 0.043), ("06:10  zarpa con mar en calma", "07:25  delfines por estribor", "09:00  fondeado frente al arrecife", "11:40  buceo, doce metros de vista", "13:30  comida en cubierta", "15:33  parvada rumbo al cráter", "17:05  levantamos ancla", "18:20  atardecer por la amura", "19:00  amarrado en la marina")[i], font=fuente("cursiva" if i % 9 else "serif", int(h * 0.034)), fill="#2b3f56")
@@ -34,16 +33,16 @@ def _pagina(d, w, h):
 
 def _bienvenido(d, w, h):
     d.rectangle([0, 0, w, h], fill=NOCHE); d.rectangle([9, 9, w - 10, h - 10], outline=ORO, width=3)
-    texto_centrado(d, w / 2, h * 0.42, "Bienvenidos a bordo", fuente("serif", int(h * 0.24)), HUESO); texto_centrado(d, w / 2, h * 0.72, "ISLA LA ENCANTADA", fuente("sans", int(h * 0.11)), ORO)
+    d.text((w / 2, h * 0.44), "Bienvenidos a bordo", font=fuente("serif", int(h * 0.21)), fill=HUESO, anchor="mm"); d.text((w / 2, h * 0.72), "ISLA  LA  ENCANTADA", font=fuente("sans", int(h * 0.09)), fill=ORO, anchor="mm")
 
 
 def _descalzos(d, w, h):
     d.rectangle([0, 0, w, h], fill=HUESO); d.rectangle([5, 5, w - 6, h - 6], outline=ORO, width=2)
-    texto_centrado(d, w / 2, h * 0.40, "A bordo, descalzos", fuente("serif", int(h * 0.24)), NOCHE); texto_centrado(d, w / 2, h * 0.70, "Aquí cuidamos sus zapatos", fuente("sans", int(h * 0.12)), "#6f6552")
+    d.text((w / 2, h * 0.40), "A bordo, descalzos", font=fuente("serif", int(h * 0.20)), fill=NOCHE, anchor="mm"); d.text((w / 2, h * 0.70), "Aquí cuidamos sus zapatos", font=fuente("sans", int(h * 0.11)), fill="#6f6552", anchor="mm")
 
 
 def _extintor(d, w, h):
-    d.rectangle([0, 0, w, h], fill="#f2efe8"); texto_centrado(d, w / 2, h * 0.24, "EXTINTOR", fuente("sans", int(h * 0.17)), "#9c1c18")
+    d.rectangle([0, 0, w, h], fill="#f2efe8"); d.text((w / 2, h * 0.22), "EXTINTOR", font=fuente("sans", int(h * 0.13)), fill="#9c1c18", anchor="mm")
     for i in range(4): d.rectangle([w * 0.12, h * (0.44 + i * 0.12), w * (0.86 - 0.1 * (i % 2)), h * (0.48 + i * 0.12)], fill="#8c8478")
 
 

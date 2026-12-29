@@ -498,6 +498,7 @@ def cubiertas(s):
         s.mueble(D, K.mesa_centro, i * 1.5, yt + 2.15, z1, 1.5, 0.75, mat="teca", decor=False); K.conjunto(D, "yate_mariscos", i * 1.5, yt + 2.15, z1 + 0.372, var="AB"[i > 0])
     for sx in (-1, 1): s.mueble(D, K.sillon, sx * (2.75 if G_ else 1.55), yt + 3.15, z1, rz=PI + sx * 0.45, tela="tela_blanca", madera="teca", choca=(0.12, 0.12))
     D.piso(-ex0 + 0.35, ex0 - 0.35, yt + 1.2, yt + 3.7, z1 + 0.012, "tapete_fibra")
+    if G_: s.mueble(D, K.mesa_redonda, 1.55, yt + 5.75, z1, r=0.72, sillas=5, giro=0.3, silla_mat="teca", choca=(0.25, 0.25))      # almuerzo a la sombra
     lb = 2.2 if G_ else 1.7; xb, yb = -(c1.w - 0.45 - lb / 2), c1.ya - 1.35
     s.mueble(D, K.barra_villa, xb, yb, z1, rz=PI, largo=lb, bancos=4 if G_ else 3, conj="villa_azotea_bar", frente_mat="teca", piedra="marmol", choca=(0.0, 0.42))
     s.mueble(D, _contrabarra, xb, c1.ya - 0.03, z1, rz=PI, largo=lb + 0.3)
@@ -637,7 +638,7 @@ def nivel_bajo(s):
     M, F, B, D, C = s.M, s.F, s.B, s.D, s.C; z = s.z0; alto = s.alto[0]; w = M["w0"]; yt = M["yt"]; tx0, tx1, ty0, ty1 = M["tiro"]; bx = s.boca
     # ── Club de playa (sus muros van en la base: se ve abierto desde el muelle) ──
     yb = M["playa"]; wb = min(w, s.ancho_casco(yt, z) - 0.25)
-    B.piso(-wb, wb, yt, yb, z + 0.012, "teca_cubierta"); B.piso(-wb, wb, yt, yb, z + 2.22, "casco", abajo=True); K.atras(B, -wb, wb, yb, z, z + 2.22, "nogal"); K.derecha(B, -wb, yt, yb, z, z + 2.22, "lambrin"); K.izquierda(B, wb, yt, yb, z, z + 2.22, "lambrin")
+    B.piso(-wb, wb, yt - 0.06, yb, z + 0.012, "teca_cubierta"); B.piso(-wb, wb, yt, yb, z + 2.22, "casco", abajo=True); K.atras(B, -wb, wb, yb, z, z + 2.22, "nogal"); K.derecha(B, -wb, yt, yb, z, z + 2.22, "lambrin"); K.izquierda(B, wb, yt, yb, z, z + 2.22, "lambrin")
     for lado in (1, -1): a, b = sorted((lado * bx, lado * wb)); K.frente(B, a, b, yt + 0.02, z, z + 2.22, "casco"); s.C.caja(a, lado * M["b"] if lado > 0 else b, yt - 0.02, yt + 0.06, z, z + 2.4, "teca", sin="zZ") if lado > 0 else s.C.caja(-M["b"], b, yt - 0.02, yt + 0.06, z, z + 2.4, "teca", sin="zZ")
     cubierta(C, lambda y: wb, [yt, yb], z, "teca")
     for x in (-wb, wb): s.hoja_c([(x, yt), (x, yb)], z, z + 2.3)
@@ -646,6 +647,9 @@ def nivel_bajo(s):
     K.focos(D, [(x, y) for x in (-wb * 0.6, 0, wb * 0.6) for y in (yt + 0.9, yb - 0.9)], z + 2.216, d=0.11)
     for x0, x1, y0, y1 in ((-wb + 0.03, -wb + 0.07, yt + 0.1, yb - 0.1), (wb - 0.07, wb - 0.03, yt + 0.1, yb - 0.1)): D.piso(x0, x1, y0, y1, z + 2.21, "luz_indirecta", abajo=True)
     lb = 1.7 if not s.grande else 2.2; s.mueble(D, K.barra_villa, -wb + 0.35 + 0.95, _entre(yt, yb) - 0.1, z + 0.012, rz=-PI / 2, largo=lb, bancos=3, conj="villa_azotea_bar", frente_mat="teca", piedra="marmol", var=K.trio("CAB"), choca=(0.42, 0.0))
+    if s.grande:                                                                      # sala al centro, de cara al mar
+        D.piso(-1.7, 1.7, yt + 1.5, yt + 4.6, z + 0.018, "tapete_fibra"); s.mueble(D, K.mesa_centro, 0, yt + 3.1, z + 0.012, 1.4, 0.75, mat="teca", decor=False); K.conjunto(D, "villa_azotea_mesa", 0, yt + 3.1, z + 0.384, var="B")
+        for sx, sy in ((-1.25, 2.45), (-1.25, 3.75), (1.25, 2.45), (1.25, 3.75)): s.mueble(D, K.sillon, sx, yt + sy, z + 0.012, rz=math.copysign(PI / 2, sx), tela="tela_blanca", madera="teca", choca=(0.12, 0.12))
     P = D; s.mueble(P, _contrabarra, -wb + 0.02, _entre(yt, yb) - 0.1, z + 0.012, rz=-PI / 2, largo=lb + 0.2)
     ysf = _entre(yt, yb) + (0.12 if not s.grande else -0.6); s.mueble(D, K.sofa, wb - 0.55, ysf, z + 0.012, largo=2.1, rz=PI / 2, tela="tela_blanca", base="teca", cojines=(), corrido=True); K.vestir_sofa(D, wb - 0.55, ysf, z + 0.012, 2.1, rz=PI / 2)
     s.mueble(D, K.mesa_lateral, wb - 1.35, _entre(yt, yb), z + 0.012, r=0.25, alto=0.42, mat="teca"); K.conjunto(D, "villa_mesita_sol", wb - 1.35, _entre(yt, yb), z + 0.434, var=K.trio("ABC"))
@@ -671,7 +675,7 @@ def nivel_bajo(s):
     # ── Escalera hacia arriba ──
     s.escalera(F, tx0, tx1, ty0, z, ty1, s.z1, mat="nogal", contra="madera_oscura", baranda=(1,), cierra=True); K.derecha(F, tx0 - 0.03, ty0, ty1 + 0.9, z, s.z1 + s.alto[1], "lambrin"); s.C.caja(-w, tx0 - 0.03, ty0, ty1, z, z + alto, "teca", sin="zZ")
     # ── Tripulación: comedor y camarote de literas ──
-    dv = tx1 + 0.10; cr = ty0 + (4.4 if not s.grande else 6.2); fin = cr + (3.4 if not s.grande else 4.4); wc_ = lambda y: min(w, s.ancho_casco(y, z) - 0.28); xe = wc_(cr); xf = wc_(fin)
+    dv = tx1 + 0.10; cr = ty0 + (4.4 if not s.grande else 6.2); fin = cr + (3.4 if not s.grande else 4.4); wc_ = lambda y: min(w, s.ancho_casco(y, z) - 0.55); xe = wc_(cr); xf = wc_(fin)
     s.muro("x", ty0 + 0.05, tx1, w, z, alto, vanos=[(dv + 0.12, dv + 1.04, 2.04)], mat=("nogal", "interior")); s.muro("y", dv - 0.02, ty0 + 0.1, cr, z, alto, mat=(None, "interior"))
     s.cuarto(dv + 0.03, xe, ty0 + 0.1, cr, z, alto, "tripulacion", piso="madera_clara", focos=[(x, y) for x in (0.0, xe - 0.8) for y in (ty0 + 1.2, cr - 1.0)]); K.izquierda(F, xe, ty0 + 0.1, cr, z, z + alto, "interior"); s.C.caja(xe, xe + 0.05, ty0, cr, z, z + alto, "teca", sin="zZ")
     s.muro("x", cr + 0.05, dv - 0.1, xe, z, alto, vanos=[(-0.46, 0.46, 2.04)], mat=("interior", "interior"))
@@ -889,7 +893,7 @@ def tripulacion(s):
     x0, x1 = hall + 0.05, w; xi = (x1 - 0.65 + x0) / 2 - 0.05 + (0.1 if G_ else 0); va((xi + (0.5 if G_ else 0.43) + x1 - 0.65) / 2, (com + core) / 2 + 0.25, z1 + 0.012, 90, "chef", "", "corta:8 prueba corta:7 huele_rico beso_chef toma_nota:6")
     xb = min(hall - 0.09, 99) + 0.32; xc = _entre(xb, w) - 0.2; va(xc - 1.09 - 0.42, ba + 1.75, z1 + 0.012, -90, "camarista", "", "tiende:8 tiende:7 se_sacude_ropa lleva_toallas:9 tiende:8")
     y = c1.yf + 2.9; va(-(s.ancho_casco(y, s.regala(y)) - 0.62), y, z1, 90, "mariner", "", "pule:9 pule:8 se_tapa_sol pule:9 senala_alla")                                    # pule la tapa de teca de la proa
-    va(0.55 if not G_ else 1.9, M["yt"] + 1.0, z0 + 0.012, 180, "instructor", "manos_cintura brazos_cruzados", "explica saluda asi_de_grande olas pulgar_arriba")
+    va(0.55 if not G_ else 2.35, M["yt"] + 1.0, z0 + 0.012, 180, "instructor", "manos_cintura brazos_cruzados", "explica saluda asi_de_grande olas pulgar_arriba")
     xm, ym, lm = (0.0, -13.0, 3.6) if G_ else (0.35, (M["sube"][1] + c2.ya) / 2 + 0.3, 2.6); va(xm + lm / 2 + 0.55, ym, z2, 90, "meser", "charola", "sirve pone_mesa:6 reverencia mira_alrededor")
     if G_:
         va(0.4, M["toldo"].yc - 0.6 + 0.62, z3, 180, "bartender", "", "seca_copa:9 coctelera sirve limpia_barra:6 coctelera")
