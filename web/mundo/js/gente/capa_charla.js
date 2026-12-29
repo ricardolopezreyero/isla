@@ -179,6 +179,7 @@ export async function monta(mundo) {
   }
 
   /** Algo que hacen los dos en ese momento (juntos.js): contesta, lo hace y propone otra cosa. */
+  const porHacer = [];                                       // los gestos que faltan de lo que están haciendo juntos, con su hora
   async function juntos(c, plan) {
     acciones.textContent = ''; c.e.turnos++; c.hechas = (c.hechas || 0) + 1; c.e.presentado = true;
     const b = pinta('h', '', true), texto = contesta(plan, c.p, c.hechas); await pausa(420 + texto.length * 6);
@@ -187,7 +188,8 @@ export async function monta(mundo) {
     gente.vida.atiende(c.o); const total = pasos(plan).reduce((s, p) => s + (p.dura || 2.4) + 0.15, 0); let t = 0;
     if (deParado(plan) && c.o.modo === 'sentado') t = gente.movimiento.levanta(c.o, total + 2) ? 1.4 : 0;
     const parado = c.o.modo !== 'recostado' && (c.o.modo !== 'sentado' || t > 0);
-    for (const p of pasos(plan)) { if (!parado && /baila|estira_pierna/.test(p.n)) p.n = 'aplaude'; setTimeout(() => { if (c.o.obj) haz(c.o, p.n, { dura: p.dura }); }, t * 1000); t += (p.dura || 2.4) + 0.15; }
+    porHacer.length = 0;                                     // si pides otra cosa, lo que faltaba de la anterior ya no va
+    for (const p of pasos(plan)) { if (!parado && /baila|estira_pierna/.test(p.n)) p.n = 'aplaude'; porHacer.push({ o: c.o, n: p.n, dura: p.dura, a: reloj + t }); t += (p.dura || 2.4) + 0.15; }
     const cuerpo = c.o.obj; clearTimeout(c.boca); gesto(cuerpo, { habla: true, sonrisa: 0.9 }); c.boca = setTimeout(() => gesto(cuerpo, { habla: false, sonrisa: null }), Math.min(9000, 500 + texto.length * 62));
     c.dicho = reloj; if (voz.activa) voz.locutor(c.p, { alCallar: () => { c.dicho = reloj; if (abierta === c && c.porVoz && !c.e.fin) escucha(); } }).fin(texto.replace(/♪/g, ''));
     ofrece(c);
@@ -427,6 +429,7 @@ export async function monta(mundo) {
     abre, cierra, di: turno, vamos: () => abierta && vamos(abierta),
     actualiza(dt, t) {
       reloj = t; compania.actualiza(dt);
+      if (porHacer.length && t >= porHacer[0].a) { const p = porHacer.shift(); if (p.o.obj) haz(p.o, p.n, { dura: p.dura }); }
       const c = abierta;                                     // de camino, si nadie habla en un rato, comenta algo
       if (c?.e.paseo && !c.e.paseo.quieto && !c.ocupado && !oyendo && !entrada.value && t - (c.dicho ?? t) > SILENCIO && (c.caminos ?? 0) < 9) {
         c.caminos = (c.caminos ?? 0) + 1; c.dicho = t; c.ocupado = true;
