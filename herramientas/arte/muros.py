@@ -19,6 +19,7 @@ except ModuleNotFoundError as falta:
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "estudio"))
 import alturas as relieve  # noqa: E402
 import glb as modelos  # noqa: E402
+import reparto  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 WEB = pathlib.Path(__file__).resolve().parents[2] / "web/mundo"
@@ -189,10 +190,16 @@ def acomoda(lib, piso, nombre, marco, r):
     return fin
 
 
+def altura(plano):
+    """alt(e, n): la altura del terreno que usa el mundo."""
+    m = plano["meta"]; k = m["k"]; A = relieve.lee().astype(np.float32).reshape(k, k) / 65535 * m["hrango"] + m["hmin"]
+    def alt(e, n): x, y = (e + m["media"]) / m["paso"], (n + m["media"]) / m["paso"]; i, j = int(y), int(x); a, b = y - i, x - j; return float((A[i, j] * (1 - b) + A[i, j + 1] * b) * (1 - a) + (A[i + 1, j] * (1 - b) + A[i + 1, j + 1] * b) * a)
+    return alt
+
+
 def jardin(plano):
     """Los sitios al aire libre: junto a las calles y andadores, mirando al paso, lejos de casas, cruces, playa y pendientes."""
-    m = plano["meta"]; k = m["k"]; A = relieve.lee().astype(np.float32).reshape(k, k) / 65535 * m["hrango"] + m["hmin"]; idx = json.loads((MOD / "indice.json").read_text())
-    def alt(e, n): x, y = (e + m["media"]) / m["paso"], (n + m["media"]) / m["paso"]; i, j = int(y), int(x); a, b = y - i, x - j; return float((A[i, j] * (1 - b) + A[i, j + 1] * b) * (1 - a) + (A[i + 1, j] * (1 - b) + A[i + 1, j + 1] * b) * a)
+    alt = altura(plano); idx = json.loads((MOD / "indice.json").read_text())
     vias = [(np.array(c["pts"], float), c["ancho"], c["nombre"]) for c in plano["caminos"]]; dens = [(np.concatenate([np.linspace(a, b, 12, endpoint=False) for a, b in zip(p[:-1], p[1:])]), w) for p, w, _ in vias]
     def libre(q, r):
         for p, w in dens:
@@ -219,16 +226,20 @@ def jardin(plano):
     return sal
 
 
+def acomoda(d, plano):
+    """Busca los sitios de jardín y le pide a reparto.py que diga qué escultura va en cada sitio (la que ya estaba, si sigue estando cerca)."""
+    viejo = d.get("jardin", []); d["jardin"] = [[*j, *(min((v for v in viejo if len(v) > 5 and math.dist(v[:2], j[:2]) < 9), key=lambda v: math.dist(v[:2], j[:2]), default=[None] * 6)[5:])] for j in jardin(plano)]; reparto.guarda(reparto.reparte(d, plano, altura(plano)))
+
+
 def solo_jardin():
     """Después de mover algo en el plano: recoloca las esculturas de caminos y jardines (los cuadros van dentro de cada edificio)."""
-    ruta = WEB / "datos/arte.json"; d = json.loads(ruta.read_text()); d["jardin"] = jardin(json.loads((WEB / "datos/plano.json").read_text())); print("esculturas de jardín:", len(d["jardin"]))
-    ruta.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace('],"', '],\n"') + "\n")
+    ruta = WEB / "datos/arte.json"; d = json.loads(ruta.read_text()); acomoda(d, json.loads((WEB / "datos/plano.json").read_text()))
 
 
 if __name__ == "__main__":
-    idx = json.loads((MOD / "indice.json").read_text()); objs = json.loads((MOD / "objetos/indice.json").read_text())["conjuntos"]; ruta = WEB / "datos/arte.json"; d = json.loads(ruta.read_text()) if ruta.exists() else {}; d = {"cuadros": d.get("cuadros", {}), "pedestales": d.get("pedestales", {})}; plano = json.loads((WEB / "datos/plano.json").read_text())
+    idx = json.loads((MOD / "indice.json").read_text()); objs = json.loads((MOD / "objetos/indice.json").read_text())["conjuntos"]; ruta = WEB / "datos/arte.json"; d = json.loads(ruta.read_text()) if ruta.exists() else {}; d = {"cuadros": d.get("cuadros", {}), "pedestales": d.get("pedestales", {}), "jardin": d.get("jardin", []), "esculturas": d.get("esculturas", {})}; plano = json.loads((WEB / "datos/plano.json").read_text())
     if rs is None: sys.exit(f"Falta {FALTA}: pip install embreex opencv-python-headless")
     pide = [a for a in sys.argv[1:] if not a.startswith("-")] or [e for e in EDIF if e in idx]; cuantas = {}
     for p in plano["piezas"]: k = p["tipo"] if p["tipo"] != "villa" else ("villa", "villa_b", "villa_c")[p.get("variante", 0)]; cuantas[k] = cuantas.get(k, 0) + 1
     for m in pide: t = time.time(); s, pe = curador(m, idx, objs); d["cuadros"][m] = s; d["pedestales"][m] = pe; print(f"{m:14s} {len(s):4d} obras + {len(pe)} pedestales × {cuantas.get(m, 0)}  alto medio {np.mean([x[5] for x in s]) if s else 0:.2f}  {time.time() - t:.1f}s", flush=True)
-    d["jardin"] = jardin(plano); print("jardín:", len(d["jardin"]), "· total colgadas:", sum(len(v) * cuantas.get(k, 0) for k, v in d["cuadros"].items()), "· pedestales:", sum(len(v) * cuantas.get(k, 0) for k, v in d["pedestales"].items())); ruta.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace('],"', '],\n"') + "\n")
+    acomoda(d, plano); print("jardín:", len(d["jardin"]), "· total colgadas:", sum(len(v) * cuantas.get(k, 0) for k, v in d["cuadros"].items()), "· pedestales:", sum(len(v) * cuantas.get(k, 0) for k, v in d["pedestales"].items()))

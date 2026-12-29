@@ -1,23 +1,24 @@
 <!doctype html><meta charset="utf-8"><title>Vitrina de esculturas</title>
-<!-- RLR · Isla La Encantada — Ricardo López Reyero · Todas las esculturas en una hoja, para revisarlas. Sirve la raíz del repo y abre /herramientas/arte/vitrina.html?de=0&n=28 -->
+<!-- RLR · Isla La Encantada — Ricardo López Reyero · Todas las esculturas en una hoja, para revisarlas. Sirve la raíz del repo y abre /herramientas/arte/vitrina.html?de=0&n=28 · ids=pulpo,concha para ver sólo ésas · lejos=1 la malla de lejos · giro=40 para rodearlas · noche=1 · t=9 el momento de la brisa -->
 <script type="importmap">{ "imports": { "three": "/web/mundo/lib/three/build/three.module.js", "three/addons/": "/web/mundo/lib/three/addons/" } }</script>
 <body style="margin:0;background:#cfc8bd"><script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { materiaDe } from '/web/mundo/js/objetos/capa_arte.js';
 const q = new URLSearchParams(location.search), de = +(q.get('de') || 0), n = +(q.get('n') || 28), noche = +(q.get('noche') || 0), C = +(q.get('col') || 7), L = +(q.get('lado') || 270);
-const lista = (await (await fetch('/web/mundo/modelos/arte/indice.json')).json()).slice(de, de + n), F = Math.ceil(lista.length / C), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+const todas = await (await fetch('/web/mundo/modelos/arte/indice.json')).json(), pide = q.get('ids')?.split(','), lista = pide ? pide.map(i => todas.find(t => t.id === i)).filter(Boolean) : todas.slice(de, de + n), F = Math.ceil(lista.length / C), r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 r.setSize(C * L, F * L); r.toneMapping = THREE.ACESFilmicToneMapping; document.body.append(r.domElement); r.setScissorTest(true);
 // Un cuarto de luz: ventanal, plafón y piso tibio
 const cu = new THREE.Scene(); const caja = (x, y, z, a, b, c, col, k = 1) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), new THREE.MeshBasicMaterial({ color: new THREE.Color(...col).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); cu.add(m); };
 caja(0, 0, 0, 20, 12, 20, [0.42, 0.39, 0.35], noche ? 0.05 : 0.8); caja(-9.5, 1, 2, 0.2, 7, 9, [0.75, 0.88, 1], noche ? 0.1 : 7); caja(0, 5.7, 0, 9, 0.2, 5, [1, 0.92, 0.8], noche ? 0.2 : 4); caja(9.5, 0, -4, 0.2, 8, 3, [1, 0.8, 0.6], 1.5); caja(0, -5.8, 0, 19, 0.2, 19, [0.35, 0.27, 0.2]);
-const env = new THREE.PMREMGenerator(r).fromScene(cu, 0.01).texture, u = { uLuz: { value: 0.5 }, uNoche: { value: noche } }, mats = new Map();
-const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 50); cam.position.set(1.15, 0.95, 2.35); cam.lookAt(0, 0.49, 0);
+const env = new THREE.PMREMGenerator(r).fromScene(cu, 0.01).texture, u = { uLuz: { value: 0.5 }, uNoche: { value: noche }, uBrisa: { value: +(q.get('t') || 3) } }, trae = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), mats = new Map();
+const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 50); { const a = +(q.get('giro') || 0) * Math.PI / 180; cam.position.set(1.15 * Math.cos(a) + 2.35 * Math.sin(a), 0.95, 2.35 * Math.cos(a) - 1.15 * Math.sin(a)); } const ojo = cam.position.clone();
 for (let i = 0; i < lista.length; i++) {
-  const t = lista[i], g = await new GLTFLoader().loadAsync(`/web/mundo/modelos/arte/${t.id}.glb`), e = new THREE.Scene(); e.environment = env; e.background = new THREE.Color(noche ? 0x12100e : 0xb9b2a6);
+  const t = lista[i], g = await trae.loadAsync(`/web/mundo/modelos/arte/${t.id}.glb`), e = new THREE.Scene(); e.environment = env; e.background = new THREE.Color(noche ? 0x12100e : 0xb9b2a6);
   const s = new THREE.DirectionalLight(0xfff0d8, noche ? 0 : 2.4); s.position.set(-3, 4, 3); e.add(s); g.scene.updateMatrixWorld(true);
-  g.scene.traverse(o => { if (!o.isMesh || /lejos/.test(o.name)) return; const a = o.geometry.attributes.position, p = new Float32Array(a.count * 3), v = new THREE.Vector3(); for (let k = 0; k < a.count; k++) v.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld).toArray(p, k * 3); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', o.geometry.attributes.normal); G.setAttribute('aMat', o.geometry.attributes.color); G.setIndex(o.geometry.index); if (!mats.has(t.m)) mats.set(t.m, materiaDe(t.m, u)); const m = new THREE.Mesh(G, mats.get(t.m)); e.add(m); });
-  const x = (i % C) * L, y = (F - 1 - Math.floor(i / C)) * L; r.setViewport(x, y, L, L); r.setScissor(x, y, L, L); r.render(e, cam);
+  g.scene.traverse(o => { if (!o.isMesh || /lejos/.test(o.name) !== q.has('lejos')) return; const a = o.geometry.attributes.position, p = new Float32Array(a.count * 3), v = new THREE.Vector3(); for (let k = 0; k < a.count; k++) v.fromBufferAttribute(a, k).applyMatrix4(o.matrixWorld).toArray(p, k * 3); const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(p, 3)); G.setAttribute('normal', o.geometry.attributes.normal); G.setAttribute('aMat', o.geometry.attributes.color); G.setIndex(o.geometry.index); if (!mats.has(t.m)) mats.set(t.m, materiaDe(t.m, u)); const m = new THREE.Mesh(G, mats.get(t.m)); e.add(m); });
+  const x = (i % C) * L, y = (F - 1 - Math.floor(i / C)) * L; r.setViewport(x, y, L, L); r.setScissor(x, y, L, L); { const lejos = Math.max(1, (t.r || 0.5) / 0.56); cam.position.copy(ojo).multiplyScalar(lejos).setY(0.95 + 0.25 * (lejos - 1)); cam.lookAt(0, 0.49, 0); r.render(e, cam); }
 }
 window.__lista = true;
 </script></body>

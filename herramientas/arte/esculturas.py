@@ -1,21 +1,25 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
 # El taller de escultura: cada pieza es un volumen continuo (campo de distancias) que se talla, se adelgaza y se guarda en
 # web/mundo/modelos/arte/<id>.glb con dos mallas (cerca y lejos). Por vértice lleva en COLOR_0 lo que hace creíble a la
-# materia: R sombra de los huecos · G canto gastado · B grosor (para ónix, alabastro y vidrio) · A libre.
-#   python herramientas/arte/esculturas.py [id…]          (numpy, scipy, scikit-image, fast-simplification)
+# materia: R sombra de los huecos · G canto gastado · B grosor (para ónix, alabastro y vidrio) · A qué se mueve y qué lleva acento (ver taller.py).
+# Aquí están las 113 primeras (familias de una misma forma). Las que siguen son una por una y viven en salas/; las herramientas, en taller.py.
+#   python herramientas/arte/esculturas.py [id… | sala… | nuevas]    (numpy, scipy, scikit-image, fast-simplification, embreex)
 import json
 import math
 import pathlib
 import struct
 import sys
 import time
+import traceback
 import zlib
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from scipy import ndimage as nd
 from scipy.spatial import cKDTree
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "estudio"))
+sys.path[:0] = [str(pathlib.Path(__file__).resolve().parents[1] / "estudio"), str(pathlib.Path(__file__).resolve().parent)]
 import glb  # noqa: E402
+import salas  # noqa: E402
+import taller  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 WEB = pathlib.Path(__file__).resolve().parents[2] / "web/mundo"
@@ -339,6 +343,9 @@ REPERTORIO = [
 ]
 
 
+REPERTORIO += salas.todas()                                                      # la colección nueva: una función por pieza, en salas/
+
+
 # ── De volumen a malla ────────────────────────────────────
 def esculpe(e):
     from skimage.measure import marching_cubes
@@ -364,31 +371,47 @@ def esculpe(e):
     return [((p - [0, 0, z0]) / H, n, f, c) for p, n, f, c in mallas]
 
 
-def guarda(ruta, mallas):
-    """GLB mínimo, cuantizado (KHR_mesh_quantization), Y arriba."""
+def guarda(ruta, mallas, fino=True):
+    """GLB mínimo, cuantizado (KHR_mesh_quantization), Y arriba. fino=False redondea un poco más (posición a 1/4096, sombra a 1/32): no se nota y pesa menos."""
+    rejilla, *paso = (32767, 1, 1) if fino else (4095, 2, 8); redondea = lambda a, p, tope: np.clip(np.round(a / p) * p, -tope, tope)
     bufs, vistas, acc, nodos, ms, off = [], [], [], [], [], 0
     def mete(a, destino):
         nonlocal off
         b = a.tobytes(); b += b"\0" * (-len(b) % 4); bufs.append(b); vistas.append(dict(buffer=0, byteOffset=off, byteLength=len(b), target=destino)); off += len(b); return len(vistas) - 1
     for nombre, (p, n, f, c) in zip(("cerca", "lejos"), mallas):
-        P = np.stack([p[:, 0], p[:, 2], -p[:, 1]], -1); N = np.stack([n[:, 0], n[:, 2], -n[:, 1]], -1); lo, hi = P.min(0), P.max(0); ce, me = (lo + hi) / 2, float((hi - lo).max() / 2) * 1.0001; Q = np.round((P - ce) / me * 32767).astype(np.int16); Q4 = np.zeros((len(Q), 4), np.int16); Q4[:, :3] = Q; N4 = np.zeros((len(Q), 4), np.int8); N4[:, :3] = np.round(N * 127)
-        ind = f.ravel().astype(np.uint16 if len(P) < 65536 else np.uint32); b = [mete(Q4, 34962), mete(N4, 34962), mete(np.round(c * 255).astype(np.uint8), 34962), mete(ind, 34963)]; vistas[b[0]]["byteStride"] = 8; vistas[b[1]]["byteStride"] = 4; vistas[b[2]]["byteStride"] = 4; a0 = len(acc)
+        P = np.stack([p[:, 0], p[:, 2], -p[:, 1]], -1); N = np.stack([n[:, 0], n[:, 2], -n[:, 1]], -1); lo, hi = P.min(0), P.max(0); ce, me = (lo + hi) / 2, float((hi - lo).max() / 2) * 1.0001; Q = np.round((P - ce) / me * rejilla).astype(np.int16); Q4 = np.zeros((len(Q), 4), np.int16); Q4[:, :3] = Q; N4 = np.zeros((len(Q), 4), np.int8); N4[:, :3] = redondea(N * 127, paso[0], 127)
+        color = np.round(c * 255); color[:, :3] = redondea(color[:, :3], paso[1], 255); color = color.astype(np.uint8)
+        ind = f.ravel().astype(np.uint16 if len(P) < 65536 else np.uint32); b = [mete(Q4, 34962), mete(N4, 34962), mete(color, 34962), mete(ind, 34963)]; vistas[b[0]]["byteStride"] = 8; vistas[b[1]]["byteStride"] = 4; vistas[b[2]]["byteStride"] = 4; a0 = len(acc)
         acc += [dict(bufferView=b[0], componentType=5122, normalized=True, count=len(P), type="VEC3", min=(Q.min(0) / 1).astype(int).tolist(), max=Q.max(0).astype(int).tolist()), dict(bufferView=b[1], componentType=5120, normalized=True, count=len(P), type="VEC3"), dict(bufferView=b[2], componentType=5121, normalized=True, count=len(P), type="VEC4"), dict(bufferView=b[3], componentType=5123 if ind.dtype == np.uint16 else 5125, count=len(ind), type="SCALAR")]
-        ms.append(dict(name=nombre, primitives=[dict(attributes=dict(POSITION=a0, NORMAL=a0 + 1, COLOR_0=a0 + 2), indices=a0 + 3)])); nodos.append(dict(name=nombre, mesh=len(ms) - 1, translation=[float(x) for x in ce], scale=[me] * 3))
+        ms.append(dict(name=nombre, primitives=[dict(attributes=dict(POSITION=a0, NORMAL=a0 + 1, COLOR_0=a0 + 2), indices=a0 + 3)])); nodos.append(dict(name=nombre, mesh=len(ms) - 1, translation=[float(x) for x in ce], scale=[me * 32767 / rejilla] * 3))
     j = json.dumps(dict(asset=dict(version="2.0", generator="taller de la isla"), extensionsUsed=["KHR_mesh_quantization"], extensionsRequired=["KHR_mesh_quantization"], scene=0, scenes=[dict(nodes=[0, 1])], nodes=nodos, meshes=ms, accessors=acc, bufferViews=vistas, buffers=[dict(byteLength=off)]), separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); b = b"".join(bufs)
     ruta.write_bytes(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(b)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(b), 0x004E4942) + b); glb.comprime(ruta)
+
+
+def ficha(e, mallas):
+    """Lo que el mundo necesita saber de una pieza antes de bajarla: r es su radio y rb el de su apoyo, ambos para 1 de alto."""
+    p = mallas[0][0]; lejos = np.hypot(p[:, 0], p[:, 1]); d = {k: e[k] for k in ("id", "t", "m", "talla", "alto")} | dict(r=round(float(lejos.max()), 3), rb=round(float(lejos[p[:, 2] < 0.05].max()), 3))
+    d["fo"] = round(float(max(p[:, 1].max(), 0.05)), 3)                       # cuánto sale por detrás, para saber si cabe junto a un muro
+    if "sala" not in e: return d
+    return d | ({"mv": 1} if (np.round(mallas[0][3][:, 3] * 255) < 240).any() else {}) | {k: e[k] for k in ("idea", "tema") if e[k]}      # mv: algo se mueve
 
 
 def una(k):
     e = REPERTORIO[k]; t = time.time()
     try:
-        ms = esculpe(e); guarda(SAL / f"{e['id']}.glb", ms); p = ms[0][0]; return dict(id=e["id"], t=e["t"], m=e["m"], talla=e["talla"], alto=e["alto"], r=round(float(np.hypot(p[:, 0], p[:, 1]).max()), 3), rb=round(float(np.hypot(*p[p[:, 2] < 0.05][:, :2].T).max()), 3), tris=[len(x[2]) for x in ms], kb=round((SAL / f"{e['id']}.glb").stat().st_size / 1024)), time.time() - t
+        ruta = SAL / f"{e['id']}.glb"; q = 1.0
+        while True:
+            ms = taller.esculpe(e, q) if "sala" in e else esculpe(e); guarda(ruta, ms, "sala" not in e); pesa = ruta.stat().st_size / 1024
+            if "sala" not in e or pesa <= taller.PESO[e["talla"]] or q < 0.4: break
+            q *= 0.88
+        return ficha(e, ms), f"{'/'.join(str(len(m[2])) for m in ms)} triángulos, {pesa:.0f} KB (finura {q:.2f}), {time.time() - t:.1f} s"
     except Exception as err:
-        return dict(id=e["id"], error=repr(err)), time.time() - t
+        return dict(id=e["id"], error=repr(err)), " ← ".join(x.strip().split("\n")[0].split("/")[-1] for x in traceback.format_exc().strip().split("\n")[-6:-1:2])
 
 
 if __name__ == "__main__":
-    SAL.mkdir(parents=True, exist_ok=True); pide = [a for a in sys.argv[1:] if not a.startswith("-")]; ks = [k for k, e in enumerate(REPERTORIO) if not pide or e["id"] in pide or e["id"].split("_")[0] in pide]; ruta = SAL / "indice.json"; ind = {d["id"]: d for d in json.loads(ruta.read_text())} if ruta.exists() else {}
+    SAL.mkdir(parents=True, exist_ok=True); ruta = SAL / "indice.json"; ind = {d["id"]: d for d in json.loads(ruta.read_text())} if ruta.exists() else {}
+    pide = [a for a in sys.argv[1:] if not a.startswith("-")]; ks = [k for k, e in enumerate(REPERTORIO) if not pide or pide == ["nuevas"] and e["id"] not in ind or {e["id"], e["id"].split("_")[0], e.get("sala")} & set(pide)]; mal = 0
     with ProcessPoolExecutor(1) as ex:
-        for d, s in ex.map(una, ks): print("✗" if "error" in d else "✓", d, f"{s:.1f}s", flush=True); ind.update({} if "error" in d else {d["id"]: d})
-    ruta.write_text("[" + ",\n".join(json.dumps(ind[e["id"]], ensure_ascii=False, separators=(",", ":")) for e in REPERTORIO if e["id"] in ind) + "]\n"); print(len(ind), "esculturas de", len(REPERTORIO))
+        for d, nota in ex.map(una, ks): print("✗" if "error" in d else "✓", d["id"], d.get("error", ""), nota, flush=True); mal += "error" in d; ind.update({} if "error" in d else {d["id"]: d})
+    ruta.write_text("[" + ",\n".join(json.dumps(ind[e["id"]], ensure_ascii=False, separators=(",", ":")) for e in REPERTORIO if e["id"] in ind) + "]\n"); print(len(ind), "esculturas de", len(REPERTORIO)); sys.exit(1 if mal else 0)
