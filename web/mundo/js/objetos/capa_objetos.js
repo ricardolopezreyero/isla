@@ -125,8 +125,8 @@ export async function monta(mundo) {
     }
     return { cuartos, lista, radio, alcance: Math.max(radio, alcance) };
   }
-  /** Qué variante le toca a la ancla `i` de un edificio. */
-  const varianteDe = (par, i) => { const { a, info } = par.plantilla.lista[i], vs = info.variantes; return vs.includes(a.var) ? a.var : vs[(par.k * 7 + i * 13 + (i >> 2)) % vs.length]; };
+  /** Qué variante le toca a la ancla `i` de un edificio («pieza» = la letra que esa pieza trae en data/mundo.json: el nombre de cada yate). */
+  const varianteDe = (par, i) => { const { a, info } = par.plantilla.lista[i], vs = info.variantes, v = a.var === 'pieza' ? par.p.letra : a.var; return vs.includes(v) ? v : vs[(par.k * 7 + i * 13 + (i >> 2)) % vs.length]; };
   const matrizEn = (par, a) => new THREE.Matrix4().compose(_e.set(a.x, a.z, -a.y).clone(), _q.setFromAxisAngle(_y, THREE.MathUtils.degToRad(a.rz || 0)), _e.setScalar(a.esc || 1)).premultiply(par.m);
   /** El objeto de una ancla concreta: se crea al acercarse y se olvida al alejarse. */
   function nace(par, i) {

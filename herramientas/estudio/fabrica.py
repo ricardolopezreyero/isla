@@ -18,10 +18,11 @@ import bpy  # noqa: E402
 import arquitectura  # noqa: E402
 import base  # noqa: E402
 import glb  # noqa: E402
+import yates  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 SAL = AQUI.parent.parent / "web" / "mundo" / "modelos"
-FABRICAS = [arquitectura]
+FABRICAS = [arquitectura, yates]
 try:
     import flora  # noqa: E402
     FABRICAS.append(flora)
@@ -46,6 +47,7 @@ def construye(nombre, f, bisel):
             P.bm.free()
             continue
         # «__fino» = muebles de adentro que sólo se dibujan en el edificio donde uno está (ver js/modelos.js)
+        # «__choque» = pisos, muros y barandas que se tocan; si el modelo lo trae, sustituye a la base en los choques y nunca se dibuja
         # «__base» lleva bisel; «__base_lisa» (obra menuda, forros, escaleras) y «__det» no
         ob = P.termina(bisel=bisel if P.nombre.endswith("__base") else 0.0)
         ob.data.calc_loop_triangles()
@@ -55,9 +57,11 @@ def construye(nombre, f, bisel):
             bpy.data.objects.remove(ob)
             continue
         obs.append(ob)
+        if "__choque" in P.nombre:                     # sólo para tocarse: no se dibuja ni cuenta como dibujo
+            info["choque"] = len(ob.data.loop_triangles); continue
         clave = "fino" if "__fino" in P.nombre else "det" if "__det" in P.nombre else "base"
         info[clave] = info.get(clave, 0) + len(ob.data.loop_triangles)
-    co = [ob.matrix_world @ v.co for ob in obs for v in ob.data.vertices]
+    co = [ob.matrix_world @ v.co for ob in obs if "__choque" not in ob.name for v in ob.data.vertices]
     caja = [round(min(c[i] for c in co), 2) for i in range(3)] + [round(max(c[i] for c in co), 2) for i in range(3)]
     ruta = SAL / f"{nombre}.glb"
     base.exporta_glb(ruta, obs); glb.comprime(ruta)

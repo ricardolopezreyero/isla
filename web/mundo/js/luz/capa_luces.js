@@ -37,7 +37,8 @@ export async function monta(mundo) {
   await mundo.horno?.listo; const horneado = new Set(Object.keys(mundo.horno?.tipos || {}));
   const estado = new Map();                                  // lugar → índice de escena
   const escenaDe = lugar => ESCENAS[estado.get(lugar) || 0];
-  const nivelDe = lugar => { const e = escenaDe(lugar); return e.nivel ?? mundo.amb.luces; };
+  const minimo = lugar => mundo.horno?.minimo(parseInt(lugar)) || 0;      // los yates traen sus luces prendidas a toda hora
+  const nivelDe = lugar => { const e = escenaDe(lugar); return e.nivel ?? Math.max(mundo.amb.luces, minimo(lugar)); };
   /** Nivel de una lámpara: el que alguien le puso a mano (capa_usos.js) o el de su cuarto. Las de interior ya vienen horneadas de noche: ahí la luz en vivo casi no suma. */
   const nivelA = a => a.fijo == null ? (a.baja ? mundo.amb.luces : nivelDe(a.lugar)) : a.fijo * (a.diurna ? 1 - 0.85 * mundo.amb.luces : 1);
   mundo.amb.interior = { nivel: null };                      // lo leen los materiales de luz interior (null = según la hora)
@@ -118,7 +119,7 @@ export async function monta(mundo) {
           if (d < dm) { dm = d; mejor = a.lugar; }
         }
         aqui = mejor;
-        mundo.amb.interior.nivel = mejor && estado.get(mejor) ? escenaDe(mejor).nivel : null;
+        mundo.amb.interior.nivel = mejor && estado.get(mejor) ? escenaDe(mejor).nivel : mejor && minimo(mejor) > mundo.amb.luces ? minimo(mejor) : null;
         if (!n) return;
         cerca = anclas.map(a => [a.distanceToSquared(cam) / (a.baja ? 0.6 : 1), a]).filter(x => x[0] < 90 * 90 && nivelA(x[1]) > 0.02)
           .sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);

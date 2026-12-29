@@ -15,6 +15,8 @@ import geo
 _RLR = "Ricardo López Reyero"
 RAIZ = Path(__file__).resolve().parents[2]
 MUNDO = RAIZ / "data" / "mundo.json"
+SOBRE_EL_MAR = {"marina", "pista", "yate", "yate_b", "yate_c", "yate_insignia"}      # van sobre el agua: ni aplanan terreno ni apartan caminos
+CALADO = {"yate": (15.0, 4.2), "yate_b": (15.0, 4.2), "yate_c": (15.0, 4.2), "yate_insignia": (22.0, 4.8)}      # (medio largo, metros de agua): el fondo se draga bajo cada yate
 PROPIOS = {"id", "tipo", "e", "n", "h", "mira", "sube", "plano", "jardin"}      # lo demás de la línea viaja tal cual a la web
 
 
@@ -74,7 +76,7 @@ def esquiva(pts, ancho, piezas, suyas):
     Así, al mover un edificio encima de una calle, la calle se aparta sola. `suyas` = piezas a las que el camino sí llega."""
     P = np.array(pts, float)
     for p in piezas:
-        if p["id"] in suyas or p["tipo"] in ("marina", "pista") or np.hypot(*(P - (p["e"], p["n"])).T).min() > 90:
+        if p["id"] in suyas or p["tipo"] in SOBRE_EL_MAR or np.hypot(*(P - (p["e"], p["n"])).T).min() > 90:
             continue
         O = obstaculos(p["tipo"])
         if not len(O):
@@ -128,6 +130,8 @@ def plano(T, m=None):
         t = {**m["tipos"].get(x["tipo"], {}), **x}; e, n = float(x["e"]), float(x["n"]); h = x.get("h")
         if h is None:
             h = max(float(T.alt(e, n)), 2.6) + x.get("sube", 0.0)
+        if x["tipo"] in CALADO:
+            T.draga(e, n, float(x["mira"]), *CALADO[x["tipo"]])
         if "plano" in t:
             h = T.plataforma(e, n, t["plano"][0], t["plano"][1], h=h, jardin=t.get("jardin", 0.0))
         P.append(dict(id=x["id"], tipo=x["tipo"], e=e, n=n, h=float(h), mira=float(x["mira"]), **{k: v for k, v in x.items() if k not in PROPIOS}))

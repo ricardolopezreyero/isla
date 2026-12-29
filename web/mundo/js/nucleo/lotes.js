@@ -20,7 +20,7 @@ export class Lotes {
   agrega(partes, matrices, { sombra = true, recibe = true, visible = true } = {}) {
     const usos = [], sombras = { 0: [], 2: [] };
     for (const { geo, mat } of partes) {
-      const da = sombra && !mat.transparent, propia = da && recortado(mat);
+      const da = sombra && !mat.transparent && !mat.userData.pasaLuz, propia = da && recortado(mat);
       usos.push(this._apunta(mat, { recibe, propia }, geo, matrices, visible));
       if (da && !propia) sombras[mat.side === THREE.DoubleSide ? 2 : 0].push(geo);
     }

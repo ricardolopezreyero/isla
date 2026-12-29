@@ -15,7 +15,7 @@ import { Multitud } from './multitud.js';
 import { OSCUROS } from './molde_gente.js';
 import { D, altura } from '../nucleo/datos.js';
 import { azarDe } from '../naturaleza/flora.js';
-import { anclasMundo } from '../nucleo/anclas.js';
+import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
 import { dotaGestos, aplicaGestos, haz, suelta } from './gestos.js';
@@ -31,6 +31,7 @@ const VER_QUIETO = 95;                // quien está sentado o de pie se dibuja 
 const GESTOS2 = 45 * 45;              // (m²) hasta aquí se mueven las manos; más lejos sólo quedan las posturas de cuerpo entero
 // Qué tan concurrido está cada lugar (probabilidad de que un grupo de asientos esté ocupado)
 const GANAS = { restaurante: 0.8, club_playa: 0.8, alberca: 0.5, lobby: 0.55, horizonte: 0.4, spa: 0.3, club_nautico: 0.45, suite: 0.3, tienda: 0.3, mirador: 0.6,
+  yate: 0.10, yate_b: 0.10, yate_c: 0.10, yate_insignia: 0.22,
   villa: 0.05, villa_b: 0.05, villa_c: 0.05, ala: 0.03, vegetacion: 0.4, playa: 0.3, rocas: 0.25, cuevas: 0.12 };
 const RECOSTADOS = new Set(['camastro', 'cama', 'hamaca', 'balinesa']);
 
@@ -68,7 +69,9 @@ export async function monta(mundo) {
 
   // ── Asientos: los que declaran los modelos y los rincones del paisaje ─────────────────────
   const asientos = [];
-  for (const a of await anclasMundo('asiento')) asientos.push({ pos: a.pos, rumbo: a.rumbo, tipo: a.tipo || 'silla', lugar: a.modelo, grupo: a.lugar });
+  const idxModelos = await indiceModelos(), cuartoDe = a => { if (!/^yate/.test(a.modelo)) return ''; const l = idxModelos[a.modelo]?.anclas?.cuarto, k = cuartoEn(l, aLocal(a.pieza, a.pos)); return k < 0 ? '' : l[k].zona; };
+  const PRIVADO = /camarote|tripulacion|literas|capitan|recamara|puente/;                    // en los yates, a los camarotes no se mete nadie: son del visitante
+  for (const a of await anclasMundo('asiento')) asientos.push({ pos: a.pos, rumbo: a.rumbo, tipo: a.tipo || 'silla', lugar: a.modelo, grupo: a.lugar, zona: cuartoDe(a) });
   for (const capa of ['vegetacion', 'playa', 'rocas', 'cuevas', 'casas']) {
     for (const a of mundo.capas[capa]?.asientos || []) asientos.push({ pos: a.pos, rumbo: a.rumbo || 0, tipo: a.tipo || 'banco', lugar: capa, grupo: `${capa}:${a.grupo ?? asientos.length}`, propio: true });
   }
@@ -79,7 +82,7 @@ export async function monta(mundo) {
   for (const lista of porGrupo.values()) {
     const g = GANAS[lista[0].lugar] ?? 0.2;
     // un «grupo» grande (todo un salón) se parte en mesas: vecinos a menos de 2.6 m
-    const libres = lista.slice();
+    const libres = lista.filter(a => a.tipo !== 'jacuzzi' && !(a.zona && PRIVADO.test(a.zona)));
     while (libres.length) {
       const mesa = [libres.pop()];
       for (let i = libres.length - 1; i >= 0; i--) if (libres[i].pos.distanceToSquared(mesa[0].pos) < 2.6 * 2.6) mesa.push(libres.splice(i, 1)[0]);
@@ -96,7 +99,7 @@ export async function monta(mundo) {
     a.ocupado = true;
     const o = nueva(RECOSTADOS.has(a.tipo) ? 'recostado' : 'sentado');
     o.pos.copy(a.pos); mira(o, a.rumbo);
-    o.staff = false; o.lugar = a.lugar;
+    o.staff = false; o.lugar = a.lugar; o.adentro = !!a.zona && a.zona !== 'club';
     if (o.modo === 'sentado') { if (!juntos.has(a.mesa)) juntos.set(a.mesa, []); juntos.get(a.mesa).push(o); }
   }
   // La llegada: lo primero que ve quien entra tiene que estar vivo. Se ocupan los camastros y sillas más
@@ -144,6 +147,7 @@ export async function monta(mundo) {
   const puestos = [];
   const puesto = (e, n, h, rumbo, zona, oficio, extra = {}) => puestos.push({ e, n, h, rumbo, zona, oficio, ...extra });
   const enPieza = (p, x, y, miraLocal, zona, oficio, h = 0.6, extra) => { const [e, n] = local(p, x, y); puesto(e, n, h == null ? null : p.h + h, p.mira + miraLocal, zona, oficio, extra); };
+  const lista = t => (t ? t.split(' ') : null), tareas = new Map(), tareaDe = a => { const k = a.postura + '|' + a.hace; if (!tareas.has(k)) tareas.set(k, { postura: lista(a.postura), hace: lista(a.hace) }); return tareas.get(k); };
   const luces = await anclasMundo('luz'), apagadores = baja ? [] : await anclasMundo('apagador'), espejos = await anclasMundo('espejo');
   const enAncla = (a, adelante, zona, oficio, extra) => { if (a) puesto(a.pos.x + a.frente.x * adelante, -(a.pos.z + a.frente.z * adelante), a.pos.y - 1.1, a.rumbo, zona, oficio, extra); };
   for (const p of D.piezas) {
@@ -160,7 +164,6 @@ export async function monta(mundo) {
       const sw = apagadores.filter(a => a.pieza === p);
       enAncla(sw.find(a => a.zona === 'h103'), 0.8, 'pisos', /camarista/);
       enAncla(sw.find(a => a.zona === 'h207'), 0.8, 'pisos', /mayordom|supervis/);
-      if (mundo.calidad.nombre === 'alta') enAncla(sw.find(a => a.zona === 'h305'), 0.8, 'pisos', /camarista|ama de llaves/);
     } else if (p.tipo === 'lobby') {
       enPieza(p, -3.6, 14.2, 0, 'recepcion', /botones/); enPieza(p, 3.6, 14.2, 0, 'recepcion', /botones/);
       enPieza(p, 4.6, 8.6, -40, 'recepcion', /anfitri/); enPieza(p, -5.2, 13.4, 20, 'recepcion', /chofer|botones/);      // a los lados del espejo de agua
@@ -197,6 +200,8 @@ export async function monta(mundo) {
       enPieza(p, -3, 9, 0, 'cocina', /cociner|pasteler|steward/, null); enPieza(p, 2.5, 9.6, 30, 'pisos', /lavander/, null); enPieza(p, 5, 8.4, -20, 'mantenimiento', /técnic/, null);
     }
   }
+  // La tripulación de los yates: cada modelo dice dónde trabaja cada quien y qué hace ahí (ancla «puesto», yates.py)
+  for (const a of await anclasMundo('puesto')) if (a.clave || !baja) puesto(a.pos.x, -a.pos.z, a.pos.y, a.rumbo, 'yates', new RegExp('^' + a.oficio), { fijo: true, tarea: tareaDe(a) });
   // meseros entre las mesas: en el pasillo que queda entre dos mesas vecinas
   if (!baja) {
     let k = 0;
@@ -229,7 +234,7 @@ export async function monta(mundo) {
   { const ll = llegada;
     if (ll) { const q = THREE.MathUtils.degToRad(ll.rumbo - 8), e = ll.e + Math.sin(q) * 3.8, n = ll.n + Math.cos(q) * 3.8; puesto(e, n, altura(e, n) + 0.6, ll.rumbo + 180 - 8, 'recepcion', /anfitri/, { anfitrion: true }); } }
   for (const s of puestos) {
-    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion });
+    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion, tarea: s.tarea || null });
     o.pos.set(s.e, s.h ?? altura(s.e, s.n) + 0.05, -s.n); mira(o, s.rumbo);
   }
   // el equipo que va y viene por las calles (no cuenta contra el cupo de huéspedes)
@@ -350,7 +355,7 @@ export async function monta(mundo) {
   let fichas = null, paleta = [], dePlaya = new Set();
   // Quien trae short de baño y torso al sol (playa: true en su ficha) sólo aparece junto al agua: albercas, club de playa y arena
   const AGUA = D.piezas.filter(p => p.tipo === 'alberca' || p.tipo === 'club_playa');
-  const juntoAlAgua = o => o.ruta?.nombre === 'terraza' || o.tipo === 'camastro' || (!o.ruta && (AGUA.some(p => Math.hypot(p.e - o.pos.x, p.n + o.pos.z) < 48) || altura(o.pos.x, -o.pos.z) < 3.2));
+  const juntoAlAgua = o => !o.adentro && (o.ruta?.nombre === 'terraza' || o.tipo === 'camastro' || (!o.ruta && (AGUA.some(p => Math.hypot(p.e - o.pos.x, p.n + o.pos.z) < 48) || altura(o.pos.x, -o.pos.z) < 3.2)));
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
       const [inf, censo] = await Promise.all([fetch(RUTA + 'gente.json').then(x => x.json()), fetch('./datos/personas.json').then(x => x.json()).catch(() => null)]);
@@ -383,9 +388,9 @@ export async function monta(mundo) {
       let p = null;
       if (o.staff) {
         p = (o.villa && saca(equipo, x => x.villa === o.villa && (!o.oficio || o.oficio.test(x.oficio))))
-          || (o.oficio && saca(equipo, x => !x.villa && o.oficio.test(x.oficio)))
+          || (o.oficio && saca(equipo, x => !x.villa && (x.zona === 'yates') === (o.zona === 'yates') && o.oficio.test(x.oficio)))
           || (o.zona === 'yoga' && saca(equipo, x => /yoga/.test(x.oficio)))
-          || saca(equipo, x => !x.villa && (AREAS[o.zona] || [o.zona]).includes(x.zona)) || saca(equipo, x => !x.villa) || saca(equipo);
+          || saca(equipo, x => !x.villa && (AREAS[o.zona] || [o.zona]).includes(x.zona)) || saca(equipo, x => !x.villa && x.zona !== 'yates') || saca(equipo);
       }
       p = p || (juntoAlAgua(o) && agua++ % 3 === 0 && elige(bano, o)) || elige(vestidos, o) || saca(equipo);
       if (!p) break;
