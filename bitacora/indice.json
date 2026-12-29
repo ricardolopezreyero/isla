@@ -2478,5 +2478,155 @@
   "huella": "927a31192b16",
   "ancho": 1920,
   "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0550_ajedrez-1.jpg",
+  "fecha": "2026-12-29 05:50",
+  "frente": "gente",
+  "pie": "Partida de ajedrez gigante en el jardín",
+  "origen": "ajedrez_1.jpg",
+  "huella": "01f97f899310",
+  "ancho": 1100,
+  "alto": 640
+ },
+ {
+  "archivo": "2026-12-29_0553_pintura-1.jpg",
+  "fecha": "2026-12-29 05:53",
+  "frente": "gente",
+  "pie": "Alguien pinta en la playa y otro se acerca a ver",
+  "origen": "pintura_1.jpg",
+  "huella": "ad10d2b0f132",
+  "ancho": 1100,
+  "alto": 640
+ },
+ {
+  "archivo": "2026-12-29_0620_e-refrigerador-1.jpg",
+  "fecha": "2026-12-29 06:20",
+  "frente": "arquitectura",
+  "pie": "Los objetos ya se usan: el refrigerador se abre y trae cosas adentro",
+  "origen": "e_refrigerador_1.jpg",
+  "huella": "22b1d01027a9",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-29_0623_e-planta-1.jpg",
+  "fecha": "2026-12-29 06:23",
+  "frente": "arquitectura",
+  "pie": "Regar la orquídea del cuarto",
+  "origen": "e_planta_1.jpg",
+  "huella": "0f68a7829ff2",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-29_0624_e-piano-1.jpg",
+  "fecha": "2026-12-29 06:24",
+  "frente": "arquitectura",
+  "pie": "El piano se puede tocar",
+  "origen": "e_piano_1.jpg",
+  "huella": "4ebdc08b3087",
+  "ancho": 960,
+  "alto": 540
+ },
+ {
+  "archivo": "2026-12-29_0952_mar-carrusel.jpg",
+  "fecha": "2026-12-29 09:52",
+  "frente": "mar",
+  "pie": "El Carrusel de Jureles: el gran cardumen que gira",
+  "origen": "mar_carrusel.jpg",
+  "huella": "10aaace0b431",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0952_mar-orilla.jpg",
+  "fecha": "2026-12-29 09:52",
+  "frente": "mar",
+  "pie": "Snorkel frente a la playa: gorgonias, sargazo, estrellas y peces del Golfo de California",
+  "origen": "mar_orilla.jpg",
+  "huella": "c5b02e101f33",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0952_selva-calle.jpg",
+  "fecha": "2026-12-29 09:52",
+  "frente": "vegetacion",
+  "pie": "Camino entre la selva nueva, con 78 especies de plantas",
+  "origen": "selva_calle.jpg",
+  "huella": "207f542cf45a",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0952_selva-dentro.jpg",
+  "fecha": "2026-12-29 09:52",
+  "frente": "vegetacion",
+  "pie": "Adentro de la selva: cafeto, helecho arborescente y costilla de Adán",
+  "origen": "selva_dentro.jpg",
+  "huella": "8f3bb9702862",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0953_mar-canal.jpg",
+  "fecha": "2026-12-29 09:53",
+  "frente": "mar",
+  "pie": "Un canal de arena entre la piedra y el coral",
+  "origen": "mar_canal.jpg",
+  "huella": "2db295866a29",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0953_mar-pared.jpg",
+  "fecha": "2026-12-29 09:53",
+  "frente": "mar",
+  "pie": "La Pared del Sur, con una raya águila entre los corales",
+  "origen": "mar_pared.jpg",
+  "huella": "e4d7c0eddd05",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0953_orilla-uva-de-mar.jpg",
+  "fecha": "2026-12-29 09:53",
+  "frente": "vegetacion",
+  "pie": "Uva de mar a la orilla de la arena",
+  "origen": "orilla_uva_de_mar.jpg",
+  "huella": "8639bdd204db",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0954_alberca.jpg",
+  "fecha": "2026-12-29 09:54",
+  "frente": "mundo",
+  "pie": "Camino a la alberca",
+  "origen": "alberca.jpg",
+  "huella": "c743e2810c99",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0954_bambu.jpg",
+  "fecha": "2026-12-29 09:54",
+  "frente": "vegetacion",
+  "pie": "El suelo de la selva a la altura de los ojos",
+  "origen": "bambu.jpg",
+  "huella": "edefc01aa198",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0954_mar-jardin-de-coral.jpg",
+  "fecha": "2026-12-29 09:54",
+  "frente": "mar",
+  "pie": "El Jardín de Coral, con especies de otros mares",
+  "origen": "mar_jardin_de_coral.jpg",
+  "huella": "06abe4a883d5",
+  "ancho": 1920,
+  "alto": 1080
  }
 ]

@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **248 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **263 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -23,6 +23,10 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **04:31 UTC** — La isla de mañana con la pista aérea
 
 ![La isla de mañana con la pista aérea](img/2026-12-29_0431_04-isla-de-manana-con-la-pista.jpg)
+
+**09:54 UTC** — Camino a la alberca
+
+![Camino a la alberca](img/2026-12-29_0954_alberca.jpg)
 
 ### Cielo, nubes y luz
 
@@ -64,11 +68,57 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 
 ![Bartender en su barra](img/2026-12-29_0431_30-bartender.jpg)
 
+**05:50 UTC** — Partida de ajedrez gigante en el jardín
+
+![Partida de ajedrez gigante en el jardín](img/2026-12-29_0550_ajedrez-1.jpg)
+
+**05:53 UTC** — Alguien pinta en la playa y otro se acerca a ver
+
+![Alguien pinta en la playa y otro se acerca a ver](img/2026-12-29_0553_pintura-1.jpg)
+
 ### Mar y arrecifes
 
 **04:31 UTC** — Yate en el muelle de la marina
 
 ![Yate en el muelle de la marina](img/2026-12-29_0431_10-yate-en-el-muelle.jpg)
+
+**09:52 UTC** — El Carrusel de Jureles: el gran cardumen que gira
+
+![El Carrusel de Jureles: el gran cardumen que gira](img/2026-12-29_0952_mar-carrusel.jpg)
+
+**09:52 UTC** — Snorkel frente a la playa: gorgonias, sargazo, estrellas y peces del Golfo de California
+
+![Snorkel frente a la playa: gorgonias, sargazo, estrellas y peces del Golfo de California](img/2026-12-29_0952_mar-orilla.jpg)
+
+**09:53 UTC** — Un canal de arena entre la piedra y el coral
+
+![Un canal de arena entre la piedra y el coral](img/2026-12-29_0953_mar-canal.jpg)
+
+**09:53 UTC** — La Pared del Sur, con una raya águila entre los corales
+
+![La Pared del Sur, con una raya águila entre los corales](img/2026-12-29_0953_mar-pared.jpg)
+
+**09:54 UTC** — El Jardín de Coral, con especies de otros mares
+
+![El Jardín de Coral, con especies de otros mares](img/2026-12-29_0954_mar-jardin-de-coral.jpg)
+
+### Vegetación
+
+**09:52 UTC** — Camino entre la selva nueva, con 78 especies de plantas
+
+![Camino entre la selva nueva, con 78 especies de plantas](img/2026-12-29_0952_selva-calle.jpg)
+
+**09:52 UTC** — Adentro de la selva: cafeto, helecho arborescente y costilla de Adán
+
+![Adentro de la selva: cafeto, helecho arborescente y costilla de Adán](img/2026-12-29_0952_selva-dentro.jpg)
+
+**09:53 UTC** — Uva de mar a la orilla de la arena
+
+![Uva de mar a la orilla de la arena](img/2026-12-29_0953_orilla-uva-de-mar.jpg)
+
+**09:54 UTC** — El suelo de la selva a la altura de los ojos
+
+![El suelo de la selva a la altura de los ojos](img/2026-12-29_0954_bambu.jpg)
 
 ### Arquitectura e interiores
 
@@ -95,6 +145,18 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **04:31 UTC** — El spa de noche
 
 ![El spa de noche](img/2026-12-29_0431_25-spa-de-noche.jpg)
+
+**06:20 UTC** — Los objetos ya se usan: el refrigerador se abre y trae cosas adentro
+
+![Los objetos ya se usan: el refrigerador se abre y trae cosas adentro](img/2026-12-29_0620_e-refrigerador-1.jpg)
+
+**06:23 UTC** — Regar la orquídea del cuarto
+
+![Regar la orquídea del cuarto](img/2026-12-29_0623_e-planta-1.jpg)
+
+**06:24 UTC** — El piano se puede tocar
+
+![El piano se puede tocar](img/2026-12-29_0624_e-piano-1.jpg)
 
 ### Portada
 
