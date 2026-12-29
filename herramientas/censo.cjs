@@ -23,6 +23,7 @@ async function cuenta() {
   const cat = json('web/mundo/datos/catalogo.json'), gente = json('web/mundo/datos/personas.json').personas, unicos = l => [...new Set(l)];
   const flora = unicos(Object.keys(m.flora).map(k => k.replace(VARIANTE, ''))).map(k => bonito(k)).sort((a, b) => a.localeCompare(b, 'es'));
   const aire = [...m.cantores, ...m.vuelan.filter(k => k !== 'luciernagas')].map(k => bonito(k)), insectos = [...m.mariposas, ...m.vuelan.filter(k => k === 'luciernagas')].map(k => bonito(k)), mar = [...m.mar, ...(m.delfines ? ['delfín'] : [])].map(k => bonito(k));
+  const { PLATICAS } = await import(path.join(RAIZ, 'web/mundo/js/gente/platicas.js')), gestos = fs.readFileSync(path.join(RAIZ, 'web/mundo/js/gente/gestos.js'), 'utf8').match(/^ {2}\w+: +\{/gm).length;
   const n = f => json(f).secciones.reduce((t, x) => t + Object.values(x).find(Array.isArray).length, 0);
   const tipo = t => m.piezas.filter(x => x === t).length;
   return { grupos: [
@@ -34,7 +35,7 @@ async function cuenta() {
     { id: 'objetos', titulo: 'Objetos', cifras: [
       { id: 'puestos', n: m.puestos, que: 'objetos en su lugar' }, { id: 'distintos', n: cat.total, que: 'objetos distintos' }, ...Object.entries(cat.familias).map(([k, f]) => ({ id: 'o_' + k, n: f.objetos, que: DONDE[k] || 'de ' + f.nombre.toLowerCase(), lista: f.subs }))] },
     { id: 'gente', titulo: 'Gente', cifras: [
-      { id: 'habitantes', n: gente.length, que: 'habitantes con nombre e historia' }, { id: 'equipo', n: gente.filter(p => p.rol === 'equipo').length, que: 'del equipo de la isla' }, { id: 'huespedes', n: gente.filter(p => p.rol !== 'equipo').length, que: 'huéspedes' }, { id: 'paises', n: unicos(gente.map(p => p.pais)).length, que: 'países de origen', lista: unicos(gente.map(p => p.pais)) }, { id: 'oficios', n: unicos(gente.map(p => p.oficio)).length, que: 'oficios' }] },
+      { id: 'habitantes', n: gente.length, que: 'habitantes con nombre e historia' }, { id: 'equipo', n: gente.filter(p => p.rol === 'equipo').length, que: 'del equipo de la isla' }, { id: 'huespedes', n: gente.filter(p => p.rol !== 'equipo').length, que: 'huéspedes' }, { id: 'paises', n: unicos(gente.map(p => p.pais)).length, que: 'países de origen', lista: unicos(gente.map(p => p.pais)) }, { id: 'oficios', n: unicos(gente.map(p => p.oficio)).length, que: 'oficios' }, { id: 'gestos', n: gestos, que: 'gestos y maneras de moverse' }, { id: 'platicas', n: PLATICAS.length, que: 'pláticas entre ellos' }, { id: 'juegos', n: json('data/mundo.json').actividades.length, que: 'cosas que hacen juntos' }] },
     { id: 'vivir', titulo: 'Para vivirla', cifras: [
       { id: 'experiencias', n: n('data/experiencias.json'), que: 'experiencias' }, { id: 'platillos', n: n('data/platillos.json'), que: 'platillos' }, { id: 'masajes', n: n('data/masajes.json'), que: 'masajes' }, { id: 'tiendas', n: n('data/tiendas.json'), que: `piezas en ${tipo('tienda')} tiendas` }, { id: 'villas', n: tipo('villa'), que: 'villas' }, { id: 'edificios', n: m.piezas.length, que: 'edificios y lugares' }] },
   ] };
