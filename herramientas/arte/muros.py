@@ -114,7 +114,7 @@ def curador(nombre, idx, objs):
             ped.append((q, cand[i])); w = cand[i][1]; paredes[cand[i][0]][0][:, max(0, w - 11):w + 12] = 0
     grupos = []
     for k, (lib, piso, marco) in enumerate(paredes):
-        s = acomoda(lib, piso, nombre, marco, r); porg = {}
+        s = acomoda_sala(lib, piso, nombre, marco, r); porg = {}
         for x in s: porg.setdefault(x[6] % 1000 if x[6] < 100 else x[6] if x[6] < 200 else 200, []).append(x)
         grupos += [np.array(v) for v in porg.values()]
     # De más grande a más chico, con aire entre grupos y un tope por edificio (y de 3 grupos por cuarto en el hotel)
@@ -149,7 +149,7 @@ def rect_max(lib):
     return best
 
 
-def acomoda(lib, piso, nombre, marco, r):
+def acomoda_sala(lib, piso, nombre, marco, r):
     nn, u, o0, u0, z0 = marco; sal = []; lib = lib.copy(); H, W = lib.shape
     for _ in range(14):
         # La franja que se mira: de 0.75 a 3.6 m sobre el piso de ese tramo
