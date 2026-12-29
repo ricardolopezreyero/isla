@@ -15,6 +15,8 @@ import * as N from './naturalidad.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { creaVoz } from './voz.js';
 import { creaCompania } from './compania.js';
+import { haz } from './gestos.js';
+import { queHacemos, contesta, pasos, ideas, deParado } from './juntos.js';
 
 const ICONO = {
   mic: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
@@ -166,12 +168,29 @@ export async function monta(mundo) {
     }
     c.ocupado = true; c.porVoz = porVoz; calla(); voz.despierta();
     if (!yaPintado) pinta('v', texto); c.hist.push({ de: 'v', texto });
+    const plan = (!c.e.paseo || c.e.paseo.quieto) && c.e.invitacion !== 'propuesta' && !(c.e.cuenta && c.e.cuenta !== 'cerrada') ? queHacemos(texto) : null;      // «¿bailamos?», «chócala»: se hace y ya, sin preguntarle al modelo
+    if (plan) { try { await juntos(c, plan); } finally { libera(c); } return; }
     const I = N.lee(texto), d = N.decide(c.e, I, c.p, ctx());
     if (I.pido && c.e.enMesa) c.e.pedido = I.pido;
     if (d.acto === 'aguarda' || d.acto === 'retoma') compania.espera(d.acto === 'aguarda');
     try { await responde(c, d, I); } finally { libera(c); }
     // aceptó ir a caminar (o el visitante aceptó su invitación): se echan a andar sin tocar nada más
     if (abierta === c && c.e.invitacion === 'aceptada' && !N.CITAS[c.e.lugar]?.cuenta) { if (c.e.lugar === 'libre') sigueme(c); else caminar(c, c.e.lugar); }
+  }
+
+  /** Algo que hacen los dos en ese momento (juntos.js): contesta, lo hace y propone otra cosa. */
+  async function juntos(c, plan) {
+    acciones.textContent = ''; c.e.turnos++; c.hechas = (c.hechas || 0) + 1; c.e.presentado = true;
+    const b = pinta('h', '', true), texto = contesta(plan, c.p, c.hechas); await pausa(420 + texto.length * 6);
+    if (abierta !== c) { b.remove(); return; }
+    b.classList.remove('escribe'); b.textContent = texto; lista.scrollTop = lista.scrollHeight; c.hist.push({ de: 'h', texto });
+    gente.vida.atiende(c.o); const total = pasos(plan).reduce((s, p) => s + (p.dura || 2.4) + 0.15, 0); let t = 0;
+    if (deParado(plan) && c.o.modo === 'sentado') t = gente.movimiento.levanta(c.o, total + 2) ? 1.4 : 0;
+    const parado = c.o.modo !== 'recostado' && (c.o.modo !== 'sentado' || t > 0);
+    for (const p of pasos(plan)) { if (!parado && /baila|estira_pierna/.test(p.n)) p.n = 'aplaude'; setTimeout(() => { if (c.o.obj) haz(c.o, p.n, { dura: p.dura }); }, t * 1000); t += (p.dura || 2.4) + 0.15; }
+    const cuerpo = c.o.obj; clearTimeout(c.boca); gesto(cuerpo, { habla: true, sonrisa: 0.9 }); c.boca = setTimeout(() => gesto(cuerpo, { habla: false, sonrisa: null }), Math.min(9000, 500 + texto.length * 62));
+    c.dicho = reloj; if (voz.activa) voz.locutor(c.p, { alCallar: () => { c.dicho = reloj; if (abierta === c && c.porVoz && !c.e.fin) escucha(); } }).fin(texto.replace(/♪/g, ''));
+    ofrece(c);
   }
 
   async function responde(c, d, I) {
@@ -230,6 +249,7 @@ export async function monta(mundo) {
     if (e.enMesa && !e.cuenta) { boton('Pedir la cuenta', () => turno('¿Pedimos la cuenta?')); return; }
     if (e.turnos === 0) { boton('Hola', () => turno('Hola')); boton('¿Cómo estás?', () => turno('Hola, ¿cómo estás?')); }
     else if (e.turnos <= 2) boton('¿Qué me recomiendas?', () => turno('¿Qué me recomiendas hacer aquí?'));
+    if (e.turnos) for (const { k, boton: b } of ideas(mundo.amb.hora, jugador.pos.y < 4.5 ? 'playa' : '', e.turnos, e.turnos + (c.hechas || 0), e.turnos > 2 ? 2 : 1)) boton(b, () => turno(b)).dataset.junto = k;
     if (e.enMesa) return;
     masDestinos(c);
     if (!e.invitacion) boton(com.lugar === 'bar' ? 'Te invito un trago' : `Te invito a ${com.verbo}`, () => turno(com.lugar === 'bar' ? 'Te invito un trago en el bar' : `Te invito a ${com.verbo} al restaurante`));

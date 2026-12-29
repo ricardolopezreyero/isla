@@ -107,7 +107,7 @@ export function creaVida(mundo) {
     sigue(o, dt) { if (o.d2 < CERCA2 && !o.actua && !o.con) sigue(o, dt); },
     actualiza(dt, h = 12) {
       hora = h;
-      if (contagio && (tContagio -= dt) < 0) { const de = contagio, l = SE_PEGA[haciendo(de)]; contagio = null; if (l) for (const q of mundo.capas.gente?.mueve.cerca || []) if (q !== de && !q.actua && !q.atento && q.pos.distanceToSquared(de.pos) < 16 && azar(q) < 0.4) pide(q, uno(q, l)); }
+      if (contagio && (tContagio -= dt) < 0) { const de = contagio, l = SE_PEGA[haciendo(de)]; contagio = null; if (l) for (const q of mundo.capas.gente?.movimiento.cerca || []) if (q !== de && !q.actua && !q.atento && q.pos.distanceToSquared(de.pos) < 16 && azar(q) < 0.4) pide(q, uno(q, l)); }
       for (let i = 0; i < grupos.length; i++) {
         const G = grupos[i], a = G.gente[0]; if (G.tomado || (a.d2 ?? 1e9) > GRUPO2 || !a.visible) { if (G.q >= 0 && !G.tomado) callan(G); continue; }
         if ((G.t -= dt) <= 0) turno(G);

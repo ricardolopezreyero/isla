@@ -188,7 +188,7 @@ const TIPOS = {
   agua: { tex: 'alberca', ref: 4, vol: 0.55, tope: 3 }, fuente: { tex: 'fuente', ref: 2.5, vol: 0.40, tope: 2 }, cascada: { tex: 'cascada', ref: 7, vol: 0.8, tope: 2, aire: true },
   gotas: { tex: 'gotas', ref: 4, vol: 0.42, tope: 2 }, fuego: { tex: 'fuego', ref: 2.2, vol: 0.55, tope: 3 }, viento: { tex: 'viento', ref: 12, vol: 0.5, tope: 2 },
   hojas: { tex: 'hojas', ref: 9, vol: 0.55, tope: 3 }, grillos: { tex: 'grillos', ref: 5, vol: 0.34, tope: 4 }, murmullo: { tex: 'murmullo', ref: 6, vol: 0.40, tope: 2, aire: true },
-  charla: { tex: 'charla', ref: 2.5, vol: 0.30, tope: 2 }, marina: { tex: 'marina', ref: 7, vol: 0.6, tope: 2 }, fiesta: { tex: 'fiesta', ref: 9, vol: 0.32, tope: 1, aire: true },
+  charla: { tex: 'charla', ref: 2.5, vol: 0.30, tope: 2 }, marina: { tex: 'marina', ref: 7, vol: 0.6, tope: 2 }, fiesta: { tex: 'fiesta', ref: 9, vol: 0.32, tope: 1, aire: true }, guitarra: { tex: 'guitarra', ref: 3.5, vol: 0.55, tope: 1 },
   regadera: { tex: 'regadera', ref: 1.6, vol: 0.55, tope: 2 }, llave: { tex: 'llave', ref: 1.0, vol: 0.42, tope: 2 }, llenado: { tex: 'llenado', ref: 1.3, vol: 0.5, tope: 1 }, desague: { tex: 'desague', ref: 1.0, vol: 0.42, tope: 2 },
   laguna: { tex: 'alberca', ref: 6, vol: 0.5, tope: 1, tono: 0.78 }, burbujas: { tex: 'burbujas', ref: 3, vol: 0.3, tope: 2, sub: true }, arrecife: { tex: 'arrecife', ref: 6, vol: 0.35, tope: 2, sub: true },
 };
@@ -409,6 +409,7 @@ export async function monta(mundo) {
       if (Z.cueva && !DE_CUEVA.has(f.tipo)) k *= 0.22;                 // dentro de la cueva, lo de afuera llega apagado
       if (f.tipo === 'hojas') k *= 0.35 + 0.65 * racha;
       if (sub && f.tipo === 'laguna') k *= 0.3;
+      if (f.origen.activa && !f.origen.activa()) k = 0;                // sólo suena mientras la están tocando
       f._d = d; f._g = f.vol * f.T.vol * k * suave(f.radio, f.radio * 0.55, d);
       f._p = f._g * f.T.ref / (f.T.ref + d) * (f.voz ? 1.3 : 1);
       if (f._p > 0.0006) cand.push(f);

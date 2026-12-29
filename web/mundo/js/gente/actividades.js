@@ -180,7 +180,7 @@ export function creaActividades(mundo, { vida, util, nueva, eligeRuta, r }) {
     });
     if (J.pareja) { A.gente[0].companero = A.gente[1]; A.gente[1].companero = A.gente[0]; }
     for (const [que, x, y, g = 0, sube = 0] of J.cosas || []) { const s = util.suelto(que), q = A.punto(x, y, new THREE.Vector3()); if (d.tipo === 'voli') q.y = A.y; q.y += sube - 0.03; A.pon(s, q, 0, 0, g); A.cosas.push(s); }
-    if (J.suena) { A.fuente = { pos: A.centro.clone().setY(A.y + 1), tipo: J.suena, radio: 34, vol: 0, activa: () => A.activo }; }
+    if (J.suena) { A.fuente = { pos: A.centro.clone().setY(A.y + 1), tipo: J.suena, radio: 34, vol: 0.8, activa: () => A.activo }; }
     A.grupo = vida.grupo(A.gente, { juego: d.tipo, lugar: d.lugar || 'playa', pareja: J.pareja });
     lista.push(A);
   }

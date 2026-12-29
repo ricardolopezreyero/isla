@@ -443,7 +443,7 @@ export async function monta(mundo) {
   }
 
   return {
-    vida, util, juegos, mueve,
+    vida, util, juegos, movimiento: mueve,
     personas, asientos, fuentes, fiestas, porId, encarna, puestos, multitud, rutas,
     /** Alguien que estaba quieto se va caminando por una calle: entra a ella poco a poco desde donde está. */
     alPaseo(o, ruta, s, dir, lado) {

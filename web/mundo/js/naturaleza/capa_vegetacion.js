@@ -153,6 +153,7 @@ export async function monta(mundo) {
   for (const c of mundo.capas.playa?.despejes || []) despeja(c.e, c.n, c.r);
   for (const c of mundo.capas.arte?.despejes || []) despeja(c.e, c.n, c.r);
   for (const c of DESPEJES_CASAS) despeja(c.e, c.n, c.r, !!c.duro);
+  for (const c of D.actividades) if (!c.en) despeja(c.e, c.n, c.claro || 3.2);      // donde la gente juega no nace nada (data/mundo.json)
 
   // ── Almacén de plantas ──────────────────────────────────────────────────────────────────
   const F = especies(escaneo), V = F.lista;

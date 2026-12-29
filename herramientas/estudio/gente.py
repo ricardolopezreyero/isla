@@ -2509,6 +2509,8 @@ def compone(p):
         dentro_ = (v_ < 0.115) & (u_ > 0.29) & (u_ < 0.69)
         zs_ = pb["co"][pb["tv"][dentro_]][:, :, 2]
         pb = prendas.sub(pb, ~dentro_)
+        print("   ruedo parejo por la espalda: %d puntos" % prendas.empareja_ruedo(pb, (pb["clase"] == "sup") & (pb["W"][:, i_br].sum(1)[pb["tv"]].mean(1) < 0.5)))
+        pb["cn"] = _normales_de(pb["co"], pb["tv"])
         cb_ = pb["co"][pb["tv"]].mean(1)
         fo_ = prendas.forro(pb, (pb["clase"] == "sup") & (pb["W"][:, i_br].sum(1)[pb["tv"]].mean(1) < 0.5) & (cb_[:, 1] < 0.06))
         panza = prendas.piel_bajo(base, i_br, None, zp_ + 0.005, h("Neck")[2] + 0.02, 0.008, 0.006, frente=0.118)

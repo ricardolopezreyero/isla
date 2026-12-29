@@ -114,6 +114,25 @@ function charla(r, dur, voces, copas) {
   return o;
 }
 
+/** Guitarra de playa: arpegio despacito, original (La m – Fa – Do – Sol, y a la vuelta Re m – Mi). Cada cuerda se pulsa y se apaga sola (Karplus-Strong). */
+function guitarra(r) {
+  const paso = 0.27, compases = 12, dur = compases * 8 * paso, n = dur * SR | 0, o = new Float32Array(n), nota = m => 440 * 2 ** ((m - 69) / 12);
+  const ACORDES = { Am: [45, 57, 60, 64, 69], F: [41, 57, 60, 65, 69], C: [48, 55, 60, 64, 67], G: [43, 55, 59, 62, 67], Dm: [50, 57, 62, 65, 69], E: [40, 56, 59, 64, 68] };
+  const VUELTA = ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'Am', 'E', 'E'], DEDOS = [[0, 2, 3, 4, 3, 2, 3, 2], [0, 2, 4, 3, 2, 3, 4, 3], [0, 1, 3, 2, 4, 2, 3, 1]], CANTO = [[69, 72], [72, 69], [67, 64], [62, 67], [69, 71], [72, 77], [76, 72], [74, 71], [74, 77], [76, 72], [71, 68], [64, 68]];
+  const pulsa = (t, m, v, seg) => {                                      // un pellizco de ruido que da vueltas en la cuerda y se va redondeando
+    const f = nota(m), P = SR / f - 0.5, L = P | 0, fr = P - L, c = new Float32Array(L + 1), N = Math.min(n, seg * SR | 0), i0 = t * SR | 0; let y = 0, k = 0;
+    for (let i = 0; i <= L; i++) { y += 0.42 * ((r() * 2 - 1) - y); c[i] = y; }
+    const pierde = 0.5 ** (1 / (f * (m < 52 ? 1.1 : 0.62)));
+    for (let i = 0; i < N; i++) { const a = c[k], b = c[(k + 1) % (L + 1)], x = a + (b - a) * fr; c[k] = pierde * (0.5 * (a + b)); if (++k > L) k = 0; o[(i0 + i) % n] += x * v * (i > N - 2000 ? (N - i) / 2000 : 1); }
+  };
+  for (let c = 0; c < compases; c++) {
+    const A = ACORDES[VUELTA[c]], D = DEDOS[(c * 5 + (c >> 2)) % 3], t0 = c * 8 * paso;
+    for (let s = 0; s < 8; s++) pulsa(t0 + s * paso + (r() - 0.5) * 0.016 + 0.02, A[D[s]], (s === 0 ? 0.95 : 0.50) * (0.85 + r() * 0.3), s === 0 ? 2.6 : 1.8);
+    for (let q = 0; q < 2; q++) if (r() < 0.86) pulsa(t0 + (q ? 4 : 0) * paso + 0.03 + r() * 0.012, CANTO[c][q], 0.80 * (0.9 + r() * 0.2), 2.4);
+  }
+  pasa(o, 'hp', 75, 0.7); pasa(o, 'lp', 5200, 0.6); return nivela(o, 0.10);
+}
+
 /** Música suave de fiesta en la playa: cajón y bongó a 100 pulsos, bajo redondo y marimba (Do–Sol–La m–Fa). */
 function fiesta(r) {
   const pulso = 0.6, semi = pulso / 4, compases = 8, dur = compases * 4 * pulso, n = dur * SR | 0, o = new Float32Array(n);
@@ -256,7 +275,7 @@ export const TEX = {
   },
   murmullo: r => charla(r, 12, 7, true),
   charla: r => charla(r, 9, 3, false),
-  fiesta,
+  fiesta, guitarra,
   rosa: r => cose(rosa(SR * 5 + (SR / 2 | 0), r), SR * 5), blanco: r => blanco(SR * 2, r), marron: r => { const x = marron(SR * 6 + SR / 2 | 0, r); return cose(pasa(x, 'hp', 25, 0.7), SR * 6); },
   // ── Agua de casa (capa_agua.js): van al final para no mover el azar de las demás ──
   regadera(r) {                                                        // lluvia de regadera sobre azulejo: siseo parejo, golpeteo fino y el hueco del baño

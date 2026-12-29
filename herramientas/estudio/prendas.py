@@ -104,6 +104,31 @@ def sub(M, sel):
     return compacta(R)
 
 
+def empareja_ruedo(M, sel, detras=-0.005, alto=0.15):
+    """El ruedo de la camisa por la espalda queda parejo: los picos que deja quitar la playera de adentro bajan a la altura de los demás.
+    detras: desde qué profundidad es espalda · alto: hasta cuánto arriba de la punta más baja se considera ruedo. Devuelve cuántos puntos bajó."""
+    co, tv = M["co"], M["tv"]
+    k = np.unique(np.round(co, 4), axis=0, return_inverse=True)[1].ravel()          # los puntos repetidos por la costura cuentan como uno
+    T, veces = k[tv[sel]], {}
+    for a, b in ((0, 1), (1, 2), (2, 0)):
+        for e in map(tuple, np.sort(T[:, [a, b]], axis=1)):
+            veces[e] = veces.get(e, 0) + 1
+    orilla = np.unique([v for e, n in veces.items() if n == 1 for v in e])
+    P = np.zeros((k.max() + 1, 3))
+    P[k] = co
+    r = orilla[P[orilla, 1] > detras]
+    r = r[P[r, 2] < P[r, 2].min() + alto]
+    z = np.median(P[r, 2][P[r, 2] < P[r, 2].min() + 0.02])
+    puntas, picos = r[P[r, 2] < z + 0.02], r[P[r, 2] >= z + 0.02]
+    for v in picos:
+        q = puntas[np.argmin(np.linalg.norm(P[puntas, :2] - P[v, :2], axis=1))]
+        en = k == v
+        co[en, 2] = z
+        co[en, 1] += 0.012 * max(0.0, P[v, 1]) / 0.1                                 # y un poco hacia afuera, que ahí la cadera es más ancha
+        M["W"][en] = M["W"][np.nonzero(k == q)[0][0]]
+    return len(picos)
+
+
 def forro(M, sel, grueso=0.003):
     """Copia volteada de las caras `sel`, metida `grueso` hacia adentro."""
     R = sub(M, sel)

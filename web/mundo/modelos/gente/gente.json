@@ -437,7 +437,7 @@
    "barba": false,
    "tela": {},
    "alfa": [],
-   "triangulos": 15346,
+   "triangulos": 15293,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -446,7 +446,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Adults/Male_Adult_12",
-   "kb": 571
+   "kb": 570
   },
   {
    "id": "p07",
@@ -641,7 +641,7 @@
    "alfa": [
     "pelo"
    ],
-   "triangulos": 16997,
+   "triangulos": 16948,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -650,7 +650,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Medical_Male_01",
-   "kb": 903
+   "kb": 902
   },
   {
    "id": "p11",
@@ -1440,7 +1440,7 @@
    "barba": true,
    "tela": {},
    "alfa": [],
-   "triangulos": 15177,
+   "triangulos": 15123,
    "huesos": 22,
    "clips": {
     "caminar": 1.1667,
@@ -1449,7 +1449,7 @@
    "velocidad": 1.282,
    "zancada": 1.496,
    "fuente": "Microsoft-Rocketbox/Assets/Avatars/Professions/Business_Male_05",
-   "kb": 586
+   "kb": 585
   },
   {
    "id": "p27",

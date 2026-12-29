@@ -97,7 +97,7 @@ npx wrangler secret put ANTHROPIC_API_KEY          # pega la llave de la Consola
 | Quién dice que sí y quién que no | `seAnima()` en `naturalidad.js` |
 | Paso, distancia y espera al caminar juntos | constantes de `web/mundo/js/gente/compania.js` |
 | Cada cuánto alguien te invita | `tPropuesta` en `capa_charla.js` |
-| De qué hablan entre ellos | `TEMAS` en `web/mundo/js/gente/capa_entre_ellos.js` |
+| De qué hablan entre ellos | `platicas.js` y `platicas_caracter.js` (sección 7) |
 | Qué voz tiene cada quien | `VOCES` en `src/voz.js` |
 | Quién sale al mundo y con qué cuerpo | `reparte()` en `web/mundo/js/gente/capa_gente.js` |
 | Modelo o topes | `wrangler.jsonc` |
@@ -210,3 +210,63 @@ vistePersona(obj, { ficha, nombre: 'Valeria', camisa: UNIFORMES.spa.prenda, abaj
 - La falda sigue a los huesos; no es tela simulada, y al sentarse el vestido corto se levanta como una pieza.
 - Las 36 personas salen de 33 cabezas distintas: p11 y p23, p07 y p33, y p24 y p26 comparten rasgos con otra tez, otro pelo u otra ropa.
 - El siguiente salto (piel escaneada, pelo de hebras) pide otra base de cuerpos, no más retoque de ésta.
+
+## 7. La vida de la gente: qué hacen, cómo se mueven y de qué platican
+
+Nadie está quieto. Cada persona trae un carácter y un ánimo que se le notan en el cuerpo, platica con las manos, cambia de postura, voltea, se levanta y se junta con otros a hacer cosas. Todo esto corre en el navegador, sin voz ni modelo de por medio, y sólo para quien está a menos de 45 metros.
+
+| Archivo (`web/mundo/js/gente/`) | De qué se encarga |
+|---|---|
+| `gestos.js` | Los gestos, uno por renglón: por dónde pasa la mano, qué hace la cabeza, qué objeto lleva |
+| `caracter.js` | Las 12 maneras de ser y cómo se notan: paso, brazos, hombros, barbilla, qué tanto sonríe, sus manías |
+| `movimiento.js` | Pausas al caminar, esquivar y ceder el paso, vueltas cortas de quien está parado, posturas al sentarse |
+| `vida.js` | Qué hace cada quien en sus ratos: según su oficio, sus gustos, la hora y su carácter |
+| `platicas.js` · `platicas_caracter.js` | Los guiones de lo que platican entre ellos |
+| `actividades.js` | Los juegos y cosas que hacen juntos |
+| `juntos.js` | Lo que el visitante hace con ellos: brindar, bailar, una foto… |
+| `utileria.js` | Lo que traen en las manos o usan: copas, cartas, guitarra, pelota |
+
+### Las 12 maneras de ser
+
+Alegre, entusiasta, bromista, sereno, formal, curioso, reservado, cansado, soñador, nostálgico, gruñón y apasionado. Cada una cambia el largo del paso, cuánto se mueven los brazos y la cadera, la postura, la rapidez y el tamaño de los gestos, cuánto miran a los ojos, qué tan seguido cambian de posición y sus manías. El ánimo del día sube o baja todo eso. Casi la mitad de las veces que alguien hace algo solo, le sale una de sus manías.
+
+### Los gestos, por familia
+
+- **Al hablar:** explica, explica con las dos manos, encoge los hombros, no sabe, mano al pecho, señala allá o atrás, «tú», cuenta con los dedos, «así de grande», poquito, recalca, da vueltas a la idea, más o menos, «te cuento», para nada, idea, ven acá, alto ahí, shh, promesa, así fue, olas, susurra.
+- **Al oír:** asiente, niega, ladea la cabeza, ríe, carcajada, ríe tapándose, sorpresa, piensa, se enternece, «no me digas», incrédulo, se inclina a oír, se echa atrás, aplaude.
+- **Al saludar y quererse:** saluda, saluda de lejos o con las dos manos, reverencia, namasté, manda un beso, pase usted, da la mano, choca la mano o el puño, abraza, brazo al hombro, de la mano, corazón, mano al corazón, saludo militar.
+- **Manías y descansos:** se acomoda el pelo, la manga o el cuello, se rasca la nuca, se tapa del sol, ve el reloj, se estira, bosteza, se talla los ojos, se limpia los lentes, se seca la frente, se soba el brazo, se sacude la ropa o la arena, se amarra la sandalia, revisa sus bolsas, tamborilea, se ve las uñas, tararea, chifla, baila poquito, suspira, resopla, se desespera, huele una flor, siente la brisa.
+- **Con algo en las manos:** copa, vaso, café, comida, teléfono, cámara, libro, binoculares, libreta, charola, regadera, tijeras de podar, escoba, red de alberca, radio, coctelera, guitarra, pincel, malvavisco, maleta, toallas, cartas, fichas de dominó.
+- **Juego, baile y yoga:** recibe, coloca y remata el balón, lanza y atrapa el disco, celebra, «ni modo», salsa, cumbia, palmas, pareja, DJ y ocho posturas de yoga.
+
+La hora también cuenta: temprano se estiran y bostezan, a mediodía se abanican y se tapan del sol, al atardecer sacan fotos y voltean al mar, de noche miran las estrellas. Los bostezos, las risas y los aplausos se contagian al de junto.
+
+### Lo que hacen juntos
+
+Dónde y a qué hora: la lista `actividades` de `data/mundo.json` (después, `python3 herramientas/mundo.py actividades`). Alrededor de cada una no nace ninguna planta (`claro`, en metros).
+
+| Qué | Cómo se juega |
+|---|---|
+| Voleibol de playa | Dos contra dos, con recepción, colocación, remate y marcador que cantan |
+| Disco volador | Se lo lanzan; a veces se cae |
+| Ajedrez gigante | Una partida famosa completa, cargando cada pieza, con mirones |
+| Dominó y cartas | Cada quien piensa su jugada y pone su ficha |
+| Guitarra y trío | Tocan y cantan; la guitarra se oye de verdad |
+| Picnic, castillo de arena, conchas, pintura, atardecer, foto de grupo, estirarse, cata, salsa, telescopio | Cada uno con sus cosas, sus gestos y sus pláticas |
+
+Para verlos todos a la vez, a cualquier hora: `/mundo/?juega=todo` (o `?juega=voli,ajedrez`).
+
+### Lo que tú haces con ellos
+
+En la plática salen botones, y también se puede decir: brindar, bailar, chocarla, choque de puños, foto, abrazo, cantar, un chiste, un secreto, estirarse, respirar, ver las estrellas, ver el mar, aplauso, «te quiero», «posa para mí». Contesta cada quien según su carácter; algunas piden haber platicado antes. Si está sentado y hay lugar, se levanta.
+
+### Agregar algo
+
+| Quiero… | Toco | Corro |
+|---|---|---|
+| Un gesto | un renglón en `gestos.js` | `gestos.cjs <carpeta> <nombre>` (lo fotografía) |
+| Una plática | `platicas.js`, o `platicas_caracter.js` si depende de la manera de ser | `platicas.mjs` |
+| Mover un juego o cambiarle la hora | `actividades` en `data/mundo.json` | `mundo.py actividades` y `convive.cjs` |
+| Un juego nuevo | un renglón en `JUEGOS` de `actividades.js` | `convive.cjs <carpeta>` |
+| Algo que hacer con el visitante | un renglón en `juntos.js` | `platica.cjs` |
+| Cómo se nota un carácter | `CARACTERES` en `caracter.js` | `convive.cjs` |

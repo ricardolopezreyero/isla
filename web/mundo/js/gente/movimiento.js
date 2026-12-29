@@ -114,17 +114,23 @@ export function creaMovimiento(mundo, { personas }) {
   }
 
   // ── Sentado y recostado ──
+  /** Se para de su asiento por `seg` segundos, si enfrente hay dónde. */
+  function alza(o, seg) {
+    const x = o.pos.x + o.frente.x * 0.62, z = o.pos.z + o.frente.z * 0.62, y = mundo.jugador._suelo(x, z, o.pos.y + 0.1), h = o.pos.y - y;
+    if (h < 0.25 || h > 0.62 || !libre(x, y, z)) return false;
+    (o.pieSit ||= new THREE.Vector3()).set(x, y, z); o.alzaMeta = 1; o.tV = seg; suelta(o, true); return true;
+  }
   function asiento(o, dt) {
     const a = o.sit || (o.sit = { r: 0.15, c: 0, b: 0.16, p: 0, i: 0 }), m = ASIENTO[a.i]; let r = m[0];
     if (o.grupo?.q >= 0 && o.mirando) r = Math.min(r, 0.02);                                                          // si platican, se arrima
     a.r = acerca(a.r, r, dt * 0.35); a.c = acerca(a.c, m[1], dt * 1.1); a.b = acerca(a.b, m[2], dt * 0.3); a.p = acerca(a.p, m[3], dt * 0.4);
     o.alza = acerca(o.alza || 0, o.alzaMeta || 0, dt * (o.alzaMeta ? 0.75 : 0.62));
-    if (o.alzaMeta) { if ((o.tV -= dt) < 0 || o.atento) { o.alzaMeta = 0; suelta(o, true); } return; }
+    if (o.alzaMeta) { if ((o.tV -= dt) < 0 || (o.atento && !o.deGusto)) { o.deGusto = false; o.alzaMeta = 0; suelta(o, true); } return; }
     if (o.d2 > CERCA2 || o.actua || (o.sigAsiento = (o.sigAsiento ?? azar(o) * 12) - dt) > 0) return; o.sigAsiento = (8 + azar(o) * 18) / o.car.inquieto;
     a.i = (azar(o) * ASIENTO.length) | 0; if (o.persona?.sexo === 'm' && a.i === 5) a.i = 0;
     if (azar(o) < 0.16 && !o.atento && !(o.grupo?.tomado) && turnoVuelta <= 0) {                                                  // se levanta a estirarse, si hay por dónde
-      turnoVuelta = 0.12; const x = o.pos.x + o.frente.x * 0.62, z = o.pos.z + o.frente.z * 0.62, y = mundo.jugador._suelo(x, z, o.pos.y + 0.1), h = o.pos.y - y;
-      if (h > 0.25 && h < 0.62 && libre(x, y, z)) { (o.pieSit ||= new THREE.Vector3()).set(x, y, z); o.alzaMeta = 1; o.tV = 6 + azar(o) * 7; suelta(o, true); const l = ['se_estira', 'mira_alrededor', 'estira_cuello', 'foto_celular', 'siente_brisa']; pide(o, l[(azar(o) * l.length) | 0]); if (o.g.gesto) o.g.gesto.t = -1.6; o.falta = 9; }
+      turnoVuelta = 0.12;
+      if (alza(o, 6 + azar(o) * 7)) { const l = ['se_estira', 'mira_alrededor', 'estira_cuello', 'foto_celular', 'siente_brisa']; pide(o, l[(azar(o) * l.length) | 0]); if (o.g.gesto) o.g.gesto.t = -1.6; o.falta = 9; }
     }
   }
   function camastro(o, dt) {
@@ -134,6 +140,8 @@ export function creaMovimiento(mundo, { personas }) {
 
   return {
     cerca, suave,
+    /** Se levanta a hacer algo con el visitante (bailar, un abrazo) y luego se vuelve a sentar. */
+    levanta(o, seg) { if (o.modo !== 'sentado' || o.actua) return o.modo !== 'recostado'; return (o.deGusto = alza(o, seg)); },
     /** Qué tan rápido va hoy (el que camina en pareja lleva el paso del otro). */
     brio(o, t) { const l = lider(o); return l.car ? l.car.paso * (1 + 0.06 * Math.sin(t * 0.21 + l.k) + 0.03 * Math.sin(t * 0.53 + l.k * 2)) : 1; },
     /** Una vez por cuadro: quiénes andan por aquí. */

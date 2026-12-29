@@ -71,7 +71,8 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
 | Ir caminando con alguien | `gente/compania.js` (caminar juntos) y `gente/rutas.js` (por dónde) | `node herramientas/pruebas/paseos.cjs` y `platica.cjs` |
-| Pláticas entre habitantes | `gente/capa_entre_ellos.js` | `platica.cjs` |
+| Pláticas entre habitantes | `gente/platicas.js` y `gente/platicas_caracter.js` | `node herramientas/pruebas/platicas.mjs` |
+| Un gesto, un carácter, un juego en grupo o algo que hacer con el visitante | [docs/14](14-habitantes-y-charla.md), sección 7 | `convive.cjs` |
 | La voz de los habitantes | `gente/voz.js` (navegador) y `src/voz.js` (ElevenLabs) | [docs/14](14-habitantes-y-charla.md), sección 4 |
 | Cuerpo, ropa o cara de **una** persona | su ficha en `estudio/gente.py` | `$PY herramientas/estudio/gente.py --solo p03`, luego `python3 herramientas/estudio/multitud.py` y `node herramientas/estudio/minis.cjs p03` |
 | Facciones o músculo de **toda** la gente | tablas `CARA` y `CUERPO` en `estudio/escultura.py` | `$PY herramientas/estudio/gente.py --a-la-vez 4`, luego lo mismo |
@@ -143,6 +144,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
 | ¿Se puede ir a pie de cualquier lugar a cualquier otro? | `paseos.cjs` (1 segundo, sin abrir el mundo) |
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
+| ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
