@@ -114,15 +114,24 @@ export async function monta(mundo) {
   // ── Asientos: ya se ofrecían (los ponen los edificios, la playa, el jardín…); aquí se les pone nombre, se respeta a quien ya está sentado
   //    y salen de la lista general, que así no se recorre entera a cada rato ──
   const sillas = [], rejilla = new Map(), conFicha = new Map(), llave = p => `${Math.round(p.x * 20)},${Math.round(p.y * 20)},${Math.round(p.z * 20)}`;
-  for (const a of capas.gente?.asientos || VACIO) conFicha.set(llave(a.pos), a);
-  const general = mundo.interacciones;
-  for (let i = general.length - 1; i >= 0; i--) {
-    const it = general[i]; if (it.texto !== 'Sentarse' && it.texto !== 'Recostarse') continue;
-    const ficha = conFicha.get(llave(it.pos)); general.splice(i, 1);
-    ponSilla({ pos: it.pos, ficha, tipo: ficha?.tipo || (it.texto === 'Recostarse' ? 'camastro' : 'silla'), rumbo: ficha?.rumbo, radio: it.radio, antes: it });
+  const general = mundo.interacciones, porSitio = new Map(); let fichas = null;
+  const esAsiento = it => it.texto === 'Sentarse' || it.texto === 'Recostarse';
+  /** Pasa a la rejilla los asientos que estén en la lista general. También sirve si una capa se vuelve a montar y los ofrece otra vez: el del mismo lugar se cambia, no se repite. */
+  function recogeAsientos() {
+    if (fichas !== (capas.gente?.asientos || VACIO)) { fichas = capas.gente?.asientos || VACIO; conFicha.clear(); for (const a of fichas) conFicha.set(llave(a.pos), a); }
+    let n = 0;
+    for (let i = 0; i < general.length; i++) {
+      const it = general[i]; if (!esAsiento(it)) { general[n++] = it; continue; }
+      const ficha = conFicha.get(llave(it.pos));
+      ponSilla({ pos: it.pos, ficha, tipo: ficha?.tipo || (it.texto === 'Recostarse' ? 'camastro' : 'silla'), rumbo: ficha?.rumbo, radio: it.radio, antes: it });
+    }
+    general.length = n;
   }
+  recogeAsientos();
   if (!capas.gente) for (const a of await anclasMundo('asiento')) ponSilla({ pos: a.pos, tipo: a.tipo || 'silla', rumbo: a.rumbo, radio: 1.5 });
   function ponSilla(s) {
+    const ya = porSitio.get(llave(s.pos)); if (ya) { Object.assign(ya, s); return; }
+    porSitio.set(llave(s.pos), s);
     s.it = { pos: s.pos, radio: s.radio, silla: s, texto: () => (ASIENTOS[s.tipo] || ASIENTOS.silla).texto, accion: () => sienta(s) };
     const k = `${Math.floor(s.pos.x / CELDA)},${Math.floor(s.pos.z / CELDA)}`; if (!rejilla.has(k)) rejilla.set(k, []); rejilla.get(k).push(s); sillas.push(s);
   }
@@ -168,7 +177,8 @@ export async function monta(mundo) {
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = fijas.get(`${cx + i},${cz + j}`); if (l) for (const c of l) if (Math.abs(c.pos.x - yo.x) < ALCANCE && Math.abs(c.pos.z - yo.z) < ALCANCE && c.pos.y - yo.y > (c.nombre === 'ventilador' ? 1.7 : -1.2) && c.pos.y - yo.y < (c.nombre === 'ventilador' ? 4.2 : 2.2)) cerca.push(c); }
     }
     // La lista general sólo lleva lo de junto: se saca lo de antes y se mete lo de ahora
-    let n = 0; for (let i = 0; i < general.length; i++) { const it = general[i]; if (!it.uso && !it.silla) general[n++] = it; } general.length = n;
+    let n = 0, nuevos = false; for (let i = 0; i < general.length; i++) { const it = general[i]; if (it.uso || it.silla) continue; general[n++] = it; nuevos ||= esAsiento(it); } general.length = n;
+    if (nuevos) recogeAsientos();
     for (const c of cerca) {
       if (!c.tocada && c.obra.nivel) c.uso = c.k = c.meta = c.obra.nivel(c);      // mientras nadie la toque, manda la hora
       if (!c.preparada) { c.preparada = true; for (const s of c.fila.suena || VACIO) capas.sonido?.prepara?.(s); for (const p of c.fila.piezas || VACIO) for (const v of objetos.indice[p.que]?.variantes || VACIO) if (v === 'A') conjuntoDe(`${p.que}.A`); }
