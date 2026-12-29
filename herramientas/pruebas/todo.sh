@@ -17,6 +17,7 @@ corre "Las pláticas están bien escritas" node herramientas/pruebas/platicas.mj
 corre "La gente juega, platica y se mueve" node herramientas/pruebas/convive.cjs
 corre "Lo que se puede usar, se usa" node herramientas/pruebas/usos.cjs
 corre "Los números de la portada están al día" node herramientas/censo.cjs revisa
+corre "Mariposas, aves y búhos" node herramientas/pruebas/fauna.cjs baja
 corre "Computadora" node herramientas/pruebas/mide.cjs alta
 corre "Celular (emulado)" node herramientas/pruebas/mide.cjs baja movil
 echo; [ $mal -eq 0 ] && echo "TODO BIEN" || echo "FALLARON $mal"

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { imagenDe } from '../nucleo/red.js';
 import { VERTICE_ENJAMBRE } from './enjambre.js';
-import { Malla, TILES, azarDe, lerp, rango, mez, por, terna, tubo, hoja, tarjeta, rama, penacho, esfera, flor, colgante } from './malla.js';
+import { Malla, TILES, azarDe, lerp, rango, mez, por, terna, tubo, hoja, tarjeta, rama, penacho, esfera, flor, colgante, posaderos } from './malla.js';
 import { NUEVAS } from './especies.js';
 export { azarDe };
 
@@ -619,7 +619,7 @@ export function especies(tex) {
     return { c, mallas };
   };
   const forma = (nombre, clase, { c, mallas }, extra) => {
-    const alto = c.alto || 1, e = { id: lista.length, nombre, clase, mallas, tronco: c.tronco || 0, alto, copa: c.copa || 1, flores: c.flores || [], frutas: c.frutas || [], cambia: Math.min(28, Math.max(9, 7 + alto * 2.2)), sombra: clase === 'arbol' || (clase === 'mata' && alto > 2.2), ...extra };
+    const alto = c.alto || 1, e = { id: lista.length, nombre, clase, mallas, tronco: c.tronco || 0, alto, copa: c.copa || 1, flores: c.flores || [], frutas: c.frutas || [], cambia: Math.min(28, Math.max(9, 7 + alto * 2.2)), sombra: clase === 'arbol' || (clase === 'mata' && alto > 2.2), posan: mallas[0] && clase !== 'tapiz' ? posaderos(mallas[0]) : null, ...extra };      // posan: dónde se paran mariposas y aves
     lista.push(e); return e.id;
   };
   const pon = (nombre, clase, variantes, gen) => { cat[nombre] = []; for (let v = 0; v < variantes; v++) cat[nombre].push(forma(nombre, clase, detalles(gen, v, clase))); };

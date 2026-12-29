@@ -59,6 +59,10 @@ export function tubo(M, pts, lados, { vm = 1.3, col = 1, costillas = 5, fase = 0
     let g = 0; for (const p of pts) g = Math.max(g, p.r); if (g < 0.02 || (pts.length === 2 && g < 0.06)) return;
     lados = Math.max(3, Math.round(lados * 0.55)); if (pts.length > 3) pts = pts.filter((p, k) => !(k % 2) || k === pts.length - 1);
   }
+  if (M.nivel === 1 && M.capa) for (let k = 1; k < pts.length; k++) {        // ramas casi acostadas y del grueso de una pata: ahí se paran las aves (posaderos)
+    const a = pts[k - 1], b = pts[k], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dz), g = (a.r + b.r) / 2; if (l < 0.18 || Math.abs(dy) > l * 0.55 || g < 0.008 || g > 0.13) continue;
+    (M.ramas ||= []).push((a.x + b.x) / 2, (a.y + b.y) / 2 + g, (a.z + b.z) / 2, g, Math.atan2(dx, dz), ((a.w || 0) + (b.w || 0)) / 2);
+  }
   const filas = [], me = METROS[M.nombre] || [1, 1], rm = pts[Math.min(1, pts.length - 1)].r, rep = Math.max(1, Math.round(6.283 * rm / me[0]));
   let largo = 0;
   for (let k = 0; k < pts.length; k++) {
@@ -214,4 +218,26 @@ export function colgante(M, x, y, z, rumbo, ancho, alto, col, viento) {
   const a = M.vert(x - cx, y, z - cz, nx, 0.6, nz, 0, 0, col, viento * 0.3), b = M.vert(x + cx, y, z + cz, nx, 0.6, nz, 1, 0, col, viento * 0.3);
   const c = M.vert(x + cx, y - alto, z + cz, nx, 0.6, nz, 1, 1, col, viento), d = M.vert(x - cx, y - alto, z - cz, nx, 0.6, nz, 0, 1, col, viento);
   M.cuad(a, b, c, d);
+}
+
+const FLORES = ['petalo', 'petaloLargo', 'florBugan', 'florMasa', 'florChica', 'vinca', 'gazania', 'ursinia', 'plumeria', 'orquidea', 'racimoOro', 'umbela', 'espata'], HOJAS = ['ramaAncha', 'ramaGrande', 'ramaChica', 'ramaArbusto', 'ramaCroton', 'ramaUva', 'ramaMangle', 'ramaAlmendro', 'ramaCafe', 'platano', 'orejaB', 'calatea', 'anturioB', 'monstera', 'monsteraD', 'hojaClara'];
+/**
+ * Dónde se puede parar un animal en esta planta, sacado de su propia malla: { flores, hojas: [x, y, z, nx, ny, nz, viento]…, ramas: [x, y, z, grueso, rumbo, viento]… }
+ * en las medidas de la planta. Se lee antes de mandarla a la gráfica (flora.js) y lo usa la fauna: la mariposa se posa en la flor que se ve, no junto a ella.
+ */
+export function posaderos(M, max = 28) {
+  const sal = { flores: [], hojas: [], ramas: M.ramas || [] }, cuadros = (nombres, de, lista, dentro) => {
+    const T = nombres.map(n => TILES[n]).filter(Boolean), vistos = new Set();
+    for (let k = 0; k + 5 < M.i.length; k += 3) {
+      const [a, b, c] = [M.i[k], M.i[k + 1], M.i[k + 2]], d = M.i[k + 3] === a && M.i[k + 4] === c ? M.i[k + 5] : -1; if (d < 0) continue; k += 3;
+      const u = (M.u[a * 2] + M.u[c * 2]) / 2, v = (M.u[a * 2 + 1] + M.u[c * 2 + 1]) / 2, t = T.findIndex(q => u >= q[0] - 1e-3 && u <= q[0] + q[2] + 1e-3 && v >= q[1] - 1e-3 && v <= q[1] + q[3] + 1e-3); if (t < 0) continue;
+      const petalo = de && t < 2, P = i => [M.p[i * 3], M.p[i * 3 + 1], M.p[i * 3 + 2]], A = P(a), B = P(b), C = P(c), E = P(d), pt = petalo ? [0, 1, 2].map(j => (A[j] + B[j]) / 2 * 0.8 + (C[j] + E[j]) / 2 * 0.2) : [0, 1, 2].map(j => (A[j] + B[j] + C[j] + E[j]) / 4);
+      let nx, ny, nz; if (petalo) [nx, ny, nz] = [M.n[a * 3], M.n[a * 3 + 1], M.n[a * 3 + 2]];
+      else { const x = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], y = [E[0] - A[0], E[1] - A[1], E[2] - A[2]]; nx = x[1] * y[2] - x[2] * y[1]; ny = x[2] * y[0] - x[0] * y[2]; nz = x[0] * y[1] - x[1] * y[0]; const l = Math.hypot(nx, ny, nz) || 1, s = nx * M.n[a * 3] + ny * M.n[a * 3 + 1] + nz * M.n[a * 3 + 2] < 0 ? -1 : 1; nx *= s / l; ny *= s / l; nz *= s / l; }
+      if (!dentro(pt, ny)) continue; const g = de ? 14 : 5, q = Math.round(pt[0] * g) + ',' + Math.round(pt[1] * g) + ',' + Math.round(pt[2] * g); if (vistos.has(q)) continue; vistos.add(q);      // cinco pétalos son una sola flor
+      lista.push([...pt, nx, ny, nz, (M.v[a] + M.v[c]) / 2]);
+    }
+    const paso = Math.max(1, lista.length / max), corta = []; for (let k = 0; k < lista.length; k += paso) corta.push(...lista[Math.floor(k)]); return new Float32Array(corta);
+  };
+  sal.flores = cuadros(FLORES, true, [], (p, ny) => ny > -0.35); sal.hojas = cuadros(HOJAS, false, [], (p, ny) => ny > 0.45 && p[1] < 3.2 && p[1] > 0.15); return sal;
 }

@@ -97,10 +97,31 @@ const CANTOS = {
     F.nota(entre(r, 0.45, 0.65), f * 0.85, f * 0.8, 1, { arco: 0.38, curva: 1.5, atk: 0.05, rel: 0.15 }).silencio(0.14);
     for (let i = 0, n = 2 + (r() * 5 | 0); i < n; i++) F.nota(0.2, f * 0.95, f * 0.72, 0.9 - i * 0.1, { arco: 0.3, atk: 0.025, rel: 0.07 }).silencio(entre(r, 0.08, 0.13));
     return { F, gan: 3.2, onda: 'sawtooth', formantes: [[1900, 2.4, 1], [3100, 3, 0.4]] }; } },
-  buho: { radio: 240, ref: 10, cada: [13, 28], cuando: (h, n) => suave(0.55, 0.95, n), vol: 0.46, hace(r) {     // «juu… ju-júu… juuu»
-    const F = new Frase(), f = entre(r, 320, 365), o = { arco: 0.025, atk: 0.06, rel: 0.12 };
-    F.nota(0.32, f, f * 0.97, 0.8, o).silencio(0.42).nota(0.16, f, f, 0.6, o).silencio(0.10).nota(0.36, f * 1.03, f * 0.96, 1, o).silencio(0.5).nota(0.5, f, f * 0.93, 0.8, { ...o, rel: 0.25 });
-    return { F, arm2: 0.10, ruido: 0.04 }; } },
+  // Búhos: no se rigen por su agenda sino por naturaleza/buhos.js, que decide quién llama y quién contesta (`pide`)
+  buhoCornudo: { radio: 340, ref: 13, cada: [13, 28], cuando: (h, n) => suave(0.55, 0.9, n), vol: 0.62, hace(r) {     // hondo y con calma: «ju, ju-júu… juu… juu»
+    const F = new Frase(), f = entre(r, 262, 300), o = { arco: 0.03, atk: 0.07, rel: 0.12 };
+    F.nota(0.30, f, f * 0.98, 0.7, o).silencio(0.24).nota(0.13, f, f, 0.6, o).silencio(0.06).nota(0.44, f * 1.04, f * 0.95, 1, o).silencio(0.42).nota(0.42, f, f * 0.95, 0.85, o).silencio(0.40).nota(0.52, f * 0.99, f * 0.91, 0.75, { ...o, rel: 0.26 });
+    return { F, arm2: 0.12, arm3: 0.03, ruido: 0.05 }; } },
+  buhoAnteojos: { radio: 300, ref: 12, cada: [13, 28], cuando: (h, n) => suave(0.55, 0.9, n), vol: 0.6, hace(r) {     // «pup-pup-pup-pup» que se apura y se apaga, como lámina que vibra
+    const F = new Frase(), f = entre(r, 205, 235); let g = 0.17; for (let i = 0, n = 7 + (r() * 3 | 0); i < n; i++) { F.nota(0.085, f * 1.05, f * 0.94, 1 - 0.75 * i / n, { atk: 0.012, rel: 0.05 }).silencio(g); g *= 0.86; }
+    return { F, arm2: 0.35, arm3: 0.14, ruido: 0.05 }; } },
+  tecolote: { radio: 200, ref: 8, cada: [13, 28], cuando: (h, n) => suave(0.55, 0.9, n), vol: 0.36, hace(r) {        // el bajeño: silbiditos iguales, uno tras otro, «tut tut tut tut…»
+    const F = new Frase(), f = entre(r, 1180, 1320); for (let i = 0, n = 9 + (r() * 9 | 0); i < n; i++) F.nota(0.13, f * 0.97, f * 1.02, 0.8 + 0.2 * Math.min(1, i / 3), { arco: 0.03, atk: 0.03, rel: 0.05 }).silencio(0.20);
+    return { F, arm2: 0.05 }; } },
+  tucan: { radio: 260, ref: 10, pausa: 6, cada: [9, 20], cuando: (h, n) => 1 - n, vol: 0.28, hace(r) {       // croa como rana, seguido: «crric, crric, crric»
+    const F = new Frase(), f = entre(r, 620, 760); for (let i = 0, n = 4 + (r() * 6 | 0); i < n; i++) F.nota(entre(r, 0.13, 0.18), f * 0.92, f * 1.12, entre(r, 0.7, 1), { trem: 0.7, tremHz: entre(r, 34, 42), atk: 0.02, rel: 0.05 }).silencio(entre(r, 0.24, 0.32));
+    return { F, gan: 2.6, onda: 'sawtooth', aspero: { hz: 38, prof: 60 }, formantes: [[1100, 2, 1], [2300, 3, 0.4]] }; } },
+  garza: { radio: 220, ref: 9, pausa: 9, cada: [20, 45], cuando: (h, n) => 1 - n, vol: 0.24, hace(r) {       // un «craac» seco al pasar
+    const F = new Frase(), f = entre(r, 250, 310); for (let i = 0, n = 1 + (r() * 2 | 0); i < n; i++) F.nota(entre(r, 0.35, 0.55), f * 1.1, f * 0.8, 1, { trem: 0.6, tremHz: entre(r, 26, 34), atk: 0.04, rel: 0.12 }).silencio(0.35);
+    return { F, gan: 2.6, onda: 'sawtooth', aspero: { hz: 30, prof: 55 }, formantes: [[900, 1.6, 1], [1900, 2.6, 0.4]] }; } },
+  espatula: { radio: 160, ref: 7, pausa: 8, cada: [16, 36], cuando: (h, n) => 1 - n, vol: 0.18, hace(r) {     // gruñidos bajitos: «juh-juh-juh»
+    const F = new Frase(), f = entre(r, 180, 220); for (let i = 0, n = 3 + (r() * 3 | 0); i < n; i++) F.nota(0.16, f, f * 0.85, 0.9 - i * 0.1, { trem: 0.4, tremHz: 24, atk: 0.03, rel: 0.06 }).silencio(0.14);
+    return { F, gan: 2.4, onda: 'sawtooth', formantes: [[520, 1.6, 1], [1250, 2.4, 0.35]] }; } },
+  golondrina: { radio: 120, ref: 5, pausa: 2.2, cada: [3, 8], cuando: (h, n) => 1 - n, vol: 0.2, hace(r) {   // parloteo menudito y al final un zumbido
+    const F = new Frase(); for (let i = 0, n = 7 + (r() * 9 | 0); i < n; i++) { const f = entre(r, 3100, 5400); F.nota(entre(r, 0.03, 0.07), f, f * entre(r, 0.75, 1.3), entre(r, 0.5, 1), { atk: 0.008, rel: 0.014 }).silencio(entre(r, 0.015, 0.05)); } F.nota(0.22, 2700, 2500, 0.7, { trem: 0.8, tremHz: 48, atk: 0.02, rel: 0.05 }); return { F }; } },
+  aguila: { radio: 420, ref: 15, pausa: 14, cada: [18, 40], cuando: (h, n) => 1 - n, vol: 0.3, hace(r) {      // silbidos claros que suben y se quiebran: «chirp, chirp, chiirp»
+    const F = new Frase(), f = entre(r, 2300, 2700); for (let i = 0, n = 5 + (r() * 5 | 0); i < n; i++) F.nota(entre(r, 0.09, 0.15), f * (0.9 + 0.03 * i), f * (1.18 + 0.03 * i), 0.6 + 0.4 * Math.sin(Math.PI * i / n), { arco: 0.10, atk: 0.015, rel: 0.05 }).silencio(entre(r, 0.09, 0.15));
+    return { F, arm2: 0.12 }; } },
   rana: { radio: 75, ref: 3.5, pausa: 0.25, cada: [1.6, 4.5], cuando: (h, n) => suave(0.35, 0.8, n), vol: 0.3, hace(r, e) {     // ranita: «co-quí»
     const F = new Frase(), k = 0.9 + dado(e?.n ?? 0, 5) * 0.25;                     // cada rana tiene su tono
     for (let i = 0, n = 1 + (r() * 3 | 0); i < n; i++) F.nota(0.09, 1230 * k, 1250 * k, 0.6, { atk: 0.012, rel: 0.03 }).silencio(0.055).nota(0.17, 1850 * k, 2600 * k, 1, { curva: 0.8, atk: 0.02, rel: 0.05 }).silencio(entre(r, 0.5, 0.9));
@@ -477,6 +498,9 @@ export async function monta(mundo) {
       let a = agenda.get(e.id);
       if (!a) agenda.set(e.id, a = { prox: ahora + R() * C.cada[1] * 0.6, visto: ahora });
       a.visto = ahora;
+      if (e.pide !== undefined) {                                          // los búhos: canta cuando se lo piden (uno llama, otro contesta), no por su cuenta
+        if (a.pide === e.pide) return; const primera = a.pide === undefined; a.pide = e.pide; if (primera || cantando.size >= MAX_CANTOS || C.cuando(Z.hora, Z.noche) < 0.03) return; canta(e, C, d, ahora); return;
+      }
       if (ahora < a.prox) return;
       const k = C.cuando(Z.hora, Z.noche);
       if (k < 0.03) { a.prox = ahora + 10 + R() * 20; return; }
@@ -486,7 +510,7 @@ export async function monta(mundo) {
       const v = canta(e, C, d, ahora);
       a.prox = v.fin + entre(R, C.cada[0], C.cada[1]) / lim(k, 0.4, 1.5);
     };
-    for (const e of E) revisa(e, e.voz === 'buho');
+    for (const e of E) revisa(e, e.pide !== undefined);
     if (Z.noche > 0.3) for (const e of ranas) if (Math.abs(e.pos.x - cam.x) < 70 && Math.abs(e.pos.z - cam.z) < 70) revisa(e, true);
     if (agenda.size > 400) for (const [k, a] of agenda) if (ahora - a.visto > 60) agenda.delete(k);
   }

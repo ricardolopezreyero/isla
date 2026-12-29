@@ -61,6 +61,11 @@ export function textura(url, { color = true, m = 1, volteada = true, repite = tr
   })).then(() => t);
   return t;
 }
+/** Lámina de quita y pon (mariposas de cada sección): ya subida a la gráfica cuando se entrega y NO se guarda; quien la pide la suelta con suelta(). La V va de arriba abajo. */
+export async function lamina(url, { anisotropia = aniso } = {}) {
+  const foto = await imagen(new URL(url, document.baseURI).href, false), t = new THREE.Texture(foto); t.name = url.split('/').pop(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropia; t.needsUpdate = true;
+  t.suelta = () => { t.dispose(); foto.close?.(); }; await enTurno(() => tarjeta.initTexture(t)); return t;
+}
 /** La imagen se abre fuera del hilo que dibuja (ImageBitmap): al llegar no detiene el cuadro. */
 async function imagen(dir, volteada) {
   const r = await fetch(dir); if (!r.ok) throw new Error(r.status);
