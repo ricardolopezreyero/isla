@@ -402,6 +402,7 @@ export async function monta(mundo) {
     const acc = o.mezcla.clipAction(clip);
     acc.play();
     acc.time = rr() * clip.duration;
+    o.clips = clips; o.velClip = ficha.velocidad || info.velocidad;
     if (anda) { o.accAnda = acc; o.accQuieto = o.mezcla.clipAction(clips.quieto); o.accQuieto.play(); o.accQuieto.setEffectiveWeight(0); o.parado = 0; }
     o.ritmo = o.modo === 'camina' ? (o.vel * info.velocidad) / (ficha.velocidad || info.velocidad) : o.modo === 'baile' ? 0.85 + rr() * 0.3 : 0.8 + rr() * 0.4;
     o.rapidez = o.modo === 'camina' ? o.vel * info.velocidad : 0;
@@ -417,11 +418,31 @@ export async function monta(mundo) {
   }
 
   return {
-    personas, asientos, fuentes, fiestas, porId, encarna, puestos, multitud,
+    personas, asientos, fuentes, fiestas, porId, encarna, puestos, multitud, rutas,
+    /** Alguien que estaba quieto se va caminando por una calle: entra a ella poco a poco desde donde está. */
+    alPaseo(o, ruta, s, dir, lado) {
+      if (!this.acompana(o)) return false;
+      const desde = o.pos.clone(); Object.assign(o, { modo: 'camina', ruta, s, dir, lado, rapidez: 1.2, ritmo: 1.2 / o.velClip });
+      enRuta(ruta, s, lado, dir, o); o.salto = desde.sub(o.pos); return true;
+    },
+    /** Echa a andar a alguien con el visitante: desde aquí su lugar lo decide compania.js (o.pos, o.giro, o.anda, o.vel). */
+    acompana(o) {
+      if (!encarna(o)) return false;
+      if (!o.accAnda) {                                              // estaba quieto: ahora también sabe caminar
+        o.mezcla.stopAllAction();
+        o.accAnda = o.mezcla.clipAction(o.clips.caminar); o.accQuieto = o.mezcla.clipAction(o.clips.quieto);
+        o.accAnda.play().setEffectiveWeight(0); o.accQuieto.play().setEffectiveWeight(1); o.parado = 1;
+      }
+      if (o.pareja) { o.pareja.pareja = null; o.pareja = null; }
+      if (o.modo === 'sentado' || o.modo === 'recostado') { o.pos.addScaledVector(o.frente, 0.55); o.pos.y -= 0.42; }
+      o.modo = 'acompana'; o.quieto = false; o.horario = null; o.con = null; o.salto = null; o.anda = false; o.vel = 1.4;
+      o.obj.rotation.x = o.obj.rotation.z = 0;
+      return true;
+    },
     desmonta() { multitud.suelta(); },
     /** Lleva a una persona a otro punto (para ir juntos a un lugar): modo 'pie' o 'sentado'. */
     mueve(o, pos, rumboGrados, modo = 'pie') {
-      o.modo = modo; o.quieto = true; o.horario = null; o.pos.copy(pos); mira(o, rumboGrados); o.giro0 = o.giro;
+      o.modo = modo; o.quieto = true; o.horario = null; o.anda = false; o.con = null; o.pos.copy(pos); mira(o, rumboGrados); o.giro0 = o.giro;
       if (o.obj) { o.obj.rotation.set(0, o.giro, 0); o.obj.position.copy(o.pos); }
       if (o.accAnda) { o.accAnda.setEffectiveWeight(0); o.accQuieto.setEffectiveWeight(1); o.parado = 1; }
     },
@@ -434,7 +455,7 @@ export async function monta(mundo) {
       let cupo = 4;                                                  // cuerpos nuevos por cuadro, para no dar tirones
       const cuadro = mundo.cuadro | 0; mundo.camara.getWorldDirection(vista);
       for (const o of personas) {
-        const atento = o.atento || o.pareja?.atento;               // alguien le habla (a él o a quien va con él)
+        const atento = o.modo === 'acompana' ? !o.anda : o.atento || o.pareja?.atento || !!o.con;      // alguien le habla (a él o a quien va con él)
         if (o.modo === 'camina' && !atento) {
           o.s += (o.rapidez ?? 1.25) * o.dir * dt * (1 - (o.parado || 0));
           if (o.s > o.ruta.largo - 2) { o.s = o.ruta.largo - 2; o.dir = -1; } else if (o.s < 2) { o.s = 2; o.dir = 1; }
@@ -444,7 +465,7 @@ export async function monta(mundo) {
         let ver = o.visible ? d2 < (lim + 20) * (lim + 20) : d2 < lim * lim;
         if (o.horario && !(o.horario === 'noche' ? noche : manana)) ver = false;
         if (o.modo === 'camina' && atento) { /* se queda donde está */ }
-        else if (o.modo === 'camina' && (ver || o.visible)) enRuta(o.ruta, o.s, o.lado, o.dir, o);
+        else if (o.modo === 'camina' && (ver || o.visible)) { enRuta(o.ruta, o.s, o.lado, o.dir, o); if (o.salto) { o.pos.add(o.salto); const l = o.salto.length(); if (l < 0.02) o.salto = null; else o.salto.setLength(Math.max(0, l - 0.7 * dt)); } }
         else if (o.modo === 'camina' && (o.k + (mundo.reloj.t * 2 | 0)) % 8 === 0) enRuta(o.ruta, o.s, o.lado, o.dir, o);   // de lejos, de vez en cuando
         if (!o.obj) { if (!ver || cupo <= 0 || !encarna(o)) continue; cupo--; }
         const recien = ver && !o.visible;
@@ -460,16 +481,17 @@ export async function monta(mundo) {
           o.parado += ((atento ? 1 : 0) - o.parado) * Math.min(1, dt * 5);
           o.accAnda.setEffectiveWeight(1 - o.parado); o.accQuieto.setEffectiveWeight(o.parado);
         }
+        if (o.modo === 'acompana') o.ritmo = Math.min(2.1, o.vel / o.velClip);
         o.mezcla.update(dt * (o.accAnda ? o.ritmo * (1 - o.parado) + o.parado : o.ritmo));
         // hacia dónde queda quien le habla (o quien pasa muy cerca): gira el cuerpo si está de pie, la cabeza si no
         const dx = cam.x - o.pos.x, dz = cam.z - o.pos.z, rumboA = Math.atan2(dx, dz);
-        o.ve += ((o.atento ? 1 : o.mira ? 0.6 : 0) - o.ve) * Math.min(1, dt * 4);
-        if (o.modo === 'camina' || o.modo === 'pie') {
+        o.ve += ((o.atento ? (o.anda ? 0.55 : 1) : o.con ? 0 : o.mira ? 0.6 : 0) - o.ve) * Math.min(1, dt * 4);
+        if (o.modo === 'camina' || o.modo === 'pie' || o.modo === 'acompana') {
           obj.position.copy(o.pos);
-          const meta = o.atento ? rumboA : o.modo === 'pie' ? o.giro0 ?? o.giro : o.giro;
+          const meta = o.anda ? o.giro : o.atento ? rumboA : o.con ? Math.atan2(o.con.pos.x - o.pos.x, o.con.pos.z - o.pos.z) : o.modo === 'pie' ? o.giro0 ?? o.giro : o.giro;
           let dg = meta - obj.rotation.y; dg = Math.atan2(Math.sin(dg), Math.cos(dg));       // gira suave hacia su rumbo
           obj.rotation.y += dg * Math.min(1, dt * (o.atento ? 4 : 6));
-          if (o.ve > 0.02 && !o.atento) { let a = rumboA - obj.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.9) giraCabeza(o.huesos, THREE.MathUtils.clamp(a, -1.1, 1.1) * o.ve, o.reposo); }
+          if (o.ve > 0.02 && (!o.atento || o.anda)) { let a = rumboA - obj.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) < 1.9) giraCabeza(o.huesos, THREE.MathUtils.clamp(a, -1.1, 1.1) * o.ve, o.reposo); }
         } else if (o.modo === 'sentado') {
           obj.position.set(o.pos.x, o.pos.y + 0.10 - o.pelvis * obj.scale.y, o.pos.z);
           posaSentado(o.huesos, o.frente, 1, 0.15);

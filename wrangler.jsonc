@@ -23,7 +23,12 @@
     "MODELO_CHARLA": "claude-opus-5-6",
     // Topes diarios de turnos redactados con el modelo: en total y por visitante (pasado el tope contesta el motor local)
     "CHARLA_TOPE_DIA": "4000",
-    "CHARLA_TOPE_VISITANTE": "250"
+    "CHARLA_TOPE_VISITANTE": "250",
+    // Voz de los habitantes (/api/voz, ElevenLabs). La llave va aparte, como secreto: npx wrangler secret put ELEVENLABS_API_KEY
+    // eleven_v4_turbo es la versión 4 rápida (contesta en ~0.1 s). Topes diarios en letras: en total y por visitante
+    "MODELO_VOZ": "eleven_v4_turbo",
+    "VOZ_TOPE_DIA": "6000",
+    "VOZ_TOPE_VISITANTE": "2500"
   },
   "routes": [{ "pattern": "isla.capitaltorreon.com", "custom_domain": true }],
   "workers_dev": false,

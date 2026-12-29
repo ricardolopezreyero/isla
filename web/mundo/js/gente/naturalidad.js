@@ -14,7 +14,10 @@
 //  5. Carácter   · la energía, el humor y el ánimo de hoy tiñen cada respuesta (hay quien anda de malas).
 //  6. Iniciativa · cada dos o tres turnos cuenta algo propio en vez de sólo preguntar.
 //  7. Ritmo      · tarda en contestar lo que tardaría una persona en decirlo.
-//  8. Invitación · si lo invitan a un lugar, acepta; si nadie invita y hay confianza, invita él, una sola vez.
+//  8. Invitación · a comer o a tomar algo, acepta. A caminar por la isla decide según su carácter, su ánimo, la confianza
+//                  y si está trabajando (`seAnima`): puede decir que no, explicar por qué y proponer otra cosa. Y si hay
+//                  confianza invita él; si le dicen que no, no insiste y sigue la plática.
+//  8b. De paseo   · mientras caminan juntos comenta el camino, cuenta algo suyo o pregunta, sin llenar cada silencio.
 //  9. La cuenta  · si él invitó, ofrece pagar; si el visitante dice que paga: «Yo, 50%, si te parece»;
 //                  si el visitante insiste: «Te lo agradezco mucho».
 // 10. Honestidad · si le preguntan en serio si es una persona real, dice que es un habitante virtual de la isla.
@@ -32,12 +35,19 @@ export const CITAS = {
   spa: { nombre: 'el spa', a: 'al spa', pieza: 'spa' },
   marina: { nombre: 'la marina', a: 'a la marina', pieza: 'club_nautico' },
   lobby: { nombre: 'el lobby', a: 'al lobby', pieza: 'lobby' },
+  villa: { nombre: 'las villas', a: 'a ver las villas', pieza: 'villa' },
+  horizonte: { nombre: 'Villa Horizonte', a: 'a Villa Horizonte', pieza: 'horizonte', lejos: true },
+  otro_lado: { nombre: 'el otro lado de la isla', a: 'al otro lado de la isla', lejos: true },
+  cueva: { nombre: 'una cueva que casi nadie conoce', a: 'a la cueva', lejos: true, secreto: true },
 };
+/** A dónde se puede ir caminando y platicando (los demás son para sentarse a la mesa). */
+export const PASEOS = ['playa', 'alberca', 'mirador', 'marina', 'spa', 'villa', 'otro_lado', 'horizonte', 'cueva'];
 const PISTAS_LUGAR = [
+  ['otro_lado', /\b(otro lado|cruzar la isla|toda la isla|la vuelta a la isla)\b/], ['cueva', /\b(cuevas?|gruta|caverna|lugar secreto|algo secreto|rincon secreto)\b/], ['horizonte', /\bvilla horizonte\b/],
   ['restaurante', /\b(restaurante|restaurant|cenar|cenamos|cena|comer|comemos|comida|desayun\w*|almorzar|almuerzo|tacos|mesa)\b/],
   ['bar', /\b(bar|trago|tragos|copa|copas|coctel|cocteles|cerveza|chela|mezcal|tequila|vino|brindar|cafe|cafecito)\b/],
   ['mirador', /\b(mirador|crater|volcan)\b/], ['alberca', /\b(alberca|piscina|nadar)\b/], ['spa', /\b(spa|masaje)\b/],
-  ['marina', /\b(marina|yate|lancha|muelle|velero)\b/], ['playa', /\b(playa|fogata|bailar|fiesta|arena|mar)\b/], ['lobby', /\b(lobby|recepcion)\b/],
+  ['marina', /\b(marina|yate|lancha|muelle|velero)\b/], ['villa', /\b(villas?)\b/], ['playa', /\b(playa|fogata|bailar|fiesta|arena|mar)\b/], ['lobby', /\b(lobby|recepcion)\b/],
 ];
 // Temas que el visitante menciona de pasada: sirven para contestar con eco en vez de con una frase hueca
 const TEMAS = [
@@ -59,7 +69,7 @@ const ECOS = {
   musica: ['De noche hay fogata y baile en la playa. Se pone muy bien.', 'A mí la música me saca de cualquier mal día.'],
   viaje: ['El viaje es largo, pero cuando ves la isla desde el aire se te olvida.', 'Lo bueno es que ya estás aquí.'],
 };
-const INVITA = /\b(te invito|los invito|vamos a|vamonos|vamos por|vamos al|acompaname|me acompanas|quieres ir|te gustaria ir|quieres venir|vienes conmigo|ven conmigo|se te antoja|te late|te animas|salimos|quieres (cenar|comer|desayunar|tomar|bailar)|te gustaria (cenar|comer|desayunar|tomar)|cenamos|comemos|desayunamos|tomamos algo|nos tomamos|te llevo a|vayamos)\b/;
+const INVITA = /\b(acompanarme|(quieres|puedes|podrias|gustaria|te gustaria) acompanar|acompanas|acompanarias|vamos a caminar|caminamos|damos una vuelta|dar una vuelta|un paseo|caminar conmigo|te invito|los invito|vamos a|vamonos|vamos por|vamos al|acompaname|me acompanas|quieres ir|te gustaria ir|quieres venir|vienes conmigo|ven conmigo|se te antoja|te late|te animas|salimos|quieres (cenar|comer|desayunar|tomar|bailar)|te gustaria (cenar|comer|desayunar|tomar)|cenamos|comemos|desayunamos|tomamos algo|nos tomamos|te llevo a|vayamos)\b/;
 
 /** Qué quiso decir el visitante. Devuelve banderas sencillas; no adivina más de lo que lee. */
 export function lee(texto) {
@@ -77,6 +87,9 @@ export function lee(texto) {
   I.acepta = !/^no\b/.test(t) && (/^(si|claro|va|sale|vamos|vamonos|por supuesto|de acuerdo|ok|okay|okey|orale|perfecto|con gusto|acepto|me late|jalo|dale|bueno|esta bien|hecho|encantad[oa]|simon|andale|venga|adelante|me parece)\b/.test(t) || /\b(me encantaria|con mucho gusto|claro que si|me parece bien|me parece perfecto|por que no|suena bien|de una)\b/.test(t));
   I.rechaza = /^(no\b|nel|mejor no|ahorita no|paso)/.test(t) || /\b(otro dia|no puedo|no gracias|tal vez luego|quiza despues|mejor despues|en otra ocasion)\b/.test(t);
   if (INVITA.test(t) && !I.yoPago) { const l = PISTAS_LUGAR.find(([, re]) => re.test(t)); I.invita = { lugar: l ? l[0] : null }; }
+  I.sigueme = /\b(sigueme|me acompanas|acompaname|acompanarme|quieres acompanar|ven conmigo|vente|ven|camina conmigo|caminemos|caminamos|vamos a caminar|damos una vuelta|dar una vuelta|un paseo)\b/.test(t) && !(I.invita && I.invita.lugar);
+  I.esperame = /\b(esperame|espera aqui|esperame aqui|detente|parate|alto|quedate aqui|un momento|descansemos)\b/.test(t);
+  I.sigamos = /\b(sigamos|seguimos|continuemos|vamos|avancemos|ya|listo|lista)\b/.test(t);
   I.preguntaNombre = /\b(como te llamas|tu nombre|quien eres|como se llama|cual es tu nombre|con quien tengo el gusto)\b/.test(t);
   I.preguntaOficio = /\b(a que te dedicas|en que trabajas|de que trabajas|tu trabajo|tu profesion|a que se dedica|que haces aqui|que haces en la isla|trabajas aqui|que estudiaste|eres (doctor|doctora|medic[oa]|enfermer[oa]|policia))\b/.test(t);
   I.preguntaOrigen = /\b(de donde eres|de donde vienes|de donde es|donde vives|de que parte|de que ciudad|de que pais)\b/.test(t);
@@ -119,8 +132,28 @@ const saludoHora = h => h >= 5 && h < 12 ? 'Buenos días' : h >= 12 && h < 20 ? 
 /** Estado de una conversación. `recuerdo` = lo que quedó guardado de visitas anteriores con esta persona. */
 export function nuevoEstado(recuerdo) {
   return { turnos: 0, confianza: recuerdo?.veces ? 2 : 0, visitante: recuerdo?.nombre || null, veces: recuerdo?.veces || 0,
-    invitacion: null, invito: null, lugar: null, propuso: -9, enMesa: false, turnosMesa: 0, sugirioCuenta: false, cuenta: null, paga: null,
+    invitacion: null, invito: null, lugar: null, propuso: -9, propuestas: 0, noes: 0, paseo: null, enMesa: false, turnosMesa: 0, sugirioCuenta: false, cuenta: null, paga: null,
     dijo: [], pregunto: [], seguidas: 0, presentado: false, fin: false, n: 0 };
+}
+
+const suerte = (...x) => { let h = 2166136261; for (const c of x.join('|')) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h = Math.imul(h ^ (h >>> 15), 2246822507); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
+const ACOMPANA = /gu[ií]a|anfitri|concierge|botones|mayordom|chofer|biólog|recepcionista/i;      // del equipo, a quienes les toca acompañar
+/** A dónde le gustaría ir a esta persona (siempre lo mismo el mismo día). `menos` = lo que no. */
+export function seLeAntoja(p, dia, menos = []) {
+  const l = ['playa', 'mirador', 'alberca', 'marina', 'spa', 'villa', 'otro_lado'].filter(x => !menos.includes(x));
+  return l[Math.floor(suerte(p.id, dia, 'antojo') * l.length)];
+}
+/** ¿Se anima a ir caminando a `lugar`? Devuelve { va, motivo, contra }: el porqué del no y, a veces, lo que propone a cambio. */
+export function seAnima(e, p, lugar, ctx = {}) {
+  const dia = ctx.dia ?? 0, hora = ctx.hora ?? 19;
+  if (p.rol === 'equipo') return ACOMPANA.test(p.oficio) ? { va: true } : { va: false, motivo: 'turno', contra: null };
+  let n = 0.22 + (p.sociable ?? 0.6) * 0.34 + (p.alegria ?? 0.7) * 0.20 + Math.min(e.confianza, 5) * 0.09 + (e.veces ? 0.2 : 0) + (suerte(p.id, dia, lugar) - 0.5) * 0.34;
+  if (CITAS[lugar]?.lejos) n -= 0.10;
+  if (lugar === 'cueva') n -= 0.06;
+  if (hora < 6 || hora >= 23) n -= 0.12;
+  if (n >= 0.60) return { va: true };
+  const motivo = lugar === 'cueva' && e.confianza < 2 ? 'poca_confianza' : (p.alegria ?? 0.7) < 0.48 ? 'cansancio' : ['espera', 'cansancio', 'otro_plan'][Math.floor(suerte(p.id, dia, 'no') * 3)];
+  return { va: false, motivo, contra: n > 0.44 && e.noes < 2 ? seLeAntoja(p, dia, [lugar, 'otro_lado', e.lugar]) : null };
 }
 
 /** Qué le toca hacer al habitante en este turno. Cambia `e` y devuelve la directiva. */
@@ -159,12 +192,23 @@ export function decide(e, I, p, ctx = {}) {
   if (I.despedida) { e.fin = true; d.acto = 'despide'; return d; }
 
   // ── Invitaciones ──────────────────────────────────────────────────────────────────────────
-  if (I.invita && !(e.enMesa && (!I.invita.lugar || I.invita.lugar === e.lugar))) {
+  const responde = I.acepta && e.invitacion === 'propuesta' && !I.invita?.lugar;            // «va, vamos» contesta a su invitación, no hace otra
+  // De paseo: pararse, seguir o cambiar de rumbo sin dejar de platicar
+  if (e.paseo && (I.esperame || (I.sigamos && e.paseo.quieto && !I.invita?.lugar))) { e.paseo.quieto = I.esperame; d.acto = I.esperame ? 'aguarda' : 'retoma'; return d; }
+  const lugar = responde ? null : I.invita?.lugar || null, aCaminar = !responde && (I.sigueme || PASEOS.includes(lugar)) && !e.enMesa;
+  if (aCaminar && !(e.paseo && (lugar || 'libre') === e.paseo.id)) {
+    const a = lugar || 'libre', q = e.paseo ? { va: true } : seAnima(e, p, a, ctx);
+    if (q.va) { e.invitacion = 'aceptada'; e.invito = 'visitante'; e.lugar = d.lugar = lugar || 'libre'; d.acto = lugar ? 'acepta_paseo' : 'sigue'; return d; }
+    e.noes++; d.acto = 'declina'; d.motivo = q.motivo; d.pidio = a; d.lugar = q.contra;
+    if (q.contra) { e.invitacion = 'propuesta'; e.invito = 'avatar'; e.propuso = e.turnos; e.lugar = q.contra; } else if (e.invitacion !== 'aceptada') e.invitacion = null;
+    return d;
+  }
+  if (!responde && !aCaminar && !e.paseo && I.invita && !(e.enMesa && (!I.invita.lugar || I.invita.lugar === e.lugar))) {
     e.invitacion = 'aceptada'; e.invito = 'visitante'; e.lugar = d.lugar = I.invita.lugar || comidaDe(ctx.hora ?? 19).lugar; e.enMesa = false; e.cuenta = null;
     d.acto = 'acepta_invitacion'; return d;
   }
   if (e.invitacion === 'propuesta') {
-    if (I.acepta && !I.rechaza) { e.invitacion = 'aceptada'; d.acto = 'celebra'; return d; }
+    if (I.acepta && !I.rechaza) { e.invitacion = 'aceptada'; d.acto = 'celebra'; d.lugar = e.lugar; return d; }
     if (I.rechaza) { e.invitacion = 'rechazada'; d.acto = 'sin_presion'; return d; }
     if (e.turnos - e.propuso > 2) e.invitacion = 'rechazada';      // no contestó: no se insiste
   }
@@ -174,17 +218,34 @@ export function decide(e, I, p, ctx = {}) {
   if (e.enMesa) {
     e.turnosMesa++;
     if (!e.cuenta && !e.sugirioCuenta && e.turnosMesa >= 5) { e.sugirioCuenta = true; d.extra.push('sugiere_cuenta'); }
-  } else if (!e.invitacion && e.confianza >= 3 && e.turnos >= 4 + Math.round((1 - (p.sociable ?? 0.6)) * 5)) {
-    e.invitacion = 'propuesta'; e.invito = 'avatar'; e.propuso = e.turnos; e.lugar = d.lugar = comidaDe(ctx.hora ?? 19).lugar;
-    d.extra.push('invita');
+  } else if (!e.paseo && ((!e.invitacion && e.turnos - e.propuso > 5) || (e.invitacion === 'rechazada' && e.propuestas < 2 && e.turnos - e.propuso > 7)) && e.confianza >= 3 && e.turnos >= 4 + Math.round((1 - (p.sociable ?? 0.6)) * 5)) {
+    propone(e, p, ctx, d); d.extra.push('invita');
   }
   return d;
+}
+
+/** La persona invita: a comer, a caminar a su lugar preferido o, si ya hay confianza, a una cueva. */
+function propone(e, p, ctx, d) {
+  const x = suerte(p.id, ctx.dia ?? 0, e.propuestas, 'que'), trabaja = p.rol === 'equipo' && !ACOMPANA.test(p.oficio);
+  e.lugar = d.lugar = trabaja || x < 0.34 ? comidaDe(ctx.hora ?? 19).lugar : ctx.hayCuevas && e.confianza >= 4 && x > 0.72 ? 'cueva' : seLeAntoja(p, ctx.dia ?? 0, [e.lugar, ...(e.visto || [])]);
+  e.invitacion = 'propuesta'; e.invito = 'avatar'; e.propuso = e.turnos; e.propuestas++;
+}
+/** Quien va pasando invita de entrada («¿me acompañas a…?»). Devuelve la directiva con la que abre la plática. */
+export function invitaDeEntrada(e, p, lugar) {
+  e.turnos = 1; e.presentado = true; e.lugar = lugar; e.invitacion = 'propuesta'; e.invito = 'avatar'; e.propuso = 1; e.propuestas = 1;
+  return { acto: 'invita_entrada', extra: [], lugar, frase: null };
+}
+/** De camino, cuando nadie ha dicho nada en un rato. */
+export function deCamino() { return { acto: 'camino', extra: [], lugar: null, frase: null }; }
+/** Cómo se dice la invitación a un lugar. */
+export function fraseInvita(lugar) {
+  return lugar === 'cueva' ? '¿me quieres acompañar a una cueva? Casi nadie la conoce.' : lugar === 'libre' ? '¿caminamos un rato?' : `¿me quieres acompañar ${(CITAS[lugar] || CITAS.playa).a}? Vamos platicando.`;
 }
 
 /** Al sentarse juntos. Devuelve la directiva de llegada. */
 export function llegada(e) {
   const cita = CITAS[e.lugar] || CITAS.restaurante;
-  e.enMesa = !!cita.cuenta; e.turnosMesa = 0; e.sugirioCuenta = false; e.cuenta = null; e.paga = null; e.invitacion = 'cumplida';
+  e.paseo = null; e.enMesa = !!cita.cuenta; e.turnosMesa = 0; e.sugirioCuenta = false; e.cuenta = null; e.paga = null; e.invitacion = cita.cuenta ? 'cumplida' : null; e.propuso = e.turnos; e.visto = [...(e.visto || []), e.lugar];
   return { acto: cita.cuenta ? 'mesa_llega' : 'lugar_llega', extra: [], lugar: e.lugar, frase: null };
 }
 
@@ -238,7 +299,7 @@ export function local(e, d, p, I, ctx = {}) {
   const tu = e.visitante ? `, ${e.visitante}` : '';
   const cita = CITAS[d.lugar] || CITAS.restaurante, com = comidaDe(hora);
   const P = [];
-  const fijo = { honesto: 1, corta: 1, despide: 1 }[d.acto] || d.acto.startsWith('cuenta');
+  const fijo = { honesto: 1, corta: 1, despide: 1, declina: 1, acepta_paseo: 1, sigue: 1, aguarda: 1, retoma: 1 }[d.acto] || d.acto.startsWith('cuenta');
 
   // 1 · Contestar lo que preguntaron (antes que cualquier otra cosa)
   const R = [];
@@ -252,7 +313,7 @@ export function local(e, d, p, I, ctx = {}) {
   if (I.preguntaTiempo) R.push(equipo ? `Llevo ${p.anios} año${p.anios > 1 ? 's' : ''} aquí, y contando.` : `Es mi noche ${p.noche} de ${p.noches}.` + (p.noches - p.noche <= 1 ? ' Ya casi me voy, qué tristeza.' : ' Todavía me queda isla.'));
   if (I.preguntaGustos) { const g = p.gustos; R.push(`Me gusta ${g[0]} y ${g[1]}. Bueno, y ${g[2]}.`); e.dijo.push('gusto0', 'gusto1'); }
   if (I.preguntaComida) { R.push(`Yo muero por ${p.antojo}. Y de tomar, ${p.bebida}.`); e.dijo.push('antojo'); }
-  if (I.preguntaCuevas) R.push('¿Cuevas? Aquí lo que hay son senderos preciosos; si subes al mirador al atardecer, me vas a dar la razón.');
+  if (I.preguntaCuevas && !['acepta_paseo', 'declina', 'celebra'].includes(d.acto) && e.lugar !== 'cueva') R.push('¿Cuevas? Aquí lo que hay son senderos preciosos; si subes al mirador al atardecer, me vas a dar la razón.');
   else if (I.preguntaIsla) { R.push(equipo ? p.dato + '.' : `A mí me encanta ${p.rincon}. No te lo pierdas.`); e.dijo.push(equipo ? 'dato' : 'rincon'); }
   if (I.preguntaHistoria) { R.push(equipo ? `Soy de ${p.ciudad} y llevo ${p.anios} año${p.anios > 1 ? 's' : ''} aquí de ${p.oficio}. ${p.sueno1}.` : `Soy ${p.oficio}, de ${p.ciudad}. ${p.viaje1}. ${p.sueno1}.`); e.dijo.push('oficio', 'origen', 'viaje', 'sueno'); }
   if (I.chiste) R.push((p.humor ?? 0.5) < 0.35 ? 'Uy, soy malísim' + G(p, 'o', 'a') + ' para los chistes. Mejor cuéntame uno tú.' : toma(e, p, CHISTES));
@@ -290,6 +351,31 @@ export function local(e, d, p, I, ctx = {}) {
       P.push(bajo ? `Pues… sí, me va a caer bien. Vamos ${cita.a}.` : callado ? `Sí, gracias. Acepto con gusto.` : toma(e, p, [`¡Claro que sí! Me encantaría ir ${cita.a}.`, `Va, con mucho gusto. Vamos ${cita.a}.`, `¡Me encantaría! Justo traía ganas.`]));
       P.push('¿Vamos de una vez?');
       break;
+    case 'acepta_paseo':
+      if (resp) P.push(resp);
+      if (d.lugar === 'cueva') P.push(toma(e, p, ['¿Quién te contó? Va, te llevo… pero no se lo digas a nadie.', 'Shhh. Casi nadie la conoce. Ven, es por aquí.']));
+      else P.push(bajo ? `Pues… sí, caminar me va a caer bien. Vamos ${cita.a}.` : equipo ? `Con mucho gusto te acompaño ${cita.a}.` : toma(e, p, [`¡Va! Te acompaño ${cita.a}.`, `Sí, vamos ${cita.a}. Me hacía falta caminar.`, `Jalo. Vamos ${cita.a} y platicamos en el camino.`]));
+      break;
+    case 'declina': {
+      if (resp) P.push(resp);
+      const M = { turno: ['Me encantaría, pero ahorita estoy en turno.', 'Ay, no puedo dejar mi puesto. En cuanto salga, con gusto.'], cansancio: ['Ahorita no, la verdad estoy cansad' + G(p, 'o', 'a') + '.', 'Uf, hoy no me dan las piernas.'],
+        espera: ['Ahorita no puedo, estoy esperando a alguien.', 'Me encantaría, pero quedé de verme aquí con unos amigos.'], otro_plan: ['Hoy no, ya tengo un plan. Pero gracias por invitarme.', 'Mejor otro día, ¿sí?'], poca_confianza: ['¿A una cueva? Apenas nos conocemos… primero platícame de ti.', 'Mmm, primero cuéntame quién eres.'] }[d.motivo] || ['Ahorita no, pero gracias.'];
+      P.push(toma(e, p, M));
+      if (d.lugar) P.push(`Pero si quieres, vamos ${(CITAS[d.lugar] || CITAS.playa).a}. ¿Te late?`); else if (d.motivo !== 'poca_confianza') P.push(toma(e, p, ['¿Y tú qué has visto de la isla?', 'Pero platicamos aquí un rato.', 'Cuéntame, ¿a dónde has ido?']));
+      break;
+    }
+    case 'sigue': P.push(toma(e, p, ['Va, te sigo.', 'Vamos. Tú dices por dónde.', 'Sí, caminemos un rato.'])); break;
+    case 'aguarda': P.push(toma(e, p, ['Claro, aquí te espero.', 'Va, descansamos un momento.'])); break;
+    case 'retoma': P.push(toma(e, p, ['Va, sigamos.', 'Vamos, por aquí.'])); break;
+    case 'invita_entrada': P.push(`${alto ? '¡Hola!' : 'Hola.'} Soy ${p.nombre}. Oye, ${fraseInvita(d.lugar)}`); e.dijo.push('nombre'); break;
+    case 'camino': {
+      const x = azar(e, p), noche = hora >= 19.5 || hora < 5.5, falta = ctx.minutos;
+      const V = noche ? ['Mira qué cielo. En la ciudad no se ven tantas estrellas.', 'De noche la isla huele distinto, ¿ya lo notaste?', 'Escucha los grillos.'] : hora < 10 ? ['A esta hora la luz está preciosa.', 'Qué fresco se siente en la mañana.', 'Mira, ya andan los colibríes.'] : ['Mira nada más qué verde está todo.', 'Se oye el mar desde aquí.', 'Me gusta caminar por aquí, siempre corre airecito.'];
+      if (falta >= 2 && !e.dijo.includes('falta') && x < 0.3) { e.dijo.push('falta'); P.push(`Vamos bien, faltan como ${falta} minutos.`); }
+      else if (x < 0.42) { const v = V.find((t, i) => !e.dijo.includes('v' + hora.toFixed(0) + i)); if (v) { e.dijo.push('v' + hora.toFixed(0) + V.indexOf(v)); P.push(v); } else P.push(compartir(e, p) || preguntar(e, p)); }
+      else P.push(x < 0.75 ? compartir(e, p) || preguntar(e, p) : preguntar(e, p) || compartir(e, p));
+      break;
+    }
     case 'celebra': P.push(toma(e, p, ['¡Perfecto! Vamos.', 'Qué bueno. Vámonos, yo te guío.', '¡Eso! Vamos de una vez.'])); break;
     case 'sin_presion': P.push(toma(e, p, ['No te preocupes, otro día será.', 'Sin problema. Cuando gustes.', 'Claro, no hay prisa.'])); break;
     case 'mesa_llega':
@@ -297,7 +383,8 @@ export function local(e, d, p, I, ctx = {}) {
       P.push(`Yo voy a pedir ${p.antojo} y ${p.bebida}.` + (e.invito === 'avatar' ? ' Tú pide lo que quieras, ¿eh?' : '') + ' ¿Tú qué vas a pedir?');
       e.dijo.push('antojo');
       break;
-    case 'lugar_llega': P.push(toma(e, p, ['Llegamos. Qué lugar, ¿no?', 'Aquí es. Nunca me canso de venir.', 'Mira qué bonito está.'])); break;
+    case 'lugar_llega': if (e.lugar === 'cueva') { P.push(toma(e, p, ['Aquí es. Mira cómo entra la luz… te dije que valía la pena.', 'Llegamos. Baja la voz tantito y escucha el agua.'])); break; }
+      P.push(toma(e, p, ['Llegamos. Qué lugar, ¿no?', 'Aquí es. Nunca me canso de venir.', 'Mira qué bonito está.'])); break;
     case 'cuenta_ofrece': if (resp) P.push(resp); P.push('Ya llegó la cuenta. ' + d.frase); break;
     case 'cuenta_espera': if (resp) P.push(resp); P.push(e.cuenta === 'mitad' ? '¿Te parece mitad y mitad?' : e.cuenta === 'ofrecio' ? 'De veras, yo invité: déjame pagar.' : 'Ya llegó la cuenta. ¿Cómo le hacemos?'); break;
     case 'cuenta_mitad': case 'cuenta_agradece': case 'cuenta_cierra_mitad': case 'cuenta_avatar_paga': case 'cuenta_cierra_avatar':
@@ -324,7 +411,8 @@ export function local(e, d, p, I, ctx = {}) {
     }
   }
   // 3 · Lo que se agrega al final: invitar o sugerir la cuenta
-  if (d.extra.includes('invita')) P.push(d.lugar === 'bar' ? `Oye, ¿se te antoja algo de tomar? Te invito un trago en el bar de la playa.` : `Oye, ${com.ya.toLowerCase().replace('¿', '¿')} Te invito a ${com.verbo} al restaurante.`);
+  if (d.extra.includes('invita') && !CITAS[d.lugar]?.cuenta) P.push('Oye, ' + fraseInvita(d.lugar));
+  else if (d.extra.includes('invita')) P.push(d.lugar === 'bar' ? `Oye, ¿se te antoja algo de tomar? Te invito un trago en el bar de la playa.` : `Oye, ${com.ya.toLowerCase().replace('¿', '¿')} Te invito a ${com.verbo} al restaurante.`);
   if (d.extra.includes('sugiere_cuenta')) P.push('¿Pedimos la cuenta?');
   const texto = tono(e, p, P.filter(Boolean).join(' '));
   e.seguidas = /\?\s*$/.test(texto) ? e.seguidas + 1 : 0;
@@ -390,6 +478,13 @@ const ACTOS = {
   corta: 'El visitante fue grosero: dilo con calma y despídete en una frase.',
   despide: 'El visitante se despide: despídete en una frase corta, a tu estilo.',
   acepta_invitacion: 'El visitante te acaba de invitar a {lugar}. ACEPTA con gusto, a tu estilo, y propón ir de una vez.',
+  acepta_paseo: 'El visitante te invita a ir caminando juntos a {lugar}. ACEPTA a tu estilo, en una frase; van a ir platicando.',
+  sigue: 'El visitante te pide caminar con él a donde vaya. Acepta en una frase corta.',
+  declina: 'El visitante te invitó a caminar y hoy NO vas. Di que no con amabilidad, en una frase, por este motivo: {motivo}.{contra} No digas que sí.',
+  aguarda: 'Van de paseo y el visitante te pide detenerse. Di que sí, que esperan un momento.',
+  retoma: 'Van de paseo y retoman el camino. Dilo en pocas palabras.',
+  invita_entrada: 'El visitante va pasando y tú te animas a hablarle: salúdalo, di tu nombre de pila e invítalo a que te acompañe a {lugar}, caminando y platicando. Pregúntale si quiere.',
+  camino: 'Van caminando juntos por la isla y hay un silencio. Di UNA cosa breve: un comentario de lo que se ve, algo tuyo que no hayas contado o una pregunta ligera.',
   celebra: 'El visitante aceptó tu invitación: alégrate en una frase y di que se vayan de una vez.',
   sin_presion: 'El visitante no aceptó tu invitación: dile que no hay problema, sin insistir, y sigue la plática.',
   mesa_llega: 'Acaban de sentarse juntos a la mesa en {lugar}. Comenta el lugar en pocas palabras, di qué vas a pedir (tu antojo y tu bebida) y pregúntale qué va a pedir.{invite}',
@@ -403,6 +498,8 @@ const ACTOS = {
   cuenta_espera: 'Ya llegó la cuenta y aún no se decide quién paga. Pregunta con naturalidad cómo le hacen (si ya propusiste mitad y mitad, pregunta si le parece).',
 };
 export const ACTOS_VALIDOS = Object.keys(ACTOS);
+const MOTIVOS = { turno: 'estás trabajando y no puedes dejar tu puesto', cansancio: 'andas sin energía y quieres descansar', espera: 'estás esperando a alguien', otro_plan: 'ya tienes otro plan', poca_confianza: 'apenas se conocen; primero quieres platicar un poco' };
+export const MOTIVOS_VALIDOS = Object.keys(MOTIVOS);
 /** La indicación de este turno para el modelo (canal del operador, no la ve el visitante). */
 export function apunte(e, d, ctx = {}) {
   const cita = CITAS[d.lugar] || CITAS.restaurante, hora = ctx.hora ?? 19, com = comidaDe(hora);
@@ -410,8 +507,10 @@ export function apunte(e, d, ctx = {}) {
   const L = [`Son las ${hh} en la isla${ctx.sitio ? `; están en ${ctx.sitio}` : ''}${e.enMesa ? `, sentados a la mesa en ${cita.nombre}` : ''}.`];
   if (e.visitante) L.push(`El visitante se llama ${e.visitante}.`);
   if (e.veces) L.push(`Ya habían platicado ${e.veces === 1 ? 'una vez' : e.veces + ' veces'} antes: lo reconoces.`);
-  L.push((ACTOS[d.acto] || ACTOS.platica).replace('{lugar}', cita.nombre).replace('{invite}', e.invito === 'avatar' ? ' Tú invitaste: dile que pida lo que quiera.' : ''));
-  if (d.extra?.includes('invita')) L.push(d.lugar === 'bar' ? 'Además, al final, invítalo a tomar algo al bar de la playa («te invito»).' : `Además, al final, invítalo a ${com.verbo} al restaurante («te invito a ${com.verbo}»), con naturalidad.`);
+  if (e.paseando) L.push('Van caminando juntos y platicando.');
+  L.push((ACTOS[d.acto] || ACTOS.platica).replace('{motivo}', MOTIVOS[d.motivo] || 'hoy no puedes').replace('{contra}', d.acto === 'declina' && d.lugar ? ` En cambio, propón ir juntos a ${cita.nombre} y pregunta si le late.` : '').replace('{lugar}', cita.nombre).replace('{invite}', e.invito === 'avatar' ? ' Tú invitaste: dile que pida lo que quiera.' : ''));
+  if (d.extra?.includes('invita') && !cita.cuenta) L.push(`Además, al final, invítalo a que te acompañe caminando a ${cita.nombre} («¿me quieres acompañar?»), con naturalidad.`);
+  else if (d.extra?.includes('invita')) L.push(d.lugar === 'bar' ? 'Además, al final, invítalo a tomar algo al bar de la playa («te invito»).' : `Además, al final, invítalo a ${com.verbo} al restaurante («te invito a ${com.verbo}»), con naturalidad.`);
   if (d.extra?.includes('sugiere_cuenta')) L.push('Además, al final, sugiere pedir la cuenta.');
   if (d.acto === 'platica' && !d.extra?.length) L.push(e.seguidas >= 2 ? 'En este turno NO hagas pregunta: cuenta algo tuyo.' : 'Si haces pregunta, que sea una sola.');
   L.push('Una o dos frases, de viva voz.');

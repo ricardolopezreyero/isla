@@ -11,6 +11,9 @@
 //   jugador.sumergido → la cámara está bajo la superficie
 //   jugador.buceo     → va bajo el agua por voluntad (no sólo con la cara dentro)
 //   jugador.profOjos  → metros de agua sobre los ojos (0 fuera del agua)
+//
+// De paseo con alguien: jugador.guia = { x, z, vel, rumbo } lo lleva solo hacia ese punto (lo mueve gente/compania.js).
+// Si toca una tecla o la palanca manda él, y a los dos segundos de soltarla el paseo lo retoma.
 import * as THREE from 'three';
 import { alturaXZ } from './datos.js';
 
@@ -19,6 +22,7 @@ const HONDO = 1.30, SOMERO = 1.12;        // profundidad (m) a la que se empieza
 const OJOS_NADO = 0.30;                   // nadando el cuerpo va tendido: los ojos quedan a 30 cm de «pos»
 const FLOTE = 0.25, SNORKEL = -0.27;      // altura de los ojos sobre el mar: cabeza fuera / cara dentro
 const HOLGURA = 0.42;                     // lo más que se acercan los ojos al fondo al bucear
+const _obj2 = new THREE.Vector2();
 const suave01 = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 
 export class Jugador {
@@ -38,6 +42,8 @@ export class Jugador {
     this.palanca = new THREE.Vector2();
     this.activo = false;
     this.pasos = 0;
+    this.guia = null;                      // de paseo: hacia dónde caminar solo
+    this._mando = this._miro = -9;         // cuándo movió por última vez las teclas y la vista
     // Nado
     this.nadando = false;                  // a flote o buceando
     this.sumergido = false;                // la cámara bajo la superficie
@@ -85,6 +91,7 @@ export class Jugador {
     document.addEventListener('pointerlockchange', () => { this.activo = document.pointerLockElement === d; this.alCapturar?.(this.activo); });
     addEventListener('mousemove', e => {
       if (document.pointerLockElement !== d) return;
+      this._miro = this._reloj;
       this.rumbo += e.movementX * 0.0022;
       this.incl = THREE.MathUtils.clamp(this.incl - e.movementY * 0.0022, -1.45, 1.45);
     });
@@ -99,7 +106,7 @@ export class Jugador {
       for (const t of e.changedTouches) {
         const q = toques.get(t.identifier); if (!q) continue;
         if (q.izq) this.palanca.set(THREE.MathUtils.clamp((t.clientX - q.x0) / 60, -1, 1), THREE.MathUtils.clamp((t.clientY - q.y0) / 60, -1, 1));
-        else { this.rumbo += (t.clientX - q.x) * 0.005; this.incl = THREE.MathUtils.clamp(this.incl - (t.clientY - q.y) * 0.005, -1.45, 1.45); }
+        else { this._miro = this._reloj; this.rumbo += (t.clientX - q.x) * 0.005; this.incl = THREE.MathUtils.clamp(this.incl - (t.clientY - q.y) * 0.005, -1.45, 1.45); }
         q.x = t.clientX; q.y = t.clientY;
       }
       e.preventDefault();
@@ -136,8 +143,18 @@ export class Jugador {
     const mojado = THREE.MathUtils.clamp(-this.pos.y / HONDO, 0, 1);
     const rapidez = (corre ? 6.2 : 2.1) * (1 - 0.5 * mojado);
     const l = Math.hypot(ad, la) || 1;
-    const obj = new THREE.Vector2((sr * ad + cr * la) / Math.max(l, 1) * rapidez, (-cr * ad + sr * la) / Math.max(l, 1) * rapidez);
-    this.vel.lerp(obj, 1 - Math.exp(-dt * 10));
+    const obj = _obj2.set((sr * ad + cr * la) / Math.max(l, 1) * rapidez, (-cr * ad + sr * la) / Math.max(l, 1) * rapidez);
+    if (ad || la) this._mando = this._reloj;
+    const g = this.guia;
+    if (g && this._reloj - this._mando > 2) {              // de paseo: camina al lado de quien lo acompaña y voltea hacia donde van
+      const dx = g.x - this.pos.x, dz = g.z - this.pos.z, d = Math.hypot(dx, dz), v = d < 0.3 ? 0 : Math.min(g.vel, d * 1.6);
+      obj.set(d ? dx / d * v : 0, d ? dz / d * v : 0);
+      if (this._reloj - this._miro > 2.5 && !k.has('ArrowLeft') && !k.has('ArrowRight')) {
+        const q = g.rumbo - this.rumbo, giro = Math.atan2(Math.sin(q), Math.cos(q));
+        this.rumbo += giro * Math.min(1, dt * 1.1); this.incl += (-0.04 - this.incl) * Math.min(1, dt * 0.8);
+      }
+    }
+    this.vel.lerp(obj, 1 - Math.exp(-dt * (g ? 5 : 10)));
     let nx = this.pos.x + this.vel.x * dt, nz = this.pos.z + this.vel.y * dt;
 
     // Muros y muebles

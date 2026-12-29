@@ -104,6 +104,11 @@ button kbd { margin-left: 8px; }
 .ch-nombre span { display: block; margin-top: 2px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--oro); }
 .ch-globo { max-width: min(86vw, 420px); white-space: normal; padding: 8px 14px; border-radius: 16px 16px 16px 4px; background: var(--papel); color: var(--tinta); font: 500 15px/1.25 system-ui, sans-serif; box-shadow: 0 6px 22px #0007; animation: ch-sale .25s ease; }
 @keyframes ch-sale { from { opacity: 0; margin-top: 8px; } }
+.ch-globo.ellos { max-width: min(60vw, 260px); padding: 6px 11px; font-size: 13px; background: #f6f1e7e0; box-shadow: 0 4px 14px #0005; }
+.ch-globo.invita { pointer-events: auto; }
+.ch-si { display: flex; gap: 8px; justify-content: center; margin-top: 8px; }
+.ch-si button { padding: 7px 16px; font-size: 14px; color: var(--tinta); background: #0d151712; border-color: #0d151730; }
+.ch-si button.oro { background: var(--tinta); border-color: var(--tinta); color: #fff; font-weight: 600; }
 .ch-panel { position: absolute; left: 18px; bottom: 18px; width: min(380px, calc(100vw - 36px)); max-height: min(62vh, 560px); display: flex; flex-direction: column; pointer-events: auto; border-radius: 20px; background: #0d1517d9; border: 1px solid #ffffff24; backdrop-filter: blur(18px) saturate(1.2); -webkit-backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 18px 60px #000a; overflow: hidden; animation: ch-sube .22s ease; }
 @keyframes ch-sube { from { opacity: 0; transform: translateY(14px); } }
 .ch-panel header { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 16px; border-bottom: 1px solid #ffffff14; }

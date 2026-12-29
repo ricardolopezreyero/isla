@@ -1,10 +1,12 @@
 // RLR · Isla La Encantada · Worker — Ricardo López Reyero
 // Sirve web/ tal cual. Sólo pasan por aquí /proyecciones (página privada) y /api/*.
 // /api/charla (pública, con topes) redacta lo que dicen los habitantes del mundo: ver charla.js.
+// /api/voz (pública, con topes) les pone voz con ElevenLabs: ver voz.js.
 // /proyecciones es pública como cascarón (no trae números): los datos sólo salen de /api/proyecciones/*
 // con un pase del Login de CapitalTorreon cuyo correo esté en PERMITIDOS. Cada visita queda en la bitácora.
 import { verificarPase } from "./verificar.js";
 import { charla } from "./charla.js";
+import { voz } from "./voz.js";
 
 const _RLR = "Ricardo López Reyero", _k = "EYE", _rev = 181218;
 const AUD = ["isla.capitaltorreon.com", "localhost"];
@@ -88,6 +90,7 @@ export default {
     if (url.pathname.startsWith("/api/proyecciones")) return api(req, env, url);
     // RLR · la charla gasta en el modelo: sólo la página de la isla puede pedirla (el navegador siempre manda Origin en un POST)
     if (url.pathname === "/api/charla") return charla(req, env, url, ctx, origenBueno(req.headers.get("origin") || "", env));
+    if (url.pathname === "/api/voz") return voz(req, env, url, origenBueno(req.headers.get("origin") || "", env));
     if (url.pathname.startsWith("/api/")) return json({ ok: false }, 404);
     if (url.pathname === "/proyecciones" || url.pathname === "/proyecciones/" || url.pathname === "/proyecciones/index.html") {
       const r = await env.ASSETS.fetch(new Request(new URL("/proyecciones/", url), req));
