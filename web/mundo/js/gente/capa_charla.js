@@ -137,7 +137,7 @@ export async function monta(mundo) {
     if (!tactil) setTimeout(() => entrada.focus(), 80);
     if (invitado) { c.hist.push({ de: 'h', texto: invitado.texto }); pinta('h', invitado.texto); N.invitaDeEntrada(c.e, p, invitado.lugar); c.e.dijo.push('nombre'); turno('Sí, vamos'); return; }
     // Quien es sociable (o atiende) saluda primero; los demás esperan a que los saluden
-    if (p.rol === 'equipo' || (p.sociable ?? 0.6) >= 0.5 || rec) { c.ocupado = true; responde(c, N.decide(c.e, N.lee(''), p, ctx()), N.lee('')).finally(() => { c.ocupado = false; }); }
+    if (p.rol === 'equipo' || (p.sociable ?? 0.6) >= 0.5 || rec) { c.ocupado = true; responde(c, N.decide(c.e, N.lee(''), p, ctx()), N.lee('')).finally(() => libera(c)); }
     else ofrece(c);
   }
 
@@ -150,15 +150,26 @@ export async function monta(mundo) {
     panel.classList.add('oculto'); entrada.blur();
   }
 
-  async function turno(texto, porVoz = false) {
+  /** Terminó de contestar: si mientras tanto le dijeron algo más, sigue con eso. */
+  function libera(c) {
+    c.ocupado = false; const s = c.espera; if (!s) return; c.espera = null;
+    if (abierta !== c) return s.ok();
+    queueMicrotask(async () => { if (c.ocupado) while (c.ocupado) await pausa(100); if (abierta === c) await turno(s.texto, s.porVoz, true); s.ok(); });
+  }
+
+  async function turno(texto, porVoz = false, yaPintado = false) {
     const c = abierta; texto = String(texto || '').trim().slice(0, 400);
-    if (!c || c.ocupado || !texto) return;
+    if (!c || !texto) return;
+    if (c.ocupado) {                               // está hablando o pensando: se queda apuntado y le contesta en cuanto termine
+      pinta('v', texto); voz.despierta(); const antes = c.espera;
+      return new Promise(ok => { c.espera = { texto: antes ? antes.texto + ' ' + texto : texto, porVoz, ok: () => { antes?.ok(); ok(); } }; });
+    }
     c.ocupado = true; c.porVoz = porVoz; calla(); voz.despierta();
-    pinta('v', texto); c.hist.push({ de: 'v', texto });
+    if (!yaPintado) pinta('v', texto); c.hist.push({ de: 'v', texto });
     const I = N.lee(texto), d = N.decide(c.e, I, c.p, ctx());
     if (I.pido && c.e.enMesa) c.e.pedido = I.pido;
     if (d.acto === 'aguarda' || d.acto === 'retoma') compania.espera(d.acto === 'aguarda');
-    try { await responde(c, d, I); } finally { c.ocupado = false; }
+    try { await responde(c, d, I); } finally { libera(c); }
     // aceptó ir a caminar (o el visitante aceptó su invitación): se echan a andar sin tocar nada más
     if (abierta === c && c.e.invitacion === 'aceptada' && !N.CITAS[c.e.lugar]?.cuenta) { if (c.e.lugar === 'libre') sigueme(c); else caminar(c, c.e.lugar); }
   }
@@ -264,7 +275,7 @@ export async function monta(mundo) {
     compania.para(); c.o.atento = true; if (abierta !== c) return;
     while (c.ocupado) await pausa(200);
     if (abierta !== c) return; c.ocupado = true;
-    try { await responde(c, N.llegada(c.e), N.lee('')); } finally { c.ocupado = false; }
+    try { await responde(c, N.llegada(c.e), N.lee('')); } finally { libera(c); }
   }
   /** Dejan de caminar donde estén y siguen platicando. */
   function termina(c, texto) {
@@ -312,7 +323,7 @@ export async function monta(mundo) {
     c.o.atento = true;
     await pausa(380); velo.classList.remove('on');
     if (abierta !== c) return;
-    try { await responde(c, N.llegada(c.e), N.lee('')); } finally { c.ocupado = false; }
+    try { await responde(c, N.llegada(c.e), N.lee('')); } finally { libera(c); }
   }
 
   // ── Teclado y ratón ──────────────────────────────────────────────────────────────────────
@@ -397,7 +408,7 @@ export async function monta(mundo) {
       const c = abierta;                                     // de camino, si nadie habla en un rato, comenta algo
       if (c?.e.paseo && !c.e.paseo.quieto && !c.ocupado && !oyendo && !entrada.value && t - (c.dicho ?? t) > SILENCIO && (c.caminos ?? 0) < 9) {
         c.caminos = (c.caminos ?? 0) + 1; c.dicho = t; c.ocupado = true;
-        responde(c, N.deCamino(), N.lee('')).finally(() => { c.ocupado = false; });
+        responde(c, N.deCamino(), N.lee('')).finally(() => libera(c));
       }
       espera -= dt;
       if (espera <= 0) {

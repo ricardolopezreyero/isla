@@ -1,14 +1,15 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // ¿Funciona ir con alguien? Dentro del mundo: invita a caminar, mide que avancen juntos sin separarse ni atorarse, que quien
 // guía espere, «ven conmigo», que alguien te invite al pasar y que dos habitantes platiquen y se vayan juntos.
-//   ISLA_GPU=1 node herramientas/pruebas/platica.cjs [carpeta de fotos] [calidad]
+//   ISLA_GPU=1 node herramientas/pruebas/platica.cjs [carpeta de fotos] [calidad]      sin carpeta no dibuja: sólo revisa lo que pasa, y es mucho más rápido
 const fs = require('fs'), path = require('path'), { abre } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero';
 (async () => {
   const [, , dir = '', calidad = 'media'] = process.argv; if (dir) fs.mkdirSync(dir, { recursive: true });
-  const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&cerebro=local&voz=navegador`, ancho: 1280, alto: 760 });
+  const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&cerebro=local&voz=navegador`, ancho: dir ? 1280 : 480, alto: dir ? 760 : 285, tope: 600000 });
   const foto = async n => { if (dir) fs.writeFileSync(path.join(dir, n + '.jpg'), await pagina.screenshot({ type: 'jpeg', quality: 88 })); };
-  await pagina.evaluate(() => {
+  await pagina.evaluate(dibuja => {
+    if (!dibuja) { const mira = () => mundo.camara.updateMatrixWorld(); mundo.renderer.render = mira; if (mundo.revelado) mundo.revelado.dibuja = mira; }
     mundo.corre(false); document.querySelector('.ayuda')?.classList.add('oculto');
     window.P = { ch: mundo.capas.charla, g: mundo.capas.gente, j: mundo.jugador,
       ya: t => new Promise(r => setTimeout(r, t)),
@@ -17,7 +18,7 @@ const _RLR = 'Ricardo López Reyero';
       async di(t) { await P.ch.di(t); return document.querySelector('.ch-mensajes .ch-h:last-of-type')?.textContent; },
       botones: () => [...document.querySelectorAll('.ch-acciones button')].map(b => b.textContent),
       toca(re) { const b = [...document.querySelectorAll('.ch-acciones button, .ch-si button')].find(b => re.test(b.textContent)); b?.click(); return !!b; } };
-  });
+  }, !!dir);
   let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); };
 
   // 1 · invitar a alguien sociable a la playa y caminar con ella
