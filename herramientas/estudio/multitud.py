@@ -43,6 +43,29 @@ def muestrea(im, uv, radio):
     s = c[y, x]; return s[:, :3] / np.maximum(s[:, 3:], 1e-3), a[y, x, 3]
 
 
+def cercano(a, b, vale=None):
+    """Para cada punto de a, el más cercano de b (y a qué distancia al cuadrado). vale(trozo de a) → a quiénes de b puede mirar."""
+    k, d2 = np.zeros(len(a), int), np.full(len(a), np.inf); b = b.astype(np.float32); bb = (b ** 2).sum(1)
+    for q in np.array_split(np.arange(len(a)), max(1, len(a) // 1000)):
+        c = a[q].astype(np.float32); d = (c ** 2).sum(1)[:, None] + bb - 2 * c @ b.T
+        if vale is not None: d = np.where(vale(q), d, np.inf)
+        k[q] = d.argmin(1); d2[q] = d[np.arange(len(q)), k[q]]
+    return k, np.maximum(d2, 0)
+
+
+def bajo_la_ropa(p, n, z, cerca=0.035, mete=0.014, anillo=0.07):
+    """Con pocos triángulos la piel y la prenda se cruzan. La piel tapada se hunde, y la que queda a más de `anillo` de la orilla, se quita."""
+    piel, tela = np.nonzero(z == 0)[0], np.nonzero(z > 0)[0]; sal, tapada = p.copy(), np.zeros(len(p), bool)
+    if not len(tela): return sal, tapada
+    k, d2 = cercano(p[piel], p[tela], lambda q: n[piel[q]] @ n[tela].T > 0.3)      # sólo la cara de afuera de la tela, no su forro
+    dentro = (d2 < cerca ** 2) & (((p[piel] - p[tela[k]]) * n[tela[k]]).sum(1) < -0.0008)
+    dentro &= p[piel, 1] < 0.72 * p[:, 1].max()                                    # en el escote la piel ya termina en la orilla: hundirla abre rendijas
+    if dentro.any() and not dentro.all():
+        hondo = np.sqrt(cercano(p[piel[dentro]], p[piel[~dentro]])[1]); q = piel[dentro]
+        sal[q] -= n[tela[k[dentro]]] * (mete * np.clip(hondo / 0.03, 0.12, 1))[:, None]; tapada[q[hondo > anillo]] = True
+    return sal, tapada
+
+
 def cuerpo(f):
     j, B = abre(f); P = {k: [] for k in "p n c z b w".split()}; I = []; nv = 0
     malla = next(n["mesh"] for n in j["nodes"] if "skin" in n)
@@ -61,6 +84,7 @@ def cuerpo(f):
         for k, v in zip("pncbw", (p, n, c, lee(j, B, at["JOINTS_0"]), lee(j, B, at["WEIGHTS_0"]))): P[k].append(v)
         P["z"].append(np.full((len(p), 1), ZONA.get(nom, 0))); I.append(i + nv); nv += len(p)
     P = {k: np.concatenate(v) for k, v in P.items()}; I = np.concatenate(I)
+    P["p"], tapada = bajo_la_ropa(P["p"], P["n"], P["z"][:, 0]); I = I[~tapada[I].all(1)]
     # suelda lo repetido (misma posición, zona y casi mismo color) para que la reducción no abra costuras
     llave = np.round(np.concatenate([P["p"] * 4000, P["z"] * 10, P["c"] * 12], 1)).astype(np.int64)
     _, uno, inv = np.unique(llave, axis=0, return_index=True, return_inverse=True); inv = inv.ravel()
