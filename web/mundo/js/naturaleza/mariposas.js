@@ -44,11 +44,11 @@ function material(U) {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aP, iP, iQ, iA, iB; uniform highp sampler2D tFicha; varying vec4 vAla; varying vec3 vTinte; varying vec4 vIris; varying float vLam;
+      attribute vec4 aP, iP, iQ, iA, iB; uniform highp sampler2D tFicha; varying vec4 vAla; varying vec3 vTinte; varying vec4 vIris; varying float vLam, vidrioM;
       vec3 rota( vec4 q, vec3 v ) { return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v ); }`)
       .replace('#include <beginnormal_vertex>', `
       int fichaM = int( iA.z + 0.5 ); vec4 cajaM = texelFetch( tFicha, ivec2( aP.x < 1.5 ? 0 : 1, fichaM ), 0 ), cuerpoM = texelFetch( tFicha, ivec2( 3, fichaM ), 0 ), claroM = texelFetch( tFicha, ivec2( 4, fichaM ), 0 ); vIris = texelFetch( tFicha, ivec2( 2, fichaM ), 0 ); vLam = step( 19.5, iA.z );
-      vec3 pM = position, objectNormal; vAla = vec4( 0.0 ); vTinte = cuerpoM.rgb;
+      vec3 pM = position, objectNormal; vidrioM = cuerpoM.a; vAla = vec4( 0.0 ); vTinte = cuerpoM.rgb;
       if ( aP.x > 0.5 && aP.x < 2.5 ) {
         bool del = aP.x < 1.5; vec2 q = mix( cajaM.xy, cajaM.zw, ( aP.zw * 256.0 - 5.0 ) / 246.0 );                  // en largos de ala: x hacia fuera, y hacia la cabeza
         float barre = del ? iA.w : iA.w * -0.35, cb = cos( barre ), sb = sin( barre ); q = vec2( q.x * cb - q.y * sb, q.x * sb + q.y * cb );      // al descansar, la delantera se guarda detrás de la trasera
@@ -69,7 +69,7 @@ function material(U) {
       objectNormal = rota( iQ, objectNormal );`)
       .replace('#include <begin_vertex>', 'vec3 transformed = iP.xyz + rota( iQ, pM ) * iP.w;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform sampler2D tAlasA, tAlasB; varying vec4 vAla; varying vec3 vTinte; varying vec4 vIris; varying float vLam; float torna = 0.0, relM = 0.0, bajoM = 0.0; vec3 tinM = vec3( 0.0 );`)
+      uniform sampler2D tAlasA, tAlasB; varying vec4 vAla; varying vec3 vTinte; varying vec4 vIris; varying float vLam, vidrioM; float torna = 0.0, relM = 0.0, bajoM = 0.0; vec3 tinM = vec3( 0.0 );`)
       .replace('#include <map_fragment>', `
       if ( vAla.z > 0.5 ) {
         bajoM = gl_FrontFacing ? 0.0 : 1.0; vec2 uvM = vAla.xy + vec2( 0.0, bajoM * 0.125 ), dxM = dFdx( vAla.xy ), dyM = dFdy( vAla.xy );
@@ -78,13 +78,13 @@ function material(U) {
         float luz = dot( t.rgb, vec3( 0.3, 0.6, 0.1 ) ); relM = luz;
         float cerca = 1.0 - smoothstep( 0.25, 0.9, granoM ); if ( cerca > 0.0 ) { vec2 e = uvM * float( textureSize( tAlasA, 0 ).x ) * vec2( 1.6, 2.4 ); e.x += 0.5 * mod( floor( e.y ), 2.0 ); vec2 ce = floor( e ), fe = fract( e ); float az = fract( sin( dot( ce, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ); t.rgb *= 1.0 + cerca * ( ( az - 0.5 ) * 0.16 - 0.14 * smoothstep( 0.6, 1.0, fe.y ) ); }      // de muy cerca, hileras de escamas
         vec3 ti = vIris.rgb; float pi = max( max( ti.r, ti.g ), ti.b ) + 1e-4, pt = max( max( t.r, t.g ), t.b ) + 1e-4; torna = vIris.a * ( 1.0 - bajoM * 0.85 ) * smoothstep( 0.55, 0.12, distance( t.rgb / pt, ti / pi ) ) * smoothstep( 0.03, 0.25, pt ); tinM = ti;
-        diffuseColor = vec4( t.rgb, t.a );
+        float orillaM = clamp( ( t.a - 0.5 ) / max( fwidth( t.a ), 0.02 ) + 0.5, 0.0, 1.0 ); diffuseColor = vec4( t.rgb, vidrioM > 0.5 ? t.a : orillaM ); if ( diffuseColor.a < ( vidrioM > 0.5 ? 0.09 : 0.35 ) ) discard;      // orilla limpia: sin halo
       } else { diffuseColor.rgb = vTinte; if ( vAla.w < 1.0 ) diffuseColor.rgb *= 0.86 + 0.28 * fract( sin( dot( floor( vec2( vAla.y * 420.0, vViewPosition.x * 900.0 ) ), vec2( 12.98, 78.2 ) ) ) * 43758.5 ); }`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vAla.z > 0.5 ? mix( diffuseColor.a < 0.6 ? 0.18 : 0.66, 0.30, torna ) : vAla.w > 1.5 ? 0.12 : 0.9;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       if ( vAla.z > 0.5 ) {                                                  // las venas hacen relieve; el tornasol se enciende de frente y se va al violeta de lado
         vec3 sx = dFdx( - vViewPosition ), sy = dFdy( - vViewPosition ), r1 = cross( sy, normal ), r2 = cross( normal, sx ); float det = dot( sx, r1 );
-        normal = normalize( abs( det ) * normal - sign( det ) * ( dFdx( relM ) * r1 + dFdy( relM ) * r2 ) * 0.0022 );
+        normal = normalize( abs( det ) * normal - sign( det ) * ( dFdx( relM ) * r1 + dFdy( relM ) * r2 ) * 0.0011 * ( 1.0 - 0.85 * smoothstep( 0.25, 0.7, relM ) ) );
         vec3 hacia = normalize( vViewPosition ); float nv = abs( dot( normal, hacia ) ), nh = 0.0;
         #if NUM_DIR_LIGHTS > 0
         nh = pow( max( dot( normal, normalize( hacia + directionalLights[ 0 ].direction ) ), 0.0 ), 6.0 );
@@ -92,6 +92,7 @@ function material(U) {
         vec3 lado = mix( tinM.brg * vec3( 0.9, 0.55, 1.2 ), tinM, smoothstep( 0.15, 0.65, nv ) ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * ( 0.45 + 0.75 * nv ) + lado * ( 0.10 + 0.95 * nh + 0.22 * nv ), torna );
       }`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+      if ( vAla.z > 0.5 && vidrioM < 0.5 ) { reflectedLight.indirectSpecular *= mix( 0.22, 0.8, torna ); reflectedLight.directSpecular *= mix( 0.12, 1.0, torna ); }      // el ala es terciopelo, no plástico
       #if NUM_DIR_LIGHTS > 0
       if ( vAla.z > 0.5 ) reflectedLight.directDiffuse += directionalLights[ 0 ].color * max( 0.0, - dot( normal, directionalLights[ 0 ].direction ) ) * diffuseColor.rgb * diffuseColor.rgb * 0.24;      // a contraluz, el ala se enciende como vitral
       #endif`);
@@ -111,9 +112,9 @@ export async function mariposas(mundo, H, S) {
   const lam = [{ zona: null, tex: null, lista: [] }, { zona: null, tex: null, lista: [] }], URL_ = z => `./tex/fauna/mariposas_${z}${cal === 'alta' ? '' : '_baja'}.webp`; let bajando = null;
   async function trae(zona, k) {
     bajando = zona; try {
-      const t = await lamina(URL_(zona)), L = lam[k], vieja = L.tex; for (const m of vivas) if (m.lam === k) nace(m, true);        // las de la sección que se deja se mudan con la nueva
+      const t = await lamina(URL_(zona)), L = lam[k], vieja = L.tex;
       L.zona = zona; L.tex = t; L.lista = D.secciones[zona]; U[k ? 'tAlasB' : 'tAlasA'].value = t; vieja?.suelta();
-      L.lista.forEach(e => { const o = (k * 20 + e.k) * 20, [a, b] = e.u.split('/'), [ih, is] = (e.iris || '#000000:0').split(':'); ficha.set(e.D, o); ficha.set(e.T, o + 4); hex(ih, o + 8, +is); hex(a, o + 12, 1); hex(b, o + 16, { salta: 1.75, brinca: 0.85, planea: 0.85, vidrio: 0.7, buho: 1.15, veloz: 1.2 }[e.v] ?? 1); }); tFicha.needsUpdate = true;
+      L.lista.forEach(e => { const o = (k * 20 + e.k) * 20, [a, b] = e.u.split('/'), [ih, is] = (e.iris || '#000000:0').split(':'); ficha.set(e.D, o); ficha.set(e.T, o + 4); hex(ih, o + 8, +is); hex(a, o + 12, e.w ? 1 : 0); hex(b, o + 16, { salta: 1.75, brinca: 0.85, planea: 0.85, vidrio: 0.7, buho: 1.15, veloz: 1.2 }[e.v] ?? 1); }); tFicha.needsUpdate = true; for (const m of vivas) if (m.lam === k && m.estado !== 'nueva') nace(m, true);        // las de la sección que se deja se mudan con la nueva
     } catch (err) { console.error('[mariposas]', zona, err); } bajando = null;
   }
   const deCual = zona => (lam[0].zona === zona ? 0 : lam[1].zona === zona ? 1 : -1);
@@ -234,8 +235,8 @@ export async function mariposas(mundo, H, S) {
       reloj = t; mundo.camara.getWorldDirection(frente); frente.y = 0; frente.normalize(); if (fijas) { n = escribe(); return; } const rapido = Math.min(12, ant.distanceTo(ojo) / Math.max(dt, 1e-3)); const salto = ant.distanceToSquared(ojo) > 900; if (salto) espera = 0; ant.copy(ojo);
       if ((espera -= dt) <= 0 || paseo.distanceToSquared(ojo) > 30) {
         espera = 0.6; if (paseo.distanceToSquared(ojo) > 9) { paseo.copy(ojo); H.plantas('flores', ojo.x, ojo.z, 28, cerca); H.plantas('hojas', ojo.x, ojo.z, 18, hojas); } revisaLaminas();
-        const alto = ojo.y - Math.max(0, suelo(ojo.x, ojo.z)); let mudan = 0;
-        for (const m of vivas) { if (alto > 40) { suelta(m); m.estado = 'nueva'; continue; } const d = m.p.distanceTo(ojo), atras = (m.p.x - ojo.x) * frente.x + (m.p.z - ojo.z) * frente.z < 0; if (m.estado === 'nueva') { if (mudan++ < 16) nace(m, m.vista); m.vista = true; } else if (d > 26 || (d > 12 && atras && R() < 0.4)) nace(m, !salto || R() < 0.3); }
+        const alto = ojo.y - Math.max(0, suelo(ojo.x, ojo.z)); let mudan = 0; const pesan = S.pesos(ojo.x, ojo.z), ajena0 = lam[0].zona && pesan[S.nombres.indexOf(lam[0].zona)] < 0.03, ajena1 = lam[1].zona && pesan[S.nombres.indexOf(lam[1].zona)] < 0.03;
+        for (const m of vivas) { if (alto > 40) { suelta(m); m.estado = 'nueva'; continue; } const d = m.p.distanceTo(ojo), atras = (m.p.x - ojo.x) * frente.x + (m.p.z - ojo.z) * frente.z < 0; if (m.estado === 'nueva') { if (mudan++ < 16) nace(m, m.vista); m.vista = true; } else if (d > 26 || (d > 12 && atras && R() < 0.4) || ((m.lam ? ajena1 : ajena0) && !bajando && (salto || atras || d > 9) && m.mision !== 'charco')) nace(m, !salto || R() < 0.3); }
       }
       if (noche < 0.35 && (proximo -= dt) <= 0) { proximo = 3 + R() * 4; const u = R(); if (!charco && u < 0.28) ponCharco() || cruza(); else if (u < 0.52) cruza() || persigue(); else if (u < 0.78) persigue() || cruza(); else if (rapido > 0.5) acompana() || cruza(); else persigue(); }
       if (charco) atiendeCharco(dt); const d = Math.min(dt, 0.05); for (const m of vivas) if (m.estado !== 'nueva') paso(m, d, noche, rapido); n = escribe();

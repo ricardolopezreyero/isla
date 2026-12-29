@@ -36,7 +36,7 @@ export async function monta(mundo) {
     /** Cuántas aves van en el aire ahora mismo, por especie, y lo que manda el calendario a esta hora. */
     vuelo: () => ({ hora: amb.hora, enAire: enAire(), cielo: cielo.enAire, porEspecie: { ...cielo.cuenta() }, calendario: volando(amb.hora, K), pico: PICO, dormidas: cielo.dormidas + paj.dormidas, buhosDespiertos: buh.despiertos }),
     seccion: (x, z) => S.en(x, z), pesos: (x, z) => Object.fromEntries(S.nombres.map((n, i) => [n, S.pesos(x, z)[i]])),
-    partes: { mariposas: mar, aves: cielo, pajaritos: paj, colibries: col, buhos: buh, volario: V, habitat: H },
+    partes: { mariposas: mar, aves: cielo, pajaritos: paj, colibries: col, buhos: buh, volario: V, habitat: H, secciones: S },
     /** Para pruebas y para quien quiera encuadrar un animal: dónde anda cada uno. */
     donde: () => ({ ...Object.fromEntries(cielo.grupos.filter(g => g.vuela).map(g => [g.id, g.pos])), garzas: cielo.garzasCerca, percheros: cielo.percheros.filter(v => v.planta >= 0).map(v => v.pos), pajaritos: paj.lista.filter(v => v.estado !== 'nuevo').map(v => v.pos), colibries: col.lista.filter(c => c.estado !== 'nuevo').map(c => c.pos), buhos: buh.lista.map(b => b.pos), mariposas: mar.vivas.filter(m => m.estado !== 'nueva').map(m => m.p) }),
     /** Sólo para mirarlas de cerca (herramientas/pruebas): en vez de la vida de siempre, lo que ponga `f(volario, t)`; con null, todo sigue. */

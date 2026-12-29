@@ -66,7 +66,7 @@ def main():
         s = []
         for i, e in enumerate(x for x in E if x["z"] == z):
             cj = lambda w: [round(float(v), 4) for v in (*alas.campo(e["f"], w).lo, *alas.campo(e["f"], w).hi)]
-            s.append({"id": e["id"], "n": e["n"], "c": e["c"], "k": i, "mm": e["mm"], "v": e["v"], "p": e.get("p", ""), "iris": e.get("iris", ""), "u": e["u"], "D": cj("d"), "T": cj("t")})
+            s.append({"id": e["id"], "n": e["n"], "c": e["c"], "k": i, "mm": e["mm"], "v": e["v"], "p": e.get("p", ""), "iris": e.get("iris", ""), "u": e["u"], "D": cj("d"), "T": cj("t"), **({"w": 1} if " vid#" in e["A"] else {})})              # w: alas de vidrio, se ve a través
         indice["secciones"][z] = s
     json.dump(indice, open(INDICE, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     with get_context("spawn").Pool(3) as P:                                                    # «spawn»: cv2 se traba si el proceso se parte ya usado
