@@ -216,8 +216,13 @@ const FRUTOS = {
   guayaba: (M, rd, x, y, z, w) => esfera(M, x, y, z, 0.036, 0.04, 0.036, [0.50, 0.56, 0.16], w),
   aguacate: (M, rd, x, y, z, w) => esfera(M, x, y, z, 0.048, 0.072, 0.048, [0.07, 0.15, 0.05], w, 0.45),
 };
+/**
+ * Un árbol a partir de su ficha (ARBOLES, abajo). El tamaño de la hoja no se pone directo: cada tarjeta es una ramita entera de 1.75 × `tam` metros,
+ * así que para una hoja más chica se baja `tam` y se suben `tarjetas` y `racimos`. `suelta`: orilla dispareja y ramas más repartidas (0 = copa redonda);
+ * `curva`: cuánto se vence cada ramita (con ella se dibuja en dos tramos y no queda plana).
+ */
 function arbol(semilla, o, det) {
-  const r = azarDe(semilla), rd = azarDe(semilla * 13 + 5), M = new Malla();
+  const r = azarDe(semilla), rd = azarDe(semilla * 13 + 5), M = new Malla(); M.menuda = !!o.suelta;
   const alto = rango(r, o.alto), rx = rango(r, o.rx), ry = rango(r, o.ry), rt = o.rt * (0.9 + r() * 0.25);
   const inc = (r() - 0.5) * (o.inclina ?? 0.6), gi = r() * 6.283, ex = Math.cos(gi) * inc, ez = Math.sin(gi) * inc;
   const eje = t => ({ x: ex * t * t, y: alto * t, z: ez * t * t }), top = eje(1);
@@ -232,12 +237,13 @@ function arbol(semilla, o, det) {
   pen.push({ x: C[0] + (r() - 0.5) * rx * 0.2, y: C[1] + ry * 0.42, z: C[2] + (r() - 0.5) * rx * 0.2, de: 1 });
   const prx = rx * (o.penacho ?? 0.50), pry = ry * 0.62, codos = [];
   // Copa: racimos de ramas repartidos en un domo irregular (los mismos centros de cerca que de lejos: la masa coincide)
-  const ch = o.colHoja || [1, 1, 1], rk = azarDe(semilla * 7 + 1), K = o.racimos ?? nR * 2 + 4, rac = [], lob = 0.10 + rk() * 0.12, fl = rk() * 6.283;
+  const ch = o.colHoja || [1, 1, 1], rk = azarDe(semilla * 7 + 1), K = o.racimos ?? nR * 2 + 4, rac = [], lob = (0.10 + rk() * 0.12) * (1 + (o.suelta || 0) * 0.5), fl = rk() * 6.283;
   for (let i = 0; i < K; i++) {
     const uy = 1 - 1.34 * (i + 0.5) / K, a = i * 2.39996 + rk() * 0.8, q = uy > 0 ? Math.sqrt(1 - uy * uy) : 1 + uy * 0.5, f = (0.60 + 0.24 * rk()) * (1 + lob * Math.sin(a * 2 + fl) + lob * 0.7 * Math.sin(a * 3 - fl));
     if (o.pisos) { const p = Math.floor((1 - uy) / 1.34 * o.pisos * 0.999), e = 1 - 0.16 * Math.abs(p - o.pisos + 1), g = Math.sqrt((i * 0.618034) % 1) * 0.86; rac.push({ x: C[0] + Math.cos(a) * rx * g * e, y: C[1] + ry * (0.85 - p * 1.7 / (o.pisos - 1)) * 0.9, z: C[2] + Math.sin(a) * rx * g * e, dx: Math.cos(a), dy: 0.05, dz: Math.sin(a), k: 0.85 + rk() * 0.35, t: rk() }); continue; }      // almendro: la copa va por pisos, como repisas
     rac.push({ x: C[0] + Math.cos(a) * q * rx * f, y: C[1] + uy * ry * (0.62 + 0.24 * rk()), z: C[2] + Math.sin(a) * q * rx * f, dx: Math.cos(a) * q, dy: uy, dz: Math.sin(a) * q, k: 0.78 + rk() * 0.44, t: rk() });
   }
+  if (o.suelta) rac.forEach((p, i) => { const f = Math.min(1 + o.suelta * ([0.10, -0.16, 0.03, -0.24, 0.14][i % 5]), 0.90 * rx / (Math.hypot(p.x - C[0], p.z - C[2]) + 1e-3)); p.x = C[0] + (p.x - C[0]) * f; p.z = C[2] + (p.z - C[2]) * f; p.k *= 1 - o.suelta * 0.12 * ((i * 0.618) % 1); });      // copa de orilla dispareja: unos racimos se asoman y otros se quedan adentro
   const punta = p => { let m = rac[0], dm = 1e9; for (const c of rac) { const d = (c.x - p.x) ** 2 + (c.y - p.y) ** 2 + (c.z - p.z) ** 2; if (d < dm) { dm = d; m = c; } } return m; };   // las ramas maestras terminan dentro de un racimo, nunca peladas
   if (det) {
     const pts = [], fz = gi * 3, nc = 5;
@@ -272,13 +278,15 @@ function arbol(semilla, o, det) {
     }
   } else tubo(M.tile(corteza), [{ x: 0, y: -0.3, z: 0, r: rt * 1.25 }, { ...top, r: rt * 0.62 }], 3, { vm: 1.6, col: ct.length ? por(ct, 0.9) : ct * 0.9 });
   const tono = (c, t) => [c[0] * (0.90 + t * 0.26), c[1] * (0.95 + t * 0.10), c[2] * (1.06 - t * 0.2)], base = [C[0], C[1] - ry * 0.7, C[2]];
-  if (!det) {                                                             // silueta: una rama grande por cada par de racimos
-    const nL = o.lejos ?? 9;
-    for (let i = 0; i < nL; i++) {
-      const p = rac[Math.floor((i + 0.5) * K / nL)], tam = Math.max(o.tam * 1.3, rx * 0.61) * (0.4 + 0.6 * p.k), esFlor = o.flor && rk() < o.flor.frac * 1.1;
-      M.tile(esFlor ? 'florMasa' : o.hojas);
-      tarjeta(M, lerp(C[0], p.x, 0.98), lerp(C[1], p.y, 0.95), lerp(C[2], p.z, 0.98), p.dx + (rk() - 0.5) * 0.5, p.dy + 0.4, p.dz + (rk() - 0.5) * 0.5, tam * (esFlor ? 0.66 + p.t * 0.2 : 1), rk() * 6.283, esFlor ? por(o.flor.col, 0.66 + p.t * 0.14) : por(tono(ch, p.t), 0.62 + 0.24 * Math.max(0, p.dy) + p.t * 0.1), 0, base);
-    }
+  if (!det) {                                                             // silueta: una rama grande por cada par de racimos; las copas menudas, a media distancia, con el doble de ramas más chicas
+    const nL = o.lejos ?? 9, tronco = M.i.length, silueta = (n, ancho) => {
+      for (let i = 0; i < n; i++) {
+        const p = rac[Math.floor((i + 0.5) * K / n)], tam = Math.max(o.tam * 1.3, rx * ancho) * (0.4 + 0.6 * p.k), esFlor = o.flor && rk() < o.flor.frac * 1.1;
+        M.tile(esFlor ? 'florMasa' : o.hojas);
+        tarjeta(M, lerp(C[0], p.x, 0.98), lerp(C[1], p.y, 0.95), lerp(C[2], p.z, 0.98), p.dx + (rk() - 0.5) * 0.5, p.dy + 0.4, p.dz + (rk() - 0.5) * 0.5, tam * (esFlor ? 0.66 + p.t * 0.2 : 1), rk() * 6.283, esFlor ? por(o.flor.col, 0.66 + p.t * 0.14) : por(tono(ch, p.t), 0.62 + 0.24 * Math.max(0, p.dy) + p.t * 0.1), 0, base);
+      }
+    };
+    silueta(nL, 0.61); if (o.suelta && !M.minima) { M.ligera = M.i; M.i = M.i.slice(0, tronco); silueta(nL * 2, 0.40); }
   } else {
     const total = o.tarjetas * (nR + 1), nc = Math.round(total / K), fr = o.flor;
     for (const p of rac) {
@@ -290,12 +298,12 @@ function arbol(semilla, o, det) {
       for (let i = 0; i < nc; i++) {
         let vx = rd() * 2 - 1, vy = rd() * 2 - 1, vz = rd() * 2 - 1; const vl = Math.hypot(vx, vy, vz) || 1; vx /= vl; vy /= vl; vz /= vl;
         let dx = p.dx * 0.8 + vx, dy = p.dy * 0.6 + vy * 0.7 + 0.22, dz = p.dz * 0.8 + vz; const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
-        const s = o.tam * 1.75 * p.k * (0.8 + rd() * 0.4), x = p.x + vx * s * 0.22, y = p.y + vy * s * 0.16, z = p.z + vz * s * 0.22;
+        const s = o.tam * 1.75 * p.k * (0.8 + rd() * 0.4), ab = o.suelta ? 0.42 : 0.22, x = p.x + vx * s * ab, y = p.y + vy * s * ab * 0.72, z = p.z + vz * s * ab;
         const tx = (x + dx * s * 0.75 - C[0]) / rx, ty = (y + dy * s * 0.75 - C[1]) / ry, tz = (z + dz * s * 0.75 - C[2]) / rx, h = Math.min(1.1, Math.hypot(tx, ty, tz));
         const luz = (0.40 + 0.56 * h * h) * (0.80 + 0.20 * Math.max(-0.5, Math.min(1, ty + 0.3))) * (0.88 + rd() * 0.24);
         if (florido && h > 0.62 && ty > -0.35 && rd() < 0.85) { M.tile('florMasa'); tarjeta(M, x + dx * s * 0.6, y + dy * s * 0.55 + 0.06, z + dz * s * 0.6, dx * 0.9 + (rd() - 0.5) * 0.9, dy + 0.35, dz * 0.9 + (rd() - 0.5) * 0.9, o.tam * 0.66 * (0.7 + rd() * 0.5), rd() * 6.283, por(fr.col, 0.62 + 0.42 * luz), 0.35, cn2); if (rd() < 0.45) continue; }
         const br = o.brote && rd() < o.brote.frac ? o.brote.col : [1, 1, 1];
-        M.tile(o.hojas); rama(M, x, y, z, dx, dy, dz, s, (rd() + rd() - 1) * 1.1, [cc[0] * luz * br[0], cc[1] * luz * br[1], cc[2] * luz * br[2]], 0.34, cn2, { hondo: 0.55, vence: 0.14, segs: 1 });
+        M.tile(o.hojas); rama(M, x, y, z, dx, dy, dz, s, (rd() + rd() - 1) * 1.1, [cc[0] * luz * br[0], cc[1] * luz * br[1], cc[2] * luz * br[2]], 0.34, cn2, { hondo: 0.55, vence: o.curva ?? 0.14, segs: o.curva ? 2 : 1 });
       }
     }
   }
@@ -320,15 +328,15 @@ FRUTOS.mango = (M, rd, x, y, z, w) => { const q = rd(); esfera(M, x, y, z, 0.056
 
 const ARBOLES = {
   // Selva: dosel alto de tronco limpio (se camina por debajo). Cada especie con su corteza, su porte y su hoja.
-  caoba: [{ alto: [7, 10], rx: [4.6, 6.0], ry: [2.6, 3.4], rt: 0.34, ramas: 6, tarjetas: 17, tam: 1.3, hojas: 'ramaAncha' }],
-  ramon: [{ alto: [8.5, 12], rx: [5.0, 6.6], ry: [2.4, 3.0], rt: 0.38, ramas: 6, tarjetas: 17, tam: 1.4, hojas: 'ramaGrande', corteza: 'lisa', colTronco: [0.72, 0.70, 0.64] }],
-  laurel: [{ alto: [5.5, 7.5], rx: [3.8, 4.8], ry: [2.8, 3.6], rt: 0.28, ramas: 5, tarjetas: 18, tam: 1.15, hojas: 'ramaCafe', corteza: 'liquen', colHoja: [1.25, 1.25, 1.02] }],
-  chicozapote: [{ alto: [9.5, 13], rx: [4.4, 5.4], ry: [3.2, 4.2], rt: 0.36, ramas: 6, tarjetas: 17, tam: 1.25, hojas: 'ramaMangle', corteza: 'oscura', colTronco: [1.0, 1.12, 1.35], colHoja: [0.98, 1.05, 0.98], centro: 0.7 }],
-  paloMulato: [{ alto: [5, 7.5], rx: [3.6, 4.6], ry: [2.2, 2.8], rt: 0.30, ramas: 5, tarjetas: 13, tam: 1.05, hojas: 'ramaAncha', corteza: 'lisa', colTronco: [1.35, 0.56, 0.30], colHoja: [1.18, 1.16, 0.92], inclina: 1.6, horquilla: 0.7 }],
-  parota: [{ alto: [5, 6.8], rx: [8, 10], ry: [2.0, 2.5], rt: 0.62, ramas: 8, tarjetas: 15, tam: 1.45, hojas: 'ramaFina', corteza: 'liquen', colTronco: [0.86, 0.82, 0.76], penacho: 0.4, inclina: 0.5, horquilla: 0.75, colHoja: [0.96, 1.0, 0.92], lejos: 11 }],
-  matapalo: [{ alto: [8, 11], rx: [5.5, 7], ry: [3.0, 3.8], rt: 0.46, ramas: 7, tarjetas: 17, tam: 1.35, hojas: 'ramaChica', corteza: 'lisa', colTronco: [0.92, 0.87, 0.78], enrejado: 11, colHoja: [0.86, 0.95, 0.86] }],
-  ceiba: [0, 1].map(k => ({ alto: [13 + k * 2, 16 + k * 2], rx: [9.5, 11.5], ry: [3.6, 4.4], rt: 0.85 + k * 0.15, ramas: 9, tarjetas: 17, tam: 1.75, hojas: 'ramaGrande', corteza: 'lisa', colTronco: [0.78, 0.77, 0.71], contrafuertes: 6, penacho: 0.36, horquilla: 1, inclina: 0.3, colHoja: [1.0, 1, 0.96] })),
-  higuera: [{ alto: [7.5, 9.5], rx: [8, 10], ry: [3.4, 4.2], rt: 0.7, ramas: 9, tarjetas: 17, tam: 1.5, hojas: 'ramaChica', corteza: 'lisa', colTronco: [0.68, 0.66, 0.62], raices: 7, penacho: 0.38, colHoja: [0.82, 0.92, 0.84] }],
+  caoba: [{ alto: [7, 10], rx: [4.6, 6.0], ry: [2.6, 3.4], rt: 0.34, ramas: 6, tarjetas: 32, tam: 0.82, hojas: 'ramaAncha', racimos: 30, suelta: 0.7 }],
+  ramon: [{ alto: [8.5, 12], rx: [5.0, 6.6], ry: [2.4, 3.0], rt: 0.38, ramas: 6, tarjetas: 34, tam: 0.8, hojas: 'ramaCafe', corteza: 'lisa', colTronco: [0.72, 0.70, 0.64], racimos: 32, suelta: 0.7, colHoja: [1.2, 1.2, 1.0] }],
+  laurel: [{ alto: [5.5, 7.5], rx: [3.8, 4.8], ry: [2.8, 3.6], rt: 0.28, ramas: 5, tarjetas: 32, tam: 0.78, hojas: 'ramaChica', corteza: 'liquen', colHoja: [1.24, 1.20, 0.96], racimos: 26, suelta: 0.7 }],
+  chicozapote: [{ alto: [9.5, 13], rx: [4.4, 5.4], ry: [3.2, 4.2], rt: 0.36, ramas: 6, tarjetas: 30, tam: 0.86, hojas: 'ramaMangle', corteza: 'oscura', colTronco: [1.0, 1.12, 1.35], colHoja: [1.1, 1.14, 0.98], centro: 0.7, racimos: 28, suelta: 0.7 }],
+  paloMulato: [{ alto: [5, 7.5], rx: [3.6, 4.6], ry: [2.2, 2.8], rt: 0.30, ramas: 5, tarjetas: 24, tam: 0.76, hojas: 'ramaAncha', corteza: 'lisa', colTronco: [1.35, 0.56, 0.30], colHoja: [1.18, 1.16, 0.92], inclina: 1.6, horquilla: 0.7, racimos: 24, suelta: 0.7 }],
+  parota: [{ alto: [5, 6.8], rx: [8, 10], ry: [2.0, 2.5], rt: 0.62, ramas: 8, tarjetas: 26, tam: 1.08, hojas: 'ramaFina', corteza: 'liquen', colTronco: [0.86, 0.82, 0.76], penacho: 0.4, inclina: 0.5, horquilla: 0.75, colHoja: [0.72, 0.86, 0.72], lejos: 11, racimos: 34, suelta: 0.7 }],
+  matapalo: [{ alto: [8, 11], rx: [5.5, 7], ry: [3.0, 3.8], rt: 0.46, ramas: 7, tarjetas: 30, tam: 1.0, hojas: 'ramaChica', corteza: 'lisa', colTronco: [0.92, 0.87, 0.78], enrejado: 11, colHoja: [0.86, 0.95, 0.86], racimos: 30, suelta: 0.7 }],
+  ceiba: [0, 1].map(k => ({ alto: [13 + k * 2, 16 + k * 2], rx: [9.5, 11.5], ry: [3.6, 4.4], rt: 0.85 + k * 0.15, ramas: 9, tarjetas: 30, tam: 1.25, hojas: 'ramaGrande', corteza: 'lisa', colTronco: [0.78, 0.77, 0.71], contrafuertes: 6, penacho: 0.36, horquilla: 1, inclina: 0.3, colHoja: [1.0, 1, 0.96], racimos: 36, suelta: 0.7 })),
+  higuera: [{ alto: [7.5, 9.5], rx: [8, 10], ry: [3.4, 4.2], rt: 0.7, ramas: 9, tarjetas: 28, tam: 1.12, hojas: 'ramaChica', corteza: 'lisa', colTronco: [0.68, 0.66, 0.62], raices: 7, penacho: 0.38, colHoja: [0.82, 0.92, 0.84], racimos: 36, suelta: 0.7 }],
   // Frutales
   mango: [0, 1].map(k => ({ alto: [2.4, 3.2], rx: [3.4, 4.2], ry: [2.6, 3.2], rt: 0.26, ramas: 5, tarjetas: 17, tam: 0.95, hojas: 'ramaAncha', colHoja: [0.84, 0.94, 0.86], brote: { frac: 0.09, col: [1.7, 0.95, 0.7] }, fruto: { tipo: 'mango', n: 16 - k * 16, tallo: 0.34 }, centro: 0.62 })),
   naranjo: [{ alto: [1.1, 1.5], rx: [1.6, 2.0], ry: [1.5, 1.8], rt: 0.10, ramas: 4, tarjetas: 14, tam: 0.52, hojas: 'ramaChica', colHoja: [0.92, 1.0, 0.9], fruto: { tipo: 'naranja', n: 26, tallo: 0 }, centro: 0.7, penacho: 0.56 }],
@@ -339,14 +347,14 @@ const ARBOLES = {
   flamboyan: [0, 1].map(k => ({ alto: [2.6, 3.4], rx: [5.6, 7.0], ry: [1.7, 2.1], rt: 0.30, ramas: 7, tarjetas: 13, tam: 1.2, hojas: 'ramaFina', corteza: 'lisa', colTronco: [0.70, 0.67, 0.61], flor: { col: k ? [0.92, 0.13, 0.015] : [0.80, 0.035, 0.012], frac: 0.62 }, centro: 0.5, penacho: 0.44, inclina: 0.9 })),
   jacaranda: [{ alto: [3.2, 4.2], rx: [4.0, 5.0], ry: [3.0, 3.6], rt: 0.24, ramas: 6, tarjetas: 14, tam: 1.1, hojas: 'ramaFina', colHoja: [1, 1, 1], flor: { col: [0.40, 0.27, 0.68], frac: 0.85 }, centro: 0.62 }],
   primavera: [{ alto: [3.0, 4.0], rx: [3.2, 4.0], ry: [2.8, 3.4], rt: 0.22, ramas: 5, tarjetas: 15, tam: 1.0, hojas: 'ramaAncha', corteza: 'lisa', colTronco: [0.70, 0.68, 0.62], flor: { col: [0.95, 0.60, 0.02], frac: 0.85 }, centro: 0.64 }],
-  rosaMorada: [{ alto: [4.4, 5.8], rx: [3.6, 4.6], ry: [2.2, 2.8], rt: 0.25, ramas: 6, tarjetas: 13, tam: 1.05, hojas: 'ramaAncha', corteza: 'liquen', colTronco: [0.9, 0.86, 0.8], flor: { col: [0.90, 0.36, 0.60], frac: 0.95 }, centro: 0.55, penacho: 0.4 }],
+  rosaMorada: [{ alto: [4.4, 5.8], rx: [3.6, 4.6], ry: [2.2, 2.8], rt: 0.25, ramas: 6, tarjetas: 18, tam: 0.86, hojas: 'ramaAncha', corteza: 'liquen', colTronco: [0.9, 0.86, 0.8], flor: { col: [0.90, 0.36, 0.60], frac: 0.95 }, centro: 0.55, penacho: 0.4, racimos: 22 }],
   lluviaOro: [{ alto: [2.8, 3.6], rx: [2.8, 3.6], ry: [1.9, 2.4], rt: 0.17, ramas: 5, tarjetas: 13, tam: 0.95, hojas: 'ramaAncha', corteza: 'lisa', colTronco: [0.95, 0.92, 0.84], colHoja: [1.2, 1.2, 0.9], racimosOro: 46, centro: 0.6 }],
   // De traspatio y de huerto
-  yaca: [{ alto: [2.8, 3.8], rx: [2.6, 3.2], ry: [2.8, 3.4], rt: 0.20, ramas: 5, tarjetas: 17, tam: 0.9, hojas: 'ramaGrande', colHoja: [0.80, 0.92, 0.80], enTronco: { tipo: 'yaca', n: 7 }, centro: 0.68 }],
-  cacao: [{ alto: [1.4, 2.0], rx: [1.9, 2.5], ry: [1.2, 1.6], rt: 0.09, ramas: 5, tarjetas: 13, tam: 0.78, hojas: 'ramaLarga', corteza: 'liquen', colHoja: [1.0, 1.02, 0.95], brote: { frac: 0.2, col: [1.9, 0.72, 0.55] }, enTronco: { tipo: 'cacao', n: 15 }, centro: 0.6, inclina: 0.8 }],
+  yaca: [{ alto: [2.8, 3.8], rx: [2.6, 3.2], ry: [2.8, 3.4], rt: 0.20, ramas: 5, tarjetas: 22, tam: 0.72, hojas: 'ramaGrande', colHoja: [0.80, 0.92, 0.80], enTronco: { tipo: 'yaca', n: 7 }, centro: 0.68, racimos: 20 }],
+  cacao: [{ alto: [1.4, 2.0], rx: [1.9, 2.5], ry: [1.2, 1.6], rt: 0.09, ramas: 5, tarjetas: 24, tam: 0.56, hojas: 'ramaLarga', corteza: 'liquen', colHoja: [1.0, 1.02, 0.95], brote: { frac: 0.10, col: [1.42, 0.86, 0.66] }, enTronco: { tipo: 'cacao', n: 15 }, centro: 0.6, inclina: 0.8, racimos: 24, curva: 0.34 }],
   // Costa
   almendro: [{ alto: [3.6, 5.0], rx: [3.8, 4.8], ry: [1.7, 2.1], rt: 0.20, ramas: 7, tarjetas: 13, tam: 0.95, hojas: 'ramaAlmendro', corteza: 'rugosa', colTronco: [0.92, 0.86, 0.80], pisos: 3, centro: 0.25, colHoja: [1.05, 1.08, 0.95], racimos: 24 }],
-  uvaMar: [{ alto: [0.9, 1.5], rx: [2.1, 2.9], ry: [1.2, 1.6], rt: 0.13, ramas: 7, tarjetas: 18, tam: 0.60, hojas: 'ramaUva', corteza: 'lisa', colTronco: [0.98, 0.88, 0.76], inclina: 1.7, horquilla: 0.45, centro: 0.5, colHoja: [1.08, 1.12, 1.02], fruto: { tipo: 'uva', n: 12, tallo: 0.05 } }],
+  uvaMar: [{ alto: [0.9, 1.5], rx: [2.1, 2.9], ry: [1.2, 1.6], rt: 0.13, ramas: 7, tarjetas: 14, tam: 0.52, hojas: 'ramaUva', corteza: 'lisa', colTronco: [0.98, 0.88, 0.76], inclina: 1.7, horquilla: 0.45, centro: 0.5, colHoja: [1.0, 1.06, 0.98], fruto: { tipo: 'uva', n: 12, tallo: 0.05 }, racimos: 24, suelta: 0.9, curva: 0.24 }],
   mangle: [{ alto: [2.3, 3.2], rx: [2.2, 3.0], ry: [1.6, 2.2], rt: 0.10, ramas: 6, tarjetas: 14, tam: 0.82, hojas: 'ramaMangle', corteza: 'lisa', colTronco: [0.92, 0.66, 0.52], zancos: 13, colHoja: [1.02, 1.08, 0.92], inclina: 0.8, centro: 0.55 }],
 };
 FRUTOS.uva = (M, rd, x, y, z, w) => { for (let i = 0; i < 9; i++) { const a = i * 2.4, d = 0.028 * (1 - i / 14); esfera(M, x + Math.cos(a) * d, y - i * 0.021, z + Math.sin(a) * d, 0.016, 0.018, 0.016, rd() < 0.55 ? [0.30, 0.05, 0.13] : [0.36, 0.44, 0.10], w, 0, 5, 2); } };
