@@ -14,9 +14,35 @@ export class Sombras {
   constructor(mundo) {
     this.mundo = mundo; this.r = mundo.renderer; this.sm = this.r.shadowMap; this.original = this.sm.render.bind(this.sm);
     this.pisos = { fija: null, mece: null }; this.edad = 1e9; this.firma = ''; this.hechas = -1e9; this.cuadro = -1; this.sucio = true; this.cuenta = { fija: 0, mece: 0 };
+    this.moldes = new Map();                                  // adelanta(): un material de sombra por cada clase de cosa
     this.antes = [];                                          // otras capas pueden preparar lo suyo: antes.push(si => …) (true al empezar, false al acabar)
     this.sm.render = (luces, escena, camara) => this.dibuja(luces, escena, camara);
   }
+  /** Prepara, sin detener el cuadro, los programas con que `objeto` dará sombra. three sólo adelanta los que lo pintan: el primer
+   *  dibujo de una sombra nueva congelaba la imagen una décima de segundo. Lo llama estrena() (nucleo/carga.js). */
+  adelanta(objeto) {
+    if (!this.sm.enabled) return null;
+    const dobles = [], { r, moldes } = this;
+    objeto.traverse(o => {
+      if (!o.castShadow || !o.isMesh) return;
+      for (const m of [o.material].flat()) {
+        if (!m) continue;
+        const lado = m.shadowSide ?? LADO[m.side]; let d = o.customDepthMaterial;
+        if (d) d.side = lado;
+        else {                                                  // uno por cada clase de sombra: con ellos basta para que el programa ya esté hecho
+          const g = o.geometry, corte = m.alphaToCoverage ? 0.5 : m.alphaTest, foto = m.map;
+          const clave = [o.isInstancedMesh, o.instanceColor != null, o.isBatchedMesh, o._colorsTexture != null, o.isSkinnedMesh, Object.keys(g.attributes).sort(), g.morphAttributes.position?.length, Object.keys(g.morphAttributes), lado, corte > 0, !!foto, foto?.channel, !!m.alphaMap].join('|');
+          d = moldes.get(clave); if (!d) { moldes.set(clave, d = new THREE.MeshDepthMaterial({ side: lado, alphaTest: corte, map: foto, alphaMap: m.alphaMap })); }
+        }
+        dobles.push(Object.create(o, { material: { value: d } }));
+      }
+    });
+    if (!dobles.length) return null;
+    const antes = r.getRenderTarget(), { raiz, camara, amb } = this.mundo; r.setRenderTarget(amb.sol.shadow.map || (this.chico ||= new THREE.WebGLRenderTarget(1, 1)));
+    const lista = r.compileAsync({ traverse: f => dobles.forEach(f), traverseVisible() {} }, camara, Object.create(raiz, { fog: { value: null } }));      // el mapa de sombras se dibuja sin bruma: tiene que ser el mismo programa
+    r.setRenderTarget(antes); return lista;
+  }
+
   /** Algo fijo cambió (se movió un edificio, se prendió una capa): que la próxima se dibuje completa. */
   marca() { this.sucio = true; }
 
@@ -66,4 +92,5 @@ export class Sombras {
   }
 }
 const REPASO = 4;                                             // segundos: por si algo fijo terminó de llegar y nadie avisó
+const LADO = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide };   // el lado que three usa para la sombra
 const NADA = {}, VACIO = new THREE.Group();

@@ -75,8 +75,13 @@ export const OSCUROS = ['#f3f0e8', '#e6dcc8', '#d2bc98', '#2b3a55', '#26262b', '
 // ─────────────────────────────────────────── Texturas de detalle (por código) ───────────────────────────────────────────
 let _detalle = null;
 /** Dos mosaicos de 256 px generados una sola vez y compartidos por todos: `micro` (RG normal de poro, B mechones, A grano) y `trama` (RG tejido plano, BA punto). */
-function detalle() {
-  if (_detalle) return _detalle;
+function detalle() { while (!_detalle) (_obra ||= hazDetalle()).next(); return _detalle; }
+/** Lo mismo, pero en pedacitos y sin detener el cuadro (son unos 80 ms de cuentas). Quien pueda esperar, que lo pida antes por aquí. */
+export async function adelantaDetalle() {
+  while (!_detalle) { const t = performance.now(); while (!_detalle && performance.now() - t < 4) (_obra ||= hazDetalle()).next(); await new Promise(r => setTimeout(r, 8)); }
+}
+let _obra = null;
+function* hazDetalle() {                                      // cada `yield` es un lugar donde se puede descansar
   const N = 256, r = azar(71), M = N - 1;
   const campo = () => new Float32Array(N * N);
   const ruido = (celdas, semilla) => {                       // ruido de valor en mosaico, interpolado suave
@@ -98,7 +103,7 @@ function detalle() {
     return o;
   };
   // Poro: hoyuelos redondos repartidos + surcos finos que los unen (la retícula de la piel) + grano
-  const piel = campo(), n1 = ruido(48, 5), n2 = ruido(96, 9), n3 = ruido(14, 13);
+  const piel = campo(), n1 = ruido(48, 5); yield; const n2 = ruido(96, 9), n3 = ruido(14, 13); yield;
   for (let k = 0; k < 1500; k++) {
     const cx = r() * N, cy = r() * N, rad = 1.6 + r() * 2.2, hondo = 0.5 + r() * 0.5, R = Math.ceil(rad * 2);
     for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) {
@@ -106,16 +111,18 @@ function detalle() {
       piel[(((cy | 0) + j) & M) * N + (((cx | 0) + i) & M)] -= hondo * Math.exp(-d2 * 1.6);
     }
   }
+  yield;
   for (let i = 0; i < N * N; i++) piel[i] = piel[i] * 0.75 - Math.abs(n1[i] - 0.5) * 1.3 + (n2[i] - 0.5) * 0.5 + (n3[i] - 0.5) * 0.8;
-  const np = normalDe(piel, 1.5);
+  const np = normalDe(piel, 1.5); yield;
   // Mechones: vetas a lo largo de V (se muestrea estirado), con hebras claras y oscuras
-  const veta = campo(), v1 = ruido(128, 21), v2 = ruido(64, 23);
+  const veta = campo(), v1 = ruido(128, 21), v2 = ruido(64, 23); yield;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const yy = (y >> 4) << 4; veta[y * N + x] = 0.55 * v1[yy * N + x] + 0.45 * v2[(yy >> 1) * N + x]; }
   const micro = new Uint8Array(N * N * 4);
   for (let i = 0; i < N * N; i++) { micro[i * 4] = 127.5 + np[i * 2] * 127.5; micro[i * 4 + 1] = 127.5 + np[i * 2 + 1] * 127.5; micro[i * 4 + 2] = veta[i] * 255; micro[i * 4 + 3] = (0.6 * n2[i] + 0.4 * n1[i]) * 255; }
+  yield;
   // Tejido plano (lino / algodón): hilos de urdimbre y trama que pasan uno arriba y uno abajo, con hilo irregular
   const P = 8, tej = campo(), pun = campo(), irr = ruido(32, 31), irr2 = ruido(8, 33);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+  for (let y = 0; y < N; y++) { if (!(y & 63)) yield; for (let x = 0; x < N; x++) {
     const ix = (x / P) | 0, iy = (y / P) | 0, fx = (x % P + 0.5) / P - 0.5, fy = (y % P + 0.5) / P - 0.5, arriba = (ix + iy) & 1;
     const urd = Math.cos(fx * Math.PI) * (arriba ? 1 : 0.45) * (0.8 + 0.4 * Math.cos(fy * Math.PI * 2 + (arriba ? 0 : Math.PI)));
     const tra = Math.cos(fy * Math.PI) * (arriba ? 0.45 : 1) * (0.8 + 0.4 * Math.cos(fx * Math.PI * 2 + (arriba ? Math.PI : 0)));
@@ -123,13 +130,14 @@ function detalle() {
     // punto: columnas de «V» encadenadas
     const c = (x % 16) / 16 - 0.5, f = ((y + (Math.abs(c) * 16 | 0)) % 8) / 8;
     pun[y * N + x] = Math.cos(c * Math.PI * 2) * 0.5 + Math.sin(f * Math.PI) * 0.6;
-  }
-  const nt = normalDe(tej, 1.6), nk = normalDe(pun, 1.2);
+  } }
+  yield; const nt = normalDe(tej, 1.6); yield; const nk = normalDe(pun, 1.2); yield;
   const trama = new Uint8Array(N * N * 4);
   for (let i = 0; i < N * N; i++) { trama[i * 4] = 127.5 + nt[i * 2] * 127.5; trama[i * 4 + 1] = 127.5 + nt[i * 2 + 1] * 127.5; trama[i * 4 + 2] = 127.5 + nk[i * 2] * 127.5; trama[i * 4 + 3] = 127.5 + nk[i * 2 + 1] * 127.5; }
   // Arrugas de lino: dobleces cortos y curvos en todas direcciones, sobre ondas anchas (RG normal, B altura, A hilo irregular)
   const arr = campo(), ro = azar(303), a1 = ruido(5, 51), a2 = ruido(9, 57);
   for (let k = 0; k < 120; k++) {
+    if (k % 12 === 0) yield;
     let x = ro() * N, y = ro() * N, ang = ro() * Math.PI * 2; const largo = 26 + ro() * 90, ancho = 2.2 + ro() * 4.6, alto = (0.35 + ro() * 0.65) * (ro() < 0.72 ? 1 : -0.8), giro = (ro() - 0.5) * 0.05, R = Math.ceil(ancho * 2.6);
     for (let t = 0; t < largo; t += 1.5) {
       const punta = Math.sin(Math.PI * t / largo) ** 0.8; x += Math.cos(ang) * 1.5; y += Math.sin(ang) * 1.5; ang += giro + (ro() - 0.5) * 0.10;
@@ -139,14 +147,14 @@ function detalle() {
       }
     }
   }
+  yield;
   for (let i = 0; i < N * N; i++) arr[i] = arr[i] * 3.4 + (a1[i] - 0.5) * 8 + (a2[i] - 0.5) * 3.5;
-  const na = normalDe(arr, 0.42), arrugas = new Uint8Array(N * N * 4);
+  yield; const na = normalDe(arr, 0.42), arrugas = new Uint8Array(N * N * 4); yield;
   for (let i = 0; i < N * N; i++) { arrugas[i * 4] = 127.5 + na[i * 2] * 127.5; arrugas[i * 4 + 1] = 127.5 + na[i * 2 + 1] * 127.5; arrugas[i * 4 + 2] = Math.max(0, Math.min(255, 127.5 + arr[i] * 14)); arrugas[i * 4 + 3] = micro[i * 4 + 3]; }
   const tex = d => { const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true; return t; };
   const plana = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1, THREE.RGBAFormat); plana.needsUpdate = true;
   const blanca = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1, THREE.RGBAFormat); blanca.colorSpace = THREE.SRGBColorSpace; blanca.needsUpdate = true;
   _detalle = { micro: tex(micro), trama: tex(trama), arrugas: tex(arrugas), plana, blanca };
-  return _detalle;
 }
 function azar(s) { let a = s >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 

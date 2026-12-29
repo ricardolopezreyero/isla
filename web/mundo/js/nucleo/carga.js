@@ -39,6 +39,7 @@ const subidas = new WeakSet();
 export async function estrena(objeto) {
   const { revelado, camara, raiz } = mundo, tx = new Set();
   await (revelado ? revelado.compila(objeto, camara, raiz) : tarjeta.compileAsync(objeto, camara, raiz)).catch(err => console.error('[estrena]', err));
+  await mundo.sombras?.adelanta(objeto)?.catch(err => console.error('[estrena] sombra', err));
   objeto.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k in m) { const t = m[k]; if (t?.isTexture && t.version > 0 && t.image && !t.isRenderTargetTexture && !subidas.has(t)) tx.add(t); } });
   for (const t of tx) { subidas.add(t); await enTurno(() => tarjeta.initTexture(t)); }
 }

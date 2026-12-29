@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
-import { preparaModelo, vistePersona } from './molde_gente.js';
+import { adelantaDetalle, preparaModelo, vistePersona } from './molde_gente.js';
 
 const RUTA = './modelos/gente/';
 const NIVELES = {                       // completos: cuántos cuerpos completos a la vez · hasta: a cuántos metros · fina: hasta dónde usa la malla buena · moldes: cuántos GLB guarda
@@ -50,6 +50,7 @@ export class Multitud {
     }
     this.clips = {};
     for (const [sexo, cs] of Object.entries(d.clips)) this.clips[sexo] = Object.fromEntries(Object.entries(cs).map(([n, pistas]) => [n, new THREE.AnimationClip(n, -1, Object.entries(pistas).map(([k, [t, v]]) => new (k.endsWith('position') ? THREE.VectorKeyframeTrack : THREE.QuaternionKeyframeTrack)(k, t, v)))]));
+    await this.mundo.estrena(lote);                                   // llega con el mundo ya abierto: primero se prepara, luego se enseña
     this.grupo.add(lote); this.lista = true;
   }
 
@@ -132,7 +133,7 @@ export class Multitud {
     if (this.moldes.has(archivo)) return this.moldes.get(archivo).lista;
     const molde = { archivo, gltf: null, uso: 0 }; this.moldes.set(archivo, molde);
     molde.lista = new Promise(listo => this.cola.push(async () => {
-      try { const g = await cargaGLB(RUTA + archivo); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
+      try { const [g] = await Promise.all([cargaGLB(RUTA + archivo), adelantaDetalle()]); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
       listo(molde); this.bajando--; this._sigue();
     }));
     this._sigue(); return molde.lista;
