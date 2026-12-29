@@ -6,9 +6,8 @@
 //   · huertos de frutales junto al restaurante, las villas y las casas del personal;
 //   · la selva por estratos (dosel, medio, sotobosque), con ceibas e higueras gigantes, claros y orquídeas en los troncos;
 //   · rincones para sentarse a platicar (bancas, sillones, hamacas, cojines, pérgolas con buganvilia) y su linterna.
-// Dibujo: lo que rodea al caminante son instancias con todo el detalle (una llamada de dibujo por especie); el resto
-// de la isla es UNA malla por bloque de 200 m con las siluetas lejanas. El pasto y el sotobosque se reciclan
-// alrededor del caminante («tapiz»). Los troncos estorban el paso; lo demás se atraviesa.
+// Dibujo: todo va por el «enjambre» (enjambre.js), tres llamadas para la isla entera: por eso una especie más no cuesta más.
+// El sotobosque se recicla alrededor del caminante («tapiz» y «matorral»). Los troncos estorban el paso; lo demás se atraviesa.
 //   ?vivero=1  planta una fila con todas las especies junto al punto de llegada (para revisarlas de cerca)
 import { DESPEJES as DESPEJES_CASAS } from '../edificios/capa_casas.js';
 import * as THREE from 'three';
@@ -17,10 +16,11 @@ import { D, altura } from '../nucleo/datos.js';
 import { pixeles } from '../nucleo/red.js';
 import { tabla } from '../nucleo/carga.js';
 import { especies, cargaFlora, uViento } from './flora.js';
+import { Enjambre, NORMAL, CHICA, TAPIZ } from './enjambre.js';
 import { sorteo } from '../nucleo/sorteo.js';
 import { material } from '../materiales/materiales.js';
 
-const BLOQUE = 200, CELDA = 32;
+const CELDA = 32;
 const lerp = (a, b, t) => a + (b - a) * t;
 
 
@@ -156,7 +156,7 @@ export async function monta(mundo) {
   for (const c of D.actividades) if (!c.en) despeja(c.e, c.n, c.claro || 3.2);      // donde la gente juega no nace nada (data/mundo.json)
 
   // ── Almacén de plantas ──────────────────────────────────────────────────────────────────
-  const F = especies(escaneo), V = F.lista;
+  const F = especies(escaneo), V = F.lista, FIJAS = V.filter(sp => sp.nombre !== '_');
   const PX = [], PY = [], PZ = [], PG = [], PS = [], PT = [], PV = [];
   const ocupado = new Map(), CO = 6;
   const libre = (e, n, r) => {
@@ -169,7 +169,7 @@ export async function monta(mundo) {
   const flores = [], frutales = [], claros = [];
   const verdeAzar = () => { const k = 0.84 + r() * 0.3; return [k * (0.93 + r() * 0.14), k, k * (0.86 + r() * 0.2)]; };
   const RADIO_OCUPA = { arbol: 1.5, mata: 0.55, chica: 0 };
-  const FLORIDAS = /^(hibisco|buganvilia|heliconia|ave|jengibre|flores|orquidea|plumeria|flamboyan|jacaranda|primavera)/, FRUTALES = /^(mango|naranjo|limonero|guayabo|aguacate|papaya|platanera|cocotero|datilera)/;
+  const FLORIDAS = /^(hibisco|buganvilia|heliconia|ave|jengibre|vinca|gazania|orquidea|bromelia|plumeria|flamboyan|jacaranda|primavera|rosaMorada|lluviaOro|adelfa|ixora|copaOro|floripondio|baston|costus|lirio|rinonina)/, FRUTALES = /^(mango|naranjo|limonero|guayabo|aguacate|papaya|platanera|cocotero|datilera|yaca|cacao|cafeto|pina|uvaMar)/;
   let total = 0;
   const VIV = mundo.q.has('vivero') ? (mundo.q.get('vivero').includes(',') ? mundo.q.get('vivero').split(',').map(Number) : [118, -1030]) : null;
   /**
@@ -195,12 +195,32 @@ export async function monta(mundo) {
   const buenSuelo = (e, n, { arenaMax = 0.35, margen = 2.2, calle = 1.2 } = {}) => altura(e, n) > 1.4 && arena(e, n) <= arenaMax && roca(e, n) < 0.5 && !enEdificio(e, n, margen) && !enCalle(e, n, calle);
   const BLANCO = [1, 1, 1];
 
+  // ── Quién crece dónde ───────────────────────────────────────────────────────────────────
+  // Cada lista es un ambiente de la isla; quien aparece más veces, abunda más. En el monte las plantas viven en familia: `delGrupo` escoge por
+  // manchas del terreno (unos metros de lo mismo, luego otra cosa) y no planta por planta. Para que algo crezca en otro lado: cámbialo de lista.
+  const MONTE = {
+    dosel: ['ramon', 'caoba', 'ramon', 'laurel', 'chicozapote', 'paloMulato', 'laurel', 'guarumo', 'caoba', 'chicozapote'],      // copas altas de la selva
+    ladera: ['paloMulato', 'laurel', 'paloMulato', 'chicozapote', 'rosaMorada', 'laurel'],                                   // arriba, junto al cráter: más chaparros
+    enFlor: ['primavera', 'jacaranda', 'flamboyan', 'rosaMorada'],
+    palmas: ['cocotero', 'coquito', 'cocotero', 'palmaAbanico', 'cocoteroJoven', 'palmaAbanico'],
+    fruta: ['mango', 'cacao', 'aguacate', 'guayabo', 'papaya', 'yaca', 'cacao', 'naranjo'],
+    medio: ['platanera', 'palmita', 'helechoArbor', 'heliconia', 'cafeto', 'costilla', 'platanera', 'jengibre', 'baston', 'filodendro', 'areca', 'helechoArbor', 'costus', 'palmita'],
+    arboleda: ['plumeria', 'palmaReal', 'palmaAbanico', 'areca', 'lluviaOro', 'coquito', 'guayabo', 'viajero', 'almendro', 'naranjo'],     // jardines del hotel, a la sombra
+    parque: ['flamboyan', 'parota', 'jacaranda', 'rosaMorada', 'lluviaOro', 'primavera', 'mango', 'parota'],                    // solos, en medio del césped
+    macizos: ['croton', 'adelfa0', 'heliconia', 'cordilina', 'ixora', 'platanera', 'floripondio', 'hibisco', 'copaOro', 'areca', 'cica', 'palmita', 'jengibre', 'ave', 'adelfa1', 'costilla', 'baston', 'filodendro', 'papiro'],
+    seco: ['agave', 'nopal', 'agave', 'pastoAlto', 'biznaga', 'organo', 'pastoAlto', 'nopal', 'lirio'],                            // llano de sol y viento
+    playa: ['rinonina', 'uvaMar', 'rinonina', 'lirio', 'uvaMar', 'rinonina', 'pandano', 'agave'],                                // lo que aguanta sal
+  };
+  const DOSEL = new Set([...MONTE.dosel, 'parota']), COLORES = { hibisco: 4, buganvilia: 4 };
+  const delGrupo = (lista, e, n, esc, semilla) => { const x = lista[(ruido(e, n, esc, semilla) * lista.length * 1.9 + r() * 1.7 | 0) % lista.length]; return COLORES[x] ? x + (r() * COLORES[x] | 0) : x; };
+  const FLOR_BAJA = ['vinca0', 'gazania', 'vinca1', 'vinca2'], florBaja = k => FLOR_BAJA[((k % 4) + 4) % 4];
+
   /** Macizo de flor: un ejemplar al centro, un anillo de arbustos en flor y una orla de flores bajas. */
   function macizo(e, n, radio = 2.2, estilo = 0) {
     if (!buenSuelo(e, n, { margen: 1.2, calle: 0.8 }) || despejado(e, n) || !libre(e, n, 1.2)) return false;
     r.en('macizo', e, n);
-    const centro = ['ave', 'heliconia', 'jengibre', 'croton'][estilo % 4], anillo = ['hibisco' + (estilo % 4), 'jengibre', 'croton', 'buganvilia' + (estilo % 4)][(estilo >> 1) % 4], orla = 'flores' + (estilo % 4);
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + r(); pon(centro, e + Math.cos(a) * 0.45, n + Math.sin(a) * 0.45, { s: 0.9 + r() * 0.3, libre: false, tinte: BLANCO }); }
+    const centro = ['ave', 'heliconia', 'cica', 'croton', 'cordilina', 'baston', 'papiro'][estilo % 7], anillo = ['hibisco' + (estilo % 4), 'ixora', 'croton', 'buganvilia' + (estilo % 4), 'costus', 'copaOro'][(estilo >> 1) % 6], orla = florBaja(estilo);
+    for (let i = 0; i < (centro === 'cica' ? 1 : 3); i++) { const a = i * 2.094 + r(); pon(centro, e + Math.cos(a) * 0.45, n + Math.sin(a) * 0.45, { s: 0.9 + r() * 0.3, libre: false, tinte: BLANCO }); }
     const k = Math.round(radio * 2.6);
     for (let i = 0; i < k; i++) { const a = i / k * 6.283 + r() * 0.3, d = radio * 0.58; const pe = e + Math.cos(a) * d, pn = n + Math.sin(a) * d; if (!enCalle(pe, pn, 0.5) && !enEdificio(pe, pn, 0.8)) pon(anillo, pe, pn, { s: 0.7 + r() * 0.25, libre: false, tinte: BLANCO }); }
     const q = Math.round(radio * 6);
@@ -308,12 +328,12 @@ export async function monta(mundo) {
   /** Matorral que abriga un rincón por detrás y a los lados; el frente (la vista) y el caminito quedan abiertos. */
   function abriga(o, rad) {
     r.en('abrigo', o.e, o.n);
-    const ABRIGO = ['hibisco' + o.k % 4, 'arbusto', 'heliconia', 'croton', 'ave', 'buganvilia' + (o.k + 1) % 4, 'jengibre', 'arbusto'];
+    const ABRIGO = o.selva ? ['costilla', 'cafeto', 'heliconia', 'helechoArbor', 'filodendro', 'costus', 'baston', 'cafeto'] : ['hibisco' + o.k % 4, 'adelfa' + o.k % 2, 'heliconia', 'croton', 'ave', 'buganvilia' + (o.k + 1) % 4, 'ixora', 'costilla'];
     for (let a = 55; a <= 305; a += 13 + r() * 6) {
       const an = (o.mira + a) * Math.PI / 180, d = rad + r() * 1.3, pe = o.e + Math.sin(an) * d, pn = o.n + Math.cos(an) * d;
       if (despejado(pe, pn, 0.6) || !buenSuelo(pe, pn, { margen: 1, calle: 0.8 })) continue;
       pon(ABRIGO[(a | 0) % ABRIGO.length], pe, pn, { s: 0.85 + r() * 0.35, libre: false, fijo: true, tinte: BLANCO });
-      if (r() < 0.5) pon('helecho', pe + Math.sin(an) * -0.9, pn + Math.cos(an) * -0.9, { s: 0.8 + r() * 0.4, fijo: true });
+      if (r() < 0.5) pon(r() < 0.75 ? 'helecho' : 'anturio', pe + Math.sin(an) * -0.9, pn + Math.cos(an) * -0.9, { s: 0.8 + r() * 0.4, fijo: true });
     }
   }
   // a) Junto a los edificios principales: pérgolas con buganvilia (grupos)
@@ -376,16 +396,16 @@ export async function monta(mundo) {
 
   // ── 1) Calles: hilera de palmas, acentos de flor, arriates con ritmo y macizos en las esquinas ─────────
   const ESTILOS = [
-    [/Paseo del hotel/, { hilera: 'palmaReal', cada: 12, acento: ['flamboyan'], camas: ['hibisco', 'ave', 'tropical', 'buganvilia'] }],
-    [/Calle de las alas/, { hilera: 'cocotero', cada: 13, acento: ['jacaranda', 'plumeria'], camas: ['tropical', 'croton', 'hibisco'] }],
+    [/Paseo del hotel/, { hilera: 'palmaReal', cada: 12, acento: ['flamboyan', 'rosaMorada'], camas: ['hibisco', 'ave', 'tropical', 'buganvilia', 'ixora'] }],
+    [/Calle de las alas/, { hilera: 'cocotero', cada: 13, acento: ['jacaranda', 'plumeria'], camas: ['tropical', 'croton', 'hibisco', 'cordilina'] }],
     [/Llegada|Eje del lobby/, { hilera: 'datilera', cada: 9, ambos: true, camas: ['formal'], lleno: 1 }],
-    [/Andador/, { hilera: 'cocotero', cada: 12, acento: ['plumeria'], camas: ['tropical', 'ave', 'hibisco'] }],
-    [/spa/, { hilera: 'plumeria', cada: 10, camas: ['tropical', 'sombra', 'jengibre'] }],
-    [/marina/, { hilera: 'palmaReal', cada: 12, camas: ['buganvilia', 'ave'] }],
-    [/restaurante/, { hilera: 'flamboyan', cada: 17, camas: ['buganvilia', 'hibisco', 'ave'] }],
+    [/Andador/, { hilera: 'cocotero', cada: 12, acento: ['plumeria', 'almendro'], camas: ['tropical', 'ave', 'hibisco', 'adelfa'] }],
+    [/spa/, { hilera: 'plumeria', cada: 10, camas: ['tropical', 'sombra', 'jengibre', 'zen'] }],
+    [/marina/, { hilera: 'palmaAbanico', cada: 9, camas: ['buganvilia', 'ave', 'adelfa', 'seco'] }],
+    [/restaurante/, { hilera: 'flamboyan', cada: 17, acento: ['lluviaOro'], camas: ['buganvilia', 'hibisco', 'ave', 'ixora'] }],
     [/Horizonte/, { hilera: 'palmaReal', cada: 13, ambos: true, camas: ['ave', 'hibisco', 'tropical'] }],
     [/Camino norte/, { camas: ['sombra', 'silvestre'], lleno: 0.35 }],
-    [/Villas/, { hilera: 'cocotero', cada: 14, acento: ['flamboyan', 'primavera', 'jacaranda', 'plumeria'], camas: ['hibisco', 'tropical', 'buganvilia', 'croton', 'ave'] }],
+    [/Villas/, { hilera: 'cocotero', cada: 14, acento: ['flamboyan', 'lluviaOro', 'jacaranda', 'rosaMorada', 'plumeria', 'primavera'], camas: ['hibisco', 'tropical', 'adelfa', 'buganvilia', 'croton', 'cordilina', 'ave', 'ixora'] }],
     [/./, { hilera: 'cocotero', cada: 14, acento: ['plumeria'], camas: ['tropical', 'hibisco'] }],
   ];
   const farolCerca = (() => { const s = new Set(); for (const f of mundo.capas.caminos?.faroles || []) s.add(Math.round(f.x / 2) * 4096 + Math.round(-f.z / 2)); return (e, n) => s.has(Math.round(e / 2) * 4096 + Math.round(n / 2)); })();
@@ -421,15 +441,20 @@ export async function monta(mundo) {
         const m = marco(i), en = (d, t = 0) => [m.e + m.nx * lado2 * (hw + d) + m.tx * t, m.n + m.nn * lado2 * (hw + d) + m.tn * t];
         const bien = ([e, n]) => buenSuelo(e, n, { arenaMax: 0.3, margen: 1.0, calle: 0.45 }) && !farolCerca(e, n) && !despejado(e, n);
         const siembra = (nombre, d, t, o) => { const q = en(d + (r() - 0.5) * 0.3, t + (r() - 0.5) * 0.3); if (bien(q)) pon(nombre, q[0], q[1], { tinte: BLANCO, libre: false, ...o }); };
-        if (cama === 'hibisco') { for (const t of [-0.6, 0.65]) siembra('hibisco' + color % 4, 1.9, t, { s: 0.75 + r() * 0.25 }); for (const t of [-0.8, 0, 0.8]) siembra('flores' + (color + 1) % 4, 0.85, t, { s: 0.8 + r() * 0.4 }); }
-        else if (cama === 'tropical') { siembra(i % 2 ? 'heliconia' : 'jengibre', 2.0, 0, { s: 0.85 + r() * 0.3 }); siembra('helecho', 1.0, -0.6, { s: 0.8 + r() * 0.4 }); siembra(i % 3 ? 'flores' + color % 4 : 'monstera', 1.0, 0.6, { s: 0.8 + r() * 0.3 }); }
-        else if (cama === 'ave') { siembra('ave', 1.7, 0, { s: 0.9 + r() * 0.3 }); siembra('pastoAlto', 1.0, 1.1, { s: 0.7 + r() * 0.3 }); siembra('flores' + color % 4, 0.8, -0.3, {}); }
-        else if (cama === 'buganvilia') { if (i % 2) siembra('buganvilia' + color % 4, 2.1, 0, { s: 0.8 + r() * 0.3 }); siembra('flores0', 0.85, 0.5, {}); siembra('helecho', 0.9, -0.7, { s: 0.7 }); }
-        else if (cama === 'croton') { for (const t of [-0.6, 0.6]) siembra('croton', 1.6, t, { s: 0.8 + r() * 0.3 }); siembra('flores' + color % 4, 0.8, 0, {}); }
+        if (cama === 'hibisco') { for (const t of [-0.6, 0.65]) siembra('hibisco' + color % 4, 1.9, t, { s: 0.75 + r() * 0.25 }); for (const t of [-0.8, 0, 0.8]) siembra(florBaja(color + 1), 0.85, t, { s: 0.8 + r() * 0.4 }); }
+        else if (cama === 'tropical') { siembra(i % 2 ? 'heliconia' : 'jengibre', 2.0, 0, { s: 0.85 + r() * 0.3 }); siembra('helecho', 1.0, -0.6, { s: 0.8 + r() * 0.4 }); siembra(i % 3 ? florBaja(color) : i % 2 ? 'anturio' : 'oreja', 1.0, 0.6, { s: 0.8 + r() * 0.3 }); }
+        else if (cama === 'ave') { siembra('ave', 1.7, 0, { s: 0.9 + r() * 0.3 }); siembra('pastoAlto', 1.0, 1.1, { s: 0.7 + r() * 0.3 }); siembra(florBaja(color), 0.8, -0.3, {}); }
+        else if (cama === 'buganvilia') { if (i % 2) siembra('buganvilia' + color % 4, 2.1, 0, { s: 0.8 + r() * 0.3 }); siembra('vinca0', 0.85, 0.5, {}); siembra('helecho', 0.9, -0.7, { s: 0.7 }); }
+        else if (cama === 'croton') { for (const t of [-0.6, 0.6]) siembra('croton', 1.6, t, { s: 0.8 + r() * 0.3 }); siembra(florBaja(color), 0.8, 0, {}); }
         else if (cama === 'jengibre') { siembra('jengibre', 1.8, 0, { s: 0.9 + r() * 0.3 }); siembra('helecho', 0.95, 0.7, {}); siembra('helecho', 0.95, -0.6, { s: 0.8 }); }
-        else if (cama === 'sombra') { siembra('monstera', 1.7, 0, { s: 0.9 + r() * 0.4 }); siembra('helecho', 0.95, 0.7, {}); if (i % 3 === 0) siembra('palmita', 2.6, 0, {}); }
+        else if (cama === 'sombra') { siembra(i % 5 < 2 ? 'costilla' : 'oreja', 1.7, 0, { s: 0.9 + r() * 0.4 }); siembra(i % 4 ? 'helecho' : 'nido', 0.95, 0.7, {}); if (i % 3 === 0) siembra('palmita', 2.6, 0, {}); }
         else if (cama === 'silvestre') { siembra(i % 2 ? 'heliconia' : 'pastoAlto', 1.6, 0, { s: 0.9 + r() * 0.4 }); siembra('helecho', 0.9, 0.5, {}); }
-        else if (cama === 'formal') { const g = giroHacia(m.tx, m.tn); for (const t of [-0.62, 0.62]) { const q = en(1.05, t); if (bien(q)) pon('seto', q[0], q[1], { giro: g, tinte: BLANCO, libre: false }); } siembra('flores' + (i >> 3) % 4, 1.9, 0.4, {}); if (i % 4 === 0) siembra('ave', 2.7, 0, {}); }
+        else if (cama === 'formal') { const g = giroHacia(m.tx, m.tn); for (const t of [-0.62, 0.62]) { const q = en(1.05, t); if (bien(q)) pon('seto', q[0], q[1], { giro: g, tinte: BLANCO, libre: false }); } siembra(florBaja(i >> 3), 1.9, 0.4, {}); if (i % 4 === 0) siembra(i % 8 ? 'ave' : 'cica', 2.7, 0, {}); }
+        else if (cama === 'ixora') { for (const t of [-0.6, 0.6]) siembra('ixora', 1.5, t, { s: 0.75 + r() * 0.2, v: color }); siembra(florBaja(color + 2), 0.75, 0, {}); if (i % 4 === 0) siembra('copaOro', 2.6, 0, {}); }
+        else if (cama === 'adelfa') { if (i % 2) siembra('adelfa' + color % 2, 2.2, 0, { s: 0.85 + r() * 0.25 }); siembra('lirio', 1.0, 0.6, { s: 0.8 + r() * 0.25 }); siembra(florBaja(color), 0.8, -0.6, {}); }
+        else if (cama === 'cordilina') { siembra('cordilina', 1.8, 0, { s: 0.8 + r() * 0.4, v: color }); siembra('helecho', 1.0, -0.7, { s: 0.8 }); siembra(florBaja(color + 3), 0.85, 0.5, {}); if (i % 5 === 0) siembra('areca', 3.0, 0, {}); }
+        else if (cama === 'zen') { siembra(['costus', 'baston', 'papiro'][(i >> 2) % 3], 1.9, 0, { s: 0.9 + r() * 0.3 }); siembra(i % 2 ? 'anturio' : 'nido', 0.95, 0.4, { s: 0.9 + r() * 0.3 }); siembra('calatea', 1.0, -0.7, {}); }
+        else if (cama === 'seco') { siembra(['agave', 'nopal', 'agave', 'cica'][(i >> 1) % 4], 1.7, 0, { s: 0.8 + r() * 0.3, v: r() * 2 | 0 }); if (i % 2) siembra('biznaga', 0.9, 0.7, {}); siembra('lirio', 0.95, -0.6, { s: 0.8 }); }
       }
     }
     // Macizos en los extremos de la calle (entradas y esquinas)
@@ -449,24 +474,24 @@ export async function monta(mundo) {
       siBien('buganviliaTrepa' + col, local(p, x0 - 0.9, y0 + 1.2), { giro: giroHacia(...dir(p, 0, 1)), tinte: BLANCO, libre: false, s: 0.95 });
       if (k % 3 === 0) siBien('buganviliaTrepa' + (col + 1) % 4, local(p, x1 + 0.9, y0 + 1.2), { giro: giroHacia(...dir(p, 0, 1)), tinte: BLANCO, libre: false, s: 0.85 });
       // setos de privacidad a los lados: hibisco, cróton o tropical según la villa
-      const seto2 = [['hibisco' + col, 1.3], ['croton', 1.0], ['heliconia', 1.5], ['arbusto', 1.4]][k % 4];
-      for (const lx of [x0 - 2.6, x1 + 2.6]) for (let y = y0 + 1; y < y1 - 3; y += seto2[1]) siBien(lx < 0 === (k % 2 === 0) ? seto2[0] : 'arbusto', local(p, lx + (r() - 0.5) * 0.5, y), { s: 0.8 + r() * 0.3, tinte: lx < 0 === (k % 2 === 0) ? BLANCO : verdeAzar(), libre: false });
+      const seto2 = [['hibisco' + col, 1.3], ['croton', 1.0], ['heliconia', 1.5], ['adelfa' + (k >> 2) % 2, 1.6], ['ixora', 1.1], ['cordilina', 1.2]][k % 6], fondo = ['copaOro', 'costilla', 'cafeto', 'areca'][(k >> 1) % 4];
+      for (const lx of [x0 - 2.6, x1 + 2.6]) for (let y = y0 + 1; y < y1 - 3; y += fondo === 'areca' ? 1.8 : Math.max(1.25, seto2[1])) siBien(lx < 0 === (k % 2 === 0) ? seto2[0] : fondo, local(p, lx + (r() - 0.5) * 0.5, y), { s: 0.8 + r() * 0.3, tinte: lx < 0 === (k % 2 === 0) ? BLANCO : verdeAzar(), libre: false });
       // la entrada: plumerias y un macizo; al frente, cocoteros que enmarcan la vista y aves del paraíso a sus pies
-      siBien('plumeria', local(p, lado2 * 5.5, y0 - 2.6), { s: 0.9 + r() * 0.3, tinte: BLANCO });
+      siBien(['plumeria', 'floripondio', 'plumeria', 'lluviaOro'][k % 4], local(p, lado2 * 5.5, y0 - 2.6), { s: 0.9 + r() * 0.3, tinte: BLANCO });
       macizo(...local(p, -lado2 * 5, y0 - 3.2), 1.7, k);
       for (const s of [-1, 1]) { const q = local(p, s * (x1 + 3.2), y1 + 1.5 + r() * 2); if (siBien('cocotero', q, { s: 0.9 + r() * 0.3, giro: giroHacia(...dir(p, s * 0.5, 1)) }, { arenaMax: 0.8 }) >= 0) for (let j = 0; j < 3; j++) siBien('ave', [q[0] + Math.cos(j * 2.1) * 1.3, q[1] + Math.sin(j * 2.1) * 1.3], { tinte: BLANCO, libre: false }); }
       // un frutal de traspatio
-      siBien(['naranjo', 'limonero', 'guayabo', 'mango', 'papaya', 'aguacate'][k % 6], local(p, -lado2 * (x1 + 5.5), y0 + 4), { s: 0.9 + r() * 0.2, tinte: BLANCO });
+      siBien(['naranjo', 'yaca', 'limonero', 'guayabo', 'viajero', 'mango', 'papaya', 'aguacate', 'cacao'][k % 9], local(p, -lado2 * (x1 + 5.5), y0 + 4), { s: 0.9 + r() * 0.2, tinte: BLANCO });
     } else if (p.tipo === 'ala') {
       for (const s of [-1, 1]) { siBien('palmaReal', local(p, s * (x1 + 3.5), 0), { s: 0.9 + r() * 0.15 }); siBien('buganviliaTrepa' + (nVilla + (s > 0)) % 4, local(p, s * (x1 + 1.0), y0 + 1.5), { tinte: BLANCO, libre: false, giro: giroHacia(...dir(p, s, 0)) }); }
       for (let x = x0 + 2; x < x1 - 1; x += 1.5) siBien('seto', local(p, x, y0 - 1.6), { giro: giroHacia(...dir(p, 1, 0)), tinte: BLANCO, libre: false });
-      for (let x = x0 + 6; x < x1 - 4; x += 9) { siBien(['hibisco0', 'ave', 'hibisco2', 'jengibre'][(x | 0) & 3], local(p, x, y1 + 2.2), { tinte: BLANCO }); siBien('helecho', local(p, x + 1.2, y1 + 1.8), {}); }
+      for (let x = x0 + 6; x < x1 - 4; x += 9) { siBien(['hibisco0', 'ave', 'cordilina', 'ixora', 'jengibre'][(x | 0) % 5], local(p, x, y1 + 2.2), { tinte: BLANCO }); siBien('helecho', local(p, x + 1.2, y1 + 1.8), {}); }
       nVilla++;
     } else if (p.tipo === 'alberca' || p.tipo === 'lobby' || p.tipo === 'horizonte') {
       const palma = p.tipo === 'horizonte' ? 'palmaReal' : 'datilera';
       for (let x = x0; x <= x1 + 0.1; x += (x1 - x0) / Math.round((x1 - x0) / 9.5)) for (const y of [y0 - 3, y1 + 3]) siBien(palma, local(p, x, y), { s: 0.9 + r() * 0.2 });
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) macizo(...local(p, sx * (x1 + 3.4), sy > 0 ? y1 + 3.4 : y0 - 3.4), 2.4, sx + sy + 3);
-      for (let y = y0 + 4; y < y1 - 2; y += 8) for (const sx of [-1, 1]) { siBien('buganvilia' + ((y | 0) & 3), local(p, sx * (x1 + 2.4), y), { tinte: BLANCO }); siBien('ave', local(p, sx * (x1 + 2.2), y + 3.6), { tinte: BLANCO }); }
+      for (let y = y0 + 4; y < y1 - 2; y += 8) for (const sx of [-1, 1]) { siBien('buganvilia' + ((y | 0) & 3), local(p, sx * (x1 + 2.4), y), { tinte: BLANCO }); siBien((y | 0) % 3 ? 'ave' : 'viajero', local(p, sx * (x1 + 2.2), y + 3.6), { tinte: BLANCO }); }
     } else if (p.tipo === 'restaurante') {
       for (let a = 0; a < 7; a++) { const an = a / 7 * 6.283, R = 1.12; siBien('flamboyan', local(p, Math.cos(an) * (x1 + 9) * R, Math.sin(an) * (y1 + 4) * R), { s: 0.9 + r() * 0.3, tinte: BLANCO }); }
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) { siBien('buganviliaTrepa' + (sx + sy + 2) % 4, local(p, sx * (x1 + 1), sy > 0 ? y1 + 1 : y0 - 1), { tinte: BLANCO, libre: false }); macizo(...local(p, sx * (x1 + 4.5), sy > 0 ? y1 + 4.5 : y0 - 4.5), 2.2, sx + sy + 2); }
@@ -474,11 +499,11 @@ export async function monta(mundo) {
       const zen = p.tipo === 'spa' || p.tipo === 'cabina_spa';
       for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
         const q = local(p, sx * (x1 + 1.6), sy > 0 ? y1 + 1.6 : y0 - 1.6);
-        if (zen) { siBien(sx * sy > 0 ? 'jengibre' : 'heliconia', q, { tinte: BLANCO }); siBien('helecho', [q[0] + 0.9, q[1] + 0.5], {}); siBien('monstera', [q[0] - 0.7, q[1] + 0.8], {}); }
-        else if (p.tipo === 'staff') siBien(sx > 0 ? 'platanera' : 'papaya', q, {});
+        if (zen) { siBien(['jengibre', 'baston', 'papiro', 'costus'][(sx + 1) + (sy > 0 ? 1 : 0)], q, { tinte: BLANCO }); siBien(sx > 0 ? 'nido' : 'helecho', [q[0] + 0.9, q[1] + 0.5], {}); siBien(sy > 0 ? 'anturio' : 'costilla', [q[0] - 0.7, q[1] + 0.8], {}); }
+        else if (p.tipo === 'staff') siBien(sx > 0 ? 'platanera' : sy > 0 ? 'papaya' : 'pina', q, {});
         else siBien(sx * sy > 0 ? 'buganvilia' + (nVilla + sx + 1) % 4 : 'hibisco' + (nVilla + sy + 1) % 4, q, { tinte: BLANCO });
       }
-      if (zen) siBien('plumeria', local(p, x1 + 3.5, 0), { tinte: BLANCO });
+      if (zen) { siBien('plumeria', local(p, x1 + 3.5, 0), { tinte: BLANCO }); siBien('bambu', local(p, -x1 - 4.5, y0 - 2), {}); }
       nVilla++;
     }
   }
@@ -503,37 +528,36 @@ export async function monta(mundo) {
   {
     const rest = D.piezas.find(q => q.tipo === 'restaurante');
     if (rest) { buscaHuerto(rest, ['mango'], [80, 95, 110], 2, 4); buscaHuerto(rest, ['naranjo', 'limonero'], [70, 90, 115, 130], 3, 4); buscaHuerto(rest, ['aguacate', 'guayabo'], [85, 105, 125, 150], 2, 3); }
-    const TIPOS_H = [['naranjo', 'limonero'], ['mango'], ['guayabo', 'papaya'], ['aguacate'], ['papaya', 'platanera'], ['limonero']];
+    const TIPOS_H = [['naranjo', 'limonero'], ['mango'], ['guayabo', 'papaya'], ['cacao'], ['papaya', 'platanera'], ['yaca', 'aguacate'], ['limonero']];
     D.piezas.filter(q => q.tipo === 'villa').forEach((p, k) => { if (k % 7 === 3) buscaHuerto(p, TIPOS_H[(k / 7 | 0) % TIPOS_H.length], [34, 44, 56], 2 + (k % 2), 3); });
-    D.piezas.filter(q => q.tipo === 'staff').forEach((p, k) => { if (k % 3 === 0) buscaHuerto(p, ['papaya', 'platanera', 'platanera'], [26, 34, 44], 3, 3); });
-    const lobby = D.piezas.find(q => q.tipo === 'lobby'); if (lobby) buscaHuerto(lobby, ['naranjo', 'limonero'], [58, 72, 90], 2, 4);
+    D.piezas.filter(q => q.tipo === 'staff').forEach((p, k) => { if (k % 3 === 0) buscaHuerto(p, k % 2 ? ['pina', 'pina', 'papaya'] : ['papaya', 'platanera', 'platanera'], [26, 34, 44], 3, 3); });
+    const lobby = D.piezas.find(q => q.tipo === 'lobby'); if (lobby) { buscaHuerto(lobby, ['naranjo', 'limonero'], [58, 72, 90], 2, 4); buscaHuerto(lobby, ['cacao', 'cafeto'], [80, 95, 110, 130], 3, 5); }
   }
 
-  // ── 4) Los gigantes de la selva: ceibas e higueras con raíces (antes que el resto, para que les dejen sitio) ──
+  // ── 4) Los gigantes de la selva: ceibas, higueras y matapalos con raíces (antes que el resto, para que les dejen sitio) ──
   for (let n = -media + 100; n < media - 100; n += 78) for (let e = -media + 100; e < media - 100; e += 78) {
     r.en('gigante', e, n);
     const pe = e + (r() - 0.5) * 60, pn = n + (r() - 0.5) * 60, h = altura(pe, pn);
     if (h < 5 || h > 250 || selva(pe, pn) < 0.5 || jardin(pe, pn) > 0.2 || pend(pe, pn) > 0.42 || enEdificio(pe, pn, 14) || enCalle(pe, pn, 6) || despejado(pe, pn, 6)) continue;
-    pon(r() < 0.6 ? 'ceiba' : 'higuera', pe, pn, { s: 0.9 + r() * 0.3, libre: 5, ocupa: 3.2 });
+    const q = r(); pon(q < 0.46 ? 'ceiba' : q < 0.74 ? 'matapalo' : 'higuera', pe, pn, { s: 0.9 + r() * 0.3, libre: 5, ocupa: 3.2 });
   }
   // Bocas de cueva: quedan libres, pero la selva se cierra alrededor para esconderlas
   for (const b of bocas) for (let k = 0; k < 44; k++) {
     r.en('orla', b.e, b.n, k);
     const a = r() * 6.283, d = b.r + 1.2 + r() * 6, pe = b.e + Math.cos(a) * d, pn = b.n + Math.sin(a) * d;
     if (despejado(pe, pn) || altura(pe, pn) < 1.3) continue;
-    pon(['platanera', 'monstera', 'helecho', 'arbusto', 'heliconia', 'palmita', 'platanera', 'monstera'][k % 8], pe, pn, { s: 1.0 + r() * 0.5, libre: false, fijo: true });
+    pon(['platanera', 'costilla', 'helecho', 'cafeto', 'heliconia', 'palmita', 'filodendro', 'oreja', 'helechoArbor', 'nido'][k % 10], pe, pn, { s: 1.0 + r() * 0.5, libre: false, fijo: true });
   }
   // Orla de los claros: flor y hoja grande en el borde, flores bajas adentro
   for (const c of claros) {
     if (selva(c.e, c.n) < 0.3) continue;
     r.en('claro', c.e, c.n);
-    for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283 + r() * 0.3, d = c.r * (0.82 + r() * 0.3), pe = c.e + Math.cos(a) * d, pn = c.n + Math.sin(a) * d; if (despejado(pe, pn) < 2 && altura(pe, pn) > 1.4) pon(['heliconia', 'jengibre', 'monstera', 'helecho', 'hibisco0', 'platanera', 'helecho', 'ave'][k % 8], pe, pn, { s: 0.9 + r() * 0.4, libre: false, fijo: true, tinte: BLANCO }); }
-    for (let k = 0; k < 10; k++) { const a = r() * 6.283, d = c.r * 0.75 * Math.sqrt(r()), pe = c.e + Math.cos(a) * d, pn = c.n + Math.sin(a) * d; if (despejado(pe, pn) < 2) pon('flores' + (k + (c.e | 0)) % 4, pe, pn, { s: 0.8 + r() * 0.5, tinte: BLANCO }); }
+    for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283 + r() * 0.3, d = c.r * (0.82 + r() * 0.3), pe = c.e + Math.cos(a) * d, pn = c.n + Math.sin(a) * d; if (despejado(pe, pn) < 2 && altura(pe, pn) > 1.4) pon(['heliconia', 'jengibre', 'costilla', 'helecho', 'baston', 'helechoArbor', 'helecho', 'costus', 'filodendro', 'anturio'][k % 10], pe, pn, { s: 0.9 + r() * 0.4, libre: false, fijo: true, tinte: BLANCO }); }
+    for (let k = 0; k < 10; k++) { const a = r() * 6.283, d = c.r * 0.75 * Math.sqrt(r()), pe = c.e + Math.cos(a) * d, pn = c.n + Math.sin(a) * d; if (despejado(pe, pn) < 2) pon(florBaja(k + (c.e | 0)), pe, pn, { s: 0.8 + r() * 0.5, tinte: BLANCO }); }
   }
 
   // ── 5) Relleno por zonas: playa, jardines (arboledas y claros de césped), llano y selva por estratos ───
   const P = 6.6;
-  const DOSEL_FLOR = ['primavera', 'jacaranda', 'flamboyan'], SUELTOS = ['mango', 'aguacate', 'guayabo', 'papaya', 'naranjo'], MEDIO = ['platanera', 'palmita', 'heliconia', 'arbusto', 'platanera', 'jengibre'];
   for (let n = -media + 60; n < media - 60; n += P) for (let e = -media + 60; e < media - 60; e += P) {
     r.en(e, n);
     const pe = e + (r() - 0.5) * P, pn = n + (r() - 0.5) * P, k = r();
@@ -543,195 +567,124 @@ export async function monta(mundo) {
     if (ro > 0.55) continue;
     const ja = jardin(pe, pn), se = selva(pe, pn);
     let nombre = null, s = 1, o = {};
-    if (ar > 0.12) {                                   // fondo de playa: cocoteros en grupos, inclinados hacia el mar
-      const grupo = ruido(pe, pn, 46, 3);
-      if ((ar < 0.93 || h > 2.05) && h > 1.7 && k < (ar < 0.93 ? 0.34 : 0.2) * grupo * grupo + (ar < 0.93 ? 0.015 : 0)) {
-        const q = r(); nombre = q < 0.45 ? 'cocoteroPlaya' : q < 0.8 ? 'cocotero' : 'cocoteroJoven'; s = 0.85 + r() * 0.4;
+    if (ar > 0.12) {                                   // fondo de playa: cocoteros en grupos, inclinados hacia el mar; a sus pies, lo que aguanta la sal
+      const grupo = ruido(pe, pn, 46, 3), atras = ar < 0.93;
+      if ((atras || h > 2.05) && h > 1.7 && k < (atras ? 0.34 : 0.2) * grupo * grupo + (atras ? 0.015 : 0)) {
+        const q = r(); nombre = q < 0.42 ? 'cocoteroPlaya' : q < 0.72 ? 'cocotero' : q < 0.88 ? 'cocoteroJoven' : atras ? 'almendro' : 'cocotero'; s = 0.85 + r() * 0.4;
         const gx = altura(pe + 6, pn) - altura(pe - 6, pn), gn = altura(pe, pn + 6) - altura(pe, pn - 6);
         o.giro = giroHacia(-gx + (r() - 0.5) * 0.25, -gn + (r() - 0.5) * 0.25);
-      }
+      } else if (h > 1.9 && k > 1 - (atras ? 0.30 : 0.16) * ruido(pe, pn, 19, 12)) { nombre = delGrupo(MONTE.playa, pe, pn, 24, 13); s = 0.8 + r() * 0.4; o.tinte = BLANCO; }
     } else if (ja > 0.35) {                            // jardines del resort: arboledas y césped abierto
       const g = ruido(pe, pn, 42, 1);
       if (g > 0.6) {
-        if (k < 0.15) { nombre = r() < 0.7 ? 'cocotero' : 'cocoteroJoven'; s = 0.85 + r() * 0.4; }
-        else if (k < 0.19) { nombre = ['plumeria', 'guayabo', 'naranjo', 'palmaReal'][r() * 4 | 0]; }
-        else if (k < 0.19 + 0.2 * dens) { nombre = ['arbusto', 'croton', 'heliconia', 'platanera', 'palmita', 'hibisco' + (r() * 4 | 0), 'jengibre', 'ave'][r() * 8 | 0]; s = 0.8 + r() * 0.5; }
-      } else if (g < 0.4) { if (k < 0.012) { nombre = ['flamboyan', 'jacaranda', 'primavera', 'mango'][r() * 4 | 0]; s = 0.95 + r() * 0.3; o.tinte = BLANCO; } }
-      else if (k < 0.045) { nombre = 'cocotero'; s = 0.85 + r() * 0.4; }
-      else if (k < 0.07 * dens + 0.045) { nombre = r() < 0.5 ? 'buganvilia' + (r() * 4 | 0) : 'hibisco' + (r() * 4 | 0); o.tinte = BLANCO; s = 0.8 + r() * 0.4; }
+        if (k < 0.11) { nombre = r() < 0.7 ? 'cocotero' : 'cocoteroJoven'; s = 0.85 + r() * 0.4; }
+        else if (k < 0.19) { nombre = delGrupo(MONTE.arboleda, pe, pn, 30, 14); s = 0.9 + r() * 0.25; o.tinte = BLANCO; }
+        else if (k < 0.19 + 0.2 * dens) { nombre = delGrupo(MONTE.macizos, pe, pn, 15, 15); s = 0.8 + r() * 0.4; o.tinte = BLANCO; }
+      } else if (g < 0.4) { if (k < 0.012) { nombre = MONTE.parque[r() * MONTE.parque.length | 0]; s = 0.95 + r() * 0.3; o.tinte = BLANCO; } }
+      else if (k < 0.045) { nombre = r() < 0.6 ? 'cocotero' : 'palmaAbanico'; s = 0.85 + r() * 0.4; }
+      else if (k < 0.07 * dens + 0.045) { nombre = ['buganvilia', 'hibisco', 'buganvilia', 'copaOro', 'adelfa'][r() * 5 | 0]; if (nombre !== 'copaOro') nombre += r() * (nombre === 'adelfa' ? 2 : 4) | 0; o.tinte = BLANCO; s = 0.8 + r() * 0.4; }
     } else if (se > 0.25) {                            // selva: dosel, estrato medio (el sotobosque lo pone el tapiz)
-      const alt = h > 240 ? 0.6 : 1;
-      if (k < se * 0.33 * alt) {
+      const alto = h > 240, alt = alto ? 0.6 : 1;
+      if (k < se * 0.312 * alt) {
         const q = r();
-        if (q < 0.80) { nombre = 'selva'; s = (0.85 + r() * 0.6) * (h > 240 ? 0.75 : 1); }
-        else if (q < 0.87) { nombre = 'cocotero'; s = 0.9 + r() * 0.4; }
-        else if (q < 0.915) { nombre = DOSEL_FLOR[r() * 3 | 0]; s = 1.1 + r() * 0.4; o.tinte = BLANCO; }
-        else if (q < 0.95) { nombre = SUELTOS[r() * 5 | 0]; s = 0.95 + r() * 0.3; o.tinte = BLANCO; }
-        else { nombre = 'cocoteroJoven'; s = 0.9 + r() * 0.4; }
-      } else if (k < se * 0.33 * alt + 0.21 * dens) { nombre = MEDIO[(ruido(pe, pn, 26, 8) * 7 + r() * 2.4 | 0) % 6]; s = 0.95 + r() * 0.75; }
-    } else if (k < 0.05) { nombre = r() < 0.55 ? 'selva' : r() < 0.8 ? 'cocotero' : 'primavera'; s = 0.7 + r() * 0.4; }   // llano: manchones
-    else if (k < 0.05 + 0.05 * dens) { nombre = r() < 0.7 ? 'arbusto' : 'pastoAlto'; s = 0.9 + r() * 0.8; }
+        if (q < 0.80) { nombre = delGrupo(alto ? MONTE.ladera : MONTE.dosel, pe, pn, 34, 16); s = (0.85 + r() * 0.6) * (alto ? 0.75 : 1); if (nombre === 'guarumo') s = 0.8 + r() * 0.4; }
+        else if (q < 0.92) { nombre = delGrupo(MONTE.palmas, pe, pn, 40, 17); s = 0.9 + r() * 0.4; }
+        else if (q < 0.955) { nombre = MONTE.enFlor[r() * 4 | 0]; s = 1.1 + r() * 0.4; o.tinte = BLANCO; }
+        else { nombre = delGrupo(MONTE.fruta, pe, pn, 50, 18); s = 0.95 + r() * 0.3; o.tinte = BLANCO; }
+      } else if (k < se * 0.312 * alt + 0.187 * dens) {
+        nombre = h < 110 && ruido(pe, pn, 31, 19) > 0.80 ? 'bambu' : delGrupo(MONTE.medio, pe, pn, 20, 8); s = 0.95 + r() * (/^(platanera|palmita|heliconia|jengibre)/.test(nombre) ? 0.75 : 0.4);
+      }
+    } else if (k < 0.05) { const q = r(); nombre = q < 0.30 ? 'paloMulato' : q < 0.44 ? 'parota' : q < 0.58 ? 'rosaMorada' : q < 0.70 ? 'primavera' : q < 0.86 ? 'palmaAbanico' : 'cocotero'; s = 0.7 + r() * 0.4; }   // llano: manchones
+    else if (k < 0.05 + 0.05 * dens) { nombre = delGrupo(MONTE.seco, pe, pn, 28, 20); s = 0.85 + r() * 0.5; }
     if (!nombre || enCalle(pe, pn, 2.2) || enEdificio(pe, pn, 3)) continue;
     const i = pon(nombre, pe, pn, { s, ...o });
-    // Orquídeas en algunos troncos de la selva
-    if (i >= 0 && nombre === 'selva' && r() < 0.07) { const a = r() * 6.283, sp = V[PV[i]], d = sp.tronco * s * 0.92; pon('orquidea' + (r() * 3 | 0), pe + Math.cos(a) * d, pn + Math.sin(a) * d, { h: h + 1.2 + r() * 1.1, giro: giroHacia(Math.cos(a), Math.sin(a)), tinte: BLANCO, s: 0.9 + r() * 0.5 }); }
+    if (i < 0 || se < 0.25) continue;
+    // Lo que vive prendido de los troncos: orquídeas y bromelias, cuernos de alce, nidos de ave, el teléfono que trepa y los bejucos que cuelgan de la copa
+    const sp = V[PV[i]]; if (!DOSEL.has(nombre) || nombre === 'guarumo') continue;
+    const q = r(), a = r() * 6.283, x = Math.cos(a), y = Math.sin(a), pega = (que, alto, talla, hondo = 0.92) => pon(que, pe + x * sp.tronco * s * hondo, pn + y * sp.tronco * s * hondo, { h: h + alto, giro: giroHacia(x, y), tinte: BLANCO, s: talla });
+    if (q < 0.05) pega('orquidea' + (r() * 3 | 0), 1.2 + r() * 1.1, 0.9 + r() * 0.5);
+    else if (q < 0.085) pega('bromelia' + (r() * 3 | 0), 1.3 + r() * 1.6, 0.8 + r() * 0.5);
+    else if (q < 0.10) pega('cuerno', 1.5 + r() * 1.2, 0.9 + r() * 0.4);
+    else if (q < 0.112) pega('nido', 1.8 + r() * 1.4, 0.6 + r() * 0.3);
+    else if (q < 0.145) pon('telefono', pe, pn, { h: h - 0.1, tinte: BLANCO, s: sp.tronco * s / 0.34 });
+    else if (q < 0.18) pon('bejuco', pe + x * 1.7, pn + y * 1.7, { h: h + sp.alto * s * 0.55 - 3.6, s: 0.9 + r() * 0.3 });
+  }
+  // Manglar: en los tramos de orilla quieta y sin nadie, con las raíces en el agua. Va en franjas, nunca un árbol suelto en la playa.
+  const banistas = mundo.capas.playa?.despejes || [], lejosDeTodo = (e, n) => !D.piezas.some(p => (p.e - e) ** 2 + (p.n - n) ** 2 < 110 * 110) && !banistas.some(c => (c.e - e) ** 2 + (c.n - n) ** 2 < 70 * 70);      // donde hay camastros, la playa queda abierta al mar
+  for (let n = -media + 60, pm = 4.6; n < media - 60; n += pm) for (let e = -media + 60; e < media - 60; e += pm) {
+    const h = altura(e, n); if (h < -0.75 || h > 0.75 || ruido(e, n, 150, 22) < 0.70) continue;
+    r.en('mangle', e, n);
+    const pe = e + (r() - 0.5) * pm, pn = n + (r() - 0.5) * pm, hp = altura(pe, pn);
+    if (hp < -0.7 || hp > 0.7 || r() > 0.6 || despejado(pe, pn, 6) || enCalle(pe, pn, 9) || !lejosDeTodo(pe, pn)) continue;
+    pon('mangle', pe, pn, { h: hp, s: 0.7 + r() * 0.5, tinte: verdeAzar(), libre: 1.4 });
   }
 
   // Vivero de prueba: filas con todas las especies (?vivero=e,n)
   if (VIV) {
     let x = 0, fila = 0;
-    for (const sp of V) { const paso = Math.max(1.5, sp.copa * 1.15); x += paso; if (x > 104) { x = paso; fila++; } const e = VIV[0] + x, n = VIV[1] - fila * 15; PX.push(e); PY.push(altura(e, n)); PZ.push(-n); PG.push(0.6); PS.push(1); PT.push(BLANCO); PV.push(sp.id); x += paso; }
+    for (const sp of FIJAS) { const paso = Math.max(1.5, sp.copa * 1.15); x += paso; if (x > 104) { x = paso; fila++; } const e = VIV[0] + x, n = VIV[1] - fila * 15; PX.push(e); PY.push(altura(e, n)); PZ.push(-n); PG.push(0.6); PS.push(1); PT.push(BLANCO); PV.push(sp.id); x += paso; }
   }
 
   // ── Dibujo ──────────────────────────────────────────────────────────────────────────────
-  const grupo = new THREE.Group();
-  grupo.name = 'vegetacion';
-  mundo.escena.add(grupo);
-  const NP = PX.length;
-
-  // a) Lejos: una malla por bloque con las siluetas de todas sus plantas (primero árboles, luego matas)
-  const bloques = new Map();
-  for (let i = 0; i < NP; i++) {
-    const sp = V[PV[i]]; if (!sp.lejos) continue;
-    const k = Math.floor(PX[i] / BLOQUE) * 4096 + Math.floor(-PZ[i] / BLOQUE);
-    let b = bloques.get(k); if (!b) bloques.set(k, b = { arbol: [], mata: [], nv: 0, ni: 0, y0: 1e9, y1: -1e9 });
-    b[sp.clase].push(i); b.nv += sp.lejos.p.length / 3; b.ni += sp.lejos.i.length + (sp.lejos.ligera?.length || 0);
-    b.y0 = Math.min(b.y0, PY[i]); b.y1 = Math.max(b.y1, PY[i] + sp.alto * PS[i]);
-  }
-  const profLejos = new THREE.MeshDepthMaterial({ map: F.mat.mapa, alphaTest: 0.5, side: THREE.DoubleSide });
-  profLejos.onBeforeCompile = sh => { Object.assign(sh.uniforms, F.mat.U); F.mat.recorta(sh); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 origen; uniform vec3 uCerca;').replace('#include <begin_vertex>', '#include <begin_vertex>\nif (distance(origen * 0.01 + modelMatrix[3].xz, uCerca.xy) < uCerca.z) transformed = vec3(0.0);'); };
-  let trisLejos = 0;
+  // Todo pasa por el enjambre (enjambre.js): una lista de lo que se ve, tres llamadas. Aquí sólo se le dice qué hay y quién queda cerca.
+  const NP = PX.length, baja = cal.nombre === 'baja', media_ = cal.nombre === 'media';
+  const R = baja ? 55 : media_ ? 70 : 80, RC = R * 0.53, RT = baja ? 18 : media_ ? 24 : 30;           // hasta dónde: con detalle, las chicas y el tapiz
+  const enj = new Enjambre({ formas: V, fijas: NP, sueltas: baja ? 8000 : 9000, material: F.mat.planta, sombra: F.mat.sombra, uniformes: F.mat.U, camara: mundo.camara, lejos: baja ? [90, 330] : [130, 460], escalaD: baja ? 0.62 : media_ ? 0.8 : 1 });
+  mundo.escena.add(enj.grupo);
+  enj.radio = R; enj.enc = [RC - 7, RT - 2.6]; F.mat.U.uEnc.value.set(RC - 16, RC - 7); F.mat.U.uEncT.value.set(RT - 9, RT - 2.6);
   // Talla propia de cada árbol (ancho y alto): dos vecinos de la misma forma no salen iguales. Los frutales no, que su fruta se corta donde está.
-  const talla = i => { const sp = V[PV[i]]; if (sp.clase !== 'arbol' || sp.frutas.length) return [1, 1]; const h = Math.sin(PX[i] * 12.9898 + PZ[i] * 78.233) * 43758.5453, a = h - Math.floor(h), b = a * 57.31 % 1; return sp.nombre === 'selva' ? [1.02 + a * 0.40, 0.84 + b * 0.42] : [0.93 + a * 0.18, 0.91 + b * 0.20]; };      // en la selva las copas se tocan
-  for (const [k, b] of bloques) {
-    const bi = Math.floor(k / 4096 + 0.5), bj = k - bi * 4096, cx = (bi + 0.5) * BLOQUE, cz = -(bj + 0.5) * BLOQUE;
-    const pos = new Float32Array(b.nv * 3), nor = new Int8Array(b.nv * 3), uv = new Uint16Array(b.nv * 2), col = new Uint8Array(b.nv * 3), ori = new Int16Array(b.nv * 2), idx = new Uint32Array(b.ni);
-    let v = 0, q = 0; const palmas = [], traza = (l, v0) => { for (let a = 0; a < l.length; a++) idx[q + a] = v0 + l[a]; q += l.length; };
-    const hornea = i => {
-      const L = V[PV[i]].lejos, s = PS[i], cg = Math.cos(PG[i]), sg = Math.sin(PG[i]), t = PT[i], ox = PX[i] - cx, oz = PZ[i] - cz, n = L.p.length / 3, [kx, ky] = talla(i);
-      for (let a = 0; a < n; a++) {
-        const x = L.p[a * 3], y = L.p[a * 3 + 1], z = L.p[a * 3 + 2], nx = L.n[a * 3], nz = L.n[a * 3 + 2], w = (v + a) * 3;
-        pos[w] = ox + (x * cg + z * sg) * s * kx; pos[w + 1] = PY[i] + y * s * ky; pos[w + 2] = oz + (-x * sg + z * cg) * s * kx;
-        nor[w] = (nx * cg + nz * sg) * 127; nor[w + 1] = L.n[a * 3 + 1] * 127; nor[w + 2] = (-nx * sg + nz * cg) * 127;
-        col[w] = Math.min(255, L.c[a * 3] * t[0] * 127.5); col[w + 1] = Math.min(255, L.c[a * 3 + 1] * t[1] * 127.5); col[w + 2] = Math.min(255, L.c[a * 3 + 2] * t[2] * 127.5);
-        uv[(v + a) * 2] = L.u[a * 2] * 65535; uv[(v + a) * 2 + 1] = L.u[a * 2 + 1] * 65535;
-        ori[(v + a) * 2] = ox * 100; ori[(v + a) * 2 + 1] = oz * 100;
-      }
-      if (L.ligera && V[PV[i]].clase === 'arbol') palmas.push([L, v]);
-      traza(L.ligera || L.i, v);
-      v += n;
-    };
-    // Orden de los triángulos: palmas ligeras · árboles · matas · palmas completas. Así cada bloque, según su distancia, dibuja un tramo seguido:
-    // próximo = árboles + matas + palmas completas; medio = palmas ligeras + árboles + matas; muy lejos = sin matas.
-    const esPalma = i => !!V[PV[i]].lejos.ligera;
-    b.arbol.filter(esPalma).forEach(hornea); const ligeras = q; b.arbol.filter(i => !esPalma(i)).forEach(hornea); const corte = q; b.mata.forEach(hornea); const medio = q;
-    for (const [L, v0] of palmas) traza(L.i, v0);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3, true));
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
-    g.setAttribute('origen', new THREE.BufferAttribute(ori, 2));
-    g.setIndex(new THREE.BufferAttribute(idx, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (b.y0 + b.y1) / 2, 0), Math.hypot(BLOQUE * 0.71 + 12, (b.y1 - b.y0) / 2 + 4));
-    const malla = new THREE.Mesh(g, F.mat.lejos);
-    malla.position.set(cx, 0, cz); malla.updateMatrix(); malla.matrixAutoUpdate = false;
-    malla.castShadow = true; malla.receiveShadow = true; malla.customDepthMaterial = profLejos;
-    grupo.add(malla);
-    Object.assign(b, { malla, ligeras, corte, medio, todo: q, cx, cz, cy: (b.y0 + b.y1) / 2, arbol: null, mata: null });
-    trisLejos += medio / 3;
+  for (let i = 0; i < NP; i++) {
+    const sp = V[PV[i]], t = PT[i], s = PS[i]; let kx = 1, ky = 1;
+    if (sp.clase === 'arbol' && !sp.frutas.length) { const h = Math.sin(PX[i] * 12.9898 + PZ[i] * 78.233) * 43758.5453, a = h - Math.floor(h), b = a * 57.31 % 1; if (DOSEL.has(sp.nombre)) { kx = 1.02 + a * 0.40; ky = 0.84 + b * 0.42; } else { kx = 0.93 + a * 0.18; ky = 0.91 + b * 0.20; } }      // en la selva las copas se tocan
+    enj.pon(i, PV[i], PX[i], PY[i], PZ[i], PG[i], s * kx, s * ky, t[0], t[1], t[2], sp.clase === 'chica' ? CHICA : NORMAL);
   }
-  // El color de las siluetas se guardó a la mitad (para caber en un byte): el material lo devuelve a su valor
-  const ocL = F.mat.lejos.onBeforeCompile;
-  F.mat.lejos.onBeforeCompile = sh => { ocL(sh); sh.vertexShader = sh.vertexShader.replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= 2.0;'); };
-
-  // b) Cerca: instancias con todo el detalle alrededor del caminante (una llamada de dibujo por especie)
-  const R = cal.nombre === 'baja' ? 55 : cal.nombre === 'media' ? 70 : 80, RC = R * 0.53, RT = cal.nombre === 'baja' ? 18 : cal.nombre === 'media' ? 24 : 30;
-  F.mat.U.uEnc.value.set(RC - 16, RC - 7); F.mat.U.uEncT.value.set(RT - 9, RT - 2.6);
+  enj.reparte(i => V[PV[i]].clase === 'mata');
+  // Rejilla para saber al paso quién rodea al caminante
   const rejilla = new Map();
   for (let i = 0; i < NP; i++) { const k = Math.floor(PX[i] / CELDA) * 4096 + Math.floor(PZ[i] / CELDA); let l = rejilla.get(k); if (!l) rejilla.set(k, l = []); l.push(i); }
-  const pozos = V.map(() => null), listas = V.map(() => []);
-  const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), ejeY = new THREE.Vector3(0, 1, 0), v3 = new THREE.Vector3(), s3 = new THREE.Vector3(), c3 = new THREE.Color();
-  function pozo(id, n) {
-    let p = pozos[id];
-    if (p && p.cap >= n) return p.im;
-    if (p) { grupo.remove(p.im); p.im.dispose(); }
-    const sp = V[id], cap = Math.max(16, Math.ceil(n * 1.5));
-    const im = new THREE.InstancedMesh(sp.cerca, sp.clase === 'chica' ? F.mat.chico : F.mat.cerca, cap);
-    im.castShadow = sp.clase === 'arbol' || (sp.clase === 'mata' && sp.alto > 2.2); im.receiveShadow = true; im.frustumCulled = false; im.name = 'flora:' + sp.nombre; im.customDepthMaterial = F.mat.sombra;
-    im.setColorAt(0, c3.setRGB(1, 1, 1));
-    grupo.add(im);
-    pozos[id] = { im, cap };
-    return im;
-  }
-  const centro = new THREE.Vector3(1e9, 0, 1e9), centroM = new THREE.Vector3(1e9, 0, 1e9);
-  let nCerca = 0;
+  const centro = new THREE.Vector3(1e9, 0, 1e9), centroM = new THREE.Vector3(1e9, 0, 1e9), MARGEN = 7;
+  /** Quién rodea al caminante (con un margen: se vuelve a preguntar cada 6 m) y hasta dónde llega el detalle según la altura a la que vuela. */
   function rellena(cam) {
-    const alt = cam.y - altura(cam.x, -cam.z), Re = alt > R * 0.9 ? 0 : Math.sqrt(R * R - alt * alt * 0.6), Rce = alt > RC * 0.9 ? 0 : RC;
-    centro.set(cam.x, alt, cam.z);
-    F.mat.U.uCerca.value.set(cam.x, cam.z, Re);
-    for (const l of listas) l.length = 0;
-    nCerca = 0;
-    if (Re > 0) for (let i = Math.floor((cam.x - Re) / CELDA); i <= Math.floor((cam.x + Re) / CELDA); i++) for (let j = Math.floor((cam.z - Re) / CELDA); j <= Math.floor((cam.z + Re) / CELDA); j++) {
+    const alt = cam.y - altura(cam.x, -cam.z), Re = alt > R * 0.9 ? 0 : Math.sqrt(R * R - alt * alt * 0.6), Rce = alt > RC * 0.9 ? 0 : RC, m = Re + MARGEN, mc = Rce + MARGEN;
+    centro.set(cam.x, alt, cam.z); F.mat.U.uFunde.value.x = Re ? Re - 6 : -2; F.mat.U.uFunde.value.y = Re ? Re - 0.5 : -1; enj.radio = Re; enj.nc = 0; enj.version++;
+    if (Re > 0) for (let i = Math.floor((cam.x - m) / CELDA); i <= Math.floor((cam.x + m) / CELDA); i++) for (let j = Math.floor((cam.z - m) / CELDA); j <= Math.floor((cam.z + m) / CELDA); j++) {
       const l = rejilla.get(i * 4096 + j); if (!l) continue;
-      for (const p of l) { const d2 = (PX[p] - cam.x) ** 2 + (PZ[p] - cam.z) ** 2, id = PV[p]; if (d2 < (V[id].clase === 'chica' ? Rce * Rce : Re * Re)) listas[id].push(p); }
-    }
-    for (let id = 0; id < V.length; id++) {
-      const l = listas[id], n = l.length;
-      if (!n) { if (pozos[id]) pozos[id].im.count = 0; continue; }
-      const im = pozo(id, n);
-      for (let a = 0; a < n; a++) { const p = l[a], t = PT[p], [kx, ky] = talla(p); q4.setFromAxisAngle(ejeY, PG[p]); im.setMatrixAt(a, m4.compose(v3.set(PX[p], PY[p], PZ[p]), q4, s3.set(PS[p] * kx, PS[p] * ky, PS[p] * kx))); im.setColorAt(a, c3.setRGB(t[0], t[1], t[2])); }
-      im.count = n; im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
-      nCerca += n;
+      for (const p of l) { const d2 = (PX[p] - cam.x) ** 2 + (PZ[p] - cam.z) ** 2; if (d2 < (V[PV[p]].clase === 'chica' ? (Rce ? mc * mc : 0) : m * m) && enj.nc < enj.cercanas.length) enj.cercanas[enj.nc++] = p; }
     }
   }
 
   // c) Tapiz vivo: matitas de pasto (cortas en el jardín, altas y silvestres fuera) y sotobosque, recicladas al caminar
   const pasoT = cal.nombre === 'baja' ? 0.85 : cal.nombre === 'media' ? 0.62 : 0.48, pasoS = 2.3;
-  const capT = Math.ceil(3.2 * RT * RT / (pasoT * pasoT)) + 64;
-  const tapiz = {};
-  for (const [nombre, cap] of [['cesped', capT], ['silvestre', capT], ['helecho', 700], ['monstera', 300], ['flores', 300]]) {
-    const im = new THREE.InstancedMesh(F.tapiz[nombre], F.mat.tapiz, cap);
-    im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = false; im.name = 'tapiz:' + nombre;
-    im.setColorAt(0, c3.setRGB(1, 1, 1));
-    grupo.add(im); tapiz[nombre] = { im, n: 0, cap };
-  }
   // Matorral de la selva: manchones de una misma especie, renuevos y troncos caídos, sembrados por celda (siempre los mismos)
-  const pasoM = cal.nombre === 'baja' ? 4.2 : cal.nombre === 'media' ? 3.0 : 2.2, matorral = {}, RM = RC - 4;
-  if (F.matorral) for (const [nombre, geo] of Object.entries(F.matorral)) {
-    const cap = Math.ceil((/^tronco/.test(nombre) ? 0.05 : 0.32) * 3.2 * RM * RM / (pasoM * pasoM)) + 24, im = new THREE.InstancedMesh(geo, F.mat.chico, cap);
-    im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.castShadow = cal.nombre === 'alta' && /^(renuevo|palmita|platanera|tronco)/.test(nombre); im.customDepthMaterial = F.mat.sombra; im.name = 'matorral:' + nombre; im.setColorAt(0, c3.setRGB(1, 1, 1));
-    grupo.add(im); matorral[nombre] = { im, n: 0, cap };
-  }
-  for (const nombre of ['hojarasca', 'hojarasca2']) { const cap = 900, im = new THREE.InstancedMesh(F.tapiz[nombre], F.mat.tapiz, cap); im.count = 0; im.frustumCulled = false; im.receiveShadow = true; im.name = 'tapiz:' + nombre; im.setColorAt(0, c3.setRGB(1, 1, 1)); grupo.add(im); tapiz[nombre] = { im, n: 0, cap }; }
-  const MANCHONES = [['helecho', 'helecho2', 'helecho'], ['oreja', 'oreja', 'helecho2'], ['calatea', 'helecho', 'calatea'], ['arbusto', 'arbusto', 'helecho'], ['palmita', 'helecho', 'palmita'], ['heliconia', 'platanera', 'oreja'], ['jengibre', 'arbusto', 'jengibre'], ['helecho2', 'calatea', 'arbusto']];
+  const pasoM = cal.nombre === 'baja' ? 4.2 : cal.nombre === 'media' ? 3.0 : 2.2, RM = RC - 4;
+  const MANCHONES = [['helecho', 'helecho2', 'helecho'], ['oreja', 'filodendro', 'helecho2'], ['calatea', 'anturio', 'calatea'], ['cafeto', 'cafeto', 'helecho'], ['palmita', 'nido', 'palmita'], ['heliconia', 'platanera', 'costilla'], ['costus', 'jengibre', 'helecho'], ['helecho2', 'calatea', 'costilla2'], ['costilla', 'oreja', 'nido'], ['helechoArbor', 'helecho', 'helechoArbor'], ['filodendro', 'helecho2', 'costus']];
   // Bajo las casas del árbol también crece lo bajo: se libra sólo el pie, el sendero y las ventanas a la vista quedan con mata baja
   const bajoCasa = (e, n) => { for (const c of DESPEJES_CASAS) if (!c.duro && (e - c.e) ** 2 + (n - c.n) ** 2 < c.r * c.r) return true; return false; };
   function siembraMatorral(ce, cn, cercanas) {
-    for (const t of Object.values(matorral)) t.n = 0;
-    const pon1 = (t, e, n, h, s, giro, k) => { if (!t || t.n >= t.cap) return; q4.setFromAxisAngle(ejeY, giro); t.im.setMatrixAt(t.n, m4.compose(v3.set(e, h - 0.02, -n), q4, s3.set(s, s * (0.88 + k * 0.3), s))); t.im.setColorAt(t.n, c3.setRGB(0.78 + k * 0.34, 0.82 + k * 0.28, 0.76 + k * 0.3)); t.n++; };
+    enj.empieza(0);
+    const pon1 = (f, e, n, h, s, giro, k) => enj.suelta(0, f, e, h - 0.02, -n, giro, s, s * (0.88 + k * 0.3), 0.78 + k * 0.34, 0.82 + k * 0.28, 0.76 + k * 0.3, CHICA);
     for (let i = Math.floor((ce - RM) / pasoM); i <= Math.floor((ce + RM) / pasoM); i++) for (let j = Math.floor((cn - RM) / pasoM); j <= Math.floor((cn + RM) / pasoM); j++) {
       const e = (i + h2(i, j, 21)) * pasoM, n = (j + h2(i, j, 22)) * pasoM, d2 = (e - ce) ** 2 + (n - cn) ** 2; if (d2 > RM * RM) continue;
       const se = selva(e, n), k = h2(i, j, 23), denso = ruido(e, n, 17, 5); if (se < 0.12 || k > (0.22 + 0.95 * denso) * Math.min(1, se * 1.6)) continue;     // claros y espesuras
       const h = altura(e, n); if (h < 1.6 || arena(e, n) > 0.08 || roca(e, n) > 0.42) continue;
       const q = h2(i, j, 24), dc = distCalle(e, n), des = despejado(e, n), bajo = des === 1 && bajoCasa(e, n); if ((des && !bajo) || dc < 1.3 || enHuellas(cercanas, e, n, 1.8)) continue;
-      const M = MANCHONES[Math.min(7, ruido(e, n, 11, 6) * 1.5 * 8 - 2 | 0) & 7], g = h2(i, j, 25) * 6.283, z = h2(i, j, 26);
+      const M = MANCHONES[(ruido(e, n, 11, 6) * 1.9 * MANCHONES.length | 0) % MANCHONES.length], g = h2(i, j, 25) * 6.283, z = h2(i, j, 26);
       let nombre = M[q * 3 | 0], s = 0.8 + z * 0.65;
       if (bajo) { nombre = ['helecho', 'calatea', 'helecho2', 'oreja'][q * 4 | 0]; s = 0.65 + z * 0.4; }
       else if (z > 0.80) nombre = 'renuevo' + (q * 3 | 0); else if (z < 0.022 && dc > 3) nombre = q < 0.5 ? 'tronco' : 'tronco2';
-      if (/^tronco/.test(nombre)) { const ga = Math.atan2(altura(e + 1, n) - altura(e - 1, n), altura(e, n + 1) - altura(e, n - 1)); pon1(matorral[nombre], e, n, h, 0.85 + q * 0.5, -ga + 3.14 * (q > 0.5), 0.4); continue; }   // atravesado en la pendiente: queda a nivel
-      pon1(matorral[nombre], e, n, h, nombre === 'platanera' ? s * 0.72 : s, g, h2(i, j, 27));
+      if (/^tronco/.test(nombre)) { const ga = Math.atan2(altura(e + 1, n) - altura(e - 1, n), altura(e, n + 1) - altura(e, n - 1)); pon1(F.matorral[nombre], e, n, h, 0.85 + q * 0.5, -ga + 3.14 * (q > 0.5), 0.4); continue; }   // atravesado en la pendiente: queda a nivel
+      pon1(F.matorral[nombre], e, n, h, /^(platanera|helechoArbor)/.test(nombre) ? s * 0.72 : s, g, h2(i, j, 27));
     }
-    for (const t of Object.values(matorral)) { t.im.count = t.n; t.im.instanceMatrix.needsUpdate = true; t.im.instanceColor.needsUpdate = true; }
+    enj.listo(0);
   }
   const centroT = new THREE.Vector3(1e9, 0, 1e9), hojas = cal.nombre !== 'baja' && !mundo.q.has('sinpasto');
   function tiende(cam) {
     centroT.copy(cam);
-    for (const t of Object.values(tapiz)) t.n = 0;
+    enj.empieza(1);
     const alt = cam.y - altura(cam.x, -cam.z);
     if (alt < 22 && alt > -3) {
       const ce = cam.x, cn = -cam.z, cercanas = huellas.filter(h => (h.e - ce) ** 2 + (h.n - cn) ** 2 < (h.r + RT + 4) ** 2);
-      const ponT = (t, e, n, h, s, giro, k) => { if (t.n >= t.cap) return; q4.setFromAxisAngle(ejeY, giro); t.im.setMatrixAt(t.n, m4.compose(v3.set(e, h, -n), q4, s3.set(s, s * (0.8 + k * 0.5), s))); t.im.setColorAt(t.n, c3.setRGB(0.82 + k * 0.3, 0.86 + k * 0.24, 0.8 + k * 0.3)); t.n++; };
+      const tapiz = F.tapiz, ponT = (f, e, n, h, s, giro, k) => enj.suelta(1, f, e, h, -n, giro, s, s * (0.8 + k * 0.5), 0.82 + k * 0.3, 0.86 + k * 0.24, 0.8 + k * 0.3, TAPIZ);
       for (let i = Math.floor((ce - RT) / pasoT); i <= Math.floor((ce + RT) / pasoT); i++) for (let j = Math.floor((cn - RT) / pasoT); j <= Math.floor((cn + RT) / pasoT); j++) {
         const e = (i + h2(i, j, 1)) * pasoT, n = (j + h2(i, j, 2)) * pasoT;
         if ((e - ce) ** 2 + (n - cn) ** 2 > RT * RT) continue;
@@ -756,7 +709,7 @@ export async function monta(mundo) {
         ponT(q < 0.62 ? tapiz.helecho : q < 0.9 ? tapiz.monstera : tapiz.flores, e, n, h, 0.8 + h2(i, j, 11) * 0.7, q * 50, h2(i, j, 12) * 0.6);
       }
     }
-    for (const t of Object.values(tapiz)) { t.im.count = t.n; t.im.instanceMatrix.needsUpdate = true; if (t.im.instanceColor) t.im.instanceColor.needsUpdate = true; }
+    enj.listo(1);
   }
 
   // d) Rincones: muebles, losas que se pisan, y el resplandor de cada linterna
@@ -797,19 +750,19 @@ export async function monta(mundo) {
     };
   }
 
-  rellena(mundo.camara.position); tiende(mundo.camara.position);
+  F.mat.U.uOjo.value.copy(mundo.camara.position); rellena(mundo.camara.position); tiende(mundo.camara.position);
   const cuenta = {}; for (let i = 0; i < NP; i++) { const n = V[PV[i]].nombre.replace(/\d+$/, ''); cuenta[n] = (cuenta[n] || 0) + 1; }
   if (mundo.q.has('vegdatos')) console.info('[vegetación] ' + JSON.stringify(cuenta));
-  console.info(`[vegetación] ${NP} plantas de ${Object.keys(cuenta).length} especies (${V.length} formas) en ${bloques.size} bloques · siluetas: ${Math.round(trisLejos / 1000)} mil triángulos · ${rincones.length} rincones, ${asientos.length} asientos, ${huertos.length} huertos, ${claros.length} claros, ${nTroncos} troncos`);
+  console.info(`[vegetación] ${NP} plantas de ${Object.keys(cuenta).length} especies (${FIJAS.length} formas) · ${Math.round(enj.memoria / 1048576)} MB en la gráfica · ${rincones.length} rincones, ${asientos.length} asientos, ${huertos.length} huertos, ${claros.length} claros, ${nTroncos} troncos`);
 
-  let espera = 0, esperaB = 0;
+  let espera = 0;
   const _sv = new THREE.Vector3();
   return {
     // Dónde crece qué: lo usa capa_pasto para sembrar hoja por hoja
     suelo: { arena, roca, jardin, selva, distCalle, despejado, enHuellas, huellasCerca: (e, n, r) => huellas.filter(h => (h.e - e) ** 2 + (h.n - n) ** 2 < (h.r + r + 4) ** 2) },
     total: NP, cuenta, siembra: { x: PX, z: PZ, cual: PV }, asientos, rincones, huertos,
     puntos: { flores, frutales, claros },
-    get cerca() { return nCerca; },
+    get cerca() { return enj.vistas; }, enjambre: enj, desmonta: () => enj.desmonta(),
     actualiza(dt, t) {
       uViento.value = t;
       const amb = mundo.amb, cam = mundo.camara.position, U = F.mat.U;
@@ -817,17 +770,13 @@ export async function monta(mundo) {
       U.uSolC.value.copy(amb.sol.color).multiplyScalar(amb.sol.intensity);
       if (brillo) { const k = amb.luces; brillo.visible = k > 0.02; brillo.material.uniforms.uF.value = k * 0.85; brillo.material.uniforms.uAlto.value = mundo.renderer.domElement.height; }
       if (charco) { charco.visible = amb.luces > 0.02; charco.material.uniforms.uF.value = amb.luces; }
-      espera -= dt; esperaB -= dt;
+      espera -= dt; U.uOjo.value.copy(cam);
       if (espera <= 0) {
         espera = 0.2;
         const alt = cam.y - altura(cam.x, -cam.z);
         if ((cam.x - centro.x) ** 2 + (cam.z - centro.z) ** 2 > 36 || Math.abs(alt - centro.y) > 6) rellena(cam);
         if (_sv.copy(cam).sub(centroT).lengthSq() > 6.5) tiende(cam);
-        if (F.matorral && (cam.x - centroM.x) ** 2 + (cam.z - centroM.z) ** 2 + ((alt < 40) !== (centroM.y < 40) ? 99 : 0) > 16) { centroM.set(cam.x, alt, cam.z); if (alt < 40) siembraMatorral(cam.x, -cam.z, huellas.filter(h => (h.e - cam.x) ** 2 + (h.n + cam.z) ** 2 < (h.r + RM + 4) ** 2)); else for (const t of Object.values(matorral)) t.im.count = 0; }
-      }
-      if (esperaB <= 0) {                                // las matas lejanas dejan de dibujarse a partir de ~450 m
-        esperaB = 1.1;
-        for (const b of bloques.values()) { const d = Math.hypot(cam.x - b.cx, cam.z - b.cz, cam.y - b.cy) - BLOQUE * 0.7, dp = Math.hypot(cam.x - b.cx, cam.z - b.cz, (cam.y - b.cy) * 3) - BLOQUE * 0.7; if (dp > 130) b.malla.geometry.setDrawRange(0, d > 460 ? b.corte : b.medio); else b.malla.geometry.setDrawRange(b.ligeras, b.todo - b.ligeras); b.malla.castShadow = d < 170; }
+        if ((cam.x - centroM.x) ** 2 + (cam.z - centroM.z) ** 2 + ((alt < 40) !== (centroM.y < 40) ? 99 : 0) > 16) { centroM.set(cam.x, alt, cam.z); if (alt < 40) siembraMatorral(cam.x, -cam.z, huellas.filter(h => (h.e - cam.x) ** 2 + (h.n + cam.z) ** 2 < (h.r + RM + 4) ** 2)); else { enj.empieza(0); enj.listo(0); } }
       }
     },
   };

@@ -69,8 +69,10 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 
 | Quiero… | Toco | Corro |
 |---|---|---|
-| Una especie de planta | `naturaleza/flora.js` | nada |
-| Dónde crece cada cosa | `naturaleza/capa_vegetacion.js` | `vecindad.cjs` |
+| Una especie de planta | su receta: `naturaleza/especies.js` (o `flora.js` si es palma, árbol o de las primeras); se arma con las herramientas de `malla.js` | `?vivero=1`, y su nombre bonito en `NOMBRES` de `herramientas/censo.cjs` |
+| Una hoja, fronda o flor nueva para las plantas | `herramientas/materiales/flora_hojas.py` | `python3 herramientas/materiales/flora_hojas.py` |
+| Cómo se dibujan las plantas (distancias, cambio de detalle) | `naturaleza/enjambre.js` y los radios en `capa_vegetacion.js` | `mide.cjs` y `capas.cjs baja vegetacion` |
+| Dónde crece cada cosa | `naturaleza/capa_vegetacion.js` (las listas por ambiente, en `MONTE`) | `vecindad.cjs` |
 | El pasto · las rocas · los animales | `capa_pasto.js` · `suelo/capa_rocas.js` · `capa_fauna.js` | nada |
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
@@ -232,6 +234,7 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 |---|---|---|
 | Alargar un camino 5 m cambió todas las plantas de la isla | Un solo sorteo en fila para todos | `sorteo().en(lugar)` y `vecindad.cjs` |
 | Publicado, una visita se quedó cargando para siempre, y entrar directo tardaba 22 s | Una descarga se quedó muda y nadie la volvió a pedir; además cada capa esperaba a la anterior para empezar a bajar lo suyo | `nucleo/red.js` pide todo en paralelo e insiste; un vigilante en `index.html` recarga si nada llega en 30 s. Lo prueba `red.cjs` |
+| Cada especie nueva hacía más lenta la selva | Una llamada de dibujo por especie, por detalle y por parcela | `enjambre.js`: todas las plantas en tres llamadas; el pasto, en seis |
 | La imagen se congelaba al aparecer la gente | Se preparaba al momento de mostrarse, y dos veces | `mundo.estrena()` |
 | Las personas no cargaban de cerca y las fotos no lo decían | El compresor dañaba los gestos y las fotos eran sin gente | `glb.py` reabre y verifica cada archivo; correr también `gente.cjs` |
 | Dos fotos «iguales» salían distintas | El viento avanzaba durante la carga | `captura=1` y `gente=7` |

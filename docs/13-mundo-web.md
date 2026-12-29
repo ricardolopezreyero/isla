@@ -31,7 +31,8 @@ los catálogos de este repo se pueden llevar allá sin rehacerlos. Lo de Unreal 
   **Villa Horizonte**, seis casas del árbol, club náutico, marina con yates, pista con jets, casas de staff y mirador del cráter.
 - **Vida:** 1,450 habitantes con nombre e historia (870 visitantes y 580 del equipo) con los que se puede platicar
   ([14](14-habitantes-y-charla.md)); mariposas, colibríes, guacamayas, pelícanos, garzas y luciérnagas.
-- **Naturaleza:** ≈ 80,000 plantas de 35 especies con viento (palmas con cocos y dátiles, frutales, flores), 2,676 rocas,
+- **Naturaleza:** ≈ 95,000 plantas de 78 especies con viento, cada una donde le toca: selva con ceibas, matapalos y bejucos, manglar con
+  las raíces en el agua, uva de mar en la playa, cactos en el llano, frutales, orquídeas y bromelias en los troncos; 2,676 rocas,
   39 rincones con asientos; mar con oleaje; arrecife en el que se nada y se bucea; cielo con nubes, luna y estrellas.
 - **Sonido espacial:** olas, viento, cantos de aves por hora, grillos, agua, fuego y murmullo, cada uno desde su lugar.
 - **Llegada:** portada → sesión → avatar → terraza de la alberca al atardecer, con alguien que recibe por nombre.
