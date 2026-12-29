@@ -31,7 +31,7 @@ export function creaJardin(mundo, ajuste) {
     im.userData = { cap, n: 0, tm: { start: 0, count: 0 }, tc: { start: 0, count: 0 } }; mallas[nombre] = im; grupo.add(im);
   };
   const CAP = { pocilopora: 2600, pasto: 2600, padina: 900, rodolito: 1100, sargazo: 700 };
-  for (const id in CORALES) { nueva(id, PIEZA[id](r0.en(id)), id in LEJOS ? 100 : Math.ceil((CAP[id] || 620) * ajuste.cupo)); if (id in MEDIO) nueva(id + '_m', MEDIO[id](r0.en(id, 'medio')), Math.ceil(800 * ajuste.cupo)); if (id in LEJOS) nueva(id + '_l', LEJOS[id](r0.en(id, 'lejos')), Math.ceil((CAP[id] || 1100) * ajuste.cupo)); }
+  for (const id in CORALES) { nueva(id, PIEZA[id](r0.en(id)), id in LEJOS ? 240 : Math.ceil((CAP[id] || 620) * ajuste.cupo)); if (id in MEDIO) nueva(id + '_m', MEDIO[id](r0.en(id, 'medio')), Math.ceil(800 * ajuste.cupo)); if (id in LEJOS) nueva(id + '_l', LEJOS[id](r0.en(id, 'lejos')), Math.ceil((CAP[id] || 1100) * ajuste.cupo)); }
   nueva('piedra', PIEZA.piedra(r0.en('piedra')), 60); nueva('piedra_l', LEJOS.piedra(r0.en('piedra', 'lejos')), 500);
   const pin = pinaculo(r0.en('pinaculo'), CORALES); nueva('pinaculo', pin.cerca, 4); nueva('pinaculo_l', pin.lejos, 40);
   for (const id in INVERTEBRADOS) nueva(id, (INVERT[id] || MEDUSA[id])(r0.en(id)), INVERTEBRADOS[id].max * 2, id in MEDUSA ? matMed : mat);
@@ -119,7 +119,7 @@ export function creaJardin(mundo, ajuste) {
   const lugarPara = c => { if (c.lugar >= 0 || !c.piedra) return; if (!libres.length) { let peor = null; for (const x of celdas.values()) if (x.lugar >= 0 && (!peor || x.d > peor.d)) peor = x; if (!peor || peor.d <= c.d) return; libres.push(peor.lugar); peor.lugar = -1; } c.lugar = libres.pop(); for (const n in aR) { const a = aR[n]; a.array.set(c.piedra[n], c.lugar * NV * a.itemSize); a.addUpdateRange(c.lugar * NV * a.itemSize, NV * a.itemSize); a.needsUpdate = true; } };
 
   // ── Repartir lo que se ve ──
-  const ult = { x: 1e9, z: 1e9, fx: 0, fz: 1, dentro: false, faltan: false, prendido: true }, cerca = [], vista = [], f = new THREE.Vector3();
+  const ult = { x: 1e9, z: 1e9, fx: 0, fz: 1, dentro: false, faltan: false, prendido: true, picada: false, turno: 0 }, cerca = [], vista = [], f = new THREE.Vector3();
   function copia(im, dat, n) { const u = im.userData, k = Math.min(n, u.cap - u.n); if (k <= 0) return; im.instanceMatrix.array.set(k === dat.n ? dat.m : dat.m.subarray(0, k * 16), u.n * 16); im.geometry.attributes.iCol.array.set(k === dat.n ? dat.c : dat.c.subarray(0, k * 4), u.n * 4); u.n += k; }
   function copiaUna(im, dat, i) { const u = im.userData; if (u.n >= u.cap) return; const M = im.instanceMatrix.array, C = im.geometry.attributes.iCol.array, a = u.n * 16, b = i * 16, c = u.n * 4, d = i * 4; for (let k = 0; k < 16; k++) M[a + k] = dat.m[b + k]; for (let k = 0; k < 4; k++) C[c + k] = dat.c[d + k]; u.n++; }
   /** Con la cámara movida o volteada, vuelve a repartir. Devuelve los cuadros a la vista, o null si no hizo falta. */
@@ -129,11 +129,12 @@ export function creaJardin(mundo, ajuste) {
     cam.getWorldDirection(f); const picada = Math.abs(f.y) > 0.72, lf = Math.hypot(f.x, f.z) || 1, fx = f.x / lf, fz = f.z / lf, movio = Math.hypot(p.x - ult.x, p.z - ult.z);
     if (!forzar && ult.prendido && !ult.faltan && dentro === ult.dentro && movio < 3 && picada === ult.picada && (picada || fx * ult.fx + fz * ult.fz > 0.978)) return null;
     // Sembrar lo que falte, poquito por cuadro para no congelar la imagen
-    const alc = RADIO + CEL * 0.71; let hoy = forzar ? 1e9 : 2; ult.faltan = false; cerca.length = 0;
+    const alc = RADIO + CEL * 0.71; let hoy = forzar ? 1e9 : 1; ult.faltan = false; cerca.length = 0;
     for (let ci = Math.floor((p.x - alc + DESF) / CEL); ci <= Math.floor((p.x + alc + DESF) / CEL); ci++) for (let cj = Math.floor((-p.z - alc + DESF) / CEL); cj <= Math.floor((-p.z + alc + DESF) / CEL); cj++) {
       const d = Math.hypot(ci * CEL - DESF + CEL / 2 - p.x, cj * CEL - DESF + CEL / 2 + p.z); if (d > alc) continue; let c = celdas.get(ci * 8192 + cj);
       if (!c) { if (hoy-- <= 0) { ult.faltan = true; continue; } c = celda(ci, cj); } c.d = d; if (c.n || c.piedra || c.bancos.length) cerca.push(c);
     }
+    if (ult.faltan && ult.prendido && ++ult.turno & 7) return null;                            // mientras se siembra, se reparte de vez en cuando
     ult.x = p.x; ult.z = p.z; ult.fx = fx; ult.fz = fz; ult.dentro = dentro; ult.picada = picada; if (!ult.prendido) grupo.visible = ult.prendido = true;
     cerca.sort((a, b) => a.d - b.d); vista.length = 0;
     const medio = Math.atan(Math.tan(cam.fov * Math.PI / 360) * cam.aspect) / (picada ? 0.3 : 1) + 0.24 + Math.abs(f.y) * 0.5;
@@ -146,7 +147,7 @@ export function creaJardin(mundo, ajuste) {
       for (const t in c.tipos) {
         const dat = c.tipos[t], im = mallas[t], l = mallas[t + '_l'], md = mallas[t + '_m']; let n = dat.n; while (n > 0 && dat.c[n * 4 - 1] < min) n--;      // van ordenadas: las que sólo se ven de cerca, al final
         if (!l) { copia(im, dat, n); continue; }
-        const corte = t === 'pinaculo' ? CERCA * 2 : CERCA, medio = CERCA * 2.4; if (min > (md ? medio : corte)) { copia(l, dat, n); continue; }
+        const corte = t === 'pinaculo' ? CERCA * 2 : CERCA, medio = Math.max(13, CERCA * 2.4); if (min > (md ? medio : corte)) { copia(l, dat, n); continue; }
         for (let i = 0; i < n; i++) { const d = Math.hypot(dat.m[i * 16 + 12] - p.x, dat.m[i * 16 + 13] - p.y, dat.m[i * 16 + 14] - p.z); copiaUna(d < corte && im.userData.n < im.userData.cap ? im : md && d < medio && md.userData.n < md.userData.cap ? md : l, dat, i); }
       }
     }
@@ -158,7 +159,7 @@ export function creaJardin(mundo, ajuste) {
 
   /** Piso para el nadador: la piedra y las torres no se atraviesan, se pasa por encima o por el canal. */
   function piso(x, z, y, h) {
-    if (h > -1.42) return undefined;
+    if (h > -1.75) return undefined;
     let alto = h + roca(x, -z, h); const c = celdas.get(Math.floor((x + DESF) / CEL) * 8192 + Math.floor((-z + DESF) / CEL));
     if (c) for (const m of c.moles) { const d2 = ((x - m[0]) ** 2 + (z - m[1]) ** 2) / (m[2] * m[2]); if (d2 < 1) alto = Math.max(alto, m[3] + m[4] * Math.pow(1 - d2, 0.6)); }
     return alto > h ? alto : undefined;

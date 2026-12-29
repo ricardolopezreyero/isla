@@ -66,7 +66,7 @@ export function materialArrecife(atlas, uRadio, firme = false) {
           float rosa = smoothstep(0.56, 0.66, vn3(q * 5.2 + 7.0) + (g3 - 0.5) * 0.34);                      // costras de alga coralina
           alb = mix(alb, vec3(0.23, 0.135, 0.145) * (0.6 + 0.7 * g4), rosa * 0.6);
           float esponja = smoothstep(0.76, 0.82, vn3(q * 8.7 + 41.0) + (g3 - 0.5) * 0.22);
-          alb = mix(alb, mix(vec3(0.42, 0.17, 0.05), vec3(0.22, 0.19, 0.06), step(0.5, g1)) * (0.6 + 0.6 * g3), esponja * 0.6);
+          alb = mix(alb, mix(vec3(0.30, 0.14, 0.055), vec3(0.20, 0.17, 0.06), step(0.5, g1)) * (0.6 + 0.6 * g3), esponja * 0.6);
           alb *= vCol * (0.85 + 0.3 * grano);
           alt = (g2 * 0.55 + g3 * 0.30 + g4 * 0.10) * 0.075;
         } else {

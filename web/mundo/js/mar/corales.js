@@ -200,8 +200,8 @@ export function tubo(M, pts, lados, celda, fluo = 0) {
 }
 
 /** Domo abultado (corales masivos, rocas). */
-export function domo(r, { rx = 0.45, ry = 0.36, rz = 0.45, seg = 9, an = 5, celda = AT.poros, col = [1, 1, 1], amp = 0.1, frec = 2.2, bajo = 0.3, roca = 0, fluo = 0 } = {}, M = new Malla(), cx = 0, cy = 0, cz = 0) {
-  const s0 = r() * 90, base = [];
+export function domo(r, { rx = 0.45, ry = 0.36, rz = 0.45, seg = 9, an = 5, celda = AT.poros, col = [1, 1, 1], amp = 0.1, frec = 2.2, bajo = 0.3, roca = 0, fluo = 0, rep = 1 } = {}, M = new Malla(), cx = 0, cy = 0, cz = 0) {
+  const s0 = r() * 90, base = [], dobla = v => rep === 1 ? v : 1 - Math.abs((v * rep) % 2 - 1);      // rep: el dibujo se repite en espejo, para poros más finos
   for (let i = 0; i <= an; i++) {
     const phi = (i / an) * (Math.PI * 0.5 + bajo), fila = [];
     for (let j = 0; j <= seg; j++) {
@@ -210,7 +210,7 @@ export function domo(r, { rx = 0.45, ry = 0.36, rz = 0.45, seg = 9, an = 5, celd
       const k = 1 + amp * (fbm(dx * frec + s0 + dy * 1.3, dz * frec - s0 * 0.7 + dy * 0.9, 2) * 2 - 1) * (i === 0 ? 0.4 : 1);
       let nx = dx / rx, ny = dy / ry, nz = dz / rz; const l = Math.hypot(nx, ny, nz);
       const ao = Math.min(1, 0.50 + 0.6 * Math.max(0, dy + 0.1));
-      const [u, v] = uvAt(celda, 0.5 + Math.cos(th) * i / an * 0.48, 0.5 + Math.sin(th) * i / an * 0.48);
+      const [u, v] = uvAt(celda, dobla(0.5 + Math.cos(th) * i / an * 0.48), dobla(0.5 + Math.sin(th) * i / an * 0.48));
       fila.push(M.v(cx + dx * rx * k, cy + dy * ry * k, cz + dz * rz * k, nx / l, ny / l, nz / l, u, v, por(col, ao), 0, fluo * Math.max(0, dy), roca));
     }
     base.push(fila);
@@ -280,10 +280,10 @@ const tubos = (r, { n, q, h, abre, boca = 0.68 }) => {
 const cartas = (r, n, o) => { const M = new Malla(), g0 = r() * TAU; for (let k = 0; k < n; k++) { const s = k ? o.menor ?? 0.8 + r() * 0.2 : 1, c = 0.9 + r() * 0.2; tarjeta(M, { x: (r() - 0.5) * (o.riega || 0) * k, z: (r() - 0.5) * (o.riega || 0) * k, y: -0.03, giro: g0 + (o.paralelas ? (r() - 0.5) * 0.7 : k * Math.PI / n + (r() - 0.5) * 0.3), inclina: (r() - 0.5) * 0.25, ...o, ancho: o.ancho * s, alto: o.alto * s, col: [c, c, c] }); } return M; };
 
 export const PIEZA = {
-  pocilopora: r => mata(r, { n: 28, R: 0.30, alza: 0.86, grueso: 0.040, punta: 1.18 }),
+  pocilopora: r => mata(r, { n: 24, R: 0.30, alza: 0.86, grueso: 0.040, punta: 1.18 }),
   capitata: r => mata(r, { n: 22, R: 0.42, alza: 1.12, grueso: 0.036, punta: 0.92 }),
   porites: r => { const M = new Malla(); domo(r, { rx: 0.34, ry: 0.2, rz: 0.32, seg: 9, an: 3, celda: AT.poros, amp: 0.2, col: [0.7, 0.7, 0.7] }, M); for (let k = 0; k < 11; k++) { const [x, y, z] = girasol(k, 11, 0.8), q = 0.075 + r() * 0.05, c = 0.8 + y * 0.35; domo(r, { rx: q, ry: q * (1.3 + r() * 0.8), rz: q, seg: 6, an: 3, celda: AT.poros, amp: 0.2, frec: 3, col: [c, c, c], bajo: 0.1 }, M, x * 0.27, 0.05 + y * 0.13, z * 0.25); } return M; },
-  pavona: r => { const M = new Malla(); domo(r, { rx: 0.46, ry: 0.34, rz: 0.42, seg: 16, an: 7, celda: AT.poros, amp: 0.3, frec: 2.8 }, M); domo(r, { rx: 0.26, ry: 0.3, rz: 0.26, seg: 11, an: 5, celda: AT.poros, amp: 0.3, frec: 3 }, M, 0.3, 0.02, 0.16); return M; },
+  pavona: r => { const M = new Malla(); domo(r, { rx: 0.46, ry: 0.34, rz: 0.42, seg: 16, an: 8, celda: AT.poros, rep: 4, amp: 0.3, frec: 2.8 }, M); domo(r, { rx: 0.26, ry: 0.3, rz: 0.26, seg: 11, an: 5, celda: AT.poros, rep: 2, amp: 0.3, frec: 3 }, M, 0.3, 0.02, 0.16); return M; },
   hojas: r => {
     const M = new Malla(), n = 7, seg = 7; domo(r, { rx: 0.24, ry: 0.3, rz: 0.24, seg: 7, an: 3, celda: AT.rama, col: [0.4, 0.4, 0.4] }, M);
     for (let k = 0; k < n; k++) {
@@ -322,7 +322,7 @@ export const PIEZA = {
 /** A media distancia (sólo las que hacen falta) y de lejos: ahí basta un bulto con su color y su textura. */
 export const MEDIO = { pocilopora: r => mataSencilla(r, 10, 0.31, 0.86, 0.082), capitata: r => mataSencilla(r, 8, 0.44, 1.12, 0.062) };
 export const LEJOS = {
-  pocilopora: r => bulto(r, AT.coliflor, 0.30, 0.27, 0.34, 3), capitata: r => bulto(r, AT.rama, 0.38, 0.42, 0.5, 3), porites: r => bulto(r, AT.poros, 0.34, 0.25, 0.22, 3), pavona: r => bulto(r, AT.poros, 0.50, 0.36, 0.12, 3), hojas: r => { const M = bulto(r, AT.placa, 0.32, 0.32, 0.2, 3); for (let k = 0; k < 4; k++) { const a = k * 1.7 + r(), R = 0.6, y = 0.12 + k * 0.1, p = d => [Math.cos(a + d) * R, y + 0.1, Math.sin(a + d) * R], V = (q, u, v, c) => M.v(q[0], q[1], q[2], q[0] * 0.3, 1, q[2] * 0.3, ...uvAt(AT.placa, u, v), [c, c, c]), o = V([0, y, 0], 0.5, 0.05, 0.6), b = [-0.8, -0.28, 0.28, 0.8].map((d, i) => V(p(d), i / 3, 0.95, 1.2)); for (let i = 0; i < 3; i++) M.tri(o, b[i], b[i + 1]); } return M; },
+  pocilopora: r => bulto(r, AT.coliflor, 0.30, 0.27, 0.22, 4), capitata: r => bulto(r, AT.rama, 0.38, 0.40, 0.28, 4), porites: r => bulto(r, AT.poros, 0.34, 0.25, 0.22, 3), pavona: r => bulto(r, AT.poros, 0.50, 0.36, 0.12, 3), hojas: r => { const M = bulto(r, AT.placa, 0.32, 0.32, 0.2, 3); for (let k = 0; k < 4; k++) { const a = k * 1.7 + r(), R = 0.6, y = 0.12 + k * 0.1, p = d => [Math.cos(a + d) * R, y + 0.1, Math.sin(a + d) * R], V = (q, u, v, c) => M.v(q[0], q[1], q[2], q[0] * 0.3, 1, q[2] * 0.3, ...uvAt(AT.placa, u, v), [c, c, c]), o = V([0, y, 0], 0.5, 0.05, 0.6), b = [-0.8, -0.28, 0.28, 0.8].map((d, i) => V(p(d), i / 3, 0.95, 1.2)); for (let i = 0; i < 3; i++) M.tri(o, b[i], b[i + 1]); } return M; },
   esponja: r => { const M = new Malla(), C = v => [v, v, v]; for (let k = 0; k < 5; k++) { const a = r() * TAU, d = 0.05 + r() * 0.1, x = Math.cos(a) * d, z = Math.sin(a) * d, l = 0.2 + r() * 0.2; tubo(M, [{ x, y: 0, z, r: 0.034, c: C(0.6) }, { x: x * 1.5, y: l, z: z * 1.5, r: 0.04, c: C(1.1) }, { x: x * 1.5, y: l - 0.01, z: z * 1.5, r: 0.012, c: C(0.12) }], 4, AT.esponja); } return M; },
   padina: r => { const M = new Malla(); for (let k = 0; k < 8; k++) { const a = r() * TAU, d = Math.sqrt(r()) * 0.17, g = r() * TAU, q = 0.075 + r() * 0.05, x = Math.cos(a) * d, z = Math.sin(a) * d, V = (l, y, f, u, v, c) => M.v(x + Math.cos(g) * l * q - Math.sin(g) * f * q, y * q, z + Math.sin(g) * l * q + Math.cos(g) * f * q, 0, 0.9, 0.4, ...uvAt(AT.placa, u, v), [c, c, c]); M.cuad(V(-0.25, 0, 0, 0.4, 0.05, 0.6), V(0.25, 0, 0, 0.6, 0.05, 0.6), V(0.9, 1, 0.6, 0.9, 0.95, 1.4), V(-0.9, 1, 0.6, 0.1, 0.95, 1.4)); } return M; },
   esponjaAzul: r => bulto(r, AT.esponja, 0.2, 0.12, 0.45, 3), copa: r => bulto(r, AT.coliflor, 0.15, 0.10, 0.3, 3),

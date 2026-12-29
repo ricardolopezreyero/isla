@@ -26,9 +26,18 @@ const tablaPeces = () => tabla(NP + 3, Object.values(PECES), (e, pon) => {
   const { U, oy } = encuadre(e), p = e.pect || [0, 0];
   pon(NP, U, oy, e.grueso, e.plata); pon(NP + 1, e.nado[0], e.nado[1], e.nado[2], e.timido); pon(NP + 2, p[0] / 100, p[1], e.vida.reduce((a, v) => v.noche || a, 0), 0);
 });
-const tablaGrandes = () => tabla(3, GRANDES.map(k => FAMILIA[k].e), (e, pon) => {
+/** Dónde empieza y acaba el disco de cada raya, medido en su propio dibujo: ahí va el lomo abultado; la cola y las orillas, delgadas. */
+function discos(lamina) {
+  const cv = lamina.image, L = cv.width / 4, H = cv.height / 4, g = cv.getContext('2d');
+  return GRANDES.map((k, c) => {
+    if (!PLANOS[k]) return [0, 1, 1]; const d = g.getImageData((c % 4) * L, Math.floor(c / 4) * H, L, H).data; let a = L, b = 0, ancho = 0;
+    for (let x = 0; x < L; x += 4) { let n = 0; for (let y = 0; y < H; y += 4) if (d[(y * L + x) * 4 + 3] > 120) n++; n /= H / 4; if (n > 0.24) { a = Math.min(a, x); b = x; ancho = Math.max(ancho, n); } }
+    return [(a + b) / L - 1, Math.max(0.1, (b - a) / L), ancho];
+  });
+}
+const tablaGrandes = disco => tabla(4, GRANDES.map(k => FAMILIA[k].e), (e, pon) => {
   const c = new THREE.Color(e.color?.[2] || '#dddddd');
-  pon(0, e.largo || 1, e.ancho || 1, e.alto || 0.1, e.aleteo || 2); pon(1, e.vuela ?? 0, e.onda ?? 0, e.timido || 1, e.colea || 0); pon(2, c.r, c.g, c.b, e.fino || 0);
+  pon(3, ...disco[GRANDES.findIndex(k => FAMILIA[k].e === e)], 0); pon(0, e.largo || 1, e.ancho || 1, e.alto || 0.1, e.aleteo || 2); pon(1, e.vuela ?? 0, e.onda ?? 0, e.timido || 1, e.colea || 0); pon(2, c.r, c.g, c.b, e.fino || 0);
 });
 
 // ── Mallas ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -191,7 +200,7 @@ export function materialNada(cual, lamina, datos) {
         #endif
         #ifdef PLANO
           float lat = uT * d0.w * (0.85 + 0.3 * fract(sem * 7.0)) + sem * 40.0, as = abs(gen.y), viva = 1.0 - quieto * 0.88;
-          vec2 qc = vec2((gen.x - 0.18) / 0.70, as / 0.66); float cuerpo = pow(max(1.0 - dot(qc, qc), 0.0), 1.15);
+          vec4 d3 = dato(3); vec2 qc = vec2((gen.x - d3.x) / (d3.y * 0.86), as / (d3.z * 0.62)); float cuerpo = pow(max(1.0 - dot(qc, qc), 0.0), 1.15);
           p = vec3(gen.x * 0.5 * d0.x * 1.02, gen.z * d0.z * (cuerpo * (gen.z > 0.0 ? 1.0 : 0.45) + 0.02), gen.y * 0.5 * d0.y * 1.05);
           float ala = pow(as, 1.7) * smoothstep(-0.8, -0.1, gen.x);
           p.y += sin(lat - as * 1.6 + gen.x * 0.7) * ala * d1.x * 0.22 * d0.y * viva - ala * d1.x * 0.03 * d0.y;                     // vuelo: baten las alas
@@ -268,7 +277,7 @@ function armaBanco(b, kq) {
 
 export function creaPeces(mundo, ajuste) {
   const grupo = new THREE.Group(); grupo.name = 'Peces';
-  const laminas = { peces: laminaPeces(ajuste.lamina), grandes: laminaGrandes(Math.max(0.5, ajuste.lamina)) }, datP = tablaPeces(), datG = tablaGrandes();
+  const laminas = { peces: laminaPeces(ajuste.lamina), grandes: laminaGrandes(Math.max(0.5, ajuste.lamina)) }, datP = tablaPeces(), datG = tablaGrandes(discos(laminas.grandes));
   const mPez = materialNada('PEZ', laminas.peces, datP), mPla = materialNada('PLANO', laminas.grandes, datG), mPro = materialNada('PROPIA', laminas.grandes, datG), k = ajuste.peces;
   const fondos = {};
   for (const [nombre, g, m, cap] of [

@@ -11,7 +11,7 @@ import { creaJardin, suelo } from './jardin.js';
 import { creaPeces, especie } from './peces.js';
 import { creaDelfines } from './delfines.js';
 
-const _RLR = 'Ricardo López Reyero';
+const _RLR = 'Ricardo López Reyero', VACIO = new THREE.DataTexture(new Uint8Array(4), 1, 1); VACIO.needsUpdate = true;      // el mapa que se le deja al mar si se quita el arrecife
 
 /** Los grandes bancos con nombre de cada sitio, ya con su lugar en el mundo. */
 function bancosDe(s) {
@@ -32,23 +32,25 @@ export async function monta(mundo) {
   const fuentes = [...sitios.map(s => ({ pos: new THREE.Vector3(s.e, -s.prof * 0.6, -s.n), tipo: 'arrecife', radio: s.radio + 25, vol: 0.5 })), ...delfines.centros.map(pos => ({ pos, tipo: 'delfines', radio: 320, vol: 0.7 }))];
 
   // Letrero discreto: avisa al empezar a nadar, al llegar a un sitio, y presenta a cada especie la primera vez que la ves de cerca
-  let letrero = null, tLetrero = 0, sitioActual = null, yaNado = false, espera = 0;
-  const raiz = document.getElementById('ui'), tactil = matchMedia('(pointer: coarse)').matches, vistas = new Set(), total = censoDelMar().length;
+  let vista = [], letrero = null, tLetrero = 0, sitioActual = null, yaNado = false, espera = 0;
+  const raiz = document.getElementById('ui'), tactil = matchMedia('(pointer: coarse)').matches, vistas = new Set(), censo = censoDelMar(), total = censo.length, DEL_MAR = Object.fromEntries(censo.map(e => [e.id, e]));
   if (raiz && mundo.q.get('ui') !== '0' && !mundo.q.has('captura')) {
     letrero = document.createElement('div');
     letrero.style.cssText = 'position:fixed;left:50%;bottom:17%;transform:translateX(-50%);max-width:86vw;padding:.7em 1.3em;border-radius:999px;background:rgba(8,32,44,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#f4fbfb;font:500 15px/1.35 system-ui,sans-serif;letter-spacing:.02em;text-align:center;pointer-events:none;opacity:0;transition:opacity .8s;z-index:5;text-shadow:0 1px 6px rgba(0,0,0,.4)';
     raiz.append(letrero);
   }
   const dice = (html, seg = 6) => { letrero.innerHTML = html; letrero.style.opacity = '1'; tLetrero = seg; };
-  /** El animal nuevo más cercano que tienes enfrente. */
+  /** La especie nueva más cercana que tienes enfrente: primero los que nadan (cuentan las del banco por el que vas pasando), luego lo del fondo. */
   function presenta(cam) {
-    let mejor = null, dm = 7; camara.getWorldDirection(frente);
-    for (const b of lista) { const e = especie(b.esp), id = e.de || b.esp, x = b.x - cam.x, y = b.y - cam.y, z = b.z - cam.z, d = Math.hypot(x, y, z); if (vistas.has(id) || b.modo === 'ronda' || b.modo === 'banco' || d > 2.5 + e.talla[1] * 6 || d >= dm || (x * frente.x + y * frente.y + z * frente.z) < d * 0.9) continue; mejor = b; dm = d; }
-    if (!mejor) return; const e = especie(mejor.esp); vistas.add(e.de || mejor.esp); dice(`<b>${e.nombre[0].toUpperCase()}${e.nombre.slice(1)}</b> · <i>${e.cient}</i> · ${vistas.size} de ${total}`, 4.5);
+    let cual = null, dm = 9; camara.getWorldDirection(frente);
+    const mide = (id, x, y, z, alcance) => { const d = Math.hypot(x, y, z); if (d < alcance && d < dm && !vistas.has(id) && x * frente.x + y * frente.y + z * frente.z > d * 0.88) { cual = id; dm = d; } };
+    for (const b of lista) { const e = especie(b.esp), x = b.x - cam.x, z = b.z - cam.z, vueltas = b.modo === 'banco' || b.modo === 'ronda' || b.modo === 'pareja' || b.modo === 'tornado' ? (b.r1 || b.radio) : 0, d = Math.hypot(x, z) || 1, k = Math.max(0, d - vueltas) / d; mide(e.alias || b.esp, k ? x * k : frente.x * 3, k ? b.y - cam.y : frente.y * 3, k ? z * k : frente.z * 3, 3 + e.talla[1] * 6); }
+    if (!cual) for (const c of vista) { if (c.d > 15) continue; for (const id in c.tipos) if (DEL_MAR[id] && !vistas.has(id)) { const m = c.tipos[id].m; for (let i = 12; i < m.length; i += 16) mide(id, m[i] - cam.x, m[i + 1] - cam.y, m[i + 2] - cam.z, 2.6); } }
+    if (!cual) return; const e = DEL_MAR[cual]; vistas.add(cual); dice(`<b>${e.nombre[0].toUpperCase()}${e.nombre.slice(1)}</b> · <i>${e.cient}</i> · ${vistas.size} de ${total}`, 4.5);
   }
 
   const lista = [], burbujas = [], frente = new THREE.Vector3(), orden = (a, b) => a.d - b.d;
-  function reparte(vista) {
+  function reparte() {
     const p = camara.position; lista.length = burbujas.length = 0;
     if (p.y < 0.4) {
       camara.getWorldDirection(frente);
@@ -61,11 +63,11 @@ export async function monta(mundo) {
   }
 
   return {
-    sitios: sitios.map(s => ({ nombre: s.nombre, e: s.e, n: s.n, prof: s.prof, nota: s.nota, radio: s.radio })), especies: censoDelMar(), fuentes, jardin, peces, delfines, vistas,
-    desmonta() { jardin.desmonta(); peces.desmonta(); mar?.ponArrecife?.(vacio()); mapa.dispose(); mar?.submarino?.ponBurbujas([]); letrero?.remove(); },
+    sitios: sitios.map(s => ({ nombre: s.nombre, e: s.e, n: s.n, prof: s.prof, nota: s.nota, radio: s.radio })), especies: censo, fuentes, jardin, peces, delfines, vistas,
+    desmonta() { jardin.desmonta(); peces.desmonta(); mar?.ponArrecife?.(VACIO); mapa.dispose(); mar?.submarino?.ponBurbujas([]); letrero?.remove(); },
     actualiza(dt, t) {
-      const cam = camara.position, vista = jardin.refresca(camara, mundo.q.has('captura'));
-      if (vista) reparte(vista);
+      const cam = camara.position, nueva = jardin.refresca(camara, mundo.q.has('captura'));
+      if (nueva) { vista = nueva; reparte(); }
       delfines.actualiza(dt, t);
       if (!letrero) return;
       if (tLetrero > 0) { tLetrero -= dt; if (tLetrero <= 0) letrero.style.opacity = '0'; }
@@ -77,5 +79,4 @@ export async function monta(mundo) {
     },
   };
 }
-const vacio = () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; };
 export { _RLR };
