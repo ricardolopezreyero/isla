@@ -139,7 +139,7 @@ def topes(R, cara=0.011, cuerpo=0.024, ropa=0.026):
     t = np.full(len(tv), np.inf)
     head = R["mat"] == "head"
     t[head & ~ojo & ~boca] = cara
-    t[head & ~ojo & ~boca & (np.abs(u - 0.5) > 0.17)] = cara * 1.7                 # cráneo y nuca
+    t[head & ~ojo & ~boca & (np.abs(u - 0.5) > 0.17)] = cara * 1.25                # cráneo y nuca
     t[head & ~ojo & ~boca & (v > 0.50)] = 0.026                                    # cuello y escote
     b = R["mat"] == "body"
     t[b] = np.where(np.isin(R["clase"][b], ("sup", "inf")), ropa, cuerpo)

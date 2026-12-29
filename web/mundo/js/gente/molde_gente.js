@@ -29,7 +29,7 @@
 // y mallas con esqueleto; un programa por tipo de material (se comparte entre todas las personas).
 import * as THREE from 'three';
 
-export const VERSION = 6;
+export const VERSION = 7;
 
 // ─────────────────────────────────────────── Ajustes del molde ───────────────────────────────────────────
 // Tocar un número aquí cambia a TODOS los personajes.
@@ -39,7 +39,7 @@ export const AJUSTES = {
   pelo: { banda: 0.10, banda2: 0.22, relieve: 0.0010, traspasa: 0.45, corte: 0.42, suave: 9.0 },   // suave: metros hasta los que se dibuja la pasada de puntas finas
   tela: { trama: 0.55, pelusa: 0.12, pliegue: 0.85 },
   arruga: { lino: 0.27, algodon: 0.17, punto: 0.07, mosaico: 2.6 },     // arruga suave de la tela y cuántas veces se repite en el UV
-  sombra: { directa: 0.45, ambiente: 1.0 },                             // cuánto pesa la sombra propia horneada (z de _ZONA)
+  sombra: { directa: 0.38, ambiente: 1.0 },                             // cuánto pesa la sombra propia horneada (z de _ZONA)
   // repeticiones del mosaico de detalle sobre el UV de cada material (≈ tamaño real del poro y del hilo)
   mosaico: { cabeza: 38, cuerpo: 96, tela: 54 },
   cerca: [2.2, 7.0],            // metros: el microdetalle se apaga entre estas dos distancias
@@ -204,6 +204,8 @@ varying vec3 vZona;
 #endif
 float gPiel = 0.0, gPelo = 0.0, gOjo = 0.0, gCerca = 1.0, gDesvio = 0.0, gSombra = 1.0;
 vec3 gHebra = vec3( 0.0, 1.0, 0.0 ), gTinte = vec3( 0.0 );
+// La cara ocupa más lugar en su textura (herramientas/estudio/rostro.py, LUGAR): aquí se deshace para que el poro mida lo mismo en toda la cabeza
+vec2 caraUv( vec2 p ) { vec2 d = p - vec2( 0.5, 0.40 ); return vec2( 0.5, 0.335 ) + d * ( 0.55 + vec2( 1.8, d.y < 0.0 ? 1.796875 : 1.550926 ) * d * d ); }
 float moldeLuma( vec3 c ) { return dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ); }`;
 
 // La luz directa pasa por aquí: primero la de siempre y luego lo propio de piel, pelo y tela
@@ -240,7 +242,7 @@ void RE_Direct_Molde( const in IncidentLight directLight, const in vec3 geometry
       float luzp = saturate( ndl * 0.8 + 0.30 ) * gSombra;
       float claro = moldeLuma( gTinte );
       float hilo = saturate( claro * 9.0 + 0.12 ) * ( 1.0 - 0.72 * saturate( claro * 1.8 ) );            // sólo brillan las hebras, no los huecos; el rubio brilla por su propio color
-      reflectedLight.directSpecular += directLight.color * luzp * gPelo * hilo * ( kp.x * b1 * ( vec3( 0.75 ) + gTinte * 2.0 ) + kp.y * b2 * ( gTinte * 2.6 + vec3( 0.030, 0.024, 0.020 ) ) );
+      reflectedLight.directSpecular += directLight.color * luzp * gPelo * hilo * ( kp.x * b1 * ( vec3( 0.30 ) + gTinte * 3.4 ) + kp.y * b2 * ( gTinte * 2.6 + vec3( 0.030, 0.024, 0.020 ) ) );
       // el pelo deja pasar luz: sin caras negras a contraluz
       float pasa = max( 0.0, ( ndl + 0.7 ) / 1.7 ) - max( 0.0, ndl );
       reflectedLight.directDiffuse += directLight.color * BRDF_Lambert( material.diffuseContribution ) * pasa * kp.w * 2.0 * gPelo;
@@ -275,7 +277,7 @@ const TRAS_MAPA = {
       float hondo = max( gOjo, step( vZona.x + vZona.y, 0.5 ) );                           // ojo y boca: la sombra pinta directo
       diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.90, 0.89, 0.88 ), gOjo ) * mix( vec3( 1.0 ), vec3( vZona.z ), hondo );
       // sombra propia de la piel: se va al rojo, no al gris
-      diffuseColor.rgb *= mix( vec3( 1.0 ), pow( vec3( max( gSombra, 0.02 ) ), vec3( 0.62, 1.0, 1.12 ) ), ( 1.0 - hondo ) * ${AJUSTES.sombra.directa.toFixed(2)} );
+      diffuseColor.rgb *= mix( vec3( 1.0 ), pow( vec3( max( gSombra, 0.02 ) ), vec3( 0.80, 1.0, 1.06 ) ), ( 1.0 - hondo ) * ${AJUSTES.sombra.directa.toFixed(2)} );
     }`,
   pelo: /* glsl */`
     gCerca = 1.0 - smoothstep( uCerca.x, uCerca.y, length( vViewPosition ) );
@@ -313,11 +315,12 @@ const TRAS_RUGOSIDAD = {
       gPelo = texelRoughness.r * ( 1.0 - gOjo );
     #endif
     gPiel = vZona.x * ( 1.0 - gPelo );
-    vec4 micro = texture2D( uMicro, vMapUv * uMolde.x );
-    vec4 micro2 = texture2D( uMicro, vMapUv * uMolde.x * 0.23 );
+    vec2 uvP = uMolde.z > 0.5 ? caraUv( vMapUv ) : vMapUv;
+    vec4 micro = texture2D( uMicro, uvP * uMolde.x );
+    vec4 micro2 = texture2D( uMicro, uvP * uMolde.x * 0.23 );
     roughnessFactor *= mix( 1.0, 0.80 + 0.40 * micro.a, gPiel * gCerca );
     { // piel viva: manchas muy suaves, unas más sonrosadas y otras más doradas
-      float m3 = texture2D( uMicro, vMapUv * uMolde.x * 0.055 ).a - 0.5, m4 = texture2D( uMicro, vMapUv.yx * uMolde.x * 0.13 + 0.37 ).a - 0.5;
+      float m3 = texture2D( uMicro, uvP * uMolde.x * 0.055 ).a - 0.5, m4 = texture2D( uMicro, uvP.yx * uMolde.x * 0.13 + 0.37 ).a - 0.5;
       diffuseColor.rgb *= 1.0 + gPiel * ( m3 * vec3( 0.02, -0.13, -0.10 ) + m4 * vec3( 0.03, 0.05, -0.05 ) );
     }
     roughnessFactor = max( roughnessFactor, 0.40 );                     // la piel nunca es espejo (ojeras y nariz grasosas)
@@ -338,8 +341,8 @@ const TRAS_NORMAL = {
     {
       vec2 dn = ( ( micro.rg * 2.0 - 1.0 ) + ( micro2.rg * 2.0 - 1.0 ) * 0.3 ) * uMolde.y * gCerca * gPiel;
       // pelo pintado (cabello, cejas, barba): hebras en relieve a lo ancho y vetas claras y oscuras
-      float hebra = texture2D( uMicro, vMapUv * vec2( uMolde.x * 1.3, uMolde.x * 0.16 ) ).b;
-      float hebra2 = texture2D( uMicro, vMapUv * vec2( uMolde.x * 3.1, uMolde.x * 0.37 ) ).b;
+      float hebra = texture2D( uMicro, uvP * vec2( uMolde.x * 1.3, uMolde.x * 0.16 ) ).b;
+      float hebra2 = texture2D( uMicro, uvP * vec2( uMolde.x * 3.1, uMolde.x * 0.37 ) ).b;
       dn.x += ( hebra - 0.5 ) * 1.6 * gPelo * mix( 0.35, 1.0, gCerca ) + ( hebra2 - 0.5 ) * 1.4 * gPelo * gCerca;
       normal = normalize( normal + tbn[ 0 ] * dn.x + tbn[ 1 ] * dn.y );
       gHebra = normalize( tbn[ 1 ] );
@@ -463,7 +466,7 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
       mat.envMapIntensity = A.piel.entorno;
       mat.metalnessMap = null; mat.metalness = 0;                                 // el canal azul no es metal
       if (!mat.normalMap) mat.normalMap = d.plana;                                // GLB sin relieve propio: al menos el poro
-      mat.userData.molde = { tipo, zona, a1: [A.mosaico[nombre] || 60, A.piel.poro, 0, A.piel.vuelta], a2: [...A.piel.rojo, A.ojo.destello] };
+      mat.userData.molde = { tipo, zona, a1: [A.mosaico[nombre] || 60, A.piel.poro, nombre === 'cabeza' ? 1 : 0, A.piel.vuelta], a2: [...A.piel.rojo, A.ojo.destello] };
     } else if (tipo === 'pelo') {
       mat.alphaTest = A.pelo.corte; mat.alphaToCoverage = msaa; mat.transparent = false; mat.side = THREE.DoubleSide;
       mat.normalMap = null;

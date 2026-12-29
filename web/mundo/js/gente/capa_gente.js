@@ -321,14 +321,18 @@ export async function monta(mundo) {
 
   // ── Los cuerpos ──────────────────────────────────────────────────────────────
   const multitud = new Multitud(mundo, grupo, personas.length);
-  let fichas = null, paleta = [];
+  let fichas = null, paleta = [], dePlaya = new Set();
+  // Quien trae short de baño y torso al sol (playa: true en su ficha) sólo aparece junto al agua: albercas, club de playa y arena
+  const AGUA = D.piezas.filter(p => p.tipo === 'alberca' || p.tipo === 'club_playa');
+  const juntoAlAgua = o => o.ruta?.nombre === 'terraza' || o.tipo === 'camastro' || (!o.ruta && (AGUA.some(p => Math.hypot(p.e - o.pos.x, p.n + o.pos.z) < 48) || altura(o.pos.x, -o.pos.z) < 3.2));
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
       const [inf, censo] = await Promise.all([fetch(RUTA + 'gente.json').then(x => x.json()), fetch('./datos/personas.json').then(x => x.json()).catch(() => null)]);
       info = inf;
       const hues = info.personas.filter(p => p.rol !== 'staff'), staff = info.personas.filter(p => p.rol === 'staff');
       // A cada persona le toca un habitante del censo (y con él, su avatar); sin censo, un personaje cualquiera
-      personas.forEach((o, i) => { const lista = o.staff && staff.length ? staff : hues; o.archivo = lista[(i * 7 + 3) % lista.length].archivo; });
+      dePlaya = new Set(info.personas.filter(p => p.playa).map(p => p.archivo));
+      personas.forEach((o, i) => { const lista = o.staff && staff.length ? staff : hues; o.archivo = lista[(i * 7 + 3) % lista.length].archivo; if (dePlaya.has(o.archivo) && !juntoAlAgua(o)) o.archivo = hues.find(p => !p.playa).archivo; });
       if (censo?.personas?.length) reparte(censo.personas, new Set([...hues, ...staff].map(p => p.archivo)));
       fichas = new Map(info.personas.map(p => [p.archivo, p])); paleta = Object.values(info.paleta);
       await multitud.carga(info.personas);
@@ -354,7 +358,7 @@ export async function monta(mundo) {
           || (o.zona === 'yoga' && saca(equipo, x => /yoga/.test(x.oficio)))
           || saca(equipo, x => !x.villa && (AREAS[o.zona] || [o.zona]).includes(x.zona)) || saca(equipo, x => !x.villa) || saca(equipo);
       }
-      p = p || saca(visita) || saca(equipo);
+      p = p || saca(visita, x => !dePlaya.has(x.avatar.modelo + '.glb') || juntoAlAgua(o)) || saca(equipo);
       if (!p) break;
       o.persona = p; o.archivo = p.avatar.modelo + '.glb';
     }

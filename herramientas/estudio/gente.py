@@ -99,6 +99,7 @@ from PIL import Image, ImageDraw, ImageFilter
 import escultura
 import glb
 import prendas
+import rostro
 
 _RLR = "Ricardo López Reyero"
 
@@ -115,6 +116,7 @@ VELOCIDAD = 1.3  # m/s a la que debe avanzar la web al reproducir «caminar» a 
 FPS = 30
 TEX = 1024     # lado de las texturas de color (cuerpo, cabeza, pelo)
 TEX_C = 1024   # lado al que se hornea el músculo antes de reducirlo a TEX_N
+TEX_K = 2048   # lado al que se pinta la cabeza antes de reacomodarla en TEX (rostro.py)
 TEX_N = 512    # lado de los mapas de relieve (normales) y de rugosidad + máscaras
 MARCA = "Isla La Encantada"
 
@@ -156,7 +158,7 @@ PERSONAS = [
          colores={"camisa": "blanco", "pantalon": "arena"}, **LINO),
     dict(id="p05", corta=0.292, arriba="S02", fuente="P02", plano=dict(sup=0.92), sup="camisa", inf="falda", sexo="f", rol="huesped", nota="morena, pelo afro; top corto de tirantes y falda larga",
          colores={"camisa": "mostaza", "falda": "blanco"}, **dict(MAXI, falda=dict(largo=0.13, vuelo=0.085, cintura=0.115))),
-    dict(id="p06", abierta=True, pespuntes=False, plano=dict(sup=0.95), expresion={"44": 0.95, "45": 0.95, "07": 0.25, "08": 0.25, "03": 0.25}, fuente="A12", tono=(7.0, 0.5, 2.0), zapato="#8a6a48", sexo="m", rol="huesped", nota="piel oscura, pelo corto; camisa de lino abierta y pantalón recto",
+    dict(id="p06", perfila=True, abierta=True, pespuntes=False, plano=dict(sup=0.95), expresion={"44": 0.95, "45": 0.95, "07": 0.25, "08": 0.25, "03": 0.25}, fuente="A12", tono=(7.0, 0.5, 2.0), zapato="#8a6a48", sexo="m", rol="huesped", nota="piel oscura, pelo corto; camisa de lino abierta y pantalón recto",
          colores={"camisa": "celeste", "pantalon": "arena"}, **LINO),
     dict(id="p07", expresion={"44": 0.8, "45": 0.8, "03": 0.30, "07": 0.25, "08": 0.25}, maquillaje=0.6, iris="#3a2214", fuente="A14", arriba="A03", sin_tatuaje=True, sexo="f", rol="huesped", nota="morena, melena castaña; blusa de tirantes y falda larga",
          colores={"camisa": "coral", "pantalon": "blanco"}, tono=(-7.0, 1.0, 4.0), **LINO, **MAXI),
@@ -454,8 +456,8 @@ def quita_caras_uv(malla, cajas, clave="head"):
 # puntos de referencia). Cantidades por sexo, con ±15 % de variación por persona (para que no
 # sean clones) y ajustables por ficha con bella={...}; bella=False la apaga.
 BELLEZA = {      # párpado sup. e inf. (°), canto externo (m), comisura (m), cuello, cabeza, cintura y piernas (proporción). La cara y el músculo: escultura.py
-    "f": dict(parpado=10.5, parpado_bajo=2.5, canto=0.0013, sonrisa=0.0009, cuello=0.05, cabeza=0.045, cintura=0.095, piernas=0.050),
-    "m": dict(parpado=9.5, parpado_bajo=2.0, canto=0.0003, sonrisa=0.0006, cuello=0.0, cabeza=0.035, cintura=0.060, piernas=0.040),
+    "f": dict(parpado=6.5, parpado_bajo=2.5, canto=0.0013, sonrisa=0.0009, cuello=0.05, cabeza=0.045, cintura=0.095, piernas=0.050),
+    "m": dict(parpado=6.8, parpado_bajo=2.5, canto=0.0003, sonrisa=0.0006, cuello=0.0, cabeza=0.035, cintura=0.060, piernas=0.040),
 }
 
 
@@ -834,6 +836,24 @@ def mascara_boca_ojo(datos, n):
     return np.asarray(im.filter(ImageFilter.MaxFilter(7))).astype(np.float32) / 255.0
 
 
+class _Extremo(ImageFilter.MultibandFilter):
+    """Máximo (o mínimo) en una ventana cuadrada: igual que MaxFilter/MinFilter de Pillow, diez veces más rápido (por ejes)."""
+
+    def __init__(self, lado, op=np.maximum):
+        self.r, self.op = lado // 2, op
+
+    def filter(self, nucleo):
+        a = np.asarray(Image.Image()._new(nucleo))
+        for eje in (0, 1):
+            a = np.moveaxis(a, eje, 0)
+            b = a.copy()
+            for k in range(1, self.r + 1):
+                b[k:] = self.op(b[k:], a[:-k])
+                b[:-k] = self.op(b[:-k], a[k:])
+            a = np.moveaxis(b, 0, eje)
+        return Image.fromarray(np.ascontiguousarray(a)).im
+
+
 def _mascara(tuv, caras, n):
     im = Image.new("L", (n, n), 0)
     d = ImageDraw.Draw(im)
@@ -898,7 +918,7 @@ def mascara_pelo(a, bloque=None):
     e = _desenfoca(np.clip(np.abs(_desenfoca(Lg, 1.2) - _desenfoca(Lg, 4)) * 8, 0, 1), 5)   # energía de mechones
     m = np.clip((1 - piel) * 0.7 + _suave(0.07, 0.22, e) * 0.75 - 0.2 * piel, 0, 1)
     m = _suave(0.25, 0.75, m)
-    yy, xx = np.mgrid[0:n, 0:n] / float(n)
+    yy, xx = rostro._malla(n)
     lejos = _suave(1.0, 1.3, np.hypot((xx - 0.5) / 0.26, (yy - 0.30) / 0.24)) * (1 - _suave(0.27, 0.33, yy))
     m = np.maximum(m, lejos * 0.92)
     def en(c, borde=0.006):
@@ -965,7 +985,7 @@ def embellece_cara(c, m, p, bloque):
     de piel; en ellos, ceja más poblada y, con barba3=True, barba de tres días bien recortada.
     `brillo` (0..1) marca dónde la piel puede brillar de verdad (labios): va al canal B de «cabeza_mr»."""
     n = c.shape[0]
-    yy, xx = np.mgrid[0:n, 0:n] / float(n)
+    yy, xx = rostro._malla(n)
     valido = (c.max(2) > 0.03) & (bloque < 0.5)
     cara = (1 - m) * valido
     rasgos = np.zeros((n, n), np.float32)                    # lo que el emparejado no debe aplanar
@@ -1027,7 +1047,7 @@ def embellece_cara(c, m, p, bloque):
             # cuenca pintada (oscura) → su borde de arriba es la línea de pestañas
             dentro = ((L[..., 0] < ref[0] - 20) & (_caja(xx, yy, (k[0] - .008, k[1] - .004, k[2] + .008, k[3] + .004), 0.002) > 0.5)).astype(np.uint8) * 255
             hueco = Image.fromarray(dentro)
-            anillo = (np.asarray(hueco.filter(ImageFilter.MaxFilter(2 * max(1, n // 400) + 1))) > 0) & (dentro == 0)
+            anillo = (np.asarray(hueco.filter(_Extremo(2 * max(1, n // 400) + 1))) > 0) & (dentro == 0)
             arriba = 1 - _sube(ey - 0.004, ey + 0.006, yy)
             alas = 1 + 0.6 * _sube(0.0, 0.03, fuera * (xx - ex))                    # más grueso hacia afuera
             linea = np.clip(_desenfoca((anillo * arriba).astype(np.float32), n / 700.0) * 1.5 * alas, 0, 1) * 0.30 * fuerza
@@ -1038,7 +1058,7 @@ def embellece_cara(c, m, p, bloque):
             base = (anillo * arriba).astype(np.float32)
             for dz in range(1, largo + 1):
                 pest[:-dz] = np.maximum(pest[:-dz], base[dz:] * (1 - dz / (largo + 1.0)))
-            pest = np.clip(_desenfoca(pest * hebras, 0.6) * 1.6, 0, 1) * 0.22 * fuerza
+            pest = np.clip(_desenfoca(pest * hebras, 0.6) * 1.6, 0, 1) * 0.10 * fuerza
             osc = np.clip(linea + pest, 0, 0.85)
             L[..., 0] = L[..., 0] * (1 - osc) + 14.0 * osc
             L[..., 1] *= 1 - 0.6 * osc
@@ -1294,7 +1314,7 @@ def texturas(p, clase, datos, depura=False):
         # si no (blusa y falda de telas distintas), cada zona se aclara por separado: así las
         # dos quedan del mismo tono y, con el mismo material y el cinturón, se leen como vestido
     out = a.copy()
-    mp = np.asarray(_mascara(tuv, np.nonzero(datos["piel"])[0], n).filter(ImageFilter.MaxFilter(5))).astype(np.float32) / 255.0
+    mp = np.asarray(_mascara(tuv, np.nonzero(datos["piel"])[0], n).filter(_Extremo(5))).astype(np.float32) / 255.0
     if p.get("bella") is not False:
         out = _empareja(out, mp, *p.get("piel_cuerpo", (0.5, 34.0)))   # brazos, piernas y escote sin manchas
     if p.get("tono"):   # variante de tez: solo donde hay piel
@@ -1310,7 +1330,7 @@ def texturas(p, clase, datos, depura=False):
         for k2, im2 in mk.items():
             if k2 != k:
                 otras |= np.asarray(im2) > 0
-        dil = (np.asarray(im.filter(ImageFilter.MaxFilter(7))) > 0) & ~(otras & ~nuc)
+        dil = (np.asarray(im.filter(_Extremo(7))) > 0) & ~(otras & ~nuc)
         ref = np.percentile(L[nuc], 92)
         if p["sup"] == p["inf"] and len(mk) == 2:      # blusa y falda de un vestido: misma claridad media
             ref = max(ref * 0.55, np.median(L[nuc]) / 0.80)
@@ -1345,11 +1365,11 @@ def texturas(p, clase, datos, depura=False):
             g = np.ones_like(g)
         out[dil] = g[dil][:, None]
         if pl:
-            mk_n[k] = np.asarray(im.filter(ImageFilter.MaxFilter(7)).resize((TEX_N, TEX_N), Image.LANCZOS)).astype(np.float32) / 255.0 * pl
+            mk_n[k] = np.asarray(im.filter(_Extremo(7)).resize((TEX_N, TEX_N), Image.LANCZOS)).astype(np.float32) / 255.0 * pl
     if p.get("zapato"):     # calzado: cuero o lona del color pedido, conservando su dibujo
         zap = (clase == "cuerpo") & ~datos["piel"] & (datos["zc"] < 0.16) & en_atlas
         if zap.any():
-            mz = np.asarray(_mascara(tuv, np.nonzero(zap)[0], n).filter(ImageFilter.MaxFilter(5))).astype(np.float32) / 255.0
+            mz = np.asarray(_mascara(tuv, np.nonzero(zap)[0], n).filter(_Extremo(5))).astype(np.float32) / 255.0
             out = _tinte_pelo(out, mz, p["zapato"], 0.94).astype(np.float32)
     nrm, rug = _normales(p, "body"), _rugosidad(_brillo(p, "body"))
     for k, w in mk_n.items():       # el relieve de lo planchado: solo ondas grandes (el tejido y la arruga fina los pone el molde)
@@ -1377,15 +1397,15 @@ def texturas(p, clase, datos, depura=False):
     cab = textura_de(p, "head")
     tinte = p.get("pelo_color")
     if cab:
-        c = np.asarray(Image.open(cab).convert("RGB").resize((TEX, TEX), Image.LANCZOS)).astype(np.float32) / 255.0
+        c = np.asarray(Image.open(cab).convert("RGB").resize((TEX_K, TEX_K), Image.LANCZOS)).astype(np.float32) / 255.0
         bloque = mascara_boca_ojo(datos, c.shape[0])
         m, ref = mascara_pelo(c, bloque)
         if p.get("_arriba") != p["fuente"]:                  # escote de otro avatar: es piel limpia hasta la orilla
             baja = np.array([datos["mats"][i] == "head" for i in datos["mi"]]) & (1 - tuv[:, :, 1].mean(1) > CORTE_CUELLO) & ~caras_boca_ojo(datos)
             baja &= _piel_de_cuello(datos, baja)
-            m = m * (1 - _desenfoca(np.asarray(_mascara(tuv, np.nonzero(baja)[0], c.shape[0]).filter(ImageFilter.MaxFilter(9))).astype(np.float32) / 255.0, 1.0))
+            m = m * (1 - _desenfoca(np.asarray(_mascara(tuv, np.nonzero(baja)[0], c.shape[0]).filter(_Extremo(9))).astype(np.float32) / 255.0, 1.0))
         if p.get("tono"):
-            yy, xx = np.mgrid[0:TEX, 0:TEX] / float(TEX)
+            yy, xx = rostro._malla(TEX_K)
             # la sombra de barba entra a la máscara de pelo: sin esto la quijada se quedaba con el tono viejo
             piel = np.maximum(1 - m, _caja(xx, yy, (0.33, 0.335, 0.67, 0.50), 0.012)) * (c.max(2) > 0.02) * (bloque < 0.5)
             c = _cambia_tono(c, piel.astype(np.float32), p["tono"])
@@ -1394,25 +1414,14 @@ def texturas(p, clase, datos, depura=False):
         if "ojo" in datos:
             bo &= ~datos["ojo"]
         if bo.any():                                         # interior de la boca: sombra cálida, no dientes a contraluz
-            wb = np.asarray(_mascara(tuv, np.nonzero(bo)[0], c.shape[0])).astype(np.float32)[..., None] / 255 * (1 - (np.asarray(_mascara(tuv, np.nonzero(datos["ojo"])[0], c.shape[0]).filter(ImageFilter.MaxFilter(9))).astype(np.float32)[..., None] / 255 if "ojo" in datos else 0))
+            wb = np.asarray(_mascara(tuv, np.nonzero(bo)[0], c.shape[0])).astype(np.float32)[..., None] / 255 * (1 - (np.asarray(_mascara(tuv, np.nonzero(datos["ojo"])[0], c.shape[0]).filter(_Extremo(9))).astype(np.float32)[..., None] / 255 if "ojo" in datos else 0))
             c = (c * (1 - wb) + np.array([0.22, 0.075, 0.07], np.float32) * wb).astype(np.float32)
         brillo = np.zeros_like(m)
         if p.get("bella") is not False:
             c, m, brillo = embellece_cara(c, m, p, bloque)
             c = _cose_cuello(c, out, datos, m)
-        if p.get("iris"):                                    # color de ojos: solo el anillo, ni pupila ni esclerótica
-            ojo = (datos["ojo"] if "ojo" in datos else np.zeros(len(tuv), bool))
-            if ojo.any():
-                mo = np.asarray(_mascara(tuv, np.nonzero(ojo)[0], c.shape[0]).filter(ImageFilter.MaxFilter(3))).astype(np.float32) / 255
-                Li = 100 * _desenfoca(_lab(c)[..., 0] / 100, 1.0)
-                q = tuv[ojo].reshape(-1, 2)                  # el iris va centrado en el disco del ojo; radio 0.15 del disco
-                cu, cv, anc = (q[:, 0].max() + q[:, 0].min()) / 2, 1 - (q[:, 1].max() + q[:, 1].min()) / 2, np.ptp(q[:, 0])
-                yy, xx = np.mgrid[0:c.shape[0], 0:c.shape[0]] / float(c.shape[0])
-                rad = np.hypot(yy - cv, xx - cu) / anc
-                wi = (_sube(0.158, 0.140, rad) * _sube(3, 9, Li) * _sube(72, 56, Li) * mo).astype(np.float32)
-                c = _tinte_pelo(c, wi, p["iris"], 0.85).astype(np.float32)
         if tinte:
-            yy, xx = np.mgrid[0:TEX, 0:TEX] / float(TEX)
+            yy, xx = rostro._malla(TEX_K)
             # detrás de la oreja el dibujo es sombra café: con pelo claro también es pelo
             tras = (np.abs(xx - 0.5) > 0.265) * (yy > 0.24) * (yy < 0.44) * (bloque < 0.5)
             for ox, oy, rx, ry in OREJAS:
@@ -1428,7 +1437,7 @@ def texturas(p, clase, datos, depura=False):
             c = np.clip(_lab_a_rgb(Lz), 0, 1).astype(np.float32)
         op_ = textura_de(p, "opacity")                       # cuero cabelludo pintado: mismo tono que las tarjetas de pelo
         if op_:
-            yy, xx = np.mgrid[0:TEX, 0:TEX] / float(TEX)
+            yy, xx = rostro._malla(TEX_K)
             cuero = m * (1 - _caja(xx, yy, (0.33, 0.215, 0.67, 0.50), 0.01)) * (yy < 0.45) * (bloque < 0.5)
             q = np.asarray(Image.open(op_).convert("RGBA").resize((512, 512), Image.LANCZOS)).astype(np.float32) / 255
             fi = q[..., 3] > 0.6
@@ -1438,23 +1447,29 @@ def texturas(p, clase, datos, depura=False):
                     qr = _tinte_pelo(qr.copy(), np.ones(qr.shape[:2], np.float32), tinte, p.get("pelo_fuerza", 1.0))
                 destino = np.median(_lab(qr)[0], 0)
                 Lc = _lab(c)
-                an = _desenfoca(Lc[..., 0] / 100 * cuero, TEX / 30.0) / np.maximum(_desenfoca(cuero, TEX / 30.0), 0.02) * 100
+                an = _desenfoca(Lc[..., 0] / 100 * cuero, TEX_K / 30.0) / np.maximum(_desenfoca(cuero, TEX_K / 30.0), 0.02) * 100
                 med = np.array([np.average(Lc[..., k], weights=cuero) for k in range(3)])
                 Lc[..., 0] += cuero * (-0.6 * np.clip(an - med[0], -20, 20))
                 Lc += cuero[..., None] * 0.75 * np.clip(destino - med, -30, 30)
                 c = np.clip(_lab_a_rgb(Lc), 0, 1).astype(np.float32)
-        cabeza = Image.fromarray(_a8(c))
-        relleno("head", cabeza)
-        fin["cabeza"] = _guarda_webp(cabeza, os.path.join(TMP, pid + "_cabeza.webp"))
+        ojo_uv = None
+        if "ojo" in datos and datos["ojo"].any():
+            q = tuv[datos["ojo"]].reshape(-1, 2)             # el iris va centrado en el disco del ojo
+            ojo_uv = ((q[:, 0].max() + q[:, 0].min()) / 2, 1 - (q[:, 1].max() + q[:, 1].min()) / 2, np.ptp(q[:, 0]))
+        if p.get("bella") is not False:
+            yy, xx = rostro._malla(TEX_K)
+            cab_ = (m > 0.85) & (yy < 0.30) & (np.abs(xx - 0.5) > 0.2) & (c.max(2) > 0.02) & (bloque < 0.5)
+            tono_ = np.median(_lab(c[cab_][::13][None])[0], 0) if cab_.sum() > 500 else np.array([24.0, 5.0, 8.0])
+            c, m = rostro.pinta(c, m, p, bloque, ojo_uv, _lab, _lab_a_rgb, tono_, CAJAS_PIEL)
+        relleno("head", Image.fromarray(_a8(c)))
         nrm = _normales(p, "head")
         if p.get("liso") and p.get("bella") is not False:
             nrm = nrm + (np.array([0.5, 0.5, 1.0], np.float32) - nrm) * min(1.0, float(p["liso"]) * 0.8)
-        fin["cabeza_n"] = _guarda_jpg444(Image.fromarray(_a8(nrm)), os.path.join(TMP, pid + "_cabeza_n.jpg"))
-        mr = np.zeros((TEX_N, TEX_N, 3), np.float32)
-        mr[..., 0] = np.asarray(Image.fromarray(_a8(m)).resize((TEX_N, TEX_N), Image.LANCZOS)).astype(np.float32) / 255.0
-        mr[..., 1] = _rugosidad(_brillo(p, "head"))
-        mr[..., 2] = np.asarray(Image.fromarray(_a8(brillo)).resize((TEX_N, TEX_N), Image.LANCZOS)).astype(np.float32) / 255.0
-        fin["cabeza_mr"] = _guarda_jpg444(Image.fromarray(_a8(mr)), os.path.join(TMP, pid + "_cabeza_mr.jpg"), 84)
+        mr = np.zeros((TEX, TEX, 3), np.float32)
+        mr[..., 0] = np.asarray(Image.fromarray(_a8(m)).resize((TEX, TEX), Image.LANCZOS)).astype(np.float32) / 255.0
+        mr[..., 1] = np.asarray(Image.fromarray(_a8(_rugosidad(_brillo(p, "head")))).resize((TEX, TEX), Image.BICUBIC)).astype(np.float32) / 255.0
+        mr[..., 2] = np.asarray(Image.fromarray(_a8(brillo)).resize((TEX, TEX), Image.LANCZOS)).astype(np.float32) / 255.0
+        p["_cabeza"] = (ojo_uv, c, nrm, mr)                  # se reacomodan y se guardan al final (cierra_cabeza)
         if depura:
             Image.fromarray(_a8(mr)).save(os.path.join(TMP, pid + "_cabeza_mr_depura.png"))
     # ── tarjetas de pelo ──
@@ -2295,7 +2310,7 @@ def _mete_debajo(arr, aba, brazos, huesos, holgura=0.013):
 
 def _marca_atlas(im, tuv, caras, n):
     m = _mascara(tuv, caras, n)
-    return np.asarray(m.filter(ImageFilter.MaxFilter(9))) > 0
+    return np.asarray(m.filter(_Extremo(9))) > 0
 
 
 def compone(p):
@@ -2335,6 +2350,12 @@ def compone(p):
         ojos_de = lambda Q: Q["co"][Q["W"][:, [Q["nombres"].index("Bip01 LEye"), Q["nombres"].index("Bip01 REye")]].max(1) > 0.5].mean(0)
         pel["co"] += ojos_de(A) - ojos_de(H)
         qa = _junta([_toma(dict(qa, nombres=A["nombres"]), qa["mat"] != "opacity"), pel])
+    if sx == "m":                                             # mechones sueltos por delante de la oreja: la patilla termina a media oreja
+        oj_ = A["co"][A["W"][:, [A["nombres"].index("Bip01 LEye"), A["nombres"].index("Bip01 REye")]].max(1) > 0.5].mean(0)
+        c_ = qa["co"][qa["tv"]].mean(1) - oj_
+        sobra_ = (qa["mat"] == "opacity") & (c_[:, 2] < -0.012) & (c_[:, 1] < 0.080) & (np.abs(c_[:, 0]) > 0.045)
+        if sobra_.any():
+            qa = _toma(dict(qa, nombres=A["nombres"]), ~sobra_)
     del_B = cuerpo(B) & ((B["clase"] == "sup") | ((B["clase"] == "cuerpo") & ~bajo(B)))
     # camiseta interior o pechera sin teñir (torso, no piel): también es la prenda
     ctr = B["co"][B["tv"]].mean(1)
@@ -2357,6 +2378,19 @@ def compone(p):
             ajuste(qc["co"], qc["W"])
         else:
             qc["W"], qc["nombres"] = qc["W"][:, [E["nombres"].index(k) for k in B["nombres"]]], B["nombres"]
+    if p.get("manga", True) and not desnudo and (pb["clase"] == "sup").any():
+        hom_ = [i for i, k in enumerate(B["nombres"]) if any(q in k for q in ("UpperArm", "Forearm"))]
+        ts_ = np.zeros(len(pb["co"]), bool)
+        ts_[np.unique(pb["tv"][pb["clase"] == "sup"])] = True
+        bz_ = [i for i, k in enumerate(base["nombres"]) if any(q in k for q in ("UpperArm", "Forearm", "Clavicle"))]
+        peso_ = _sube(0.15, 0.70, pb["W"][:, hom_].sum(1)) * ts_
+        if peso_.max() > 0.5:
+            print("   mangas ceñidas: hasta %.0f mm" % prendas.cine_manga(pb, peso_, base, (base["mat"] == "body") & (base["W"][:, bz_].sum(1)[base["tv"]].mean(1) > 0.3), afloja=float(p.get("manga", 0.35))))
+            en_ = pb["clase"] == "sup"
+            sua_ = _normales_de(pb["co"], pb["tv"])
+            k_ = peso_[pb["tv"]][..., None] * en_[:, None, None] * 0.6
+            pb["cn"] = pb["cn"] * (1 - k_) + sua_ * k_
+            pb["cn"] /= np.maximum(np.linalg.norm(pb["cn"], axis=2, keepdims=True), 1e-9)
     # ── top corto o camisa abierta: abajo va la piel del cuerpo base ──
     panza, zp_ = None, h("Pelvis")[2]
     if p.get("corta"):
@@ -2557,11 +2591,11 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
         cabB, norB, espB = (_lee(E["fuente"], "head", k, n) for k in ("color", "normal", "specular"))
         yy = np.mgrid[0:n, 0:n][0] / float(n)
         v = 1 - E["tuv"][:, :, 1].mean(1)
-        mB = np.asarray(_mascara(E["tuv"], np.nonzero((E["principal"] & (v >= CORTE_CUELLO - 0.10)) | E["cuello_extra"])[0], n).filter(ImageFilter.MaxFilter(9))).astype(np.float32) / 255
+        mB = np.asarray(_mascara(E["tuv"], np.nonzero((E["principal"] & (v >= CORTE_CUELLO - 0.10)) | E["cuello_extra"])[0], n).filter(_Extremo(9))).astype(np.float32) / 255
         ref = cabB[int(.55 * n):int(.66 * n), int(.38 * n):int(.62 * n)].reshape(-1, 3)
         dt = meta - np.median(_lab(ref[ref.max(1) > .1]), 0)
         w = (mB * _sube(CORTE_CUELLO - 0.045, CORTE_CUELLO - 0.005, yy))[..., None].astype(np.float32)
-        isla_ = np.asarray(_mascara(E["tuv"], np.nonzero(E["principal"] | E["cuello_extra"])[0], n).filter(ImageFilter.MinFilter(5))).astype(np.float32) / 255
+        isla_ = np.asarray(_mascara(E["tuv"], np.nonzero(E["principal"] | E["cuello_extra"])[0], n).filter(_Extremo(5, np.minimum))).astype(np.float32) / 255
         rel = _desenfoca_rgb(cabB * isla_[..., None], n / 60.0) / np.maximum(_desenfoca(isla_, n / 60.0), 0.02)[..., None]
         cabB = cabB * isla_[..., None] + np.clip(rel, 0, 1) * (1 - isla_[..., None])       # el fondo del atlas no se mete por la orilla
         y0 = int((CORTE_CUELLO - 0.10) * n)                      # fuera los mechones sueltos pintados en el cuello de B
@@ -2584,7 +2618,7 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
         """Lleva la piel de las caras `sel` de un donante al tono de la cabeza."""
         if not sel.any():
             return img
-        m = np.asarray(_mascara(M["tuv"], np.nonzero(sel)[0], n).filter(ImageFilter.MaxFilter(9))).astype(np.float32) / 255
+        m = np.asarray(_mascara(M["tuv"], np.nonzero(sel)[0], n).filter(_Extremo(9))).astype(np.float32) / 255
         L = _lab(img)
         s = m > 0.5
         d = meta - np.median(L[s][::7], 0)
@@ -2607,7 +2641,7 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
             an += ck * q[..., None]
             ga += q
         an = np.where(ga[..., None] > 0.02, an / np.maximum(ga, 0.02)[..., None], np.clip(_lab_a_rgb(ref_[None])[0], 0, 1))
-        dentro_ = np.asarray(_mascara(pb["tuv"], np.nonzero(tor)[0], n).filter(ImageFilter.MaxFilter(3))).astype(np.float32) / 255
+        dentro_ = np.asarray(_mascara(pb["tuv"], np.nonzero(tor)[0], n).filter(_Extremo(3))).astype(np.float32) / 255
         w = (np.clip(1 - limpio, 0, 1) * dentro_)[..., None]
         col = (col * (1 - w) + np.clip(an, 0, 1) * w).astype(np.float32)
         w = (dentro_ * 0.8)[..., None]
@@ -2626,7 +2660,7 @@ def _atlas(p, A, B, C, D, pb, q_inf, q_pie, dueno, extras=(), E=None):
             sano = mt * (1 - sucio) * _sube(0.45, 0.25, u_)
             rell = _desenfoca_rgb(col * sano[..., None], 12.0) / np.maximum(_desenfoca(sano.astype(np.float32), 12.0), 0.02)[..., None]
             rell = np.where((_desenfoca(sano.astype(np.float32), 12.0) > 0.03)[..., None], rell, np.clip(_lab_a_rgb(rt[None])[0], 0, 1))
-            gm = np.asarray(_mascara(pb["tuv"], np.nonzero(ts_)[0], n).filter(ImageFilter.MaxFilter(3))).astype(np.float32) / 255
+            gm = np.asarray(_mascara(pb["tuv"], np.nonzero(ts_)[0], n).filter(_Extremo(3))).astype(np.float32) / 255
             w = (np.maximum(sucio * mt, 0) * gm)[..., None]
             col = (col * (1 - w) + np.clip(rell, 0, 1) * w).astype(np.float32)
     if p.get("sin_tatuaje"):                                 # dibujos en el brazo: se rellenan con el tono de alrededor
@@ -2729,6 +2763,28 @@ def _limpio(nombre):
 
 
 COLORES_DEPURA = {"camisa": "#ff2020", "pantalon": "#2040ff", "falda": "#20c0ff", "vestido": "#ff20ff"}
+
+
+def cierra_cabeza(p, malla, fin):
+    """Ya con todo lo demás hecho: la cara y el ojo toman más lugar en la textura y se guardan los tres mapas de la cabeza."""
+    if "_cabeza" not in p:
+        return
+    ojo_uv, c, nrm, mr = p["_cabeza"]
+    me = malla.data
+    mats = [_limpio(m.name) if m else "" for m in me.materials]
+    mi = np.zeros(len(me.polygons), np.int32)
+    me.polygons.foreach_get("material_index", mi)
+    f = np.nonzero(np.array([mats[i] == "cabeza" for i in mi]))[0]
+    capa = me.uv_layers.active
+    uv = np.zeros(len(me.loops) * 2, np.float32)
+    capa.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 3, 2)
+    nue, (c, nrm, mr) = rostro.reacomoda(uv[f].astype(float) % 1.0000001, ojo_uv, (c, nrm, mr), (TEX, TEX_N, TEX_N))
+    uv[f] = nue
+    capa.data.foreach_set("uv", uv.ravel())
+    fin["cabeza"] = _guarda_webp(Image.fromarray(_a8(c)), os.path.join(TMP, p["id"] + "_cabeza.webp"), 84)
+    fin["cabeza_n"] = _guarda_jpg444(Image.fromarray(_a8(nrm)), os.path.join(TMP, p["id"] + "_cabeza_n.jpg"))
+    fin["cabeza_mr"] = _guarda_jpg444(Image.fromarray(_a8(mr)), os.path.join(TMP, p["id"] + "_cabeza_mr.jpg"), 84)
 
 
 def viste(p, malla, clase, datos, rutas, depura=False):
@@ -4025,6 +4081,7 @@ def construye(p, canon, depura=False):
     giro = reposo_canonico(arm, malla, W2, huesos, canon)
     lentes = pon_lentes(p, arm, malla, ojos)
     acaba(p, malla, ojos, labios)
+    cierra_cabeza(p, malla, fin)
     a_q, n_q = crea_accion(arm, malla, "quieto", qui, k, False, lambda a, R, q: relaja(p, a, R, q))
     a_c, n_c = crea_accion(arm, malla, "caminar", cam, k, True)
     # pose de reposo limpia para exportar
@@ -4072,7 +4129,7 @@ def construye(p, canon, depura=False):
         prenda="vestido" if p["sup"] == p["inf"] else p["sup"] + "+" + p["inf"],
         uniforme=bool(p.get("uniforme")), vivo=hexa(p["colores"]["vivo"]) if "vivo" in p["colores"] else None,
         piezas=[n for n in materiales if n in PIEZAS] + (["lentes"] if lentes else []),
-        gestos=list(N_GESTOS), lentes=p.get("lentes"), barba=bool(p.get("barba") or p.get("barba3")), tela=p.get("tela") or {},
+        gestos=list(N_GESTOS), lentes=p.get("lentes"), tipo=p["tipo"], playa=bool(p.get("playa")), barba=bool(p.get("barba") or p.get("barba3")), tela=p.get("tela") or {},
         alfa=alfa, triangulos=tris + (len(lentes.data.polygons) if lentes else 0), huesos=len(huesos),
         clips={"caminar": round(n_c / FPS, 4), "quieto": round(n_q / FPS, 4)},
         velocidad=round(zancada / (n_c / FPS), 3), zancada=round(zancada, 3),

@@ -148,16 +148,16 @@ def _islas(tuv):
     return np.unique([r(x) for x in v[:, 0]], return_inverse=True)[1]
 
 
-def acomoda(tuv, ocup, grupos=None, n=256):
+def acomoda(tuv, ocup, grupos=None, n=256, una=False):
     """Mueve (y si hace falta achica) cada isla de `tuv` a un hueco libre de `ocup` (bool n0×n0). Devuelve (tuv nuevo, ocup nuevo, notas)."""
     m = ocup.shape[0] // n
     O = ocup[:n * m, :n * m].reshape(n, m, n, m).max((1, 3)).astype(np.float32)
-    sal, isla, notas = tuv.copy(), _islas(tuv), []
+    sal, isla, notas = tuv.copy(), np.zeros(len(tuv), int) if una else _islas(tuv), []
     if grupos is not None:                                   # partida en bandas: cada una cabe más grande
         isla = np.unique(isla * 8 + grupos, return_inverse=True)[1]
     for k in sorted(range(isla.max() + 1), key=lambda q: -(isla == q).sum()):
         f = np.nonzero(isla == k)[0]
-        for esc in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35):
+        for esc in (1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.42, 0.35, 0.28, 0.2):
             c = tuv[f].reshape(-1, 2).mean(0)
             t = (tuv[f] - c) * esc + c
             F, _ = escultura.rasteriza(t, np.arange(len(t)), n)
@@ -182,6 +182,33 @@ def acomoda(tuv, ocup, grupos=None, n=256):
     return sal, notas
 
 
+def extiende(destino, en, margen, libre=None):
+    """La orilla de lo pintado (`en`) se extiende `margen` téxeles, para que el filtrado de la textura no traiga otro color."""
+    hay = en.copy()
+    n = hay.shape[0]
+    for _ in range(margen):
+        cerca = np.zeros_like(hay)
+        cerca[1:] |= hay[:-1]
+        cerca[:-1] |= hay[1:]
+        cerca[:, 1:] |= hay[:, :-1]
+        cerca[:, :-1] |= hay[:, 1:]
+        cerca &= ~hay
+        if libre is not None:
+            cerca &= libre
+        y, x = np.nonzero(cerca)
+        if not len(y):
+            break
+        S, K = np.zeros((len(y), destino.shape[2]), np.float32), np.zeros(len(y), np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            a, b = np.clip(y + dy, 0, n - 1), np.clip(x + dx, 0, n - 1)
+            h = hay[a, b]
+            K += h
+            S += destino[a, b] * h[:, None]
+        q = K > 0
+        destino[y[q], x[q]] = S[q] / K[q][:, None]
+        hay[y[q], x[q]] = True
+
+
 def pinta(destino, fuente, viejo, nuevo, ocup=None, margen=8):
     """Copia en `destino` (n×n×3) los téxeles de `fuente` que iban en el desplegado `viejo`, ahora en `nuevo`. Devuelve lo pintado (bool)."""
     n, m = destino.shape[0], fuente.shape[0]
@@ -192,17 +219,7 @@ def pinta(destino, fuente, viejo, nuevo, ocup=None, margen=8):
     i, j = y.astype(int), x.astype(int)
     a, b = (y - i)[:, None], (x - j)[:, None]
     destino[en] = (fuente[i, j] * (1 - b) + fuente[i, j + 1] * b) * (1 - a) + (fuente[i + 1, j] * (1 - b) + fuente[i + 1, j + 1] * b) * a
-    hay = en.copy()                                          # margen: la orilla se extiende para que el filtrado no traiga otro color
-    libre = np.ones_like(en) if ocup is None else ~ocup
-    for _ in range(margen):
-        S, K = np.zeros_like(destino), np.zeros(en.shape, np.float32)
-        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-            h = np.roll(hay, (dy, dx), (0, 1))
-            K += h
-            S += np.roll(destino, (dy, dx), (0, 1)) * h[..., None]
-        q = (K > 0) & ~hay & libre
-        destino[q] = S[q] / K[q][:, None]
-        hay |= q
+    extiende(destino, en, margen, None if ocup is None else ~ocup)
     return en
 
 
@@ -266,3 +283,36 @@ def bajo_tela(pieles, tela, sel=None, holgura=0.004, lejos=0.035, tope=0.024, or
     for q, a, b in zip(pieles, n0, n0[1:]):
         q["co"] -= (N * d[:, None])[s[a:b]]
     return int((d > 1e-4).sum())
+
+
+def cine_manga(tela, peso, base, sel, deja=0.005, afloja=0.35, tope=0.03):
+    """Mangas al brazo: la holgura que pasa de `deja` se reduce a su `afloja` parte. peso: cuánto es brazo cada punto (0..1);
+    base: cuerpo desnudo (co, tv, cn) y `sel` sus caras de brazo y hombro."""
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    f = np.nonzero(sel)[0]
+    T = base["tv"][f]
+    arbol = BVHTree.FromPolygons([Vector(v) for v in base["co"].tolist()], T.tolist())
+    nb = base["cn"][f].mean(1)
+    nb /= np.maximum(np.linalg.norm(nb, axis=1, keepdims=True), 1e-9)
+    co = tela["co"]
+    s = escultura._solda(co)
+    X, W = np.zeros((s.max() + 1, 3)), np.zeros(s.max() + 1)
+    X[s] = co
+    np.maximum.at(W, s, peso)
+    D = np.zeros_like(X)
+    for i in np.nonzero(W > 0.02)[0]:
+        loc, _, k, dist = arbol.find_nearest(Vector(X[i]), 0.08)
+        if loc is None:
+            continue
+        alto = (X[i] - np.array(loc)) @ nb[k]
+        if alto > deja:
+            D[i] = -nb[k] * min((alto - deja) * (1 - afloja), tope) * W[i]
+    ar = np.concatenate([s[tela["tv"]][:, [0, 1]], s[tela["tv"]][:, [1, 2]], s[tela["tv"]][:, [2, 0]]])
+    c = np.bincount(ar.ravel(), minlength=len(X)).astype(float)
+    for _ in range(3):
+        a = np.zeros_like(D)
+        np.add.at(a, ar[:, 0], D[ar[:, 1]]), np.add.at(a, ar[:, 1], D[ar[:, 0]])
+        D = 0.5 * D + 0.5 * a / np.maximum(c, 1)[:, None]
+    co += D[s]
+    return float(np.linalg.norm(D, axis=1).max() * 1000)
