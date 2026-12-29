@@ -2298,5 +2298,25 @@
   "huella": "1ae4b2cf8db0",
   "ancho": 1920,
   "alto": 608
+ },
+ {
+  "archivo": "2026-12-29_0244_zoom2.jpg",
+  "fecha": "2026-12-29 02:44",
+  "frente": "gente",
+  "pie": "De cerca al atardecer: piel, abdomen y ropa que ya no se abre al sentarse",
+  "origen": "zoom2.jpg",
+  "huella": "f2fa1623e829",
+  "ancho": 1920,
+  "alto": 708
+ },
+ {
+  "archivo": "2026-12-29_0251_mundo-pie.jpg",
+  "fecha": "2026-12-29 02:51",
+  "frente": "gente",
+  "pie": "La gente nueva en la alberca, el bar y el restaurante",
+  "origen": "mundo_pie.jpg",
+  "huella": "9d56b5d41392",
+  "ancho": 1920,
+  "alto": 800
  }
 ]
