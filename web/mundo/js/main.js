@@ -2,7 +2,7 @@
 // Arranque del mundo caminable. Aquí sólo se arma y se echa a andar: cada parte del mundo es una capa (lista en capas.js,
 // contrato en nucleo/capa.js), los pesos por calidad están en nucleo/ajustes.js y dónde va cada edificio en data/mundo.json.
 //   ?hora=18.5  ?lugar=playa  ?pos=e,n,rumbo  ?cam=e,n,h,rumbo,inclinación  ?calidad=alta|media|baja  ?ui=0
-//   ?solo=terreno,mar   ?sin=vegetacion,gente   ?panel=1 (ajustes en vivo, para trabajar)
+//   ?nubes=0|1|2 (sin nubes, ligeras, finas)   ?solo=terreno,mar   ?sin=vegetacion,gente   ?panel=1 (ajustes en vivo, para trabajar)
 import { adelantaResto, sueltaAdelanto } from './nucleo/red.js';
 import * as THREE from 'three';
 import { cargaDatos, D, altura } from './nucleo/datos.js';
@@ -17,6 +17,7 @@ import { LUGARES } from './nucleo/lugares.js';
 import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
+import { instalaSombraNubes } from './luz/nubes.js';
 import { preparaCarga, estrena, texturasListas, abreTelon } from './nucleo/carga.js';
 import { Horneada } from './luz/horneada.js';
 import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
@@ -75,11 +76,11 @@ function colocaCaminante({ capas, jugador, camara }) {
 async function inicia() {
   avance('Leyendo el plano de la isla…', 0.05);
   await cargaDatos();
-  instalaTono(); if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
+  instalaTono(); if (calidad.nubes) instalaSombraNubes(); if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const conRevelado = calidad.revelado && !q.has('sinrevelado'), renderer = creaRenderer(conRevelado), lienzo = renderer.domElement;
   const raiz = new THREE.Scene(), camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 60000);
-  const amb = new Ambiente(raiz, renderer, calidad), colisiones = new Colisiones(), jugador = new Jugador(camara, lienzo, colisiones);
+  const amb = new Ambiente(raiz, renderer, calidad, q.has('captura')), colisiones = new Colisiones(), jugador = new Jugador(camara, lienzo, colisiones);
   // El mundo: lo que toda capa recibe. `raiz` = la escena completa; `escena` = lo mismo aquí, y en cada capa su propio grupo.
   // interacciones: cosas que se accionan con E / toque cuando el caminante está cerca ({ pos:Vector3, radio, texto, accion() })
   const mundo = { THREE, raiz, escena: raiz, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [], revelado: null, cerca: zonaDeLlegada() };

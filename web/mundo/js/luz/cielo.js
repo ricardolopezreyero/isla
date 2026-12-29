@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { Firmamento } from './firmamento.js';
+import { Nubes } from './nubes.js';
 
 const AMANECE = 6.0, ANOCHECE = 20.5;
 const PASO = 8, _x = new THREE.Vector3(), _yy = new THREE.Vector3(), _z = new THREE.Vector3();
@@ -13,7 +14,7 @@ const ALBEDO_SUELO = new THREE.Color(0.40, 0.34, 0.23);        // mezcla de aren
 const suave = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 
 export class Ambiente {
-  constructor(escena, renderer, calidad) {
+  constructor(escena, renderer, calidad, captura = false) {
     this.escena = escena;
     this.renderer = renderer;
     this.hora = 20.0;                      // la isla abre al atardecer, con el sol a punto de tocar el mar
@@ -34,10 +35,11 @@ export class Ambiente {
     mc.uniforms.uBrillo = { value: 1 };
     mc.uniforms.uTope = { value: 1e4 };           // tope al disco del sol: sin él, un reflejo saturado deja manchas negras
     mc.uniforms.uGris = { value: 0 };
+    mc.uniforms.uAzul = { value: 0 };             // filtro polarizador, como el de un fotógrafo: de día el cielo toma cuerpo y las nubes resaltan (sólo se ve; no cambia la luz)
     mc.fragmentShader = mc.fragmentShader
       .replace('uniform float mieDirectionalG;', 'uniform float mieDirectionalG;\n\t\tuniform float uBrillo;')
-      .replace('uniform float uBrillo;', 'uniform float uBrillo;\n\t\tuniform float uTope;\n\t\tuniform float uGris;')
-      .replace('gl_FragColor = vec4( texColor, 1.0 );', 'texColor = mix( texColor, vec3( dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), uGris );\n\t\tgl_FragColor = vec4( min( texColor * uBrillo, vec3( uTope ) ), 1.0 );');
+      .replace('uniform float uBrillo;', 'uniform float uBrillo;\n\t\tuniform float uTope;\n\t\tuniform float uGris;\n\t\tuniform float uAzul;')
+      .replace('gl_FragColor = vec4( texColor, 1.0 );', 'texColor = mix( texColor, vec3( dot( texColor, vec3( 0.2126, 0.7152, 0.0722 ) ) ), uGris );\n\t\ttexColor *= mix( vec3( 1.0 ), mix( vec3( 0.40, 0.56, 0.74 ), vec3( 0.56, 0.74, 0.95 ), smoothstep( 0.0, 0.45, direction.y ) ) + vec3( 0.55, 0.40, 0.22 ) * pow( max( dot( direction, vSunDirection ), 0.0 ), 14.0 ), uAzul );\n\t\tgl_FragColor = vec4( min( texColor * uBrillo, vec3( uTope ) ), 1.0 );');
     mc.needsUpdate = true;
     escena.add(this.cielo);
 
@@ -55,8 +57,9 @@ export class Ambiente {
     this.hemi = new THREE.HemisphereLight(0xffffff, 0x6b6250, 0.6);
     escena.add(this.hemi);
 
-    // Estrellas reales, Vía Láctea, luna y nubes del día (traídas del proyecto «tierra»)
+    // Estrellas reales, Vía Láctea y luna (traídas del proyecto «tierra»); y las nubes, con volumen
     this.firmamento = new Firmamento(escena, renderer);
+    this.nubes = calidad.nubes ? new Nubes(escena, renderer, calidad.nubes, captura) : null;
 
     escena.fog = new THREE.FogExp2(0xbfd4e6, 0.00011);
     this.pmrem = new THREE.PMREMGenerator(renderer);
@@ -95,7 +98,8 @@ export class Ambiente {
     u.mieCoefficient.value = THREE.MathUtils.lerp(0.0035, 0.0022, suave(25, 0, elev));
     u.mieDirectionalG.value = THREE.MathUtils.lerp(0.82, 0.93, suave(25, 0, elev));
     u.uBrillo.value = THREE.MathUtils.lerp(0.34, 1.0, suave(3, 26, elev));
-    if (u.cloudCoverage) u.cloudCoverage.value = 0;                        // las nubes las pinta el firmamento (las reales)
+    u.uAzul.value = this._azul = suave(9, 28, elev);
+    if (u.cloudCoverage) u.cloudCoverage.value = 0;                        // las nubes las pinta nubes.js
 
     // Color e intensidad del sol según su altura
     const bajo = suave(0, 26, elev);
@@ -134,7 +138,7 @@ export class Ambiente {
     v.balance.set(THREE.MathUtils.lerp(1.0, 1.05, bajo), 1, THREE.MathUtils.lerp(1.0, 0.93, bajo)).lerp(new THREE.Vector3(1, 1, 1), noche);
     v.halo = THREE.MathUtils.lerp(0.045, 0.075, noche); const d = bajo * (1 - noche);
     v.sat = 1.24 - 0.12 * d; v.punch = 1.25 + 0.24 * d; v.vivo = 1.04 + 0.26 * d; v.abre = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.7, 3.2, bajo), 1.35, noche);
-    this.firmamento.fija(this);
+    this.firmamento.fija(this); this.nubes?.fija(this);
     this._sucio = true;
     for (const f of this.alCambiar) f(this);
   }
@@ -158,7 +162,7 @@ export class Ambiente {
   actualiza(camPos, t) {
     this._centraSombra(camPos);
     this.cielo.position.copy(camPos);
-    this.firmamento.actualiza(camPos, t);
+    this.firmamento.actualiza(camPos, t); this.nubes?.actualiza(camPos, t);
     const u = this.cielo.material.uniforms;
     if (u.time) u.time.value = t;
     if (this._sucio) {
@@ -170,9 +174,9 @@ export class Ambiente {
       const ei = THREE.MathUtils.lerp(0.34, 0.6, this.noche);
       const sube = Math.max(0, this.dirSol.y) * this.sol.intensity * 0.7;             // cuánto sol pega en el piso, con algo de sombra repartida
       this._suelo.material.color.copy(this.sol.color).multiplyScalar(sube).add(this._tinta.copy(this.horizonte).multiplyScalar(0.9)).multiply(ALBEDO_SUELO).multiplyScalar(1 / Math.PI / ei);
-      u.uTope.value = 14; u.uGris.value = 0.38;
+      u.uTope.value = 14; u.uGris.value = 0.38; u.uAzul.value = 0;
       const rt = this.pmrem.fromScene(this._escenaCielo, 0, 1, 500000);
-      u.uTope.value = 1e4; u.uGris.value = 0;
+      u.uTope.value = 1e4; u.uGris.value = 0; u.uAzul.value = this._azul;
       this.cielo.position.copy(guardado);
       padre.add(this.cielo);
       if (this._env) this._env.dispose();
