@@ -846,8 +846,8 @@ def silla(P, x=0, y=0, z=0, rz=0.0, mat="nogal", cojin="tela_blanca", ancla=True
     P.mueve_desde(m, (x, y, z), rz)
 
 
-def silla_comoda(P, x=0, y=0, z=0, rz=0.0, tela="tela_arena", mat="nogal", ancla=True):
-    """Silla de escritorio tapizada con brazos y respaldo envolvente (mira hacia +Y); asiento a 46 cm."""
+def silla_comoda(P, x=0, y=0, z=0, rz=0.0, tela="tela_arena", mat="nogal", ancla=True, brazos=0.66):
+    """Silla de escritorio tapizada con brazos y respaldo envolvente (mira hacia +Y); asiento a 46 cm. `brazos` = su altura."""
     m = P.inicio()
     sombra(P, -0.24, 0.24, -0.24, 0.24, m=0.12)
     for sx in (-1, 1):
@@ -856,7 +856,7 @@ def silla_comoda(P, x=0, y=0, z=0, rz=0.0, tela="tela_arena", mat="nogal", ancla
     P.mullido(-0.26, 0.26, -0.24, 0.26, 0.33, 0.465, tela, r=0.04, infla=0.012, n=(1, 1, 1))
     P.mullido(-0.27, 0.27, -0.30, -0.20, 0.42, 0.86, tela, r=0.04, infla=0.012, n=(1, 1, 1), rx=G(9), pivote=(0, -0.25, 0.42))
     for sx in (-1, 1):
-        P.bloque(sx * 0.25, sx * 0.31, -0.28, 0.14, 0.42, 0.66, tela, r=0.024, sin="z")
+        P.bloque(sx * 0.25, sx * 0.31, -0.28, 0.14, 0.42, brazos, tela, r=0.024, sin="z")
     if ancla:
         P.ancla("asiento", 0, 0.02, 0.46, rz=0, tipo="silla")
     P.mueve_desde(m, (x, y, z), rz)
@@ -1040,9 +1040,9 @@ def escritorio(P, x=0, y=0, z=0, rz=0.0, largo=1.4, zona=None, mat="nogal", espe
         lampara_mesa(P, -h + 0.22, 0.18, 0.74, zona=zona, alto=0.42)
         P.bloque(h - 0.52, h - 0.22, 0.12, 0.34, 0.74, 0.752, "tela_arena", r=0.004, sin="z")
     if comoda:
-        silla_comoda(P, 0.10, 0.62, 0, rz=PI - 0.18)
+        silla_comoda(P, 0.10, 0.77, 0, rz=PI - 0.10, brazos=0.595)      # los brazos pasan por debajo de los cajones, y el respaldo queda atrás de donde llegan abiertos
     else:
-        silla(P, 0.12, 0.72, 0, rz=PI, mat=mat, cojin="tela_arena")
+        silla(P, 0.12, 0.78, 0, rz=PI, mat=mat, cojin="tela_arena")
     P.mueve_desde(m, (x, y, z), rz)
     if espejo_arriba:
         espejo(P, x, y, z + 1.05, z + 1.85, largo * 0.55, rz=rz, luz=True)
