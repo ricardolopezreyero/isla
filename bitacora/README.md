@@ -1,10 +1,38 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **232 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **248 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
 ## 2026-12-29
+
+### El mundo
+
+**04:31 UTC** — La isla completa a contraluz, con el sol sobre el mar
+
+![La isla completa a contraluz, con el sol sobre el mar](img/2026-12-29_0431_01-isla-a-contraluz.jpg)
+
+**04:31 UTC** — La isla al atardecer
+
+![La isla al atardecer](img/2026-12-29_0431_02-isla-al-atardecer.jpg)
+
+**04:31 UTC** — El hotel y la playa de noche
+
+![El hotel y la playa de noche](img/2026-12-29_0431_03-hotel-y-playa-de-noche.jpg)
+
+**04:31 UTC** — La isla de mañana con la pista aérea
+
+![La isla de mañana con la pista aérea](img/2026-12-29_0431_04-isla-de-manana-con-la-pista.jpg)
+
+### Cielo, nubes y luz
+
+**04:31 UTC** — Atardecer desde el mirador
+
+![Atardecer desde el mirador](img/2026-12-29_0431_09-atardecer-desde-el-mirador.jpg)
+
+**04:31 UTC** — Paseo de palmeras bajo la Vía Láctea
+
+![Paseo de palmeras bajo la Vía Láctea](img/2026-12-29_0431_26-paseo-de-palmeras-y-via-lactea.jpg)
 
 ### Gente
 
@@ -27,6 +55,52 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **02:51 UTC** — La gente nueva en la alberca, el bar y el restaurante
 
 ![La gente nueva en la alberca, el bar y el restaurante](img/2026-12-29_0251_mundo-pie.jpg)
+
+**04:31 UTC** — Huésped en la alberca
+
+![Huésped en la alberca](img/2026-12-29_0431_29-huesped-en-la-alberca.jpg)
+
+**04:31 UTC** — Bartender en su barra
+
+![Bartender en su barra](img/2026-12-29_0431_30-bartender.jpg)
+
+### Mar y arrecifes
+
+**04:31 UTC** — Yate en el muelle de la marina
+
+![Yate en el muelle de la marina](img/2026-12-29_0431_10-yate-en-el-muelle.jpg)
+
+### Arquitectura e interiores
+
+**04:31 UTC** — Villa de noche
+
+![Villa de noche](img/2026-12-29_0431_12-villa-de-noche-de-cerca.jpg)
+
+**04:31 UTC** — La vista desde la terraza de una villa
+
+![La vista desde la terraza de una villa](img/2026-12-29_0431_15-vista-desde-la-terraza-de-la-villa.jpg)
+
+**04:31 UTC** — Villa Horizonte de noche con la Vía Láctea
+
+![Villa Horizonte de noche con la Vía Láctea](img/2026-12-29_0431_18-villa-horizonte-de-noche.jpg)
+
+**04:31 UTC** — Suite con alberca, de noche
+
+![Suite con alberca, de noche](img/2026-12-29_0431_21-suite-de-noche.jpg)
+
+**04:31 UTC** — El restaurante al atardecer
+
+![El restaurante al atardecer](img/2026-12-29_0431_23-restaurante-al-atardecer.jpg)
+
+**04:31 UTC** — El spa de noche
+
+![El spa de noche](img/2026-12-29_0431_25-spa-de-noche.jpg)
+
+### Portada
+
+**04:30 UTC** — Portada: la isla en 3D, cada lugar con su foto
+
+![Portada: la isla en 3D, cada lugar con su foto](img/2026-12-29_0430_p-maqueta-1280.jpg)
 
 ## 2026-12-28
 

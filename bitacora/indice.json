@@ -2318,5 +2318,165 @@
   "huella": "9d56b5d41392",
   "ancho": 1920,
   "alto": 800
+ },
+ {
+  "archivo": "2026-12-29_0430_p-maqueta-1280.jpg",
+  "fecha": "2026-12-29 04:30",
+  "frente": "portada",
+  "pie": "Portada: la isla en 3D, cada lugar con su foto",
+  "origen": "p_maqueta_1280.jpg",
+  "huella": "1fdcb389f6b1",
+  "ancho": 1280,
+  "alto": 900
+ },
+ {
+  "archivo": "2026-12-29_0431_01-isla-a-contraluz.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "mundo",
+  "pie": "La isla completa a contraluz, con el sol sobre el mar",
+  "origen": "01_isla_a_contraluz.jpg",
+  "huella": "135c840baea8",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_02-isla-al-atardecer.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "mundo",
+  "pie": "La isla al atardecer",
+  "origen": "02_isla_al_atardecer.jpg",
+  "huella": "057f9b03f5ce",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_03-hotel-y-playa-de-noche.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "mundo",
+  "pie": "El hotel y la playa de noche",
+  "origen": "03_hotel_y_playa_de_noche.jpg",
+  "huella": "14f2c0d6bc04",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_04-isla-de-manana-con-la-pista.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "mundo",
+  "pie": "La isla de mañana con la pista aérea",
+  "origen": "04_isla_de_manana_con_la_pista.jpg",
+  "huella": "225e449a3bf4",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_09-atardecer-desde-el-mirador.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "cielo",
+  "pie": "Atardecer desde el mirador",
+  "origen": "09_atardecer_desde_el_mirador.jpg",
+  "huella": "7661514c14c0",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_10-yate-en-el-muelle.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "mar",
+  "pie": "Yate en el muelle de la marina",
+  "origen": "10_yate_en_el_muelle.jpg",
+  "huella": "67d2153133cc",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_12-villa-de-noche-de-cerca.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "arquitectura",
+  "pie": "Villa de noche",
+  "origen": "12_villa_de_noche_de_cerca.jpg",
+  "huella": "2735c054cbe3",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_15-vista-desde-la-terraza-de-la-villa.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "arquitectura",
+  "pie": "La vista desde la terraza de una villa",
+  "origen": "15_vista_desde_la_terraza_de_la_villa.jpg",
+  "huella": "51bad44b9f62",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_18-villa-horizonte-de-noche.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "arquitectura",
+  "pie": "Villa Horizonte de noche con la Vía Láctea",
+  "origen": "18_Villa_Horizonte_de_noche.jpg",
+  "huella": "a3407f117e26",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_21-suite-de-noche.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "arquitectura",
+  "pie": "Suite con alberca, de noche",
+  "origen": "21_suite_de_noche.jpg",
+  "huella": "270de8c94b74",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_23-restaurante-al-atardecer.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "arquitectura",
+  "pie": "El restaurante al atardecer",
+  "origen": "23_restaurante_al_atardecer.jpg",
+  "huella": "9ac1f869142d",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_25-spa-de-noche.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "arquitectura",
+  "pie": "El spa de noche",
+  "origen": "25_spa_de_noche.jpg",
+  "huella": "1967cd1f0675",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_26-paseo-de-palmeras-y-via-lactea.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "cielo",
+  "pie": "Paseo de palmeras bajo la Vía Láctea",
+  "origen": "26_paseo_de_palmeras_y_Via_Lactea.jpg",
+  "huella": "9c03b7784b42",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_29-huesped-en-la-alberca.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "gente",
+  "pie": "Huésped en la alberca",
+  "origen": "29_huesped_en_la_alberca.jpg",
+  "huella": "c5bb73180b3e",
+  "ancho": 1920,
+  "alto": 1080
+ },
+ {
+  "archivo": "2026-12-29_0431_30-bartender.jpg",
+  "fecha": "2026-12-29 04:31",
+  "frente": "gente",
+  "pie": "Bartender en su barra",
+  "origen": "30_bartender.jpg",
+  "huella": "927a31192b16",
+  "ancho": 1920,
+  "alto": 1080
  }
 ]
