@@ -11,6 +11,7 @@
 // Se revisan todas (gestos que existan, huecos que se llenen) con:  node herramientas/pruebas/platicas.mjs
 import { encanta } from './naturalidad.js';
 import { GUION_CARACTER } from './platicas_caracter.js';
+import { GUION_SERVICIO } from './platicas_servicio.js';
 
 const GUION = `
 # mesa
@@ -556,7 +557,7 @@ A [no_se] Yo por si acaso.
 // ── Se lee una vez ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /** Otros nombres para gestos que ya existen. */
 const APODOS = { frota: 'se_frota_manos', celebra_poco: 'pulgar_arriba', ni_modo_poco: 'no_se' };
-export const PLATICAS = (GUION.trim() + '\n\n' + GUION_CARACTER.trim()).split(/\n\s*\n/).map((bloque, id) => {
+export const PLATICAS = (GUION.trim() + '\n\n' + GUION_CARACTER.trim() + '\n\n' + GUION_SERVICIO.trim()).split(/\n\s*\n/).map((bloque, id) => {
   const [cabeza, ...renglones] = bloque.trim().split('\n');
   const lineas = renglones.map(l => { const m = /^([ABC]) (?:\[([\w:]+)\] )?(.+)$/.exec(l); if (!m) throw new Error('Plática mal escrita: ' + l); return { q: m[1].charCodeAt(0) - 65, gesto: m[2] ? APODOS[m[2]] || m[2] : null, texto: m[3] }; });
   return { id, pide: cabeza.replace(/^#\s*/, '').split(/\s+/), lineas };
@@ -585,7 +586,7 @@ export function platicaPara(personas, aqui, vez) {
   const buenas = PLATICAS.filter(p => p.pide.every(cumple)); if (!buenas.length) return null;
   const suyas = buenas.filter(p => p.pide.some(c => JUEGOS.has(c))), suModo = buenas.filter(p => p.pide.some(c => c[1] === '='));
   const de = suyas.length && vez % 4 ? suyas : suModo.length && vez % 2 ? suModo : buenas;                    // quien está jugando habla casi siempre del juego; y la mitad de las veces se le nota su manera de ser
-  const p = de[(personas[0].id * 7 + personas[1].id * 3 + vez * 5) % de.length];
+  const p = de[(Math.imul(vez + 1, 0x9E3779B1) >>> 12) % de.length];                                         // revuelto: brincando de 5 en 5 había pláticas a las que nunca les tocaba
   return p.lineas.map(l => ({ q: l.q, gesto: l.gesto, texto: llena(l.texto, personas) }));
 }
 

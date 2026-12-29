@@ -221,7 +221,7 @@ Nadie está quieto. Cada persona trae un carácter y un ánimo que se le notan e
 | `caracter.js` | Las 12 maneras de ser y cómo se notan: paso, brazos, hombros, barbilla, qué tanto sonríe, sus manías |
 | `movimiento.js` | Pausas al caminar, esquivar y ceder el paso, vueltas cortas de quien está parado, posturas al sentarse |
 | `vida.js` | Qué hace cada quien en sus ratos: según su oficio, sus gustos, la hora y su carácter |
-| `platicas.js` · `platicas_caracter.js` | Los guiones de lo que platican entre ellos |
+| `platicas.js` · `platicas_caracter.js` · `platicas_servicio.js` | Los guiones de lo que platican entre ellos |
 | `actividades.js` | Los juegos y cosas que hacen juntos |
 | `juntos.js` | Lo que el visitante hace con ellos: brindar, bailar, una foto… |
 | `utileria.js` | Lo que traen en las manos o usan: copas, cartas, guitarra, pelota |
@@ -265,7 +265,7 @@ En la plática salen botones, y también se puede decir: brindar, bailar, chocar
 | Quiero… | Toco | Corro |
 |---|---|---|
 | Un gesto | un renglón en `gestos.js` | `gestos.cjs <carpeta> <nombre>` (lo fotografía) |
-| Una plática | `platicas.js`, o `platicas_caracter.js` si depende de la manera de ser | `platicas.mjs` |
+| Una plática | `platicas.js`; si depende de la manera de ser, `platicas_caracter.js`; si es del equipo, `platicas_servicio.js` | `platicas.mjs` |
 | Mover un juego o cambiarle la hora | `actividades` en `data/mundo.json` | `mundo.py actividades` y `convive.cjs` |
 | Un juego nuevo | un renglón en `JUEGOS` de `actividades.js` | `convive.cjs <carpeta>` |
 | Algo que hacer con el visitante | un renglón en `juntos.js` | `platica.cjs` |
