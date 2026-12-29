@@ -350,6 +350,9 @@ export async function monta(mundo) {
     const equipo = baraja(censo.filter(p => p.rol === 'equipo' && sirve(p))), visita = baraja(censo.filter(p => p.rol !== 'equipo' && sirve(p)));
     const AREAS = { recepcion: ['recepcion'], playa: ['playa'], bar: ['bar'], comedor: ['comedor', 'cocina'], spa: ['spa'], yoga: ['spa'], ronda: ['jardin', 'seguridad', 'recepcion', 'nautico', 'salud'] };
     const saca = (lista, f) => { const i = f ? lista.findIndex(f) : 0; return i >= 0 && lista.length ? lista.splice(i, 1)[0] : null; };
+    // De los que traen short de baño, uno de cada tres junto al agua y ninguno en otra parte. Y nadie lleva el mismo cuerpo que sus tres vecinos
+    const deBano = x => dePlaya.has(x.avatar.modelo + '.glb'), bano = visita.filter(deBano), vestidos = visita.filter(x => !deBano(x)), cerca = ['', '', '']; let agua = 0;
+    const otro = x => !cerca.includes(x.avatar.modelo), elige = l => saca(l, otro) || saca(l);
     for (const o of personas) {
       let p = null;
       if (o.staff) {
@@ -358,8 +361,9 @@ export async function monta(mundo) {
           || (o.zona === 'yoga' && saca(equipo, x => /yoga/.test(x.oficio)))
           || saca(equipo, x => !x.villa && (AREAS[o.zona] || [o.zona]).includes(x.zona)) || saca(equipo, x => !x.villa) || saca(equipo);
       }
-      p = p || saca(visita, x => !dePlaya.has(x.avatar.modelo + '.glb') || juntoAlAgua(o)) || saca(equipo);
+      p = p || (juntoAlAgua(o) && agua++ % 3 === 0 && elige(bano)) || elige(vestidos) || saca(equipo);
       if (!p) break;
+      cerca.shift(); cerca.push(p.avatar.modelo);
       o.persona = p; o.archivo = p.avatar.modelo + '.glb';
     }
     // ?habla=<id>: esa persona sale hoy sí o sí (de pie, para poder ir directo a platicar con ella)
