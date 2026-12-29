@@ -27,9 +27,10 @@ const COPA = /^(rama|flor(Bugan|Masa)|racimo|pasto|bejuco|umbela)/, SOLIDO = /^(
 export class Malla {
   static nivel = 1;                                          // 1 cerca · 0.5 medio · 0 silueta · −2 silueta mínima: lo pone `especies` antes de llamar a cada receta
   get medio() { return this.nivel === 0.5; }
+  get crece() { return this.menuda ? 1.18 : 1.42; }           // lo que crece cada rama del detalle medio para tapar el hueco de las que faltan
   get minima() { return this.nivel === -2; }
-  /** En el detalle medio se dibujan dos de cada cinco; en la silueta mínima, una de cada dos: ¿ésta sí? */
-  toca() { return this.medio ? this.cta++ % 5 < 2 : this.minima ? this.cta++ % 2 === 0 : true; }
+  /** En el detalle medio se dibujan dos de cada cinco (tres en las copas de hoja menuda, y crecen menos: `menuda`); en la silueta mínima, una de cada dos: ¿ésta sí? */
+  toca() { return this.medio ? this.cta++ % 5 < (this.menuda ? 3 : 2) : this.minima ? this.cta++ % 2 === 0 : true; }
   constructor() { this.nivel = Malla.nivel; this.cta = 0; this.p = []; this.n = []; this.u = []; this.c = []; this.v = []; this.k = []; this.i = []; this.tile('liso'); }
   /** Azulejo activo. Guarda también si es corteza (capa) y si su normal es de copa (1), sólida (0.5) o de hoja suelta (0). */
   tile(nombre) { this.t = TILES[nombre] || [0, 0, 1, 1]; this.capa = CAPAS[nombre] || 0; this.nombre = nombre; this.mac = COPA.test(nombre) ? 1 : SOLIDO.test(nombre) || this.capa ? 0.5 : 0; return this; }
@@ -113,7 +114,7 @@ export function hoja(M, o) {
 const _N = new THREE.Vector3(), _U = new THREE.Vector3(), _V = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0), _X = new THREE.Vector3(1, 0, 0);
 /** Tarjeta de follaje centrada en (px, py, pz), perpendicular a (nx, ny, nz); la normal de luz sale del centro `cn` (copa redonda). */
 export function tarjeta(M, px, py, pz, nx, ny, nz, tam, giro, col, viento, cn) {
-  if (!M.toca()) return; if (M.medio) tam *= 1.42; else if (M.minima) tam *= 1.34;
+  if (!M.toca()) return; if (M.medio) tam *= M.crece; else if (M.minima) tam *= 1.34;
   _N.set(nx, ny, nz).normalize();
   _U.crossVectors(_N, Math.abs(_N.y) > 0.92 ? _X : _Y).normalize(); _V.crossVectors(_N, _U);
   const cg = Math.cos(giro) * tam, sg = Math.sin(giro) * tam;
@@ -130,7 +131,7 @@ export function tarjeta(M, px, py, pz, nx, ny, nz, tam, giro, col, viento, cn) {
  * la copa va en penumbra (`hondo`) y se aclara hacia la punta.
  */
 export function rama(M, x, y, z, dx, dy, dz, tam, giro, col, viento, cn, { hondo = 0.55, vence = 0.16, segs = 2, ancho = 1 } = {}) {
-  if (!M.toca()) return; if (M.medio || M.minima) { const l = Math.hypot(dx, dy, dz) || 1, e = tam * 0.2 / l; x -= dx * e; y -= dy * e; z -= dz * e; tam *= 1.42; segs = vence > 0.2 && M.medio ? 2 : 1; }
+  if (!M.toca()) return; if (M.medio || M.minima) { const l = Math.hypot(dx, dy, dz) || 1, e = tam * 0.2 / l; x -= dx * e; y -= dy * e; z -= dz * e; tam *= M.medio ? M.crece : 1.42; segs = vence > 0.2 && M.medio ? 2 : 1; }
   _N.set(dx, dy, dz).normalize(); const D = [_N.x, _N.y, _N.z];
   _U.crossVectors(_N, Math.abs(_N.y) > 0.96 ? _X : _Y).normalize(); _V.crossVectors(_U, _N);            // U: lado · V: arriba
   const c = Math.cos(giro), s = Math.sin(giro), lx = _U.x * c + _V.x * s, ly = _U.y * c + _V.y * s, lz = _U.z * c + _V.z * s, nx = _V.x * c - _U.x * s, ny = _V.y * c - _U.y * s, nz = _V.z * c - _U.z * s, w = tam * 0.5 * ancho;

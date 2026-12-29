@@ -67,7 +67,7 @@ function bambu(semilla, det) {
 function helechoArbor(semilla, det) {
   const r = azarDe(semilla), M = new Malla(), H = 1.7 + r() * 2.6, ix = (r() - 0.5) * 0.5, n = det ? 15 : 9;
   tubo(M.tile('oscura'), [{ x: 0, y: -0.15, z: 0, r: 0.15 }, { x: ix * 0.4, y: H * 0.5, z: 0, r: 0.085 }, { x: ix, y: H, z: 0, r: 0.075 }], det ? 8 : 3, { vm: 0.5, col: [0.50, 0.46, 0.44] });
-  for (let i = 0; i < n; i++) { const t = i / (n - 1), a = i * AUREO + r() * 0.3, tierna = i < 2; hoja(M.tile('frondaArbor'), { x: ix, y: H, z: 0, rumbo: a, elev: lerp(1.25, 0.12, Math.pow(t, 0.7)), largo: (tierna ? 0.9 : 1.9) + r() * 0.4, ancho: det ? 0.36 : 0.44, segs: det ? 5 : 2, caida: 0.75 + t * 0.55, quilla: 0.12, plano: !det, tuerce: det ? (r() - 0.5) * 0.4 : 0, col: por(tierna ? [1.35, 1.35, 0.85] : [1.0, 1.06, 0.90], 1.08 - t * 0.28), viento: 0.6, vientoBase: 0.06 }); }
+  for (let i = 0; i < n; i++) { const t = i / (n - 1), a = i * AUREO + r() * 0.3, tierna = i < 2; hoja(M.tile('frondaArbor'), { x: ix, y: H, z: 0, rumbo: a, elev: lerp(1.25, 0.12, Math.pow(t, 0.7)), largo: (tierna ? 0.9 : 1.9) + r() * 0.4, ancho: det ? 0.36 : 0.44, segs: det ? 5 : 2, caida: 0.75 + t * 0.55, quilla: 0.12, plano: !det, tuerce: det ? (r() - 0.5) * 0.4 : 0, col: por(tierna ? [1.2, 1.26, 0.85] : [0.80, 0.92, 0.82], 1.08 - t * 0.28), viento: 0.6, vientoBase: 0.06 }); }
   if (det) for (let i = 0; i < 3; i++) { const a = i * 2.1 + r(), L = 0.22; const pts = [0, 1, 2, 3, 4, 5].map(k => { const q = k * 1.05, R = 0.09 * (1 - k * 0.13); return { x: ix + Math.cos(a) * (0.05 + (k < 2 ? 0 : R * Math.sin(q))), y: H + L + (k < 2 ? k * 0.12 - 0.12 : 0.07 + R * Math.cos(q)), z: Math.sin(a) * (0.05 + (k < 2 ? 0 : R * Math.sin(q))), r: 0.016 - k * 0.0015 }; }); tubo(M.tile('tallo'), pts, 5, { col: [0.75, 0.85, 0.35] }); }       // brotes en báculo
   return { M, alto: H + 0.8, copa: 1.7, tronco: H > 2 ? 0.13 : 0 };
 }
@@ -89,11 +89,11 @@ function guarumo(semilla, det) {
 }
 /** Cafeto: varas arqueadas con hoja lustrosa por pares y cerezas en cada nudo. */
 function cafeto(semilla, det) {
-  const r = azarDe(semilla), M = new Malla(), H = 1.7 + r() * 0.5, frutas = [], n = det ? 15 : 4;
+  const r = azarDe(semilla), M = new Malla(), H = 1.7 + r() * 0.5, frutas = [], n = det ? 19 : 4;
   if (det) tubo(M.tile('rugosa'), [{ x: 0, y: -0.1, z: 0, r: 0.035 }, { x: 0.03, y: H, z: 0, r: 0.012, w: 0.1 }], 5, { col: 0.9 });
   for (let i = 0; i < n; i++) {
-    const t = 0.14 + 0.86 * (i + 0.5) / n, a = i * AUREO + r() * 0.3, s = (det ? 0.82 : 1.5) * (1.25 - t * 0.75), y = H * t, ca = Math.cos(a), sa = Math.sin(a);
-    for (const g of det ? [-0.5, 0.6] : [0]) rama(M.tile('ramaCafe'), 0, y, 0, ca, 0.42, sa, s, g, por([1.05, 1.08, 1.0], 0.72 + 0.4 * t), 0.2, [0, y - 0.8, 0], { hondo: 0.7, vence: 0.34 });
+    const t = 0.14 + 0.86 * (i + 0.5) / n, a = i * AUREO + r() * 0.3, s = (det ? 0.66 : 1.5) * (1.25 - t * 0.70) * (0.86 + r() * 0.28), y = H * t, ca = Math.cos(a), sa = Math.sin(a);
+    for (const g of det ? [-0.55, 0.65] : [0]) { const v = r() - 0.5, tierna = t > 0.8 && r() < 0.5 ? 1.22 : 1; rama(M.tile('ramaCafe'), ca * s * 0.12, y, sa * s * 0.12, ca + v * 0.5, 0.46 + v * 0.3, sa - v * 0.5, s * (1 + v * 0.2), g, por([(1.02 + v * 0.26) * tierna, 1.08 * tierna, 0.98 - v * 0.3], 0.70 + 0.4 * t), 0.2, [0, y - 0.8, 0], { hondo: 0.6, vence: 0.48 }); }
     if (det) for (let k = 0; k < 7; k++) { const q = 0.22 + (k >> 1) * 0.17, x = ca * s * q * 0.9, z = sa * s * q * 0.9, yy = y + s * q * 0.36 - 0.02 - q * q * 0.12; esfera(M, x + (r() - 0.5) * 0.035, yy - r() * 0.02, z + (r() - 0.5) * 0.035, 0.014, 0.016, 0.014, r() < 0.7 ? [0.62, 0.02, 0.02] : [0.35, 0.42, 0.06], 0.2, 0, 5, 2); if (k === 3) frutas.push([x, yy, z]); }
   }
   return { M, alto: H + 0.3, copa: 0.95, frutas };

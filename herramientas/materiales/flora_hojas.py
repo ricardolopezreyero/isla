@@ -113,13 +113,13 @@ def tonos(l, lo=.74, hi=1.18, am=.10): k = l.u(lo, hi); y = l.u(-am, am); return
 
 def rama(l, hojas, n_ram=9, por=6, tam=1.0, abre=(66, 24), largo=.40, roseta=5, capas=2, separa=55, madera=(92, 74, 52), tono=tonos, cuelga=0.0, caida=(.55, 1.0)):
     """Rama en abanico: eje a la derecha, ramitas alternas y hojas por pares; una capa de atrás en penumbra y otra adelante."""
-    fase = l.u(0, 6); eje = lambda t: (.012 + .80 * t, .5 - .022 * math.sin(t * 4 + fase) * t)
+    fase = l.u(0, 6); borde = lambda x, y: .80 + .13 * math.sin(3 * math.atan2(y - .5, x - .5) + fase) + .11 * math.sin(7 * math.atan2(y - .5, x - .5) - fase * 2); eje = lambda t: (.012 + .80 * t, .5 - .022 * math.sin(t * 4 + fase) * t)
     for cp in range(capas):
         fondo = cp < capas - 1; k0 = .62 if fondo else 1.0; todo = []; l.vara([eje(k / 8) for k in range(9)], 4.6, 1.6, madera)
         for i in range(n_ram):
             t = .10 + .90 * (i + l.u()) / n_ram; lado = 1 if (i + cp) % 2 else -1; g = (abre[0] + (abre[1] - abre[0]) * t + l.u(-12, 12)) * lado; L = largo * (.5 + .72 * math.sin(math.pi * min(1, .18 + .78 * t))) * l.u(.7, 1.15); a = eje(t); b = (a[0] + math.cos(math.radians(g)) * L, a[1] - math.sin(math.radians(g)) * L)
             for _ in range(9):
-                if (b[0] - .52) ** 2 + (b[1] - .5) ** 2 < .36 ** 2: break
+                if (b[0] - .52) ** 2 + (b[1] - .5) ** 2 < (.42 * borde(*b)) ** 2: break
                 b = (a[0] + (b[0] - a[0]) * .88, a[1] + (b[1] - a[1]) * .88)
             c = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .02); l.vara([a, c, b], 2.4, 1.0, madera); m = max(1, int(por * L / largo))
             for j in range(m): f = (j + .6) / m; todo.append((a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, g + separa * (1 if j % 2 else -1) * l.u(.7, 1.25)))
@@ -132,7 +132,7 @@ def rama(l, hojas, n_ram=9, por=6, tam=1.0, abre=(66, 24), largo=.40, roseta=5, 
             if cuelga: g = g * (1 - cuelga) - 74 * cuelga + l.u(-10, 10) * cuelga
             for _ in range(4):
                 xx, yy = x * l.w + math.cos(math.radians(g)) * Lp, y * l.h - math.sin(math.radians(g)) * Lp
-                if ((xx / l.w - .52) / .475) ** 2 + ((yy / l.h - .5) / .49) ** 2 < l.u(.80, 1.0): break                  # contorno ovalado: ninguna rama es cuadrada
+                if ((xx / l.w - .52) / .475) ** 2 + ((yy / l.h - .5) / .49) ** 2 < l.u(.86, 1.12) * borde(xx / l.w, yy / l.h): break                  # contorno con entradas y salidas: ninguna rama es cuadrada ni redonda como plato
                 Lp *= .78; e *= .78
             else: continue
             tn = tono(l); l.pega(h, x, y, g, e, tuple(v * k0 for v in tn), l.u(*caida), .42, l.u(-.35, .35))
@@ -153,19 +153,19 @@ def r_guarumo(l):                                            # guarumo: nueve l�
     l.pega(hoja(34, 34, REDONDA, l.r, (150, 160, 96), venas=3), .45, .5, 0, 1.0)
 
 
-def r_uva(l):                                                # uva de mar: hoja redonda, gruesa, de venas rojas
-    H = [hoja(104, 100, REDONDA, np.random.RandomState(20 + k), v, (172, 82, 62), venas=5, curva=.9, fuerza=.62, nervio=1.9, orilla=(120, 110, 60)) for k, v in enumerate([(70, 104, 48), (84, 116, 54), (62, 96, 48), (96, 106, 46)])]
-    rama(l, [H[0], H[1], H[2]] * 4 + [H[3]], 7, 3, .92, (60, 20), .36, 3, separa=70, madera=(122, 100, 80), caida=(.72, 1.0))
+def r_uva(l):                                                # uva de mar: hoja redonda y gruesa, de 15 a 20 cm; la vena rojiza apenas se nota y una de cada diez ya madura
+    H = [hoja(104, 100, REDONDA, np.random.RandomState(20 + k), v, vena, venas=5, curva=.9, fuerza=f, nervio=1.5, orilla=o) for k, (v, vena, f, o) in enumerate([((58, 98, 50), (128, 106, 68), .34, (84, 104, 56)), ((68, 110, 56), (138, 112, 72), .34, (94, 114, 60)), ((50, 88, 48), (118, 96, 62), .34, (78, 92, 52)), ((100, 98, 46), (138, 82, 54), .45, (122, 84, 46))])]
+    rama(l, [H[0], H[1], H[2]] * 3 + [H[3]], 9, 3, .56, (62, 22), .40, 3, separa=66, madera=(122, 104, 86), caida=(.60, 1.0))
 
 
-def r_mangle(l):                                             # mangle: hoja de cuero, elíptica, en rosetas apretadas en la punta de cada ramita
-    H = [hoja(92, 40, OVAL(.72, .92), np.random.RandomState(30 + k), v, (150, 164, 88), venas=7, fuerza=.12, nervio=1.4) for k, v in enumerate([(58, 94, 40), (72, 108, 46), (50, 84, 40), (118, 128, 50)])]
-    rama(l, [H[0], H[1], H[2]] * 5 + [H[3]], 10, 2, .92, (64, 22), .38, 7, separa=48, madera=(110, 84, 66), caida=(.62, 1.0))
+def r_mangle(l):                                             # mangle y chicozapote: hoja de cuero, elíptica, de 8 a 12 cm, en rosetas en la punta de cada ramita
+    H = [hoja(92, 40, OVAL(.72, .92), np.random.RandomState(30 + k), v, (128, 146, 78), venas=7, fuerza=.10, nervio=1.1) for k, v in enumerate([(66, 104, 44), (80, 118, 50), (56, 92, 43), (114, 126, 52)])]
+    rama(l, [H[0], H[1], H[2]] * 5 + [H[3]], 14, 5, .37, (66, 24), .38, 5, separa=52, madera=(110, 84, 66), caida=(.55, 1.0))
 
 
 def r_larga(l):                                              # hoja larga que cuelga: chicozapote, adelfa, yaca, brote de mango
     H = [hoja(150, 32, LANZA, np.random.RandomState(40 + k), v, (150, 160, 86), venas=16, curva=.35, fuerza=.28, nervio=1.4) for k, v in enumerate([(54, 88, 34), (66, 100, 40), (46, 78, 34), (88, 112, 44)])]
-    rama(l, H, 9, 4, .92, (60, 20), .38, 6, separa=40, cuelga=.30, caida=(.6, 1.0))
+    rama(l, H, 12, 5, .62, (62, 22), .38, 5, separa=44, cuelga=.30, caida=(.5, 1.0))
 
 
 def r_almendro(l):                                           # almendro de playa: hoja grande de cuchara; unas ya rojas y naranjas antes de caer
@@ -178,9 +178,9 @@ def r_bambu(l):                                              # bambú: hojas ang
     rama(l, [H[0], H[1], H[2], H[0], H[1], H[3]], 11, 5, .92, (48, 14), .44, 6, separa=34, madera=(140, 138, 70), cuelga=.35, caida=(.55, 1.0))
 
 
-def r_cafe(l):                                               # cafeto y cacao: hoja ovalada, lustrosa, de orilla ondulada, por pares
-    H = [hoja(100, 40, lambda t: OVAL(.8, .85)(t) * (.93 + .07 * math.sin(t * 60)), np.random.RandomState(70 + k), v, (84, 116, 52), venas=9, curva=.6, fuerza=.30, brillo=1.25, nervio=1.0) for k, v in enumerate([(38, 72, 28), (48, 84, 32), (34, 64, 28), (70, 102, 38)])]
-    rama(l, H, 8, 4, .74, (62, 22), .38, 4, separa=66, madera=(96, 82, 60), caida=(.62, 1.0))
+def r_cafe(l):                                               # cafeto, laurel y ramón: hoja ovalada, lustrosa, de orilla ondulada, por pares; unas tiernas y otras hechas
+    H = [hoja(100, 40, lambda t: OVAL(.8, .85)(t) * (.93 + .07 * math.sin(t * 60)), np.random.RandomState(70 + k), v, (84, 116, 52), venas=9, curva=.6, fuerza=.30, brillo=1.25, nervio=1.0) for k, v in enumerate([(56, 92, 36), (68, 104, 40), (48, 82, 34), (88, 120, 46)])]
+    rama(l, H, 15, 6, .27, (64, 24), .39, 4, separa=62, madera=(96, 82, 60), caida=(.50, 1.0))
 
 
 def r_racimo(l):                                             # lluvia de oro: racimo que cuelga (azulejo parado), abierto arriba y en botón abajo
@@ -221,12 +221,12 @@ def r_umbela(l):                                             # papiro: el plumer
 
 def r_arbor(l):                                              # helecho arborescente: fronda dos veces dividida
     p = [hoja(20, 7, LANZA, np.random.RandomState(90 + k), v, (120, 146, 70), venas=5, fuerza=.2) for k, v in enumerate([(70, 112, 40), (82, 124, 46), (60, 98, 38)])]; prop = l.h / l.w; l.vara([(0, .5), (.5, .5), (.995, .5)], 4, 1.2, (110, 92, 50))
-    for i in range(27):
-        t = (i + .5) / 27; x = .075 + .90 * t; R = .475 * math.sin(math.pi * (.10 + .87 * t)) ** .75
+    for i in range(21):                                      # las pinas van separadas: por entre ellas se ve el cielo, y así se lee helecho y no plátano
+        t = (i + .5) / 21; x = .075 + .90 * t; R = .475 * math.sin(math.pi * (.10 + .87 * t)) ** .75
         for s in (1, -1):
             g = (80 - 30 * t + l.u(-3, 3)) * s; q = math.radians(g); L = R / max(.3, abs(math.sin(q))); N = max(5, int(22 * L / .48)); B = lambda f: (x + math.cos(q) * L * f * prop, .5 - math.sin(q) * L * f); l.vara([(x, .5), B(1)], 1.4, .7, (104, 118, 52)); k = l.u(.84, 1.12)
             for j in range(N):
-                f = (j + .5) / N; e = .92 * math.sin(math.pi * min(1, .22 + .74 * f)) ** .7
+                f = (j + .5) / N; e = .60 * math.sin(math.pi * min(1, .30 + .66 * f)) ** .8
                 for z in (1, -1): l.pega(p[(i + j) % 3], *B(f), g + z * 62, e, (k, k, k), 1.0, .2)
 
 
@@ -269,8 +269,8 @@ def r_espata(l): l.pega(hoja(108, 106, CORAZON, np.random.RandomState(114), (206
 
 # nombre: (ancho, alto, receta, cuánta luz deja pasar)
 AZULEJOS = {
-    'abanico': (360, 360, r_abanico, .7), 'guarumo': (360, 360, r_guarumo, .9), 'ramaUva': (360, 360, r_uva, .7), 'ramaMangle': (360, 360, r_mangle, .6), 'ramaLarga': (360, 360, r_larga, .8), 'racimoOro': (144, 360, r_racimo, .9),
-    'ramaAlmendro': (232, 232, r_almendro, 1.0), 'ramaBambu': (232, 232, r_bambu, 1.0), 'ramaCafe': (232, 232, r_cafe, .6), 'monsteraD': (232, 232, r_monstera, .7), 'cuerno': (232, 232, r_cuerno, .5), 'umbela': (232, 232, r_umbela, .8), 'frondaArbor': (440, 176, r_arbor, 1.0),
+    'abanico': (360, 360, r_abanico, .7), 'guarumo': (360, 360, r_guarumo, .9), 'ramaUva': (360, 360, r_uva, .35), 'ramaMangle': (360, 360, r_mangle, .6), 'ramaLarga': (360, 360, r_larga, .8), 'racimoOro': (144, 360, r_racimo, .9),
+    'ramaAlmendro': (232, 232, r_almendro, 1.0), 'ramaBambu': (232, 232, r_bambu, 1.0), 'ramaCafe': (232, 232, r_cafe, .6), 'monsteraD': (232, 232, r_monstera, .7), 'cuerno': (232, 232, r_cuerno, .5), 'umbela': (232, 232, r_umbela, .8), 'frondaArbor': (440, 176, r_arbor, .7),
     'bejuco': (88, 232, r_bejuco, .9), 'cinta': (368, 104, r_cinta, .5), 'pencaAgave': (368, 104, r_agave, .1), 'hojaClara': (240, 104, r_clara, .8), 'espinas': (104, 104, r_espinas, .02), 'pezuna': (112, 112, r_pezuna, .9), 'espata': (112, 112, r_espata, .7),
 }
 
