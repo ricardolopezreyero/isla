@@ -52,6 +52,15 @@ const _RLR = 'Ricardo López Reyero';
     const o = c.paseo.o; let max = 0; P.j.teclas.add('ArrowUp'); await P.pasa(8, s => { if (s > 2) max = Math.max(max, o.pos.distanceTo(P.j.pos)); }); P.j.teclas.delete('ArrowUp'); await P.pasa(3); return { max: +max.toFixed(1), fin: +o.pos.distanceTo(P.j.pos).toFixed(1) };
   });
   dice(!e.no && e.max < 6 && e.fin < 3, `te sigue: a lo más ${e.max} m, y al parar queda a ${e.fin} m`); await foto('4_te_sigue');
+  // 2b · hacer algo juntos ahí mismo: bailar, brindar, un secreto… y alguien que está sentado se levanta a bailar
+  const jj = await pagina.evaluate(async () => {
+    P.ch.cierra(); const o = P.g.personas.find(o => o.persona && o.persona.rol !== 'equipo' && o.modo === 'pie' && !o.horario && !o.atento && !o.actua); await P.con(o.persona.id); await P.di('Hola'); const X = [];
+    for (const [t, g] of [['¿Bailamos?', 'baila_salsa'], ['¡Salud!', 'brinda_todos'], ['Cuéntame un secreto', 'susurra'], ['¡Chócala!', 'choca_mano']]) { const r = await P.di(t); await P.ya(120); await P.pasa(0.6); X.push([t, r, o.g?.gesto.g?.nombre === g || o.g?.gesto.sigue?.nombre === g]); await P.ya(2600); await P.pasa(6); }
+    const ideas = document.querySelectorAll('.ch-acciones [data-junto]').length; P.ch.cierra();
+    const s = P.g.personas.filter(o => o.persona && o.modo === 'sentado' && !o.actua && !o.horario && !o.atento); let alza = 0; for (const q of s.slice(0, 12)) { P.g.encarna(q); P.ch.llegaCon(q); await P.pasa(0.4); if (P.g.movimiento.levanta(q, 4)) { q.atento = true; await P.pasa(3); alza = q.alza; q.atento = false; break; } }
+    return { X, ideas, alza, sentados: s.length };
+  });
+  dice(jj.X.every(x => x[1] && x[2]) && jj.ideas > 0, `juntos: ${jj.X.map(([t, r, g]) => `${t} «${r}»${g ? '' : ' (SIN GESTO)'}`).join(' · ')} · ${jj.ideas} ideas en botones`); dice(jj.alza > 0.9 || !jj.sentados, `quien está sentado se levanta: ${jj.alza.toFixed(2)} (${jj.sentados} sentados)`);
   // 3 · alguien te invita y aceptas
   const f = await pagina.evaluate(async () => {
     P.ch.cierra(); const o = P.g.personas.find(o => o.persona && o.persona.rol !== 'equipo' && o.modo === 'pie' && !o.horario && !o.atento); P.g.encarna(o); P.ch.llegaCon(o); await P.pasa(1.2);
