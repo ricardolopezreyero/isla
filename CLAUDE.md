@@ -25,3 +25,4 @@ Mundo 3D caminable en el navegador (three.js, WebGL, sin compilar), publicado en
 - Nada de gente real, ni desnudos. Todo lo que se baje: licencia verificada y anotada en su `CREDITOS.md`.
 - Si algo cuesta dinero, primero se dice cuánto.
 - Publicar es un paso aparte: sólo con todo probado (guía, sección 6).
+- Al terminar cada trabajo, lo probado se junta en `main` y se sube: el repositorio siempre va al día (pedido de Ricardo). Lo de `herramientas/avatares/` y `web/avatares/` se queda fuera.
