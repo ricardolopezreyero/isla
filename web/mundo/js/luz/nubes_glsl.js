@@ -67,7 +67,7 @@ const FORMA = /* glsl */`
     if (fina > 0 && s > -0.05 && s < 1.1) { vec3 w = q / uEsc.y + n * 0.15; float b = textureLod(tRuido, w, nivel + 1.6).g; if (fina > 1) b = b * 0.60 + textureLod(tRuido, w * 3.3 + 0.37, nivel + 3.3).g * 0.40; rizo = b; s -= max(0.80 - b, 0.0) * uEsc.w * (1.0 - 0.6 * smoothstep(0.3, 1.1, s)); }
     return s * smoothstep(0.0, 0.07, hf); }`;
 
-// ── La bóveda. Guarda, ya multiplicado por la opacidad: raíz de la luz de sol · raíz de la luz de cielo · opacidad · qué tanto NO se la come la bruma
+// ── La bóveda. Guarda, ya multiplicado por la opacidad: luz de sol · luz de cielo · opacidad · qué tanto NO se la come la bruma
 export const BOVEDA = lados => /* glsl */`${PLEGADO}${FORMA}
   uniform vec2 uCB; uniform vec3 uOjo, uLuz; uniform float uTecho, uCiclo, uCirros, uVaC, uMemoria; uniform vec3 uCorreM; uniform vec2 uCajaM; uniform sampler2D tAntes; const float CURVA = 1.0 / (2.0 * 6371000.0), LEJOS = 62000.0;
   float cruza(float b, float a, float c, float signo){ float e = b * b + 4.0 * a * c; return e < 0.0 ? -1.0 : 2.0 * c / (b + signo * sqrt(e)); }
@@ -84,17 +84,17 @@ export const BOVEDA = lados => /* glsl */`${PLEGADO}${FORMA}
       s1 = min(s1, LEJOS); float fino = 0.0, s = s0 + giro * max(${lados.fino[0].toFixed(1)}, s0 * ${lados.fino[1].toFixed(5)}); float dio = 0.0, denA = 0.0; bool adentro = false; int vacios = 0;
       for (int k = 0; k < ${lados.pasos}; k++) {
         if (s > s1 || pasa < 0.015) break;
-        vec3 p = uOjo + d * s; float alt = y + d.y * s + a * s * s, corto = max(${lados.fino[0].toFixed(1)}, s * ${lados.fino[1].toFixed(5)}), hf, g, b, nivel = clamp(log2(s / 9000.0) * (s > 9000.0 ? 1.35 : 1.0), -3.3, 4.0);
+        vec3 p = uOjo + d * s; float alt = y + d.y * s + a * s * s, corto = max(${lados.fino[0].toFixed(1)}, s * ${lados.fino[1].toFixed(5)}) * (1.0 + float(k) * 0.011) * (y > uBase && s < 7000.0 ? 0.6 : 1.0), hf, g, b, nivel = clamp(log2(s / 9000.0) * (s > 9000.0 ? 1.35 : 1.0), -3.3, 4.0);
         float n = nubeEn(p, alt, nivel, adentro ? (s < 9000.0 ? 2 : s < 26000.0 ? 1 : 0) : 0, hf, g, b);
-        if (n > 0.0 && !adentro) { adentro = true; vacios = 0; s -= max(dio - corto, 0.0); dio = 0.0; continue; }         // la encontró a zancadas: regresa y entra a pasitos
+        if (g > -0.12 && !adentro) { adentro = true; vacios = 0; s -= max(dio - corto, 0.0); dio = 0.0; continue; }         // la encontró a zancadas: regresa y entra a pasitos
         if (n > 0.0) {
           float den = clamp(n * 7.0 / (1.0 + s / 22000.0), 0.0, 1.0), tau = (den + denA) * 0.5 * uDens * corto; denA = den; float op = 1.0 - exp(-tau), T = haciaElSol(p, alt, nivel + 0.5);
           float luz = 0.54 * exp(-T) + 0.28 * exp(-T * 0.22) + 0.18 * exp(-T * 0.035); luz *= (1.0 - 0.25 * exp(-n * 5.0)) * (0.62 + 0.62 * b);      // polvo: en los pliegues entra menos luz de la que sale
           float del = (0.55 + 0.45 * smoothstep(0.0, 0.8, hf)) * (0.55 + 0.45 * clamp(1.15 - g * 0.9, 0.0, 1.0)) * (0.62 + 0.62 * b);
           float br = exp(-pow(s / 34000.0, 1.6)); op *= smoothstep(62000.0, 36000.0, s); sol += pasa * op * luz; cie += pasa * op * del; claro += pasa * op * br; pasa *= 1.0 - op;
         } else denA = 0.0;
-        if (adentro) { if (g > 0.0) vacios = 0; else if (++vacios > 1) adentro = false; }
-        dio = adentro ? corto : max(${lados.largo[0].toFixed(1)}, s * ${lados.largo[1].toFixed(5)}) * (g < -0.70 ? 2.6 : g < -0.35 ? 1.0 : 0.5); s += dio;
+        if (adentro) { if (g > -0.12) vacios = 0; else if (++vacios > 1) adentro = false; }
+        dio = adentro ? (g > 0.0 ? corto : corto * 1.8) : max(${lados.largo[0].toFixed(1)}, s * ${lados.largo[1].toFixed(5)}) * (g < -0.70 ? 2.6 : g < -0.35 ? 1.0 : 0.6); s += dio;
       }
     }
     // Cirros: velos de hielo a nueve mil metros, peinados por el viento alto
@@ -105,7 +105,7 @@ export const BOVEDA = lados => /* glsl */`${PLEGADO}${FORMA}
       float c = smoothstep(0.40, 0.95, h + (g - 0.5) * 1.5 + (uCirros - 0.5) * 0.35) * uCirros * 0.46 * exp(-pow(sc / 60000.0, 2.0));
       sol += pasa * c * 0.8; cie += pasa * c; claro += pasa * c; op += pasa * c;
     }
-    sal = vec4(sqrt(clamp(sol, 0.0, 1.0)), sqrt(clamp(cie, 0.0, 1.0)), clamp(op, 0.0, 1.0), clamp(claro, 0.0, 1.0));
+    sal = vec4(clamp(sol, 0.0, 1.0), clamp(cie, 0.0, 1.0), clamp(op, 0.0, 1.0), clamp(claro, 0.0, 1.0));
     if (uMemoria > 0.0) { float sm = clamp(1500.0 / max(abs(d.y), 0.02), 0.0, 40000.0); sal = mix(sal, texture(tAntes, lugarDe(normalize(d * sm + uCorreM), uCajaM)), uMemoria); }        // se promedia con la anterior: el grano se borra solo
     sal += (giro - 0.5) / 255.0; }`;
 
@@ -117,11 +117,13 @@ export const SOMBRA = /* glsl */`${FORMA} uniform vec3 uLuz; uniform float uLado
 
 /** Leer la bóveda: la anterior y la nueva, cada una corrida por el viento y por lo que haya caminado el visitante, y encimadas poco a poco. */
 export const LEE = /* glsl */`${PLEGADO}
-  uniform sampler2D tVieja, tNueva; uniform vec4 uCorreV, uCorreN, uCaja; uniform vec3 uColSol, uColCie, uBruma, uHaciaSol; uniform float uMezcla, uAlturaN, uPlata;
+  uniform sampler2D tVieja, tNueva; uniform vec4 uCorreV, uCorreN, uCaja; uniform vec3 uColSol, uColCie, uBruma, uHaciaSol; uniform float uMezcla, uAlturaN, uPlata, uSuave;
+  vec4 lee(sampler2D t, vec2 q){ if (uSuave < 0.5) return texture(t, q); vec2 h = 0.9 / vec2(textureSize(t, 0));      // volando entre ellas: cuatro lecturas, para borrar el grano de lo que está muy cerca
+    return (texture(t, q + h) + texture(t, q - h) + texture(t, q + vec2(h.x, -h.y)) + texture(t, q + vec2(-h.x, h.y))) * 0.25; }
   vec4 bovedaEn(vec3 d){ float s = clamp(uAlturaN / max(abs(d.y), 0.02), 0.0, 40000.0); vec3 p = d * s;
-    vec4 x = texture(tVieja, lugarDe(normalize(p + uCorreV.xyz), uCaja.xy)), z = texture(tNueva, lugarDe(normalize(p + uCorreN.xyz), uCaja.zw)); return mix(x, z, uMezcla); }
+    vec4 x = lee(tVieja, lugarDe(normalize(p + uCorreV.xyz), uCaja.xy)), z = lee(tNueva, lugarDe(normalize(p + uCorreN.xyz), uCaja.zw)); return mix(x, z, uMezcla); }
   vec4 colorNube(vec4 x, vec3 d){ float a = x.b, mu = max(dot(d, uHaciaSol), 0.0), f = x.a / max(a, 0.004);
-    vec3 c = uColSol * x.r * x.r * (0.82 + 0.55 * mu * mu * mu * mu + uPlata * pow(mu, 22.0) * (1.25 - a)) + uColCie * x.g * x.g;
+    vec3 c = uColSol * x.r * (0.82 + 0.55 * mu * mu * mu * mu + uPlata * pow(mu, 22.0) * (1.25 - a)) + uColCie * x.g;
     return vec4(mix(uBruma * a, c, clamp(f, 0.0, 1.0)), a); }`;
 
 export const REFLEJO = /* glsl */`${LEE} void main(){ vec3 d = rumboDe(v, vec2(1.0)); sal = colorNube(bovedaEn(d), d); }`;
@@ -139,7 +141,7 @@ export const CIMA = {
       float s = 1.0 - r2 - (1.0 - n) * 0.95 - (1.0 - f) * 0.38 + 0.12; if (s <= 0.0) discard;
       float suelo = texture(tAlt, vec2(vW.x, -vW.z) / uLadoT + 0.5).r, a = smoothstep(0.0, 0.42, s) * smoothstep(-30.0, 55.0, vW.y - suelo) * vA * 0.86; if (a < 0.004) discard;
       vec3 N = normalize(vec3(vW - vC) / vR + normalize(cameraPosition - vW) * sqrt(1.0 - r2) + vec3(0.0, 0.2, 0.0)); float luz = smoothstep(-0.55, 1.0, dot(N, uHaciaSol)) * mix(0.45, 1.0, f), mu = max(dot(normalize(vW - cameraPosition), uHaciaSol), 0.0);
-      vec3 c = uColSol * (luz * 0.78 + pow(mu, 8.0) * (1.0 - a) * 0.8) + uColCie * (0.55 + 0.35 * N.y);
+      vec3 c = uColSol * (luz * 0.78 + pow(mu, 8.0) * (1.0 - a) * 0.8) + uColCie * (0.42 + 0.42 * N.y); c *= mix(0.74, 1.0, smoothstep(-0.9, 0.3, vU.y));
       #if defined( TONE_MAPPING )
         c = toneMapping(c);
       #endif

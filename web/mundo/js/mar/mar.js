@@ -217,7 +217,7 @@ export class Mar {
           // Fresnel de mar rizado: a ras de agua el oleaje nunca refleja todo el cielo, así la laguna conserva su turquesa
           float F = 0.02 + 0.60 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
           vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.10; R = normalize(R);
-          vec3 refl = conNubes(cielo(R), normalize(reflect(-V, normalize(vec3(nn.x * 0.18, 1.0, nn.y * 0.18))) + vec3(0.0, 0.03, 0.0)), 0.42);       // las nubes se reflejan más quietas que el brillo: así no chispean
+          vec3 refl = conNubes(cielo(R), normalize(reflect(-V, normalize(vec3(nn.x * 0.18, 1.0, nn.y * 0.18))) + vec3(0.0, 0.03, 0.0)), 0.28);       // las nubes se reflejan más quietas que el brillo: así no chispean
           float sol = pow(max(dot(R, uSol), 0.0), 520.0) * 26.0 + pow(max(dot(R, uSol), 0.0), 60.0) * 0.35;
           float claro = sombraNube(vW); refl += uColSol * sol * claro * claro * (1.0 - uNoche);
 

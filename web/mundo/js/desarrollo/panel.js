@@ -4,6 +4,7 @@
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { material } from '../materiales/materiales.js';
 import { HORNO } from '../luz/horneada.js';
+import { NUBES } from '../luz/nubes.js';
 
 export function montaPanel(mundo) {
   const { amb, renderer, montador, jugador, raiz } = mundo, gui = new GUI({ title: 'Isla · ajustes', width: 300 }), cambios = {};
@@ -35,6 +36,13 @@ export function montaPanel(mundo) {
   const adentro = { penumbra: HORNO.ajuste[0], lamparas: HORNO.ajuste[1] };    // interiores con luz horneada
   luz.add(adentro, 'penumbra', 0.3, 1.5, 0.01).name('interiores: penumbra').onChange(v => { HORNO.ajuste[0] = v; anota('js/luz/horneada.js (HORNO.ajuste)', 'penumbra', v); });
   luz.add(adentro, 'lamparas', 0, 30, 0.1).name('interiores: lámparas').onChange(v => { HORNO.ajuste[1] = v; anota('js/luz/horneada.js (HORNO.ajuste)', 'lámparas', v); });
+
+  // ── Nubes (js/luz/nubes.js) ──
+  if (amb.nubes) {
+    const f = gui.addFolder('Nubes → js/luz/nubes.js').close(), cambia = k => v => { anota('js/luz/nubes.js (NUBES)', k, v); amb.fijaHora(estado.hora); aplica(); };
+    for (const [k, n] of Object.entries({ cumulos: 'cúmulos', torres: 'torres', cirros: 'cirros', corona: 'corona del volcán' })) f.add(NUBES.multiplica, k, 0, 2, 0.05).name('× ' + n).onFinishChange(cambia('multiplica.' + k));
+    for (const [k, a, b, p, n] of [['base', 600, 2000, 20, 'altura (m)'], ['celda', 1200, 5000, 50, 'separación (m)'], ['densidad', 0.005, 0.05, 0.001, 'densidad'], ['sombra', 0, 1, 0.02, 'sombra en el suelo'], ['isla', 0, 0.6, 0.02, 'claro sobre la isla']]) f.add(NUBES, k, a, b, p).name(n).onFinishChange(cambia(k));
+  }
 
   // ── Capas ──
   const caja = gui.addFolder('Capas → js/capas.js').close();
