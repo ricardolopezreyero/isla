@@ -21,6 +21,7 @@ const NIVELES = {
   media: { cerca: 12, hasta: 20, fina: 36, moldes: 18, pocas: 3, dosPasos: 2.6, siempre: 1, paquetes: 4 },
   baja:  { cerca: 6,  hasta: 13, fina: 20, moldes: 9,  pocas: 1, dosPasos: 2.0, siempre: 1, paquetes: 2 },
 };
+const APRISA = 2.6;                      // metros por segundo: de ahí para arriba uno va corriendo
 const HUESOS = 22, ANCHO = HUESOS * 3;  // cada hueso ocupa tres renglones de matriz (tres puntos de la textura)
 const _m = new THREE.Matrix4(), _c = new THREE.Color(), _t = new THREE.Vector3();
 const refresca = THREE.Object3D.prototype.updateMatrixWorld;
@@ -29,7 +30,7 @@ export class Multitud {
   constructor(mundo, grupo, cupo) {
     this.mundo = mundo; this.grupo = grupo; this.cupo = cupo; this.n = 0;
     this.nivel = NIVELES[mundo.calidad.nombre] || NIVELES.alta;
-    this.moldes = new Map(); this.cola = []; this.bajando = 0; this.completos = new Set(); this.espera = 0; this.gentio = false;
+    this.moldes = new Map(); this.cola = []; this.bajando = 0; this.completos = new Set(); this.espera = 0; this.gentio = false; this.prisa = 0; this.x0 = this.z0 = this.t0 = 0;
     this.quita = si => { for (const o of this.completos) this.lote.setVisibleAt(o.fila, si); };    // de cerca se ve el cuerpo completo, pero la sombra la da siempre la figura
     mundo.sombras?.antes.push(this.quita);
   }
@@ -114,6 +115,8 @@ export class Multitud {
    */
   reparte(dt, personas) {
     if ((this.espera -= dt) > 0) return; this.espera = 0.2;
+    const yo = this.mundo.camara.position, t = this.mundo.reloj.t, v = Math.hypot(yo.x - this.x0, yo.z - this.z0) / Math.max(0.05, t - this.t0); this.x0 = yo.x; this.z0 = yo.z; this.t0 = t;
+    if (v > APRISA) this.prisa = 1; else if (this.prisa > 0) this.prisa -= 0.2;                                           // el que pasa corriendo no alcanza a ver la completa: no se baja hasta que se detenga
     const { cerca: tope, hasta, fina, pocas, dosPasos, siempre } = this.nivel, cerca = []; let hay = 0;
     for (const o of personas) {
       if (!o.visible || !o.obj) continue;
@@ -125,7 +128,7 @@ export class Multitud {
     cerca.sort((a, b) => a[0] - b[0]);
     const van = new Map(); let nuevos = 1, plenas = 0;
     for (const [d, o] of cerca) {
-      const ya = o.completo?.cual === '', pleno = !this.gentio ? plenas < pocas + 2 : plenas < siempre && Math.sqrt(o.d2) < dosPasos + (ya ? 0.8 : 0) || (o.atento && Math.sqrt(o.d2) < 6);
+      const ya = o.completo?.cual === '', pleno = this.prisa > 0 ? ya && d < 8 || o.atento : !this.gentio ? plenas < pocas + 2 : plenas < siempre && Math.sqrt(o.d2) < dosPasos + (ya ? 0.8 : 0) || (o.atento && Math.sqrt(o.d2) < 6);
       let cual = pleno ? '' : LIGERA; if (pleno) plenas++;
       if (d >= hasta || van.size >= tope) { if (van.size < tope && this.cola.length < 2) this.pide(o.archivo, cual); continue; }
       if (!this.pide(o.archivo, cual).gltf) { const otra = cual ? '' : LIGERA; if (!this.moldes.get(o.archivo + otra)?.gltf) { if (!cual) this.pide(o.archivo, LIGERA); continue; } cual = otra; }      // mientras llega la que le toca, la que haya (la ligera llega primero)
