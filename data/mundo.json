@@ -5,7 +5,8 @@
   "sube = metros sobre el terreno natural; h = altura fija sobre el mar. El terreno se aplana solo alrededor de cada pieza (tipos.plano) y crece su jardín (tipos.jardin). tipos.claro = [[x, y, radio]…]: dónde se abre la selva, si no es en todo el redondel.",
   "caminos: «por» son los puntos por donde pasa. [e, n] = punto fijo; [\"lobby\", x, y] = amarrado al lobby (x a su derecha, y hacia su frente): si el lobby se mueve, el camino lo sigue. «costa» = sigue la orilla entre dos rumbos, «atras» metros tierra adentro.",
   "El orden de las piezas importa: donde dos plataformas se tocan, manda la de abajo.",
-  "actividades: lo que la gente hace junta (cómo se juega cada una: web/mundo/js/gente/actividades.js). hora = [de, a]; desde = a partir de qué calidad se arma; «en» = amarrada a un edificio (e, n en metros desde su centro). Después de mover una: python3 herramientas/mundo.py actividades"
+  "actividades: lo que la gente hace junta (cómo se juega cada una: web/mundo/js/gente/actividades.js). hora = [de, a]; desde = a partir de qué calidad se arma; «en» = amarrada a un edificio (e, n en metros desde su centro). Después de mover una: python3 herramientas/mundo.py actividades",
+  "frutales: cuántos árboles de fruta lleva cada zona. «tipo» + «cada» = tantos junto a cada edificio de ese tipo («vista»: el frente queda abierto); «camino» + «arboles» + «cada» = a la orilla, uno cada tantos metros; «huerto» = un grupo junto a esa pieza, entre «desde» y «hasta» metros; «casas» = al pie de cada casa del árbol. Los seis tipos salen parejos si cada renglón suma múltiplo de seis. Al cambiarlo: python3 herramientas/mundo.py frutales"
  ],
  "tipos": {
   "ala": {"plano": [36, 62], "jardin": 85},
@@ -201,5 +202,30 @@
   {"id": "salsa", "tipo": "baile", "e": -16, "n": -1300, "claro": 4, "mira": 180, "hora": [17, 19.2], "desde": "alta"},
   {"id": "trio", "tipo": "trio", "e": -19, "n": -1292, "mira": 20, "hora": [19.2, 24], "desde": "alta"},
   {"id": "estrellas", "tipo": "estrellas", "en": "mirador", "e": 0, "n": -1.8, "mira": 0, "sube": 0.4, "hora": [19, 5], "desde": "media", "lugar": "mirador"}
+ ],
+ "frutales": [
+  {"id": "villas", "tipo": "villa", "cada": 3, "vista": true},
+  {"id": "alas del hotel", "tipo": "ala", "cada": 3, "vista": true},
+  {"id": "personal", "tipo": "staff", "cada": 5},
+  {"id": "cabinas del spa", "tipo": "cabina_spa", "cada": 3, "vista": true},
+  {"id": "spa", "tipo": "spa", "cada": 12, "vista": true},
+  {"id": "restaurante", "tipo": "restaurante", "cada": 18, "vista": true},
+  {"id": "lobby", "tipo": "lobby", "cada": 12},
+  {"id": "alberca", "tipo": "alberca", "cada": 12, "vista": true},
+  {"id": "club de playa", "tipo": "club_playa", "cada": 6, "vista": true},
+  {"id": "tiendas", "tipo": "tienda", "cada": 2, "vista": true},
+  {"id": "suite", "tipo": "suite", "cada": 6, "vista": true},
+  {"id": "Villa Horizonte", "tipo": "horizonte", "cada": 18, "vista": true},
+  {"id": "club náutico", "tipo": "club_nautico", "cada": 12, "vista": true},
+  {"id": "casas del árbol", "casas": 4},
+  {"id": "camino norte", "camino": "Camino norte", "arboles": 24, "cada": 30},
+  {"id": "camino a Horizonte", "camino": "A Villa Horizonte", "arboles": 18, "cada": 24},
+  {"id": "paseo del spa", "camino": "Paseo del spa", "arboles": 12, "cada": 26},
+  {"id": "camino al restaurante", "camino": "Al restaurante", "arboles": 12, "cada": 40},
+  {"id": "enlace este", "camino": "Enlace este", "arboles": 12, "cada": 36},
+  {"id": "paseo de la marina", "camino": "Paseo de la marina", "arboles": 6, "cada": 20},
+  {"id": "huerto del restaurante", "huerto": "restaurante", "arboles": 12, "desde": 66, "hasta": 150},
+  {"id": "huerto de Horizonte", "huerto": "horizonte", "arboles": 12, "desde": 62, "hasta": 150},
+  {"id": "huerto del hotel", "huerto": "lobby", "arboles": 6, "desde": 44, "hasta": 130}
  ]
 }

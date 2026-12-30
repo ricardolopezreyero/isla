@@ -3,13 +3,13 @@
 // como lo haría un paisajista de resort:
 //   · calles con su hilera de palmas, árboles de flor como acento y arriates con ritmo (macizo, respiro de césped, macizo);
 //   · cada edificio con su jardín (buganvilias en las esquinas, setos de hibisco, plumerias, cocoteros que enmarcan la vista);
-//   · huertos de frutales junto al restaurante, las villas y las casas del personal;
+//   · huertos de frutales junto al restaurante, las villas y las casas del personal, y los frutales de los que se arranca y se come (huerta.js);
 //   · la selva por estratos (dosel, medio, sotobosque), con ceibas e higueras gigantes, claros y orquídeas en los troncos;
 //   · rincones para sentarse a platicar (bancas, sillones, hamacas, cojines, pérgolas con buganvilia) y su linterna.
 // Dibujo: todo va por el «enjambre» (enjambre.js), tres llamadas para la isla entera: por eso una especie más no cuesta más.
 // El sotobosque se recicla alrededor del caminante («tapiz» y «matorral»). Los troncos estorban el paso; lo demás se atraviesa.
 //   ?vivero=1  planta una fila con todas las especies junto al punto de llegada (para revisarlas de cerca)
-import { DESPEJES as DESPEJES_CASAS } from '../edificios/capa_casas.js';
+import { DESPEJES as DESPEJES_CASAS, CASAS } from '../edificios/capa_casas.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { D, altura } from '../nucleo/datos.js';
@@ -18,6 +18,8 @@ import { tabla } from '../nucleo/carga.js';
 import { especies, cargaFlora, uViento } from './flora.js';
 import { Enjambre, NORMAL, CHICA, TAPIZ } from './enjambre.js';
 import { sorteo } from '../nucleo/sorteo.js';
+import { acomoda } from './huerta.js';
+import { TIPOS as FRUTAS_DE } from './frutales.js';
 import { material } from '../materiales/materiales.js';
 
 const CELDA = 32;
@@ -619,6 +621,14 @@ export async function monta(mundo) {
     pon('mangle', pe, pn, { h: hp, s: 0.7 + r() * 0.5, tinte: verdeAzar(), libre: 1.4 });
   }
 
+  // ── 6) Frutales: al final, entre lo que ya creció, para que nada se mueva. Dónde y cuántos: `frutales` en data/mundo.json; cómo se acomodan: huerta.js ──
+  const huerta = [];                                       // [{ planta, tipo, zona }]: lo lee capa_frutales.js
+  for (const f of acomoda({
+    zonas: mundo.q.has('sinfrutales') ? [] : D.frutales, piezas: D.piezas, casas: CASAS, rutas, cajaDe, local, altura, pend, distCalle, libre, copa: t => V[F.cat[FRUTAS_DE[t].planta][0]].copa,
+    suelo: (e, n, muro) => altura(e, n) > 2 && arena(e, n) < 0.12 && roca(e, n) < 0.35 && !enEdificio(e, n, muro) && !despejado(e, n, 1.6) && !farolCerca(e, n),
+    apartado: (e, n) => !bocas.some(b => (b.e - e) ** 2 + (b.n - n) ** 2 < 50 * 50) && !senderos.some(s => s.some(p => (p[0] - e) ** 2 + (p[1] - n) ** 2 < 14 * 14)),      // lejos de lo que otras capas pidieron dejar en paz
+  })) { const i = pon(FRUTAS_DE[f.tipo].planta, f.e, f.n, { s: f.s, giro: f.giro, v: f.v, tinte: BLANCO, libre: false, fijo: true, ocupa: 1.5 }); if (i >= 0) huerta.push({ planta: i, tipo: f.tipo, zona: f.zona }); }
+
   // Vivero de prueba: filas con todas las especies (?vivero=e,n)
   if (VIV) {
     let x = 0, fila = 0;
@@ -760,7 +770,7 @@ export async function monta(mundo) {
   return {
     // Dónde crece qué: lo usa capa_pasto para sembrar hoja por hoja
     suelo: { arena, roca, jardin, selva, distCalle, despejado, enHuellas, huellasCerca: (e, n, r) => huellas.filter(h => (h.e - e) ** 2 + (h.n - n) ** 2 < (h.r + r + 4) ** 2) },
-    total: NP, cuenta, siembra: { x: PX, z: PZ, cual: PV }, asientos, rincones, huertos,
+    total: NP, cuenta, siembra: { x: PX, z: PZ, cual: PV }, asientos, rincones, huertos, huerta, formas: V, planta: { x: PX, y: PY, z: PZ, giro: PG, s: PS },
     puntos: { flores, frutales, claros },
     get cerca() { return enj.vistas; }, enjambre: enj, desmonta: () => enj.desmonta(),
     actualiza(dt, t) {
