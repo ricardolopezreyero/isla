@@ -313,6 +313,12 @@ const TRAS_MAPA = {
       float irr = texture2D( uMicro, vMapUv * uMolde.x * 0.37 ).a;
       diffuseColor.rgb *= 1.0 + ( irr - 0.5 ) * ( uMolde.z < 0.5 ? 0.07 : 0.035 ) * gCerca;
     }
+    #ifdef MOLDE_JUNTA
+    { // la ligera trae toda su ropa en una sola pieza (se dibuja de una vez): vZona.y dice si es blusa, pantalón (.33), placa (.66) o tenis (1)
+      vec3 de = vZona.y < 0.16 ? diffuse : vZona.y < 0.5 ? uAbajo : vZona.y < 0.83 ? vec3( 0.50, 0.33, 0.11 ) : vec3( 0.80, 0.78, 0.73 );
+      diffuseColor.rgb = de * diffuseColor.rgb / max( diffuse, vec3( 0.004 ) );
+    }
+    #endif
     #ifdef MOLDE_VIVO
     { // uniforme: franja del segundo tono en cuello, mangas y ruedo (vZona.x vale .5 en la raya), con su costura
       float raya = vZona.x - 0.5, orilla = max( fwidth( raya ), 0.0005 );
@@ -420,10 +426,11 @@ function alCompilar(sh) {
   sh.uniforms.uMolde = { value: m.u1 };
   sh.uniforms.uMolde2 = { value: m.u2 };
   if (m.vivo) sh.uniforms.uVivo = { value: new THREE.Color(m.vivo) };
+  if (m.abajo) sh.uniforms.uAbajo = { value: new THREE.Color(m.abajo) };
   sh.defines = sh.defines || {};
   const T = m.tipo;
   let v = sh.vertexShader, f = sh.fragmentShader;
-  const def = `#define MOLDE_${T.toUpperCase()}\n` + (m.zona ? '#define MOLDE_ZONA\n' : '') + (m.hebra ? '#define MOLDE_HEBRA\n' : '') + (m.suave ? '#define MOLDE_SUAVE\n' : '') + (m.vivo ? '#define MOLDE_VIVO\nuniform vec3 uVivo;\n' : '');
+  const def = `#define MOLDE_${T.toUpperCase()}\n` + (m.zona ? '#define MOLDE_ZONA\n' : '') + (m.hebra ? '#define MOLDE_HEBRA\n' : '') + (m.suave ? '#define MOLDE_SUAVE\n' : '') + (m.vivo ? '#define MOLDE_VIVO\nuniform vec3 uVivo;\n' : '') + (m.abajo ? '#define MOLDE_JUNTA\nuniform vec3 uAbajo;\n' : '');
   v = reemplaza(v, '#include <common>', def + CABECERA_V);
   if (m.suave) v = reemplaza(v, '#include <project_vertex>', LEJOS_V);
   v = reemplaza(v, '#include <begin_vertex>', CUERPO_V);
@@ -435,7 +442,7 @@ function alCompilar(sh) {
   f = reemplaza(f, '#include <normal_fragment_maps>', TRAS_NORMAL[T] || '');
   sh.vertexShader = v; sh.fragmentShader = f;
 }
-const claveDe = function () { const m = this.userData.molde; return 'molde' + VERSION + m.tipo + (m.zona ? 'z' : '') + (m.hebra ? 'h' : '') + (m.suave ? 's' : '') + (m.vivo ? 'v' : ''); };
+const claveDe = function () { const m = this.userData.molde; return 'molde' + VERSION + m.tipo + (m.zona ? 'z' : '') + (m.hebra ? 'h' : '') + (m.suave ? 's' : '') + (m.vivo ? 'v' : '') + (m.abajo ? 'j' : ''); };
 
 /** Pone (o repone, tras clonar) el sombreador del molde en un material. */
 function arma(mat) {
@@ -500,6 +507,7 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
       if (!mat.normalMap) mat.normalMap = d.plana;
       mat.userData.molde = { tipo, zona, tela, a1: [A.mosaico.tela, A.tela.trama, TIPO_TELA[tela] ?? 1, A.tela.pelusa], a2: [A.tela.pliegue, A.arruga[tela] ?? 0.3, A.arruga.mosaico, sinTextura ? 1 : 0] };
       if (nombre === 'camisa' && ficha.uniforme && zona) mat.userData.molde.vivo = '#a8834a';      // la franja del uniforme; vistePersona le pone el tono de su área
+      if (mat.userData.junta) mat.userData.molde.abajo = '#26262b';
     } else if (tipo === 'bordado') {
       mat.transparent = true; mat.depthWrite = false; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
       mat.alphaTest = 0.02; mat.envMapIntensity = 0.9;
@@ -733,7 +741,7 @@ export function vistePersona(obj, op = {}) {
       const lista = ROPA_ABAJO.has(n) ? OSCUROS : (op.paleta || OSCUROS);
       color = lista[Math.floor(op.azar() * lista.length)];
     }
-    if (color != null) { o.material = clonaMaterial(o.material); o.material.color.set(color); o.material.userData.suya = true; if (op.vivo && o.material.userData.molde?.vivo) o.material.userData.molde.vivo = op.vivo; }
+    if (color != null) { o.material = clonaMaterial(o.material); o.material.color.set(color); o.material.userData.suya = true; if (op.vivo && o.material.userData.molde?.vivo) o.material.userData.molde.vivo = op.vivo; if (op.abajo && o.material.userData.molde?.abajo) o.material.userData.molde.abajo = op.abajo; }
   });
   if (op.nombre) ponNombre(obj, op.nombre);
   if (lentes) ponLentes(obj, op.lentes === undefined ? (lentes.userData.lentes ?? ficha.lentes ?? false) : op.lentes, op.mundo);

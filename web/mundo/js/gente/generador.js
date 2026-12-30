@@ -51,7 +51,7 @@ export async function cuerpoDe(id, cual = '') {
   const [g, mallas, c] = await Promise.all([cargaGLB(`${GENERADOR}${id}${cual}.glb`), prenda(ficha.ropa + cual), clips()]);
   let huesos = null; g.scene.traverse(m => { huesos ||= m.isSkinnedMesh && m.skeleton; });
   for (const m of mallas) {
-    const mat = m.material.clone(), n = new THREE.SkinnedMesh(m.geometry, mat); n.name = m.name; mat.userData = { comun: true };
+    const mat = m.material.clone(), n = new THREE.SkinnedMesh(m.geometry, mat); n.name = m.name; mat.userData = { comun: true, junta: !!cual && mat.name === 'camisa' };
     if (mat.name === 'cuerpo' && mat.normalMap) mat.color.setRGB(...ficha.piel);          // los tenis también se llaman «cuerpo», pero no traen relieve de piel
     n.bind(huesos, m.bindMatrix); g.scene.add(n);
   }
