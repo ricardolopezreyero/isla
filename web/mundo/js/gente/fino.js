@@ -1,5 +1,5 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// El cuerpo completo: lo que traen de más las personas hechas en el Avatar (82 huesos y 52 gestos; formato en docs/14, sección 8).
+// El cuerpo completo: lo que traen de más las personas hechas en el Avatar (82 huesos y 52 gestos; formato en docs/14, sección 1).
 // Los 22 huesos de siempre los mueven los clips, las poses y los gestos, igual que en todos. Aquí se mueve lo demás, sólo de cerca:
 //   · dedos: cada mano toma la forma de lo que hace (celular, copa, puño, señalar) y suelta nunca está quieta
 //   · torsión: al voltear la mano gira el antebrazo entero, no sólo la muñeca; columna y cuello se doblan repartidos
