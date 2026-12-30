@@ -40,15 +40,15 @@ export const TIEMPO = /* glsl */`uniform vec4 uCob, uCel; uniform vec3 uTorre; u
       vec2 centro = (vec2(c) + 0.12 + 0.76 * g.xy) * lado + uVa; float lejos = length(centro), brio = sin(3.14159265 * fract(fase));
       float hay = cob + (vr(centro / 9000.0 + 40.0, serie) - 0.5) * (torre ? 0.5 : 1.25) - g.z * 0.8;
       if (torre) hay *= smoothstep(uTorre.x, uTorre.x * 1.5, lejos); else hay -= uCob.w * smoothstep(5200.0, 1800.0, lejos);
-      brio = pow(brio, 0.5) * smoothstep(0.0, 0.30, hay); if (brio < 0.05) continue;
-      float r = lado * (torre ? 0.20 + 0.14 * g2.x : 0.22 + 0.48 * g2.x * g2.x * g2.x) * brio, alto = torre ? mix(uTorre.y, uTorre.z, g2.y) * brio : clamp(r * (0.50 + 0.80 * g2.y), uCel.y, uCel.z);
-      float a = g2.z * 3.14159265; vec2 d = mat2(cos(a), -sin(a), sin(a), cos(a)) * (P - centro) / (r * vec2(1.22, 0.86));
-      float p = 1.0 - dot(d, d); if (p < -1.6) continue;
+      brio = pow(brio, 0.5) * smoothstep(0.0, 0.30, hay); if (brio < 0.08) continue; float flaca = torre ? 0.0 : (1.0 - smoothstep(0.10, 0.70, brio)) * 0.75; if (!torre) brio = max(brio, 0.72);      // al nacer y al irse es un jirón, no una bolita
+      float r = lado * (torre ? 0.20 + 0.14 * g2.x : 0.22 + 0.48 * g2.x * g2.x * g2.x) * brio, alto = torre ? mix(uTorre.y, uTorre.z, g2.y) * brio : clamp(r * (0.34 + 0.66 * g2.y), uCel.y, uCel.z);
+      float a = g2.z * 3.14159265; vec2 d = mat2(cos(a), -sin(a), sin(a), cos(a)) * (P - centro) / (r * (torre ? vec2(1.22, 0.86) : vec2(1.42, 0.80)));
+      float p = 1.0 - dot(d, d) - flaca; if (p < -1.6) continue;
       if (torre) p = max(p, -1.6);
       float w = exp(p * 7.0); sw += w; sh += w * alto; mx = max(mx, p);
     } }
   void main(){ vec2 q = v * 2.0 - 1.0, P = q * length(q) * uCel.w; float sw = 1e-5, sh = 1e-5 * uCel.y, mx = -1.0;
-    vec2 M = P - uVa; P += (vec2(vr(M / 620.0, 3), vr(M / 620.0, 4)) - 0.5) * 520.0 + (vec2(vr(M / 1900.0, 5), vr(M / 1900.0, 6)) - 0.5) * 1100.0;
+    vec2 M = P - uVa; P += (vec2(vr(M / 620.0, 3), vr(M / 620.0, 4)) - 0.5) * 520.0 + (vec2(vr(M / 1900.0, 5), vr(M / 1900.0, 6)) - 0.5) * 1100.0 + (vec2(vr(M / 270.0, 8), vr(M / 270.0, 9)) - 0.5) * 300.0;
     suma(P, uCel.x, 900.0, 101, uCob.x, false, sw, sh, mx); suma(P + 731.0, uCel.x * 0.52, 520.0, 401, uCob.x * uCob.z, false, sw, sh, mx); suma(P, 11500.0, 2600.0, 701, uCob.y, true, sw, sh, mx);
     sal = vec4(mx * 0.5 + 0.5, sh / sw / 6000.0, 0.0, 1.0); }`;
 
@@ -62,10 +62,12 @@ const FORMA = /* glsl */`
     vec4 m = tiempoEn(p.xz); float per = m.r * 2.0 - 1.0; hf = (alt - uBase) / (m.g * 6000.0);
     if (per < -0.70 || hf < 0.0 || hf > 1.7) return gruesa = min(per, -0.05);
     vec3 q = vec3(p.x - uVaF.x, alt - uSube, p.z - uVaF.y); float libre = smoothstep(0.0, 0.30, hf), n = textureLod(tRuido, q / uEsc.x, nivel).r, torre = smoothstep(0.26, 0.46, m.g);
-    if (torre > 0.0) n = mix(n, textureLod(tRuido, q / (uEsc.x * 3.1), 0.0).r * 0.72 + n * 0.28, torre);          // las torres tienen bultos de su tamaño
-    float s = per * 0.85 + 0.16 - pow(hf, 1.35) * 0.95 + (n - uEsc.z) * 3.1 * mix(0.42, 1.0, libre); gruesa = s * smoothstep(0.0, 0.07, hf);
-    if (fina > 0 && s > -0.05 && s < 1.1) { vec3 w = q / uEsc.y + n * 0.15; float b = textureLod(tRuido, w, nivel + 1.6).g; if (fina > 1) b = b * 0.60 + textureLod(tRuido, w * 3.3 + 0.37, nivel + 3.3).g * 0.40; rizo = b; s -= max(0.80 - b, 0.0) * uEsc.w * (1.0 - 0.6 * smoothstep(0.3, 1.1, s)); }
-    return s * smoothstep(0.0, 0.07, hf); }`;
+    if (torre > 0.0) n = mix(n, textureLod(tRuido, q / (uEsc.x * 5.0), max(nivel - 1.6, 0.0)).r * 0.72 + n * 0.28, torre);          // las torres tienen bultos de su tamaño
+    float bulto = (n - uEsc.z) * 3.5 * mix(0.30, 1.0, libre); if (bulto > 0.0) bulto *= smoothstep(-0.50, 0.12, per) * (1.0 - 0.60 * smoothstep(0.50, 1.10, hf));          // los bultos salen de la nube: no flotan sueltos arriba ni a un lado
+    float s = per * 0.85 + 0.16 - pow(hf, 1.35) * 0.95 + bulto, panza = smoothstep(0.0, 0.07 + 0.03 * max(nivel, 0.0), hf); gruesa = max(s * panza, -0.60);
+    if (fina > 0 && s > -0.05 && s < 1.1) { vec3 w = q / uEsc.y + n * 0.15; float b = textureLod(tRuido, w, nivel + 1.6).g; float muy = 0.42 * (1.0 - smoothstep(-0.4, 0.7, nivel)); if (muy > 0.01) b = mix(b, textureLod(tRuido, w * 3.3 + 0.37, nivel + 3.3).g, muy);
+      rizo = b; s -= max(0.80 - mix(1.0 - b, b, smoothstep(0.05, 0.32, hf)), 0.0) * uEsc.w * (1.0 - 0.55 * smoothstep(0.35, 1.2, s)); }          // arriba, coliflor; en la panza, hilachas
+    return s * panza; }`;
 
 // ── La bóveda. Guarda, ya multiplicado por la opacidad: luz de sol · luz de cielo · opacidad · qué tanto NO se la come la bruma
 export const BOVEDA = lados => /* glsl */`${PLEGADO}${FORMA}
@@ -84,14 +86,14 @@ export const BOVEDA = lados => /* glsl */`${PLEGADO}${FORMA}
       s1 = min(s1, LEJOS); float fino = 0.0, s = s0 + giro * max(${lados.fino[0].toFixed(1)}, s0 * ${lados.fino[1].toFixed(5)}); float dio = 0.0, denA = 0.0; bool adentro = false; int vacios = 0;
       for (int k = 0; k < ${lados.pasos}; k++) {
         if (s > s1 || pasa < 0.015) break;
-        vec3 p = uOjo + d * s; float alt = y + d.y * s + a * s * s, corto = max(${lados.fino[0].toFixed(1)}, s * ${lados.fino[1].toFixed(5)}) * (1.0 + float(k) * 0.011) * (y > uBase && s < 7000.0 ? 0.6 : 1.0), hf, g, b, nivel = clamp(log2(s / 9000.0) * (s > 9000.0 ? 1.35 : 1.0), -3.3, 4.0);
-        float n = nubeEn(p, alt, nivel, adentro ? (s < 9000.0 ? 2 : s < 26000.0 ? 1 : 0) : 0, hf, g, b);
+        vec3 p = uOjo + d * s; float alt = y + d.y * s + a * s * s, corto = max(${lados.fino[0].toFixed(1)}, s * ${lados.fino[1].toFixed(5)}) * (1.0 + float(k) * 0.011) * (y > uBase && s < 7000.0 ? 0.6 : 1.0), hf, g, b, nivel = clamp(log2(s / 9000.0) * 1.25 + 0.5, -3.3, 4.5);          // qué tan borroso se lee el ruido: según lo que mide un punto de la bóveda a esa distancia
+        float n = nubeEn(p, alt, nivel, adentro ? 1 : 0, hf, g, b);
         if (g > -0.12 && !adentro) { adentro = true; vacios = 0; s -= max(dio - corto, 0.0); dio = 0.0; continue; }         // la encontró a zancadas: regresa y entra a pasitos
         if (n > 0.0) {
-          float den = clamp(n * 7.0 / (1.0 + s / 22000.0), 0.0, 1.0), tau = (den + denA) * 0.5 * uDens * corto; denA = den; float op = 1.0 - exp(-tau), T = haciaElSol(p, alt, nivel + 0.5);
-          float luz = 0.54 * exp(-T) + 0.28 * exp(-T * 0.22) + 0.18 * exp(-T * 0.035); luz *= (1.0 - 0.25 * exp(-n * 5.0)) * (0.62 + 0.62 * b);      // polvo: en los pliegues entra menos luz de la que sale
-          float del = (0.55 + 0.45 * smoothstep(0.0, 0.8, hf)) * (0.55 + 0.45 * clamp(1.15 - g * 0.9, 0.0, 1.0)) * (0.62 + 0.62 * b);
-          float br = exp(-pow(s / 34000.0, 1.6)); op *= smoothstep(62000.0, 36000.0, s); sol += pasa * op * luz; cie += pasa * op * del; claro += pasa * op * br; pasa *= 1.0 - op;
+          float den = clamp(n * 7.0 / (1.0 + s / 22000.0), 0.0, 1.0), tau = (den + denA) * 0.5 * uDens * corto; denA = den; float op = 1.0 - exp(-tau), T = haciaElSol(p, alt, nivel + 0.5) / (1.0 + s / 18000.0);
+          float pliegue = 0.62 + 0.52 * smoothstep(0.28, 0.86, b), luz = (0.50 * exp(-T) + 0.38 * exp(-T * 0.17) + 0.12 * exp(-T * 0.030)) * pliegue * mix(0.50, 1.0, smoothstep(0.0, 0.38, hf));      // la luz rebota muchas veces adentro: por eso un cúmulo es blanco y no gris
+          float del = (0.70 + 0.30 * smoothstep(0.0, 0.6, hf)) * (0.72 + 0.28 * clamp(1.15 - g * 0.9, 0.0, 1.0)) * pliegue;
+          float br = exp(-pow(s / 25000.0, 1.6)); op *= smoothstep(56000.0, 28000.0, s); sol += pasa * op * luz; cie += pasa * op * del; claro += pasa * op * br; pasa *= 1.0 - op;
         } else denA = 0.0;
         if (adentro) { if (g > -0.12) vacios = 0; else if (++vacios > 1) adentro = false; }
         dio = adentro ? (g > 0.0 ? corto : corto * 1.8) : max(${lados.largo[0].toFixed(1)}, s * ${lados.largo[1].toFixed(5)}) * (g < -0.70 ? 2.6 : g < -0.35 ? 1.0 : 0.6); s += dio;
@@ -118,10 +120,10 @@ export const SOMBRA = /* glsl */`${FORMA} uniform vec3 uLuz; uniform float uLado
 /** Leer la bóveda: la anterior y la nueva, cada una corrida por el viento y por lo que haya caminado el visitante, y encimadas poco a poco. */
 export const LEE = /* glsl */`${PLEGADO}
   uniform sampler2D tVieja, tNueva; uniform vec4 uCorreV, uCorreN, uCaja; uniform vec3 uColSol, uColCie, uBruma, uHaciaSol; uniform float uMezcla, uAlturaN, uPlata, uSuave;
-  vec4 lee(sampler2D t, vec2 q){ if (uSuave < 0.5) return texture(t, q); vec2 h = 0.9 / vec2(textureSize(t, 0));      // volando entre ellas: cuatro lecturas, para borrar el grano de lo que está muy cerca
+  vec4 lee(sampler2D t, vec2 q, float ancho){ if (ancho < 0.05) return texture(t, q); vec2 h = ancho / vec2(textureSize(t, 0));      // cuatro lecturas donde hace falta borrar el grano: junto al horizonte, y volando entre ellas
     return (texture(t, q + h) + texture(t, q - h) + texture(t, q + vec2(h.x, -h.y)) + texture(t, q + vec2(-h.x, h.y))) * 0.25; }
-  vec4 bovedaEn(vec3 d){ float s = clamp(uAlturaN / max(abs(d.y), 0.02), 0.0, 40000.0); vec3 p = d * s;
-    vec4 x = lee(tVieja, lugarDe(normalize(p + uCorreV.xyz), uCaja.xy)), z = lee(tNueva, lugarDe(normalize(p + uCorreN.xyz), uCaja.zw)); return mix(x, z, uMezcla); }
+  vec4 bovedaEn(vec3 d){ float s = clamp(uAlturaN / max(abs(d.y), 0.02), 0.0, 40000.0); vec3 p = d * s; float ancho = max(uSuave * 0.9, 1.25 * smoothstep(0.34, 0.06, abs(d.y)));
+    vec4 x = lee(tVieja, lugarDe(normalize(p + uCorreV.xyz), uCaja.xy), ancho), z = lee(tNueva, lugarDe(normalize(p + uCorreN.xyz), uCaja.zw), ancho); return mix(x, z, uMezcla); }
   vec4 colorNube(vec4 x, vec3 d){ float a = x.b, mu = max(dot(d, uHaciaSol), 0.0), f = x.a / max(a, 0.004);
     vec3 c = uColSol * x.r * (0.82 + 0.55 * mu * mu * mu * mu + uPlata * pow(mu, 22.0) * (1.25 - a)) + uColCie * x.g;
     return vec4(mix(uBruma * a, c, clamp(f, 0.0, 1.0)), a); }`;
@@ -129,17 +131,18 @@ export const LEE = /* glsl */`${PLEGADO}
 export const REFLEJO = /* glsl */`${LEE} void main(){ vec3 d = rumboDe(v, vec2(1.0)); sal = colorNube(bovedaEn(d), d); }`;
 export const SOMBRA_VIVA = /* glsl */`uniform sampler2D tVieja, tNueva; uniform vec4 uCorre; uniform float uMezcla; void main(){ vec2 b = min(v, 1.0 - v); float k = smoothstep(0.0, 0.08, min(b.x, b.y)); sal = vec4(mix(1.0, mix(texture(tVieja, v + uCorre.xy).r, texture(tNueva, v + uCorre.zw).r, uMezcla), k)); }`;
 
-// ── La corona del volcán. Cada jirón es una bola blanda: se deshace contra la ladera (conoce la altura del terreno) y se abre si te acercas
+// ── La corona del volcán. Jirones transparentes que pasan a los lados del cono, por debajo del filo: el cráter siempre se ve. Se deshacen contra la ladera y se abren si te acercas
 export const CIMA = {
-  vert: /* glsl */`in vec4 aP; in float aQ; uniform float uT, uCorona; uniform vec2 uVaCima; out vec2 vU; out vec3 vW, vC; out float vR, vA;
-    void main(){ vec3 c = aP.xyz; float r = aP.w; c.xz += uVaCima * 6.0 * sin(uT * 0.011 + aQ * 40.0); c.y += 16.0 * sin(uT * 0.017 + aQ * 23.0);
-      vA = smoothstep(aQ * 0.62, aQ * 0.62 + 0.38, uCorona); r *= 0.55 + 0.45 * vA; vec3 m = cameraPosition - c; float lejos = length(m); vA *= smoothstep(r * 1.6, r * 4.0, lejos); if (vA < 0.01) r = 0.0;
-      vec3 z = m / max(lejos, 1.0), x = normalize(cross(vec3(0.0, 1.0, 0.0), z)), y = cross(z, x); vC = c; vR = r; vU = position.xy; vW = c + (x * position.x * 1.45 + y * position.y) * r;
+  vert: /* glsl */`in vec4 aP; in float aQ; uniform float uT, uCorona; uniform vec2 uVaCima, uCentro; out vec2 vU; out vec3 vW, vC; out float vR, vA;
+    void main(){ bool cola = aQ > 1.5; float q = fract(aQ), r = aP.w, ve = length(uVaCima); vec2 w = uVaCima / ve, l = vec2(-w.y, w.x);
+      float f = cola ? aP.x + 0.02 * sin(uT * 0.02 + q * 30.0) : fract(aP.x + uT * ve * 0.8 / 2300.0); vec3 c = vec3(uCentro.x, aP.z + 12.0 * sin(uT * 0.017 + q * 23.0), uCentro.y); c.xz += w * (f - 0.5) * 2300.0 + l * aP.y;
+      vA = smoothstep(q * 0.62, q * 0.62 + 0.38, uCorona) * smoothstep(0.0, 0.22, f) * smoothstep(1.0, 0.78, f) * (cola ? 0.36 : 0.55); vec3 m = cameraPosition - c; float lejos = length(m); vA *= smoothstep(r * 2.0, r * 6.0, lejos); if (vA < 0.01) r = 0.0;
+      vec3 z = m / max(lejos, 1.0), x = normalize(cross(vec3(0.0, 1.0, 0.0), z)), y = cross(z, x); vC = c; vR = r; vU = position.xy; vW = c + (x * position.x * 2.3 + y * position.y) * r;
       gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
   frag: /* glsl */`precision highp sampler3D; in vec2 vU; in vec3 vW, vC; in float vR, vA; out vec4 sal; uniform sampler3D tRuido; uniform sampler2D tAlt; uniform float uT, uLadoT; uniform vec2 uVaCima; uniform vec3 uColSol, uColCie, uBruma, uHaciaSol;
     void main(){ float r2 = dot(vU, vU); if (r2 > 1.0) discard; vec3 q = (vW - vec3(uVaCima.x, 0.0, uVaCima.y) * uT * 0.8) / 520.0; float n = texture(tRuido, q).r, f = texture(tRuido, q * 3.3 + n * 0.2).g;
       float s = 1.0 - r2 - (1.0 - n) * 0.95 - (1.0 - f) * 0.38 + 0.12; if (s <= 0.0) discard;
-      float suelo = texture(tAlt, vec2(vW.x, -vW.z) / uLadoT + 0.5).r, a = smoothstep(0.0, 0.42, s) * smoothstep(-30.0, 55.0, vW.y - suelo) * vA * 0.86; if (a < 0.004) discard;
+      float suelo = texture(tAlt, vec2(vW.x, -vW.z) / uLadoT + 0.5).r, a = smoothstep(0.0, 0.60, s) * smoothstep(-25.0, 45.0, vW.y - suelo) * vA; if (a < 0.004) discard;
       vec3 N = normalize(vec3(vW - vC) / vR + normalize(cameraPosition - vW) * sqrt(1.0 - r2) + vec3(0.0, 0.2, 0.0)); float luz = smoothstep(-0.55, 1.0, dot(N, uHaciaSol)) * mix(0.45, 1.0, f), mu = max(dot(normalize(vW - cameraPosition), uHaciaSol), 0.0);
       vec3 c = uColSol * (luz * 0.78 + pow(mu, 8.0) * (1.0 - a) * 0.8) + uColCie * (0.42 + 0.42 * N.y); c *= mix(0.74, 1.0, smoothstep(-0.9, 0.3, vU.y));
       #if defined( TONE_MAPPING )
