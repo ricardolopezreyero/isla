@@ -258,12 +258,13 @@ export function montaUI(mundo) {
       const yo = jugador.mapa;
       // Lugar más cercano con ficha
       let mejor = null, dm = 1e9;
-      for (const p of D.piezas) {
+      const bajo = mundo.capas.buceo?.dentro;                          // nada de lo de arriba se anuncia aquí abajo
+      if (!bajo) for (const p of D.piezas) {
         const R = RADIO[p.tipo]; if (!R) continue;
         const d = Math.hypot(p.e - yo.e, p.n - yo.n) / R;
         if (d < 1 && d < dm) { dm = d; mejor = p; }
       }
-      for (const capa of Object.values(mundo.capas)) for (const f of capa?.fichas || []) {      // las que aporta cada capa: { e, n, radio, nombre, texto }
+      if (!bajo) for (const capa of Object.values(mundo.capas)) for (const f of capa?.fichas || []) {      // las que aporta cada capa: { e, n, radio, nombre, texto }
         const d = Math.hypot(f.e - yo.e, f.n - yo.n) / f.radio;
         if (d < 1 && d < dm) { dm = d; mejor = f; }
       }

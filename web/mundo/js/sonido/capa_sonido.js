@@ -212,6 +212,7 @@ const TIPOS = {
   charla: { tex: 'charla', ref: 2.5, vol: 0.30, tope: 2 }, marina: { tex: 'marina', ref: 7, vol: 0.6, tope: 2 }, fiesta: { tex: 'fiesta', ref: 9, vol: 0.32, tope: 1, aire: true }, guitarra: { tex: 'guitarra', ref: 3.5, vol: 0.55, tope: 1 },
   regadera: { tex: 'regadera', ref: 1.6, vol: 0.55, tope: 2 }, llave: { tex: 'llave', ref: 1.0, vol: 0.42, tope: 2 }, llenado: { tex: 'llenado', ref: 1.3, vol: 0.5, tope: 1 }, desague: { tex: 'desague', ref: 1.0, vol: 0.42, tope: 2 },
   laguna: { tex: 'alberca', ref: 6, vol: 0.5, tope: 1, tono: 0.78 }, burbujas: { tex: 'burbujas', ref: 3, vol: 0.3, tope: 2, sub: true },
+  propulsor: { tex: 'propulsor', ref: 2.5, vol: 0.5, tope: 1, sub: true },
   disco: { tex: 'disco', ref: 1.8, vol: 0.62, tope: 1, fiel: true }, bocina: { tex: 'bocina', ref: 1.8, vol: 0.62, tope: 1, fiel: true }, secadora: { tex: 'secadora', ref: 0.8, vol: 0.45, tope: 1 }, tele: { tex: 'arrecife', ref: 1.2, vol: 0.4, tope: 1 }, jacuzzi: { tex: 'jacuzzi', ref: 2.2, vol: 0.55, tope: 1 }, hervor: { tex: 'hervor', ref: 0.8, vol: 0.4, tope: 1 }, arrecife: { tex: 'arrecife', ref: 6, vol: 0.35, tope: 2, sub: true },
 };
 const DE_CUEVA = new Set(['gotas', 'agua', 'cascada', 'fuente', 'viento']);
@@ -416,6 +417,7 @@ export async function monta(mundo) {
     let cueva = 0, sabe = false;
     const cv = mundo.capas.cuevas;
     if (cv && 'dentro' in cv && !jug?.libre) { sabe = true; try { cueva = (typeof cv.dentro === 'function' ? cv.dentro(cam) : cv.dentro) ? 1 : 0; } catch (err) { sabe = false; } }
+    const hondo = !!mundo.capas.buceo?.dentro; if (hondo) { sabe = true; cueva = 1; }                          // bajo la piedra: ni olas ni playa
     if (ahora > tFuentes) { tFuentes = ahora + 1.5; leeFuentesAjenas(); actualizaCharlas(cam); }
 
     // Candidatas: fuentes fijas cerca + las de radio grande + las móviles
@@ -427,11 +429,11 @@ export async function monta(mundo) {
       if (d > f.radio) return;
       let k = f.horario === 'noche' ? (f.tipo === 'fiesta' ? suave(18.9, 19.3, hora) + (hora < 2.5 ? 1 : 0) - (hora >= 2.5 && hora < 12 ? 1 : 0) : Z.noche) : f.horario === 'dia' ? 1 - Z.noche : 1;
       k = lim(k, 0, 1);
-      if (f.T.sub && !sub) k = 0;
+      if (f.T.sub && !sub || hondo && !f.origen.bajoRoca) k = 0;
       if (Z.cueva && !DE_CUEVA.has(f.tipo)) k *= 0.22;                 // dentro de la cueva, lo de afuera llega apagado
       if (f.tipo === 'hojas') k *= 0.35 + 0.65 * racha;
       if (sub && f.tipo === 'laguna') k *= 0.3;
-      if (f.origen.activa && !f.origen.activa()) k = 0;                // sólo suena mientras la están tocando
+      if (f.origen.activa) { const on = f.origen.activa(); k *= typeof on === 'number' ? on : on ? 1 : 0; }                // sólo suena mientras la están tocando
       f._d = d; f._g = f.vol * f.T.vol * k * suave(f.radio, f.radio * 0.55, d);
       f._p = f._g * f.T.ref / (f.T.ref + d) * (f.voz ? 1.3 : 1);
       if (f._p > 0.0006) cand.push(f);
@@ -457,7 +459,7 @@ export async function monta(mundo) {
     param(M.filtro.frequency, sub ? 420 : 20000, ahora, sub ? 0.08 : 0.2);
     param(M.aire.gain, sub ? 0.55 : 1, ahora, 0.15);
     param(M.envio.gain, sub ? 0.25 : cueva ? 0.6 : 0.07, ahora, 0.5);
-    param(M.ambiente.gain, GAN * (cueva ? 0.22 : 1), ahora, 0.6);
+    param(M.ambiente.gain, GAN * (hondo ? 0 : cueva ? 0.22 : 1), ahora, 0.6);
     param(M.sub.gain, sub ? 1 : 0, ahora, sub ? 0.1 : 0.25);
     param(M.subEsp.gain, sub ? 1 : 0, ahora, 0.15);
     if (sub && !subVoz && lista('submarino')) { subVoz = ctx.createBufferSource(); subVoz.buffer = bufer('submarino'); subVoz.loop = true; const g = ctx.createGain(); g.gain.value = 0.36; subVoz.connect(g).connect(M.sub); subVoz.start(); }
@@ -476,11 +478,11 @@ export async function monta(mundo) {
     for (const o of olas) {
       puntoCosta(kf + o.des * 13 / arco, o.v, 'r', 2);
       param(o.pan.positionX, o.v.x, ahora, 0.3); param(o.pan.positionY, 0.3, ahora, 0.3); param(o.pan.positionZ, o.v.z, ahora, 0.3);
-      if (ahora > o.prox - 0.25) o.prox = o.ola.ola(Math.max(ahora + 0.05, o.prox), 0.22 + 0.15 * R() + 0.07 * racha, R);
+      if (hondo) o.prox = ahora + 2; else if (ahora > o.prox - 0.25) o.prox = o.ola.ola(Math.max(ahora + 0.05, o.prox), 0.22 + 0.15 * R() + 0.07 * racha, R);
     }
     puntoCosta(kf, v1, 'rf', 30);
     param(marAbierto.pan.positionX, v1.x, ahora, 0.5); param(marAbierto.pan.positionY, 0, ahora, 0.5); param(marAbierto.pan.positionZ, v1.z, ahora, 0.5);
-    param(marAbierto.g.gain, (Z.sub ? 0.10 : 0.40) * (1 - 0.7 * Z.selva) * (0.25 + 0.75 * suave(900, 120, Z.costa)) * (0.75 + 0.25 * Math.sin(ahora * 0.21) * Math.sin(ahora * 0.13 + 1)), ahora, 0.8);
+    param(marAbierto.g.gain, (hondo ? 0 : 1) * (Z.sub ? 0.10 : 0.40) * (1 - 0.7 * Z.selva) * (0.25 + 0.75 * suave(900, 120, Z.costa)) * (0.75 + 0.25 * Math.sin(ahora * 0.21) * Math.sin(ahora * 0.13 + 1)), ahora, 0.8);
   }
 
   function cantores(cam, ahora, dt) {
@@ -548,7 +550,7 @@ export async function monta(mundo) {
     if (!lista(nombre)) { const t0 = performance.now(); pide(nombre).then(() => { if (performance.now() - t0 < 700) toca(nombre, pos, { vol: v, tono, ref, espera }); toques--; }); return false; }
     if (!ctx || ctx.state !== 'running' || mudo || sonando.size > 9) return false;
     const s = ctx.createBufferSource(), g = ctx.createGain(), pan = panner(ref, pos.x, pos.y, pos.z);
-    s.buffer = bufer(nombre); s.playbackRate.value = tono; g.gain.value = v; s.connect(g).connect(pan).connect(M.mundo);
+    s.buffer = bufer(nombre); s.playbackRate.value = tono; g.gain.value = v; s.connect(g).connect(pan).connect(Z.sub && nombre.startsWith('buceo') ? M.subEsp : M.mundo);      // el propio regulador se oye claro bajo el agua
     sonando.add(s); s.onended = () => { sonando.delete(s); pan.disconnect(); }; s.start(ctx.currentTime + 0.005 + espera);
     return true;
   }

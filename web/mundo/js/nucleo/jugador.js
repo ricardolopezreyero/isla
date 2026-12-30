@@ -43,6 +43,7 @@ export class Jugador {
     this.activo = false;
     this.pasos = 0;
     this.guia = null;                      // de paseo: hacia dónde caminar solo
+    this.medio = null;                     // quien sabe nadar distinto (mar/buzo.js): nada(dt, …) → true si se hizo cargo; nivel = superficie del agua de aquí
     this._mando = this._miro = -9;         // cuándo movió por última vez las teclas y la vista
     // Nado
     this.nadando = false;                  // a flote o buceando
@@ -137,7 +138,7 @@ export class Jugador {
       return;
     }
 
-    if (this.nadando) { this._nada(dt, ad, la, corre, sr, cr); return; }
+    if (this.nadando) { if (!this.medio?.nada(dt, ad, la, corre, sr, cr)) this._nada(dt, ad, la, corre, sr, cr); return; }
 
     // A pie. Con el agua a media pierna se avanza más despacio (se vadea)
     const mojado = THREE.MathUtils.clamp(-this.pos.y / HONDO, 0, 1);
@@ -287,8 +288,8 @@ export class Jugador {
     // Nadando, un balanceo mínimo al ritmo del braceo
     const balanceo = libre ? 0 : Math.sin(this.brazada * 0.5) * 0.012 * Math.min(1, v / 1.5) * this.nado;
     this.cam.rotation.set(this.incl, -this.rumbo, balanceo, 'YXZ');
-    this.sumergido = this.cam.position.y < 0;
-    this.profOjos = Math.max(0, -this.cam.position.y);
+    this.sumergido = this.cam.position.y < (this.medio?.nivel ?? 0);
+    this.profOjos = this.sumergido ? Math.max(0, -this.cam.position.y) : 0;
   }
 
   /** Posición en coordenadas de mapa. */

@@ -163,3 +163,15 @@ button kbd { margin-left: 8px; }
 .ch-velo { position: absolute; inset: 0; background: #070b0c; opacity: 0; transition: opacity .38s ease; }
 .ch-velo.on { opacity: 1; }
 @media (max-width: 640px) { .ch-panel { left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 52vh; } .ch-m { font-size: 15px; } }
+
+/* ── Buceo: el visor (sólo la orilla de la careta), la hondura y los botones de la lámpara ─────────── */
+.visor { position: absolute; inset: 0; opacity: 0; transition: opacity .7s; pointer-events: none !important; background: radial-gradient(ellipse 74% 82% at 50% 46%, transparent 62%, #02090c59 80%, #02070acc 97%, #010406 108%); }
+.visor::after { content: ''; position: absolute; left: 50%; bottom: -9vh; width: 24vmin; height: 17vh; transform: translateX(-50%); border-radius: 46% 46% 0 0; background: radial-gradient(ellipse at 50% 100%, #010406 40%, #01040699 66%, transparent 74%); }
+.visor.ve { opacity: 1; }
+.hondura { position: absolute; right: max(26px, env(safe-area-inset-right)); bottom: 84px; pointer-events: none !important; color: #cdeeea; font: 500 15px/1 system-ui, -apple-system, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; letter-spacing: .04em; text-shadow: 0 0 10px #0fb5a860, 0 1px 2px #000a; }
+.buceo { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 8px; }
+.buceo button { padding: 9px 15px; border: 1px solid #ffffff2e; border-radius: 999px; background: #06141aa6; color: #eaf4f2; font: 500 13px/1 system-ui, -apple-system, "Segoe UI", sans-serif; cursor: pointer; }
+.buceo button.on { border-color: #d9b77a; color: #f4e2b4; }
+.buceo .oculto, .buceo.oculto, .hondura.oculto { display: none; }
+.telon { position: absolute; inset: 0; background: #02080a; opacity: 0; transition: opacity .5s; pointer-events: none !important; }
+.telon.ve { opacity: 1; }
