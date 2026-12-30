@@ -105,7 +105,7 @@ export function creaServicio(U) {
     texto: c => c.fila.texto[mano?.da === c.fila.da ? 1 : 0],
     usa(c) {
       const f = c.fila, o = gesto(c.pos, mano?.da === f.da ? 'reverencia' : f.gesto || 'lleva_toallas', 1.5), venia = mano;
-      if (venia) { if (venia.t < 1) return false; guarda(venia.g); mano = null; U.toca('cojin', c.pos, 0.35); if (venia.da === f.da) { c.d.regresa = true; return 'mueve'; } }
+      if (venia) { if (venia.t < 1 && venia.da === f.da) return false; guarda(venia.g); mano = null; U.toca('cojin', c.pos, 0.35); if (venia.da === f.da) { c.d.regresa = true; return 'mueve'; } }
       c.d.regresa = false; const vs = f.vars || 'A', v = vs[(c.d.n = (c.d.n ?? Math.floor(U.r.en(c.id)() * vs.length)) + 1) % vs.length];
       const sale = c.pos.clone(); if (o && o.pos.distanceToSquared(c.pos) < 9) sale.set(o.pos.x, o.pos.y + 1.12, o.pos.z);
       c.d.pide = trae(COSAS[f.da].que, v).then(g => { if (mano) return guarda(g); mano = { da: f.da, var: v, g, de: c, t: -0.55, sale }; if (o?.obj) haz(o, 'pase_usted', { dura: 1.3 }); });
