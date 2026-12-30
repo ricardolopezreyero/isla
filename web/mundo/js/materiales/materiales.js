@@ -847,12 +847,12 @@ export const TRAMAS = [{ nombre: 'tejido', f: tejidoFino, m: 0.05, relieve: 0.00
   { nombre: 'seda', f: hiloSeda, m: 0.03, relieve: 0.00002, tinta: 0.6 }, { nombre: 'terciopelo', f: pelusa, m: 0.09, relieve: 0.00012, tinta: 1 }];
 export function lienzoTrama(f, L) { const cv = document.createElement('canvas'); cv.width = cv.height = L; const g = cv.getContext('2d', { willReadFrequently: true }); semilla = 7 + f.name.length * 977; f(g, L); return g.getImageData(0, 0, L, L).data; }
 /** Cristal barato y creíble: casi invisible de frente, brillante y más opaco en el canto (como el vidrio de verdad). */
-function conCanto(m, fuerza = 0.85, potencia = 2.4) {
+function conCanto(m, fuerza = 0.85, potencia = 2.4, filo = 0) {   // filo: cuánto se ve la raya gris verdosa del borde, la que dibuja a un vaso contra algo blanco
   m.onBeforeCompile = sh => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
-      `float canto = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ${potencia.toFixed(2)});\n  diffuseColor.a = mix(diffuseColor.a, ${fuerza.toFixed(2)}, canto);\n  outgoingLight += canto * 0.10;\n  #include <opaque_fragment>`);
+      `float canto = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ${potencia.toFixed(2)});\n  diffuseColor.a = mix(diffuseColor.a, ${fuerza.toFixed(2)}, canto);\n  outgoingLight += canto * 0.10;\n${filo ? `  outgoingLight = mix(outgoingLight, vec3(0.20, 0.26, 0.26), smoothstep(0.35, 1.0, canto) * ${filo.toFixed(2)});\n` : ''}  #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `canto${fuerza}_${potencia}`;
+  m.customProgramCacheKey = () => `canto${fuerza}_${potencia}_${filo}`;
   return m;
 }
 const vc = (o) => S({ vertexColors: true, ...o });
@@ -864,7 +864,7 @@ function impreso(nombre) {                                         // atlas de e
 Object.assign(RECETAS, {
   porcelana: () => S({ color: col(0.94, 0.935, 0.91), roughness: 0.2, envMapIntensity: 0.8, side: THREE.DoubleSide }),
   loza: () => vc({ roughness: 0.34, envMapIntensity: 0.7, side: THREE.DoubleSide }),
-  cristal: () => conCanto(S({ color: col(0.94, 0.98, 0.99), metalness: 1, roughness: 0.02, transparent: true, opacity: 0.05, depthWrite: false, envMapIntensity: 2.2, side: THREE.DoubleSide, forceSinglePass: true }), 0.72, 3.4),
+  cristal: () => conCanto(S({ color: col(0.94, 0.98, 0.99), metalness: 1, roughness: 0.02, transparent: true, opacity: 0.05, depthWrite: false, envMapIntensity: 2.2, side: THREE.DoubleSide, forceSinglePass: true }), 0.80, 2.8, 0.75),
   vidrio_color: () => conCanto(vc({ metalness: 0.35, roughness: 0.05, transparent: true, opacity: 0.74, depthWrite: false, envMapIntensity: 1.8 }), 0.96, 2.0),
   liquido: () => vc({ roughness: 0.08, metalness: 0.0, envMapIntensity: 0.7 }),
   acero_pulido: () => S({ color: col(0.80, 0.80, 0.79), metalness: 0.55, roughness: 0.26, envMapIntensity: 0.6 }),
@@ -881,7 +881,7 @@ Object.assign(RECETAS, {
   cuero: () => vc({ roughness: 0.48, map: fina('cuero', granoCuero, 0.07), bumpMap: fina('cuero', granoCuero, 0.07), bumpScale: 0.7, side: THREE.DoubleSide }),
   mimbre: () => vc({ roughness: 0.85, map: fina('mimbre', mimbre, 0.045, 128), bumpMap: fina('mimbre', mimbre, 0.045, 128), bumpScale: 1.4, side: THREE.DoubleSide }),
   madera_obj: () => vc({ color: col(...deriva('teca')), roughness: 0.5, map: fina('veta_clara', vetaClara, 0.22), bumpMap: fina('veta_clara', vetaClara, 0.22), bumpScale: 0.35 }),
-  piedra_obj: () => vc({ roughness: 0.92, map: fina('poros', poros, 0.08), bumpMap: fina('poros', poros, 0.08), bumpScale: 1.8, side: THREE.DoubleSide }),
+  piedra_obj: () => vc({ roughness: 0.92, map: fina('poros', poros, 0.08), bumpMap: fina('poros', poros, 0.08), bumpScale: 0.9, side: THREE.DoubleSide }),
   papel: () => vc({ roughness: 0.9, side: THREE.DoubleSide }),
   mate: () => vc({ roughness: 0.85, side: THREE.DoubleSide }),
   satinado: () => vc({ roughness: 0.4, side: THREE.DoubleSide }),

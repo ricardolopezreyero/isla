@@ -203,8 +203,8 @@ def cafetera_capsulas(o):
     with o.en(0, -0.140 + 0.008, 0.012):                           # tanque con su agua y tapa
         lofta(o, [R(0.104, 0.036, 0, 0.0, 0.014), R(0.108, 0.040, 0, 0.004, 0.016), R(0.108, 0.040, 0, 0.196, 0.016)], "cristal", None, 50, tapas=(True, False)); lofta(o, [R(0.102, 0.034, 0, 0.006, 0.013), R(0.102, 0.034, 0, 0.128, 0.013)], "cristal", None, 50, tapas=(False, True))
         lofta(o, [R(0.110, 0.042, 0, 0.196, 0.016), R(0.111, 0.043, 0, 0.199, 0.016), R(0.108, 0.040, 0, 0.206, 0.015)], "satinado", "#2a2a2c", 40)
-    for x in (-0.016, 0.016):                                      # corto y largo
-        with o.en(x, 0.1180, 0.186, rx=-84):
+    for z in (0.168, 0.193):                                       # corto y largo, uno sobre otro (lado a lado parecían ojos)
+        with o.en(0, 0.1200 - 0.14 * max(0, z - 0.180), z, rx=-86):
             o.revolucion([(0.0085, 0), (0.0082, 0.0026), (0.0066, 0.0030), (0, 0.0026)], "laton", 8, suave=40)
 
 

@@ -14,9 +14,11 @@
 #   sofa_manta        arriba del brazo derecho · divan_vestido y camastro_toalla: sobre la colchoneta
 from familias.habitacion import NUMEROS, _placa
 from lib import conjunto
+from sombra import junta, viste
 
 _RLR = "Ricardo López Reyero"
 V4 = "ABCD"
+viste("habitacion")                                                # pliegues, fondos y contactos con su sombra, en todos los objetos de la familia
 
 
 # ── Puerta y pasillo ────────────────────────────────────────────────────────────────────────────────────────
@@ -79,6 +81,7 @@ def recibidor_cuarto(c, var):
 
 
 @conjunto("closet_vestido", "Clóset con batas, ganchos y caja fuerte", variantes=V4, radio=11, donde="tramo abierto del clóset")
+@junta(celdas=110, fuerza=0.42)
 def closet_vestido(c, var):
     B, R = 1.29, 1.452
     col = {"A": ("bata_blanca", "bata_blanca", "camisa_lino", "guayabera"), "B": ("bata_arena", "bata_arena", "vestido_coral", None),
@@ -104,6 +107,7 @@ def closet_vestido(c, var):
 
 # ── Cama ────────────────────────────────────────────────────────────────────────────────────────────────────
 @conjunto("cama_ropa", "Ropa de cama", variantes=V4, radio=14, esencial=True, donde="cama king")
+@junta(celdas=120, fuerza=0.40, alcance=0.25)
 def cama_ropa(c, var):
     ed, m, coj, lum = {"A": ("edredon_blanco", "manta_mar", "cojin_turquesa", "cojin_lumbar_mar"), "B": ("edredon_arena", "manta_coral", "cojin_coral", "cojin_lumbar_barro"),
                        "C": ("edredon_celeste", "manta_arena", "cojin_arena", "rulo_lino"), "D": ("colcha_acolchada", "manta_noche", "cojin_arena", "cojin_lumbar_mar")}[var]
@@ -307,6 +311,7 @@ def terraza_rincon(c, var):
 
 
 @conjunto("terraza_tendedero", "Barra con trajes de baño y toalla", variantes=V4, radio=13, donde="costado de la terraza, a nivel de piso")
+@junta(celdas=100, fuerza=0.40)
 def terraza_tendedero(c, var):
     H = 1.55
     c.pon("tendedero_teca", 0, 0, H)

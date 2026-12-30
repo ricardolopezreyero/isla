@@ -10,9 +10,11 @@
 #   tina_vestida       centro de la tina a nivel de piso, larga en Y; llave y banquito en +X
 #   wc_vestido         eje del sanitario a nivel de piso; muro en −Y
 from lib import conjunto
+from sombra import junta, viste
 
 _RLR = "Ricardo López Reyero"
 V4 = "ABCD"
+viste("bano")                                                      # la sombra de cada pliegue y de cada fondo (sombra.py)
 
 
 @conjunto("lavabo_vestido", "Lavabo doble servido", variantes=V4, radio=11, donde="cubierta del lavabo doble")
@@ -32,6 +34,7 @@ def lavabo_vestido(c, var):
 
 
 @conjunto("toallero_muro", "Toallero tibio con toallas", variantes=V4, radio=12, donde="muro del baño (52 cm)")
+@junta(celdas=110, fuerza=0.42)
 def toallero_muro(c, var):
     if var == "D":                                                 # escalera de teca recargada
         c.pon("escalera_toallas", 0, 0, 0)
