@@ -88,6 +88,7 @@ export async function monta(mundo) {
   const cercaMuelle = (e, n) => muelles.some(p => (p.e - e) ** 2 + (p.n - n) ** 2 < 150 * 150);
 
   // ── Horneado: todas las rocas de una celda de 520 m van a una sola malla ─────────────────────
+  const VE_FONDO = 190;                                                        // hasta dónde se ven las piedras del fondo (m): más allá las tapa el agua
   const CELDA = 520, lotes = new Map(), choque = { p: [], n: 0 }, piedras = [], espumas = [];
   const m4 = new THREE.Matrix4(), m3 = new THREE.Matrix3(), q4 = new THREE.Quaternion(), eu = new THREE.Euler(), v = new THREE.Vector3(), nn = new THREE.Vector3(), esc = new THREE.Vector3();
   const cuenta = { risco: 0, bloque: 0, canto: 0, guijarro: 0 };
@@ -96,12 +97,12 @@ export async function monta(mundo) {
    * Pone una roca. (e, n) mapa; yc centro; sx, sy, sz semiejes; tono [r, g, b]; musgo 0–1 (verde en lo que mira arriba).
    * choca: también estorba el paso y se puede pisar.
    */
-  function pon(tipo, e, n, yc, sx, sy, sz, { giro = r() * 6.283, vuelco = 0.22, tono = [1, 1, 1], musgo = 0, choca = false } = {}) {
+  function pon(tipo, e, n, yc, sx, sy, sz, { giro = r() * 6.283, vuelco = 0.22, tono = [1, 1, 1], musgo = 0, choca = false, fondo = false } = {}) {
     const fs = FORMAS[tipo], F = fs[Math.floor(r() * fs.length)];
     m4.compose(v.set(e, yc, -n), q4.setFromEuler(eu.set((r() - 0.5) * 2 * vuelco, giro, (r() - 0.5) * 2 * vuelco, 'YXZ')), esc.set(sx, sy, sz));
     m3.getNormalMatrix(m4);
-    const k = Math.floor(e / CELDA) * 4096 + Math.floor(n / CELDA);
-    let L = lotes.get(k); if (!L) lotes.set(k, L = { p: [], n: [], u: [], c: [] });
+    const lado = fondo ? CELDA / 2 : CELDA, ce = Math.floor(e / lado), cn = Math.floor(n / lado), k = (fondo ? 'f' : '') + ce + ',' + cn;
+    let L = lotes.get(k); if (!L) lotes.set(k, L = { p: [], n: [], u: [], c: [], fondo, e: (ce + 0.5) * lado, ne: (cn + 0.5) * lado });
     const t0 = 0.86 + r() * 0.28, P = [0, 0, 0, 0, 0, 0, 0, 0, 0], N = [0, 0, 0, 0, 0, 0, 0, 0, 0];
     for (let i = 0; i < F.nv; i += 3) {
       let fx = 0, fy = 0, fz = 0;
@@ -128,7 +129,7 @@ export async function monta(mundo) {
     }
   }
   const BASALTO = () => { const k = 0.52 + r() * 0.2; return [k * 0.84, k * 0.93, k * 1.02]; };
-  const FONDO = () => { const k = 0.78 + r() * 0.3; return [k * 1.02, k * 0.94, k * 0.78]; };      // piedra con costra viva: tibia
+  const FONDO = () => { const k = 0.50 + r() * 0.22; return [k * 0.52, k * 0.94, k * 0.86]; };      // piedra con costra viva; el agua se come el rojo
   const CLARA = () => { const k = 0.95 + r() * 0.3; return [k, k * 0.95, k * 0.86]; };
 
   /** Risco que sale del mar: base en el fondo, `sobre` metros fuera del agua. Devuelve su radio a flor de agua. */
@@ -248,16 +249,16 @@ export async function monta(mundo) {
     const m = 2 + (r() * 3 | 0), g = 0.9 + r() * r() * 2.6;
     for (let i = 0; i < m; i++) {
       const baja = 3 + r() * 11, a = r() * 6.283, d = i * g * 0.7, pe = ce - gx / p0 * baja + Math.cos(a) * d, pn = cn - gy / p0 * baja + Math.sin(a) * d;
-      peña('bloque', pe, pn, i ? 0.4 + r() * g * 0.6 : g, { tono: FONDO(), sale: 0.3 + r() * 0.25, vuelco: 0.4 });
+      peña('bloque', pe, pn, i ? 0.4 + r() * g * 0.6 : g, { tono: FONDO(), sale: 0.3 + r() * 0.25, vuelco: 0.4, fondo: true });
     }
   }
   // Arcos: dos patas y un lomo de bloques encajados; se pasa nadando por debajo
   for (const [ae, an, rumbo, ancho, alto, grueso] of ARCOS) {
     r.en('arco', ae, an);
-    const a = rumbo * Math.PI / 180, dx = Math.sin(a), dn = Math.cos(a), h0 = altura(ae - dx * ancho / 2, an - dn * ancho / 2), h1 = altura(ae + dx * ancho / 2, an + dn * ancho / 2), N = 13;
+    const a = rumbo * Math.PI / 180, dx = Math.sin(a), dn = Math.cos(a), h0 = altura(ae - dx * ancho / 2, an - dn * ancho / 2), h1 = altura(ae + dx * ancho / 2, an + dn * ancho / 2), N = 16;
     for (let i = 0; i <= N; i++) {
-      const u = i / N, t = Math.PI * u, x = -Math.cos(t) * ancho / 2, y = Math.pow(Math.sin(t), 0.72) * alto, g = grueso * (1.15 - 0.42 * Math.sin(t)) * (0.85 + r() * 0.3), w = (r() - 0.5) * 0.7;
-      pon(i % 3 ? 'bloque' : 'risco', ae + dx * x + dn * w, an + dn * x - dx * w, h0 + (h1 - h0) * u + y, g * 1.05, g * 0.95, g * (1.0 + r() * 0.3), { giro: a + r() * 0.6, vuelco: 0.3, tono: FONDO(), choca: true });
+      const u = i / N, t = Math.max(0, Math.min(Math.PI, Math.PI * u + (r() - 0.5) * 0.08)), x = -Math.cos(t) * ancho / 2, y = Math.pow(Math.max(0, Math.sin(t)), 0.72) * alto, g = grueso * (1.15 - 0.42 * Math.sin(t)) * (0.85 + r() * 0.3), w = (r() - 0.5) * 0.7;
+      pon('risco', ae + dx * x + dn * w, an + dn * x - dx * w, h0 + (h1 - h0) * u + y, g * 1.05, g * 0.95, g * (1.0 + r() * 0.3), { giro: a + r() * 0.6, vuelco: 0.3, tono: FONDO(), choca: true, fondo: true });
     }
   }
 
@@ -289,12 +290,14 @@ export async function monta(mundo) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, rMoj * 0.85);');
   };
   mat.customProgramCacheKey = () => 'roca-mojada';
+  const hondas = [];                                                           // lo del fondo del mar: sólo se dibuja de cerca y casi a flor de agua, y no da sombra
   for (const L of lotes.values()) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(L.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(L.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(L.c, 3));
     g.computeBoundingSphere();
-    const malla = new THREE.Mesh(g, mat); malla.castShadow = true; malla.receiveShadow = true; malla.matrixAutoUpdate = false;
+    const malla = new THREE.Mesh(g, mat); malla.castShadow = !L.fondo; malla.receiveShadow = true; malla.matrixAutoUpdate = false;
+    if (L.fondo) { malla.visible = false; hondas.push({ malla, x: L.e, z: -L.ne }); }
     grupo.add(malla);
   }
   if (choque.n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(choque.p, 3)); mundo.colisiones.agrega(g); }
@@ -347,6 +350,7 @@ export async function monta(mundo) {
   return {
     piedras, total, cuenta,
     actualiza(dt, t) {
+      const p = mundo.camara.position; for (let i = 0; i < hondas.length; i++) { const o = hondas[i]; o.malla.visible = p.y < 25 && Math.max(Math.abs(p.x - o.x), Math.abs(p.z - o.z)) < CELDA / 4 + VE_FONDO; }
       if (espuma) { espuma.material.uniforms.uT.value = t; if (mundo.amb.luzAgua) espuma.material.uniforms.uLuz.value.copy(mundo.amb.luzAgua); }
     },
   };

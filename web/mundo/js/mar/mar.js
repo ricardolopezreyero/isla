@@ -111,11 +111,12 @@ vec3 fondoMar(vec3 p, vec3 n, vec3 tx, vec3 nt, float d){
   float m = texture2D(tArr, uv / uLado + 0.5).r;
   m = smoothstep(0.22, 0.62, m + (fbm(uv * 0.11) - 0.5) * 0.55);
   m *= 0.30 + 0.70 * smoothstep(0.38, 0.62, fbm(uv * 0.33 + 5.0));      // entre los corales quedan canales de arena blanca
-  m = max(m, smoothstep(0.07, 0.20, 1.0 - n.y + (mo0 - 0.47) * 0.10));      // en la pared la arena no se sostiene: roca con costra viva
+  float empina = smoothstep(0.07, 0.20, 1.0 - n.y + (mo0 - 0.47) * 0.10); m = max(m, empina);      // en la pared la arena no se sostiene: roca con costra viva
   float mo = fbm(uv * 1.7);
   vec3 pav = mix(vec3(0.30, 0.27, 0.18), vec3(0.56, 0.47, 0.34), mo) * (0.55 + 0.55 * tono);
   pav = mix(pav, vec3(0.52, 0.30, 0.36) * tono, smoothstep(0.60, 0.72, fbm(uv * 0.9 + 31.0)) * 0.6);     // alga coralina rosada
-  vec3 alb = mix(arena * (0.97 + 0.03 * riz * cerca), pav, m * 0.8);
+  pav *= 1.0 - empina * (0.42 + 0.30 * smoothstep(0.40, 0.60, fbm(vec2(p.y * 0.9, mo0 * 4.0))));
+  vec3 alb = mix(arena * (0.97 + 0.03 * riz * cerca), pav, m * (0.8 + 0.2 * empina));
   // Relieve: grano de la arena y rizaduras (más planas donde hay pavimento)
   float kr = 0.10 * (1.0 - m) * cerca;
   vec3 N = normalize(n + vec3(nt.x * 0.22 + cos(fz) * 0.83 * kr, 0.0, -nt.y * 0.22 - cos(fz) * 0.56 * kr));

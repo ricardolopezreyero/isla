@@ -17,7 +17,7 @@ from geo import crestas, fbm, pol, ruido, suave
 
 _RLR = "Ricardo López Reyero"
 AJUSTE = dict(
-    loma=10.0, lomita=5.0, monte=15.0,             # llano: lomas de ~150 m y lomitas de ~50 m · monte: quiebres grandes de la ladera
+    loma=13.5, lomita=9.5, monte=15.0,             # llano: lomas de ~150 m y lomitas de ~50 m · monte: quiebres grandes de la ladera
     escalon=1.5,                                  # terraza marina vieja que cruza el llano (medio alto)
     agua=0.0100,                                  # cuánto talla el agua
     vueltas=((16, 60, 84, 1.0), (8, 40, 38, 1.0), (4, 18, 20, 0.9)),      # (retícula en m, vueltas, desde qué tamaño de ladera hay cauce, qué tanto se nota)
@@ -147,7 +147,7 @@ def _isla(T):
     q = A["loma"] * (fbm(e / 150, n / 150, 3, 211) - 0.45) * 2.6 + A["lomita"] * (fbm(e / 52, n / 52, 2, 212) - 0.47) * 2.2
     q = q * (1 - lad) + lad * (A["monte"] * (fbm(e / 240, n / 240, 4, 213) - 0.5) * 2.4 + 9.0 * (crestas(e / 110, n / 110, 4, 214) - 0.5))
     borde = 285 + 150 * (fbm(E / 330, N / 330, 3, 215) - 0.5); q = q + A["escalon"] * (2 * suave(-13, 13, D - borde) - 1) * suave(150, 20, np.abs(D - borde)) * (1 - wa)
-    S = np.where(tierra, S + q * suave(48, 125, D) * suave(180, 235, rho), S)
+    S = np.where(tierra, S + q * suave(46, 100, D) * suave(180, 235, rho), S)
     ang = np.arctan2(E - geo.VOLCAN[0], N - geo.VOLCAN[1]); ux, uy = np.sin(ang), np.cos(ang); anillo = suave(25, 105, rho) * suave(215, 178, rho)       # el cráter: filo mellado, canales y repisas por dentro
     S = S + anillo * (15 * (crestas(ux * 3.1 + 5 + rho / 260, uy * 3.1 + rho / 260, 4, 216) - 0.62) + 14 * (fbm(ux * 1.7 + 3, uy * 1.7 + 8, 3, 217) - 0.5) * suave(110, 150, rho)); S = S + (_repisas(S, E, N, 13.0) - S) * anillo * suave(150, 130, rho) * 0.55
     S = np.where(tierra & (D > 45), np.maximum(S, 1.9 + 0.5 * suave(45, 200, D)), S)
@@ -228,7 +228,7 @@ def _mar(T, H):
     pin = np.zeros(S.shape)
     for i, (pe, pn, punta, r) in enumerate(pinaculos(T)):
         v = _ventana(T, pe, pn, 70); de, dn = E[v] - pe, N[v] - pn; g = np.arctan2(de, dn); d = np.hypot(de, dn) / (r * (0.72 + 0.62 * fbm(np.sin(g) * 1.6 + i * 3.7, np.cos(g) * 1.6 + 9, 2, 561)))
-        t = punta - 1.6 * d ** 2 - np.maximum(d - 0.55, 0) * r * 1.35 + 2.0 * (fbm(E[v] / 11, N[v] / 11, 2, 562) - 0.5); y = S[v]; m = np.maximum(y, t); pin[v] = np.maximum(pin[v], suave(0.3, 2.5, m - y)); S[v] = m
+        t = punta + 1.2 - 5.5 * np.minimum(d, 0.55) - np.maximum(d - 0.45, 0) * r * 1.3 + 2.6 * (fbm(E[v] / 11, N[v] / 11, 2, 562) - 0.5); y = S[v]; m = np.maximum(y, t); pin[v] = np.maximum(pin[v], suave(0.3, 2.5, m - y)); S[v] = m
     # 7) Agua para los barcos: donde había más de 3.4 m sigue habiéndolos; y nada pasa del fondo que cabe en el archivo
     S = np.where(H0 < -3.4, np.minimum(S, -3.4), np.minimum(S, H0 + 0.35 * np.abs(H0))); S = np.maximum(S, -48.0)
     return np.where(mar, H0 + (S - H0) * suave(30, 70, x), H), dict(lomo=fuerza * suave(0.35, 0.8, lomo) * mar, pinaculo=pin * mar)
@@ -335,7 +335,7 @@ def viste(T, m):
     """Retoca las máscaras de suelo (arena, roca, jardín, selva) con lo que sabe el relieve: lava pelona, dunas de arena y cauces de piedra."""
     X = T.relieve; libre = 1 - np.maximum(T.claro, T.jardin); lava, duna = X["lava"] * libre, suave(0.22, 0.75, X["duna"] + 0.8 * (fbm(T.E / 13, T.N / 13, 3, 602) - 0.5)) * suave(8.5, 6.0, T.H) * (T.D > 0)
     cauce = suave(6.2, 8.2, X["flujo"]) * (T.D > 40) * libre * suave(0.02, 0.10, m["pend"]) * suave(0.34, 0.56, fbm(T.E / 30, T.N / 30, 3, 603))
-    ralo = 0.9 * (fbm(T.E / 19, T.N / 19, 3, 601) - 0.5) + 1.5 * (fbm(T.E / 55, T.N / 55, 3, 604) - 0.5) * (1 - T.claro); m["jardin"] = m["jardin"] * suave(0.22, 0.70, m["jardin"] + ralo)      # orilla irregular: el jardín no acaba en círculo
+    ralo = 0.9 * (fbm(T.E / 19, T.N / 19, 3, 601) - 0.5) ; tu = [64 * (fbm(T.E / 42, T.N / 42, 3, k) - 0.5) for k in (604, 605)]; m["jardin"] = T._bil(m["jardin"], T.E + tu[0], T.N + tu[1]) * (T.D > 0); m["jardin"] = m["jardin"] * suave(0.22, 0.70, m["jardin"] + ralo)      # orilla irregular: el jardín no acaba en círculo
     m["arena"] = np.maximum(m["arena"], duna * (1 - T.claro)); queda = 1 - m["arena"]
     m["roca"] = np.maximum(m["roca"], np.maximum(0.92 * lava, 0.72 * cauce)) * queda; m["jardin"] = m["jardin"] * queda; m["selva"] = m["selva"] * queda * (1 - 0.88 * lava) * (1 - 0.6 * cauce)
     piedra = np.maximum(np.maximum(X["pinaculo"], 0.62 * X["lomo"]), suave(0.38, 0.75, m["pend"])) * suave(-45, -75, T.D)      # en el fondo: roca en pináculos, lomos y paredes; lo demás, arena

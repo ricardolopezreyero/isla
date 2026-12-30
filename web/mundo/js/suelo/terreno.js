@@ -282,7 +282,7 @@ export class Terreno {
         if (!cerca) { if (b.visible) { b.visible.visible = false; b.visible = null; b.nivel = -1; } continue; }
       }
       const d = Math.hypot(camPos.x - b.cx, camPos.z - b.cz, (camPos.y - b.cy) * 0.6);
-      let nivel = d < DIST[0] ? 0 : d < DIST[1] ? 1 : d < DIST[2] ? 2 : 3; if (b.risco && nivel > 1) nivel = 1;
+      let nivel = d < DIST[0] ? 0 : d < DIST[1] ? 1 : d < DIST[2] ? 2 : 3; if (nivel > 1 && b.risco && (camPos.x - b.cx) * b.cx + (camPos.z - b.cz) * b.cz > 0) nivel = 1;      // sólo si la pared se ve de frente (desde el mar)
       if (!forzar && nivel > b.nivel && d < (DIST[b.nivel] || 1e9) * 1.12) nivel = b.nivel;   // histéresis
       if (nivel === b.nivel) continue;
       if (b.visible) b.visible.visible = false;
