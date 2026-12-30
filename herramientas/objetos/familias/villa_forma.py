@@ -30,6 +30,28 @@ def sobria(o):
     o.esfera = lambda r, mat, seg=10, anillos=6, *a, **k: esf(r, mat, *((min(seg, 5), min(anillos, 3)) if r < 0.012 else (seg, anillos)), *a, **k)
 
 
+VIVOS = dict(textil=0.045, lino_cama=0.035, rizo=0.045, terciopelo=0.06, cuero=0.075, madera_obj=0.075, piedra_obj=0.07, loza=0.028, mimbre=0.09, papel=0.02, comida=0.05, seda=0.03, cera=0.02)
+
+
+def acaba(o):
+    """La mano final, ya con la pieza armada: la veta corre a lo largo de cada tabla o de cada pieza torneada, como en un trozo macizo, y el color
+    de lo natural (madera, cuero, barro, lino) varía apenas de un lado a otro: nada en una casa es de un solo color exacto."""
+    for mat, p in o.partes.items():
+        if mat not in VIVOS: continue
+        for k, q in enumerate(p["P"]):
+            if not len(q): continue
+            m = q.mean(0); h = azar(int(round(m[0] * 40) * 7 + round(m[1] * 40) * 131 + round(m[2] * 40) * 1009))
+            if mat == "madera_obj" and len(q) > 3:
+                w, e = np.linalg.eigh(np.cov((q - m).T) + np.eye(3) * 1e-12)            # el eje largo es la veta; las capas del tronco, al sesgo
+                if w[2] > 1.35 * w[1]:
+                    a = e[:, 2] * (1 if e[np.argmax(abs(e[:, 2])), 2] > 0 else -1); b = e[:, 1] * 0.80 + e[:, 0] * 0.60
+                    p["UV"][k] = np.column_stack([(q - m) @ a + h * 3.7, (q - m) @ b + h * 1.9])
+            x, y, z = (q * (17.0, 19.0, 23.0)).T; f = VIVOS[mat]
+            n = 0.5 * np.sin(x + 1.7 * np.sin(z * 0.7 + h * 9)) * np.cos(y * 0.9 + h * 5) + 0.35 * np.sin(x * 2.3 + y * 1.9 + z * 2.1 + h * 20)
+            if mat in ("madera_obj", "mimbre"): n = 0.55 * n + 0.9 * (h - 0.5)
+            p["C"][k] = np.clip(np.asarray(p["C"][k], dtype=float) * (1 + f * n)[:, None], 0, 1)
+
+
 # ── Torno ───────────────────────────────────────────────────────────────────────────────────────────────────
 def liso(pf, n, quiebre=42.0, colores=None):
     """Curva que pasa por todos los puntos de `pf` = [(radio, z)…]. Donde el perfil gira más de `quiebre` grados se respeta la arista
@@ -316,8 +338,9 @@ def abierto(o, w, l, g, tapa, pasta="#5a3a26", mat="papel"):
         P = np.array([(x, y, z) for y in (-h, h) for x, zz in zip(xs, zs) for z in (0.003, zz - 0.0002)] + [(xs[-1], y, z) for y in (-h, h) for z in (0.003, zs[-1] - 0.0002)]); q = 2 * (m + 1)
         T = np.array([t for i in range(m) for a in [2 * i] for t in ((a, a + 2, a + 3), (a, a + 3, a + 1), (q + a, q + a + 3, q + a + 2), (q + a, q + a + 1, q + a + 3))] + [(2 * q, 2 * q + 2, 2 * q + 3), (2 * q, 2 * q + 3, 2 * q + 1)])
         o.malla(P, T if lado > 0 else T[:, [0, 2, 1]], "papel", lambda P: np.stack([mezcla("#d9ccb0", "#f3ebd8", min(1, max(0, (p[2] - 0.003) / g))) for p in P]), 20)
-    if o.fino:                                                                          # la hoja levantada
-        tela(o, lambda u, v: (W * u * 0.985, (v - 0.5) * l * 0.94, alto(u) + 0.012 * u ** 1.6 * (0.6 + 0.4 * v)), np.linspace(0.06, 1, 13), (0, 0.5, 1), "papel", "#f3ebd8")
+    if o.fino:                                                                          # la hoja levantada, con su misma impresión
+        q = [(u, v) for v in (0, 0.5, 1) for u in np.linspace(0.06, 1, 13)]; T = np.array([t for j in range(2) for i in range(12) for k in [j * 13 + i] for t in ((k, k + 1, k + 14), (k, k + 14, k + 13))])
+        o.malla(np.array([(W * u * 0.985, (v - 0.5) * l * 0.94, alto(u) + 0.0004 + 0.012 * u ** 1.6 * (0.6 + 0.4 * v)) for u, v in q]), T, tapa[0], None, 180, np.array([(um + (u1 - u0) / 2 * u, v1 + (v0 - v1) * v) for u, v in q]))
 
 
 # ── Jardín ──────────────────────────────────────────────────────────────────────────────────────────────────

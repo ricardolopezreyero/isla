@@ -807,12 +807,18 @@ export const TRAMAS = [{ nombre: 'tejido', f: tejidoFino, m: 0.05, relieve: 0.00
   { nombre: 'seda', f: hiloSeda, m: 0.03, relieve: 0.00002, tinta: 0.6 }, { nombre: 'terciopelo', f: pelusa, m: 0.09, relieve: 0.00012, tinta: 1 }];
 export function lienzoTrama(f, L) { const cv = document.createElement('canvas'); cv.width = cv.height = L; const g = cv.getContext('2d', { willReadFrequently: true }); semilla = 7 + f.name.length * 977; f(g, L); return g.getImageData(0, 0, L, L).data; }
 /** Cristal barato y creíble: casi invisible de frente, brillante y más opaco en el canto (como el vidrio de verdad). */
-function conCanto(m, fuerza = 0.85, potencia = 2.4) {
+function conCanto(m, fuerza = 0.85, potencia = 2.4, borde = 0) {      // `borde`: cuánto se oscurece el canto, que en el vidrio real junta el tono de lo que hay detrás
   m.onBeforeCompile = sh => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
-      `float canto = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ${potencia.toFixed(2)});\n  diffuseColor.a = mix(diffuseColor.a, ${fuerza.toFixed(2)}, canto);\n  outgoingLight += canto * 0.10;\n  #include <opaque_fragment>`);
+      `float canto = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ${potencia.toFixed(2)});\n  diffuseColor.a = mix(diffuseColor.a, ${fuerza.toFixed(2)}, canto);\n  outgoingLight = mix(outgoingLight + canto * 0.10, vec3(0.34, 0.42, 0.40) * dot(outgoingLight, vec3(0.34)), canto * ${borde.toFixed(2)});\n  #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `canto${fuerza}_${potencia}`;
+  m.customProgramCacheKey = () => `canto${fuerza}_${potencia}_${borde}`;
+  return m;
+}
+/** Tela con pelillo: a contraluz la orilla se aclara, como pasa con el lino, la toalla y el terciopelo. Una cuenta por punto, sin capas de más. */
+function conPelillo(m, f) {
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= 1.0 + ${f.toFixed(2)} * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 3.0);\n  #include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => `pelillo${f}`;
   return m;
 }
 const vc = (o) => S({ vertexColors: true, ...o });
@@ -823,21 +829,21 @@ function impreso(nombre) {                                         // atlas de e
 }
 Object.assign(RECETAS, {
   porcelana: () => S({ color: col(0.94, 0.935, 0.91), roughness: 0.2, envMapIntensity: 0.8, side: THREE.DoubleSide }),
-  loza: () => vc({ roughness: 0.34, envMapIntensity: 0.7, side: THREE.DoubleSide }),
-  cristal: () => conCanto(S({ color: col(0.94, 0.98, 0.99), metalness: 1, roughness: 0.02, transparent: true, opacity: 0.05, depthWrite: false, envMapIntensity: 2.2, side: THREE.DoubleSide, forceSinglePass: true }), 0.72, 3.4),
-  vidrio_color: () => conCanto(vc({ metalness: 0.35, roughness: 0.05, transparent: true, opacity: 0.74, depthWrite: false, envMapIntensity: 1.8 }), 0.96, 2.0),
+  loza: () => vc({ roughness: 0.27, envMapIntensity: 0.8, side: THREE.DoubleSide }),
+  cristal: () => conCanto(S({ color: col(0.94, 0.98, 0.99), metalness: 1, roughness: 0.02, transparent: true, opacity: 0.05, depthWrite: false, envMapIntensity: 2.2, side: THREE.DoubleSide, forceSinglePass: true }), 0.80, 2.8, 0.62),
+  vidrio_color: () => conCanto(vc({ metalness: 0.35, roughness: 0.05, transparent: true, opacity: 0.74, depthWrite: false, envMapIntensity: 1.8 }), 0.96, 2.0, 0.30),
   liquido: () => vc({ roughness: 0.08, metalness: 0.0, envMapIntensity: 0.7 }),
-  acero_pulido: () => S({ color: col(0.80, 0.80, 0.79), metalness: 0.55, roughness: 0.26, envMapIntensity: 0.6 }),
+  acero_pulido: () => S({ color: col(0.80, 0.80, 0.79), metalness: 0.85, roughness: 0.2, envMapIntensity: 0.85 }),
   acero_cepillado: () => S({ color: col(0.74, 0.75, 0.76), metalness: 1, roughness: 0.36 }),
   plata: () => S({ color: col(0.95, 0.93, 0.88), metalness: 0.85, roughness: 0.24, envMapIntensity: 0.95, side: THREE.DoubleSide }),
   cobre: () => S({ color: col(0.86, 0.50, 0.34), metalness: 0.8, roughness: 0.28, envMapIntensity: 0.8, side: THREE.DoubleSide }),
   hierro: () => S({ color: col(0.045, 0.045, 0.05), metalness: 0.55, roughness: 0.62, side: THREE.DoubleSide }),
   metal: () => vc({ metalness: 1, roughness: 0.2, side: THREE.DoubleSide }),
   seda: () => vc({ roughness: 0.34, map: fina('hilo_seda', hiloSeda, 0.03), side: THREE.DoubleSide }),
-  terciopelo: () => vc({ roughness: 0.96, map: fina('pelusa', pelusa, 0.09), side: THREE.DoubleSide }),
-  textil: () => vc({ roughness: 0.95, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), bumpMap: fina('tejido_fino', tejidoFino, 0.05), bumpScale: 0.5 }),
+  terciopelo: () => conPelillo(vc({ roughness: 0.96, map: fina('pelusa', pelusa, 0.09), side: THREE.DoubleSide }), 0.85),
+  textil: () => conPelillo(vc({ roughness: 0.95, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), bumpMap: fina('tejido_fino', tejidoFino, 0.05), bumpScale: 0.6 }), 0.28),
   lino_cama: () => { const r = CHICO ? 256 : 512; return vc({ roughness: 0.93, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), normalMap: t('arrugas', () => arrugas(r, 0.85)), normalScale: new THREE.Vector2(1, 1) }); },
-  rizo: () => vc({ roughness: 1, side: THREE.DoubleSide, map: fina('rizo', rizo, 0.06), bumpMap: fina('rizo', rizo, 0.06), bumpScale: 1.6 }),
+  rizo: () => conPelillo(vc({ roughness: 1, side: THREE.DoubleSide, map: fina('rizo', rizo, 0.06), bumpMap: fina('rizo', rizo, 0.06), bumpScale: 1.6 }), 0.40),
   cuero: () => vc({ roughness: 0.48, map: fina('cuero', granoCuero, 0.07), bumpMap: fina('cuero', granoCuero, 0.07), bumpScale: 0.7, side: THREE.DoubleSide }),
   mimbre: () => vc({ roughness: 0.85, map: fina('mimbre', mimbre, 0.045, 128), bumpMap: fina('mimbre', mimbre, 0.045, 128), bumpScale: 1.4, side: THREE.DoubleSide }),
   madera_obj: () => vc({ color: col(...deriva('teca')), roughness: 0.5, map: fina('veta_clara', vetaClara, 0.22), bumpMap: fina('veta_clara', vetaClara, 0.22), bumpScale: 0.35 }),

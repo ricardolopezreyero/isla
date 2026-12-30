@@ -13,15 +13,24 @@ lib_ = _cosa("librero")
 TONOS_LIBRO = ("#ddd5c3", "#33464f", "#a9674a", "#c2a06a", "#66735c", "#6e3a36", "#e6dcc6", "#3c3b3a", "#93a39a", "#a8855f", "#2b4550", "#e9e2d2")
 
 
+def _tejuelo(o, g, f, h, k):
+    """El título, a lo largo del lomo y doblado con él; se lee de arriba abajo."""
+    al = min(g * 0.86, 0.030); L = min(al * 6.25, h * 0.66); al = L / 6.25; u0, v0, u1, v1 = ATLAS.uv(f"lomo_{int(F.azar(k, 21) * 24) % 24}"); m = 4 if o.fino else 1; zc = h * 0.52; P, U = [], []
+    for i in range(m + 1):
+        x = al * (i / m - 0.5); y = f / 2 - 0.0045 + 0.0045 * math.sqrt(max(0.0, 1 - (2 * x / g) ** 2)) + (0.0004 if o.fino else 0.0006)
+        for s in (-1, 1): P.append((x, y, zc + s * L / 2)); U.append((u1 if s < 0 else u0, v0 + (v1 - v0) * i / m))
+    o.malla(np.array(P), np.array([t for i in range(m) for q in [2 * i] for t in ((q, q + 1, q + 3), (q, q + 3, q + 2))]), IMP, None, 180, np.array(U))
+
+
 def _tomo(o, g, f, h, c, k):
     """Libro parado, el lomo hacia +Y: pastas que vuelan sobre las hojas, lomo redondo con nervios y su tejuelo con título."""
-    osc = F.azar(k, 8) > 0.45; oro = "#c8a35a" if sum(mezcla(c, c, 0)) < 1.9 else "#5a4632"
+    osc = F.azar(k, 8) > 0.28; oro = "#c8a35a" if sum(mezcla(c, c, 0)) < 1.9 else "#5a4632"
     if not o.fino:
         P = [(g / 2, -f / 2), (g / 2, f / 2 - 0.004), (0, f / 2), (-g / 2, f / 2 - 0.004), (-g / 2, -f / 2)]
         o.extrusion(P, h, "papel", c, suave=55)
         with o.en(0, -0.004, h + 0.0002): o.lamina(g - 0.006, f - 0.012, "papel", "#e3d8c0")
         if osc:
-            with o.en(0, f / 2 + 0.0004, h * 0.74, rx=90, rz=180): o.lamina(g * 0.55, 0.030, "satinado", oro)
+            _tejuelo(o, g, f, h, k)
         return
     p = 0.0022; n = 5; yl = f / 2 - 0.0045
     lomo = [((g / 2) * math.cos(a), yl + 0.0045 * math.sin(a)) for a in [PI * i / n for i in range(n + 1)]]; den = [((g / 2 - p) * math.cos(a), yl - 0.001 + 0.0030 * math.sin(a)) for a in [PI * i / n for i in range(n + 1)]]
@@ -30,16 +39,10 @@ def _tomo(o, g, f, h, c, k):
     F.hilo(o, [(-g / 2 + p, yl - 0.001, h - 0.0024), (0, yl + 0.0016, h - 0.0018), (g / 2 - p, yl - 0.001, h - 0.0024)], 0.0012, "papel", 3, ("#a8573f", "#e6dcc6", "#33464f")[k % 3], 1)      # la cabezada
     cinta = lambda z, dz, mat, cc, w=0.96: o.malla(np.array([(x * w * 1.012, yl + (y - yl) * 1.05 + 0.0003, zz) for zz in (z, z + dz) for x, y in lomo[::1]]), np.array([t for i in range(n) for t in ((i, i + 1, n + 2 + i), (i, n + 2 + i, n + 1 + i))]), mat, cc, 180)
     if osc:
-        cinta(h * 0.66, 0.034, "papel", mezcla(c, "#000000" if F.azar(k, 3) > 0.4 else "#ffffff", 0.35))
-        for z in (h * 0.66 + 0.001, h * 0.66 + 0.0325, h * 0.12, h * 0.12 + 0.004, h * 0.90): cinta(z, 0.0009, "satinado", oro)
+        _tejuelo(o, g, f, h, k)
+        for z in (h * 0.10, h * 0.10 + 0.004, h * 0.92, h * 0.92 + 0.004): cinta(z, 0.0009, "papel", oro)
     else:
         for z in (0.14, 0.32, 0.50, 0.68, 0.86): F.hilo(o, [(x * 1.0, y + 0.0004, h * z) for x, y in lomo[1:-1:2]], 0.0013, "papel", 4, mezcla(c, "#000000", 0.10), 1)
-    if g > 0.022:                                                                       # el título, renglón por renglón a lo largo del lomo
-        with o.en(0, f / 2 + 0.0010, h * 0.66 + 0.017 if osc else h * 0.59, rx=90, rz=180):
-            for i in range(3):
-                for q in range(2 + (k + i) % 3):
-                    w = 0.0022 + 0.0030 * F.azar(k, q + i * 5); x0 = -g * 0.27 + q * g * 0.17
-                    with o.en(x0, 0.007 - i * 0.0062, 0): o.lamina(min(w, g * 0.14), 0.0017 if i else 0.0026, "satinado", oro)
 
 
 def _fila(o, ancho, semilla, tonos=TONOS_LIBRO, acostados=0.0):
@@ -93,7 +96,7 @@ def globo_terraqueo(o):
     _cuerpo(o, [(0.082, 0), (0.0870, 0.002), (0.0870, 0.010), (0.083, 0.014), (0.060, 0.018), (0.030, 0.026), (0.016, 0.038), (0.0135, 0.044)], "madera_obj", 20, "nogal")
     _cuerpo(o, [(0.0135, 0.042), (0.0165, 0.046), (0.0165, 0.050), (0.0090, 0.055), (0.0070, 0.066), (0.0100, 0.072)], "laton", 10)
     with o.en(0, 0, 0.215, ry=23):
-        n, m = (56, 30) if o.fino else (18, 10); P, T, U = [], [], []; u0, v0, u1, v1 = ATLAS.uv("globo")
+        n, m = (56, 30) if o.fino else (18, 10); P, T, U = [], [], []; u0, v0, u1, v1 = ATLAS.uv("globo_papel")
         for j in range(m + 1):
             for i in range(n + 1):
                 a, b = 2 * PI * i / n, PI * j / m
@@ -283,10 +286,10 @@ def baraja_fichas(o):
     for k in range(6 if o.fino else 1):                                                 # el mazo, cortado y no del todo parejo
         h = 0.018 / (6 if o.fino else 1)
         with o.en(0.0008 * math.sin(k * 2.2), 0.0010 * math.cos(k * 1.7), k * h, rz=0.8 * math.sin(k * 3)): F.bloque(o, 0.06, 0.088, h, 0.004, "papel", ("#ece5d6", "#dfd6c3")[k % 2], 0.0, 2)
-    _impresa(o, 0.058, 0.086, "naipe_dorso", 0.0184)
-    for i in range(4):
-        with o.en(-0.12 + i * 0.022, -0.1 + 0.003 * i, 0.0006 * (i + 1), rz=14 - i * 9):
-            _impresa(o, 0.06, 0.088, ("naipe_a", "naipe_k")[i % 2])
+    _impresa(o, 0.058, 0.086, "carta_dorso", 0.0184)
+    for i in range(5):                                                                  # la mano abierta en abanico
+        with o.en(-0.13 + i * 0.021, -0.1 + 0.006 * math.sin(i * 0.8), 0.0006 * (i + 1), rz=20 - i * 10):
+            _impresa(o, 0.06, 0.088, "carta_" + ("k", "q", "a", "j", "10")[i])
     for i, (x, y, c, n) in enumerate(((0.1, 0.02, "#a24a38", 8), (0.145, 0.03, "#33505c", 6), (0.115, 0.064, "#e3d9c2", 5), (0.16, -0.02, "#4f6a54", 3))):
         with o.en(x, y, 0):
             if not o.fino:
@@ -459,4 +462,4 @@ def mascara_madera(o):
 @art("ficha_sala", "Ficha técnica de la obra", "junto a cada cuadro de la galería", 40, (0.12, 0.004, 0.08))
 def ficha_sala(o):
     with o.en(0, 0, 0.04, rx=-90): F.bloque(o, 0.12, 0.08, 0.004, 0.0008, "papel", "#efebe1", 0.0006, 1)
-    _de_pie(o, 0.114, 0.074, "ficha_arte", 0.0043, 0.003)
+    _de_pie(o, 0.114, 0.074, "ficha_obra", 0.0043, 0.003)

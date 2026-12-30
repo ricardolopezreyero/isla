@@ -43,7 +43,7 @@ def bloqueador(o):
         if o.fino:
             for i in range(26):
                 with o.en(0.0146 * math.cos(i * 2 * PI / 26), 0.0146 * math.sin(i * 2 * PI / 26), 0.1255, rz=i * 360 / 26): o.caja(0.0007, 0.0012, 0.019, "satinado", LINO)
-        with o.en(0, 0.0163, 0.056, rx=90, rz=180): o.lamina(0.041, 0.048, IMP, uv=ATLAS.uv("et_bloqueador"))
+        with o.en(0, 0.0163, 0.056, rx=90, rz=180): o.lamina(0.041, 0.048, IMP, uv=ATLAS.uv("marca_sol"))
     with o.en(0.042, 0.010, 0):                                                         # frasco de vidrio con aceite, etiqueta y tapón de olivo
         _cuerpo(o, [(0.0200, 0), (0.0235, 0.0015), (0.0245, 0.005), (0.0245, 0.088), (0.0215, 0.098), (0.0125, 0.107), (0.0105, 0.112), (0.0105, 0.121), (0.0125, 0.1225), (0.0125, 0.126)], "vidrio_color", 14, "#e2c795")
         _cuerpo(o, [(0.0205, 0.004), (0.0218, 0.007), (0.0218, 0.080), (0, 0.0802)], "liquido", 13, "#c9963e")
@@ -77,7 +77,7 @@ def libro_playa(o):
     W, L = 0.142, 0.210; z = lambda e, k=1.0: 0.0135 + 0.030 * k * (1 - abs(e) ** 1.35) ** 1.4 - 0.004 * math.exp(-(e / 0.05) ** 2); m = 16 if o.fino else 4
     for s in (-1, 1):
         es = [(i / m) ** 0.9 for i in range(m + 1)]; P = [(s * e * W, y, z(e) + 0.0015 * e * math.sin(y * 20)) for y in (-L / 2, 0, L / 2) for e in es]; q = m + 1; T = np.array([t for r in (0, 1) for i in range(m) for a in [r * q + i] for t in ((a, a + 1, a + q + 1), (a, a + q + 1, a + q))]); T = T if s > 0 else T[:, [0, 2, 1]]
-        if s > 0: u0, v0, u1, v1 = ATLAS.uv("portada_mar"); o.malla(np.array(P), T, IMP, None, 180, np.array([(u0 + (u1 - u0) * e, v1 - (v1 - v0) * r / 2) for r in range(3) for e in es]))
+        if s > 0: u0, v0, u1, v1 = ATLAS.uv("tapa_mar"); o.malla(np.array(P), T, IMP, None, 180, np.array([(u0 + (u1 - u0) * e, v1 - (v1 - v0) * r / 2) for r in range(3) for e in es]))
         else: o.malla(np.array(P), T, "papel", MARINO, 180)
         n = 6 if o.fino else 1
         for h in range(n):                                                              # las hojas: el canto se ve por los tres lados
@@ -383,7 +383,7 @@ def _romero(o, largo, k=0):
 def charola_carnes(o):
     F.apila(o, [(0.452, 0.272, 0.026, 0), (0.46, 0.28, 0.030, 0.004), (0.46, 0.28, 0.030, 0.0185), (0.453, 0.273, 0.027, 0.022), (0.428, 0.248, 0.018, 0.022), (0.424, 0.244, 0.016, 0.0195), (0.418, 0.238, 0.014, 0.0195), (0.414, 0.234, 0.012, 0.022)] if o.fino else [(0.46, 0.28, 0.030, 0), (0.46, 0.28, 0.030, 0.022)], "madera_obj", "nogal", 3)
     for i, (x, y, w, l, rz) in enumerate(((-0.13, 0.02, 0.135, 0.185, 10), (0.02, -0.01, 0.125, 0.19, -8), (0.15, 0.03, 0.105, 0.165, 20))):
-        with o.en(x, y, 0.022, rz=rz): _corte(o, w, l, 0.032, i * 1.7 + 0.4, "#8f3a36", "#6e2826", False, "#e6d6bd")
+        with o.en(x, y, 0.022, rz=rz): _corte(o, w, l, 0.032, i * 1.7 + 0.4, "#7c3a34", "#5c2a27", False, "#d9c6a8")
     for i in range(3):
         with o.en(-0.075 + 0.085 * i, 0.055 - 0.012 * i, 0.053 if i else 0.050, rz=-70 + i * 28): _romero(o, 0.095, i)
     for i in range(30 if o.fino else 5):                                                # sal en grano y pimienta
@@ -520,7 +520,7 @@ def farol_mimbre(o):
                 z = z0 + j * 0.0062; m = n * 2; o.tubo([((r(z) + 0.0036 * (1 if (i // 2 + j) % 2 else -1)) * math.cos(2 * PI * (i + 0.5) / m), (r(z) + 0.0036 * (1 if (i // 2 + j) % 2 else -1)) * math.sin(2 * PI * (i + 0.5) / m), z) for i in range(m)], 0.0031, "mimbre", 3, ("#a9854e", "#8f6c3e")[j % 2], cerrado=True)
     else:
         for z, h in ((0.018, 0.026), (0.150, 0.022), (0.284, 0.026)): F.torno(o, [(r(z) + 0.0055, z), (r(z + h) + 0.0055, z + h)], "mimbre", 14, "#9c7946"); F.tela(o, lambda u, v: ((r(z) - 0.004) * math.cos(-2 * PI * u), (r(z) - 0.004) * math.sin(-2 * PI * u), z + h * v), np.linspace(0, 1, 11), (0, 1), "mimbre", "#6a4c2a")
-    with o.en(0, 0, 0.015): F.torno(o, [(0.040, 0), (0.0415, 0.002), (0.0415, 0.103), (0.0390, 0.107), (0.0300, 0.1035), (0.0120, 0.1010), (0, 0.1005)], "cera", 12, "#efe5cf")
+    with o.en(0, 0, 0.015): F.torno(o, [(0.040, 0), (0.0415, 0.002), (0.0415, 0.103), (0.0390, 0.107), (0.0300, 0.1035), (0.0120, 0.1010), (0, 0.1005)] if o.fino else [(0.0415, 0), (0.0415, 0.106), (0.0300, 0.1035), (0, 0.1005)], "cera", 12 if o.fino else 9, "#efe5cf")
     _llama(o, 0.125, 0.035)
     if o.fino: o.tubo([(0, 0, 0.114), (0.0008, 0, 0.122), (0.0004, 0, 0.128)], 0.0011, "cera", 4, "#2a2018")
     F.hilo(o, [(-0.128, 0, 0.290), (-0.127, 0, 0.330), (-0.092, 0, 0.405), (0, 0, 0.436), (0.092, 0, 0.405), (0.127, 0, 0.330), (0.128, 0, 0.290)], [0.0062, 0.0068, 0.0076, 0.0080, 0.0076, 0.0068, 0.0062], "cuero", 5, "#75492c", 1, aplasta=0.7)

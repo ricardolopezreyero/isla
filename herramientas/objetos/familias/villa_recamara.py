@@ -59,10 +59,10 @@ def joyero(o):
                 F.facetas(o, [(0.0006, 0), (0.0040, 0.0028), (0.0026, 0.0042), (0.0002, 0.0043)], 8 if o.fino else 5, "brillo", ("#2f7a5e", "#e9eef0", "#8a2a3a", "#33558f")[i])
                 if o.fino:
                     for k in range(4): o.tubo([(0.0012 * math.cos(k * PI / 2), 0.0012 * math.sin(k * PI / 2), -0.001), (0.0040 * math.cos(k * PI / 2), 0.0040 * math.sin(k * PI / 2), 0.0034)], 0.0005, mt, 3)
-    m = 34 if o.fino else 15                                                            # collar de perlas, caído como cae
+    m = 34 if o.fino else 12                                                            # collar de perlas, caído como cae
     for i in range(m):
         a = 2 * PI * i / m
-        with o.en(0.058 + (0.034 + 0.005 * math.sin(3 * a)) * math.cos(a), 0.022 + (0.031 + 0.004 * math.sin(2 * a + 1)) * math.sin(a), 0.0512): o.esfera(0.0036 if o.fino else 0.0058, "brillo", 6 if o.fino else 5, 4 if o.fino else 3, mezcla("#efe6d6", "#e6d2c4", F.azar(i)), z=0)
+        with o.en(0.058 + (0.034 + 0.005 * math.sin(3 * a)) * math.cos(a), 0.022 + (0.031 + 0.004 * math.sin(2 * a + 1)) * math.sin(a), 0.0512): o.esfera(0.0036 if o.fino else 0.0066, "brillo", 6 if o.fino else 5, 4 if o.fino else 3, mezcla("#efe6d6", "#e6d2c4", F.azar(i)), z=0)
     for s in (-1, 1):                                                                   # aretes
         with o.en(0.060 + s * 0.014, -0.043, 0.0475): F.torno(o, [(0.0052, 0), (0.0060, 0.0012), (0.0044, 0.0030), (0, 0.0036)], "laton", 8)
         with o.en(0.060 + s * 0.014, -0.043, 0.0505): o.esfera(0.0034, "brillo", 6, 4, "#efe6d6", z=0.001)
@@ -87,7 +87,7 @@ def perfumes(o):
                 if tapa == "laton": F.torno(o, [(0.0110, 0), (0.0116, 0.0010), (0.0116, 0.0215), (0.0106, 0.0232), (0, 0.0235)], "laton", 12)
                 elif tapa == "negro": F.bloque(o, 0.024, 0.021, 0.022, 0.0035, "brillo", "#1d1d1f", 0.0016, 2)
                 else: F.torno(o, [(0.0120, 0), (0.0150, 0.0040), (0.0160, 0.0105), (0.0125, 0.0190), (0, 0.0225)], "madera_obj", 11, "olivo")
-            _de_pie(o, w * 0.62, w * 0.42, "lugar", w * 0.3 + 0.0006, h * 0.26)
+            _de_pie(o, w * 0.62, w * 0.42, "tarjeta_sello", w * 0.3 + 0.0006, h * 0.26)
     with o.en(0.092, -0.040, 0.0085):                                                   # atomizador de pera
         _cuerpo(o, [(0.012, 0), (0.0165, 0.0020), (0.0200, 0.0100), (0.0195, 0.0190), (0.0130, 0.0280), (0.0070, 0.0320), (0.0070, 0.0360)], "vidrio_color", 14, "#c4a8be")
         with o.en(0, 0, 0.035): F.torno(o, [(0.0078, 0), (0.0078, 0.0070), (0.0050, 0.0090), (0.0045, 0.0150), (0, 0.0160)], "laton", 9)
@@ -97,7 +97,7 @@ def perfumes(o):
 
 @rcm("brochas_maquillaje", "Vaso con brochas de maquillaje", "tocador", 760)
 def brochas_maquillaje(o):
-    F.vasija(o, [(0.031, 0), (0.0355, 0.002), (0.0365, 0.008), (0.0365, 0.089)], 0.0045, "piedra_obj", 16, "#ddd4c8", 0.010)
+    F.vasija(o, [(0.031, 0), (0.0355, 0.002), (0.0365, 0.008), (0.0365, 0.089)], 0.0045, "loza", 16, "#dccfbf", 0.010)
     for i in range(6):
         g = (1.25, 0.8, 1.0, 0.55, 1.1, 0.7)[i]; c = ("#b98a78", "#4a3830", "#cdb09c", "#3a2c26", "#8a6a58", "#d9c2ae")[i]
         with o.en(0.013 * math.cos(i), 0.013 * math.sin(i), 0.012, rz=i * 60, rx=-(8 + 3 * (i % 2))):
@@ -185,7 +185,7 @@ def _prenda(o, x, largo, hombro, c, vuelo=0.0, mangas=0.0, mat="textil", grueso=
         n = 5 if vestido else 3; pl = (0.0125 if vestido else 0.0055) * t ** 0.8 * (math.sin(sy * PI * n + k * 1.7 + v * 1.5) + 0.4 * math.sin(sy * 23 + k))
         z = -0.050 - 0.052 * h ** 1.3 - (largo - 0.10) * t + (0.012 * math.sin(sy * 5 + k) * t if vestido else 0.010 * e * t ** 4)
         return (math.copysign(abs(cx) ** 0.7, cx) * g + pl * (1 if cx > 0 else 0.8), w * sy, z)
-    us = np.linspace(0, 1, 37 if o.fino else 12); vs = [0, 0.03, 0.06, 0.10] + list(np.linspace(0.14, 1, 11)) if o.fino else [0, 0.10, 0.34, 1] if vestido else [0, 0.05, 0.10, 1]
+    us = np.linspace(0, 1, 37 if o.fino else 11); vs = [0, 0.03, 0.06, 0.10] + list(np.linspace(0.14, 1, 11)) if o.fino else [0, 0.10, 0.34, 1] if vestido else [0, 0.05, 0.10, 1]
     with o.en(x, 0, 0):
         F.tela(o, f, us, vs, mat, lambda u, v: mezcla(c, sombra, (0.5 - 0.5 * math.sin(math.sin(2 * PI * u) * PI * (5 if vestido else 3) + k * 1.7 + v * 1.5 + 1.2)) * min(1, v * 1.6) * 0.7), voltea=True)
         if mangas:
@@ -474,7 +474,7 @@ hor = _cosa("oficina, música y cine")
 
 @hor("partitura", "Partitura abierta", "atril del piano", 160, None)
 def partitura(o):
-    u0, v0, u1, v1 = ATLAS.uv("partitura"); m = 9 if o.fino else 4
+    u0, v0, u1, v1 = ATLAS.uv("hojas_vals"); m = 9 if o.fino else 4
     with o.en(0, 0, 0, rx=14):
         for s in (-1, 1):                                                               # dos hojas que se abomban y se despegan del lomo
             f = lambda x, z, d=0.0, s=s: (s * x, 0.004 + 0.012 * math.sin(PI * min(1, x / 0.23) ** 0.7) + (0.006 * (x / 0.23) ** 3 * (z / 0.3)) - d, z)
@@ -504,7 +504,7 @@ def metronomo(o):
 
 @hor("palomitas", "Caja de palomitas", "mesa entre butacas del cine", 900)
 def palomitas(o):
-    w0, w1, h = 0.05, 0.065, 0.17; u0, v0, u1, v1 = ATLAS.uv("palomitas"); m = 8 if o.fino else 3
+    w0, w1, h = 0.05, 0.065, 0.17; u0, v0, u1, v1 = ATLAS.uv("bote_palomitas"); m = 8 if o.fino else 3
     for k in range(4):                                                                  # cartón con orilla ondulada; por dentro, blanco
         with o.en(0, 0, 0, rz=90 * k):
             alto = lambda t: h + 0.007 * math.sin(PI * t) ** 0.6; ts = [i / m for i in range(m + 1)]
@@ -573,13 +573,13 @@ def laptop(o):
                 with o.en(x + w / 2, 0.078 - j * 0.0205, 0.0117): F.apila(o, [(w, 0.0172, 0.0018, 0), (w - 0.0006, 0.0166, 0.0016, 0.0010)], "satinado", "#26272a", 1)
                 x += w + 0.0030
     else:
-        with o.en(0, 0.036, 0.0121): o.lamina(0.28, 0.102, IMP, uv=ATLAS.uv("teclado"))
+        with o.en(0, 0.036, 0.0121): o.lamina(0.28, 0.102, IMP, uv=ATLAS.uv("teclas"))
     with o.en(0, -0.066, 0.0116): F.bloque(o, 0.108, 0.068, 0.0003, 0.005, "satinado", "#a9aaaa", 0.0001, 2, abajo=False)
     with o.en(0, 0.108, 0.0115, rx=-16):
         with o.en(0, 0.0005, 0.103, rx=90):                                             # la pantalla mira a −Y, hacia quien escribe
             with o.en(0, 0, -0.0045): F.bloque(o, 0.32, 0.206, 0.0060, 0.013, "acero_cepillado", None, 0.002, 3, fondo=True)
             with o.en(0, 0, 0.0014): F.bloque(o, 0.316, 0.202, 0.0005, 0.0115, "brillo", "#0f1012", 0.0002, 3, abajo=False)
-            with o.en(0, 0.002, 0.0022): o.lamina(0.302, 0.186, IMP, uv=ATLAS.uv("p_trabajo"))
+            with o.en(0, 0.002, 0.0022): o.lamina(0.302, 0.186, IMP, uv=ATLAS.uv("v_trabajo"))
     with o.en(0, 0.108, 0.0118, ry=90):
         with o.en(0, 0, -0.115): o.cilindro(0.0042, 0.23, "satinado", 7, "#3a3b3e", fondo=True)
 
@@ -614,7 +614,7 @@ def carpeta_piel(o):
             for x in (0.2025, 0.2455): F.puntadas(o, [(s * x, -0.17, 0.0068), (s * x, 0.17, 0.0068)], "cuero", "#b8a47c", 0.0032, 0.0052, 0.0009)
     for k in range(4 if o.fino else 1):
         with o.en(0.02 + 0.002 * k, 0.0015 * k, 0.0053 + 0.0004 * k, rz=3 - 1.1 * k): o.lamina(0.22, 0.3, "papel", ("#ece5d3", "#efe9da", "#f1ebdd", "#f3eee2")[k if o.fino else 3], nx=4 if o.fino else 1, ny=5 if o.fino else 1, f=lambda x, y, k=k: 0.0030 * max(0.0, (x / 0.11 + y / 0.15) / 2 - 0.45) * (k + 1) / 2)
-    with o.en(0.02, 0.02, 0.0072, rz=0.5): o.lamina(0.19, 0.13, IMP, uv=ATLAS.uv("plano_villa"))
+    with o.en(0.02, 0.02, 0.0072, rz=0.5): o.lamina(0.19, 0.13, IMP, uv=ATLAS.uv("planta_villa"))
     with o.en(0.15, 0.02, 0.0072, rz=20): _pluma(o)
 
 

@@ -10,7 +10,7 @@ import math
 import numpy as np
 
 from lib import PI, Atlas, circulo, curva, fuente, mezcla, objeto, rect_redondo, texto_centrado
-from familias import villa_forma as F
+from familias import villa_forma as F, villa_impresos
 from familias.mesa import _llama
 
 _RLR = "Ricardo López Reyero"
@@ -344,6 +344,7 @@ def _ficha(d, w, h):
 
 
 ATLAS.celda("ficha_arte", 90, 60, _ficha)
+villa_impresos.agrega(ATLAS)                                                            # los impresos finos: reloj, portadas, páginas, naipes, pantallas y lomos
 
 
 # ── Ayudas de modelado (el oficio de tornear, tapizar y encuadernar vive en villa_forma.py) ─────────────────
@@ -353,7 +354,7 @@ def _cosa(sub):
         registra = objeto("villa_" + id_, nombre, sub, medidas=medidas, donde=donde, max_tris=tris, v=v)
         def con(g):
             @functools.wraps(g)
-            def hace(o): F.sobria(o); return g(o)
+            def hace(o): F.sobria(o); g(o); F.acaba(o)
             return registra(hace)
         return con
     return f
@@ -395,7 +396,7 @@ rec = _cosa("recibidor")
 
 @rec("libro_visitas", "Libro de visitas abierto con pluma", "sobre la mesa redonda del recibidor", 260, (0.44, 0.3, 0.03))
 def libro_visitas(o):
-    _abierto(o, 0.44, 0.3, 0.022, "visitas", "#24424e")
+    _abierto(o, 0.44, 0.3, 0.022, "hojas_visitas", "#24424e")
     with o.en(0.125, -0.05, 0.0245, rz=35, rx=-1):                                     # pluma fuente: cuerpo, anillo, clip y plumilla
         F.hilo(o, [(0, -0.07, 0.0045), (0, -0.066, 0.0045), (0, 0.01, 0.0045), (0, 0.048, 0.0045), (0, 0.055, 0.0045)], [0.0032, 0.0047, 0.0054, 0.0042, 0.0034], "brillo", 6, "negro", 1)
         with o.en(0, 0.052, 0.0045, rx=-90): F.torno(o, [(0.0033, 0), (0.0028, 0.006), (0.0004, 0.019)], "laton", 6)
@@ -422,7 +423,7 @@ def toallas_frias(o):
         with o.en(x, 0.002 * (i - 1), 0.0085, rz=g):
             F.rollo(o, 0.0245, 0.112, "rizo", ("#f4f1ea", "#dbe3dd", "#f4f1ea")[i], 1.7, 9, i)
     with o.en(0.004, -0.006, 0.055, rx=6, ry=-8):
-        _flor(o, 0.03, "#fbf6ef", "#e8b83a", 5, 0.4, "#fffdf8")                         # flor de mayo
+        _flor(o, 0.034, "#f3c9b4", "#e2a02c", 5, 0.62, "#fbf1e4")                         # flor de mayo
 
 
 @rec("cuenco_llaves", "Cuenco de piedra con las llaves de la villa", "mesa del recibidor", 420, (0.24, 0.24, 0.06))
@@ -522,7 +523,7 @@ def caracola(o):
 def tarjeta_bienvenida(o):
     F.bloque(o, 0.13, 0.05, 0.013, 0.006, "madera_obj", "nogal", 0.002, 2)
     with o.en(0, 0.0055, 0.0125, rx=12): o.caja(0.122, 0.0009, 0.0885, "papel", "#efe8d8")
-    with o.en(0, 0.0055, 0.0125, rx=12): _de_pie(o, 0.12, 0.087, "bienvenida", 0.0007, 0.0008)
+    with o.en(0, 0.0055, 0.0125, rx=12): _de_pie(o, 0.12, 0.087, "tarjeta_bienvenida", 0.0007, 0.0008)
 
 
 @rec("arreglo_tropical", "Arreglo alto de heliconias y hoja de plátano", "mesa redonda del recibidor", 1300)
@@ -746,27 +747,27 @@ def libros_mesa(o):
     with o.en(0.005, 0, 0.034, rz=6):
         _libro(o, 0.31, 0.25, 0.028, "#2f4a54", k=2, liston="#b5643c")
     with o.en(-0.01, 0.004, 0.062, rz=-9):
-        _libro(o, 0.27, 0.215, 0.03, "#e2dccf", celda="portada_arquitectura", k=3)
+        _libro(o, 0.27, 0.215, 0.03, "#e2dccf", celda="tapa_arquitectura", k=3)
 
 
 @sala("libros_mesa_dos", "Dos libros de arte con portada", "mesa de centro y otomanas", 160, (0.32, 0.26, 0.065))
 def libros_mesa_dos(o):
     _libro(o, 0.32, 0.26, 0.036, "#c79a5e", k=4)
     with o.en(0.0, 0, 0.036, rz=12):
-        _libro(o, 0.25, 0.2, 0.028, "#1d4a57", celda="portada_mar", k=5)
+        _libro(o, 0.25, 0.2, 0.028, "#1d4a57", celda="tapa_mar", k=5)
 
 
 @sala("libro_abierto", "Libro abierto a media lectura", "mesa lateral, cama y camastro", 200, (0.3, 0.21, 0.022))
 def libro_abierto(o):
-    _abierto(o, 0.3, 0.21, 0.016, "paginas", "#7a4034")
+    _abierto(o, 0.3, 0.21, 0.016, "hojas_novela", "#7a4034")
 
 
 @sala("revistas", "Abanico de revistas", "mesa de centro y salita", 220)
 def revistas(o):
     for i, (c, g, f) in enumerate((("jardin", 14, "#5d7452"), ("arte", 0, "#d9a45e"), ("viaje", -14, "#2a2a2c"))):
         with o.en(0.03 * (i - 1), 0, i * 0.0052, rz=g):
-            if o.fino: F.libro(o, 0.21, 0.275, 0.0048, f, "#efe6d2", (IMP, ATLAS.uv("portada_" + c)))
-            else: o.caja(0.21, 0.275, 0.0045, "papel", "#efe6d2"); _impresa(o, 0.21, 0.275, "portada_" + c, 0.0048)
+            if o.fino: F.libro(o, 0.21, 0.275, 0.0048, f, "#efe6d2", (IMP, ATLAS.uv("tapa_" + c)))
+            else: o.caja(0.21, 0.275, 0.0045, "papel", "#efe6d2"); _impresa(o, 0.21, 0.275, "tapa_" + c, 0.0048)
 
 
 @sala("charola_laton", "Charola de latón redonda", "mesa de centro: junta velas, flores y control", 400, (0.42, 0.42, 0.03))
@@ -813,7 +814,7 @@ def velas_pilar(o):
 
 @sala("cerillos", "Caja de cerillos largos", "junto a las velas y la chimenea", 60, (0.11, 0.06, 0.02))
 def cerillos(o):
-    F.bloque(o, 0.11, 0.06, 0.0195, 0.001, "papel", "#b35a3c", 0.0006, 1); _impresa(o, 0.106, 0.056, "et_cerillos", 0.0197)
+    F.bloque(o, 0.11, 0.06, 0.0195, 0.001, "papel", "#b35a3c", 0.0006, 1); _impresa(o, 0.106, 0.056, "marca_cerillos", 0.0197)
     for s in (-1, 1):
         with o.en(0, s * 0.03008, 0.0035): o.caja(0.1, 0.0003, 0.012, "mate", "#4a3428")   # la lija
     if o.fino:
@@ -880,7 +881,7 @@ def tocadiscos(o):
     with o.en(-0.05, 0, 0.086):
         F.torno(o, [(0.148, 0), (0.1525, 0.002), (0.1525, 0.009), (0.150, 0.0115), (0.146, 0.0115), (0.146, 0.0112)], "acero_cepillado", 26)
         with o.en(0, 0, 0.0112):
-            o.extrusion(circulo(0.1495, 64 if o.fino else 26), 0.002, IMP, uv=ATLAS.uv("vinilo"))
+            o.extrusion(circulo(0.1495, 64 if o.fino else 26), 0.002, IMP, uv=ATLAS.uv("disco"))
             F.torno(o, [(0.0032, 0), (0.0030, 0.010), (0.0018, 0.0125), (0, 0.013)], "acero_pulido", 7)
     with o.en(0.165, 0.11, 0.086):                                                      # brazo en S con su contrapeso
         F.torno(o, [(0.027, 0), (0.026, 0.004), (0.017, 0.006), (0.0165, 0.026), (0.014, 0.029), (0, 0.030)], "acero_pulido", 12)
@@ -970,9 +971,19 @@ def jarron_piso(o):
     a, b, d = "#a08a68", "#c4ae88", "#d3c2a2"
     _cuerpo(o, [(0.122, 0), (0.130, 0.004), (0.160, 0.06), (0.198, 0.17), (0.210, 0.27), (0.194, 0.38), (0.150, 0.48), (0.098, 0.553), (0.080, 0.59), (0.087, 0.618), (0.099, 0.631), (0.0965, 0.634), (0.084, 0.626), (0.068, 0.59), (0.066, 0.55)], "loza", 22,
             [a, a, a, b, d, d, d, d, d, b, a, a, "#6a5a44", "#4a3a2a", "#4a3a2a"])
-    for i in range(9):
-        with o.en(0, 0, 0.56, rz=i * 40 + 12):
-            _hoja(o, 0.62, 0.13, 40 + 10 * (i % 3), ("#c4ad7a", "#b39a68", "#d3c096")[i % 3], tallo=0.22, a0=78 - 5 * (i % 3), n=4, canal=0.3, onda=0.12)
+    m = 13 if o.fino else 6
+    for i in range(7):                                                                  # abanicos de palma seca, plegados y recortados en picos
+        c = ("#c4ad7a", "#b39a68", "#cdb98c")[i % 3]; R, L = 0.27 + 0.05 * F.azar(i), 0.36 + 0.10 * (i % 3) + 0.04 * F.azar(i, 1)
+        with o.en(0, 0, 0.56, rz=i * 360 / 7 + 12, rx=-(9 + 7 * ((i * 3) % 4))):
+            o.tubo([(0, 0, 0), (0, 0.010, L * 0.5), (0, 0, L)], 0.0042, "comida", 5 if o.fino else 3, "#9a8250", tapas=False)
+            with o.en(0, 0, L, rx=-(18 + 12 * (i % 3))):
+                P, C, T = [], [], []
+                for k in range(2 * m + 1):
+                    a = math.radians(-82 + 164 * k / (2 * m)); r = R * (0.80 + 0.20 * math.cos(a)) * (1 if k % 2 else 0.62) * (1 - 0.10 * F.azar(k, i)); g = 0.012 * (1 if k % 2 else -1)
+                    for q, h in ((0.03, 0.0), (0.45, g), (1.0, g * 0.5)): d = r * q; P.append((d * math.sin(a), h - 0.10 * R * (d / R) ** 2 * (1 + abs(math.sin(a))), d * math.cos(a))); C.append(mezcla(c, "#7d6238" if q < 0.1 else "#efe2bf", 0.35 if q < 0.1 else 0.30 * q))
+                for k in range(2 * m):
+                    for h in (0, 1): q = 3 * k + h; T += [(q, q + 3, q + 4), (q, q + 4, q + 1)]
+                o.malla(np.array(P), np.array(T), "comida", np.array(C), 60)
 
 
 @sala("geoda", "Geoda de amatista", "librero, consola y escritorio", 620)
@@ -1050,7 +1061,7 @@ def difusor_varitas(o):
     for i in range(7):
         with o.en(0, 0, 0.012, rz=i * 51.4, rx=7.5 + 3 * (i % 2) + F.azar(i) * 2):
             o.cilindro(0.0016, 0.225 + 0.012 * F.azar(i, 2), "madera_obj", 4, ("#cdb184", "#b8986a")[i % 2])
-    with o.en(0, 0, 0): _de_pie(o, 0.03, 0.022, "lugar", 0.0385, 0.022)
+    with o.en(0, 0, 0): _de_pie(o, 0.03, 0.022, "tarjeta_sello", 0.0385, 0.022)
 
 
 @sala("reloj_mesa", "Reloj de latón para mesa", "escritorio, librero y buró", 420, (0.13, 0.05, 0.14))
@@ -1058,7 +1069,7 @@ def reloj_mesa(o):
     F.bloque(o, 0.1, 0.05, 0.014, 0.006, "madera_obj", "nogal", 0.002, 2)
     with o.en(0, -0.012, 0.0755, rx=-90):                                               # la caja mira a +Y: canto torneado, bisel y carátula hundida
         F.torno(o, [(0, -0.002), (0.052, -0.001), (0.060, 0.002), (0.0645, 0.008), (0.065, 0.014), (0.0635, 0.0245), (0.0605, 0.0285), (0.0575, 0.0280), (0.0555, 0.0235)], "laton", 26)
-        with o.en(0, 0, 0.0236, rz=180): o.extrusion(circulo(0.0556, 40 if o.fino else 26), 0.0003, IMP, uv=ATLAS.uv("reloj"))
+        with o.en(0, 0, 0.0236, rz=180): o.extrusion(circulo(0.0556, 40 if o.fino else 26), 0.0003, IMP, uv=ATLAS.uv("caratula"))
         F.torno(o, [(0.0555, 0.0268), (0.03, 0.0292), (0, 0.0300)] if o.fino else [(0.0555, 0.0270), (0, 0.0285)], "cristal", 20, suave=180)
     for s in (-1, 1):
         with o.en(s * 0.034, 0, 0.012): F.torno(o, [(0.007, 0), (0.0055, 0.003), (0.0055, 0.010)], "laton", 8)
@@ -1072,7 +1083,7 @@ def tableta_casa(o):
             F.bloque(o, 0.24, 0.165, 0.0085, 0.012, "acero_cepillado", None, 0.0022, 3, fondo=True)
             with o.en(0, 0, 0.0083): F.bloque(o, 0.236, 0.161, 0.0006, 0.0105, "brillo", "#101012", 0.0003, 3, abajo=False)
         with o.en(0, 0.0045, 0.083, rx=90, rz=180):
-            with o.en(0, 0, 0.0091): o.lamina(0.220, 0.147, IMP, uv=ATLAS.uv("p_casa"))
+            with o.en(0, 0, 0.0091): o.lamina(0.220, 0.147, IMP, uv=ATLAS.uv("v_casa"))
 
 
 @sala("lentes_lectura", "Lentes de lectura doblados", "sobre el libro abierto", 420)
