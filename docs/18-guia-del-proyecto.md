@@ -320,6 +320,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
 | ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
 | ¿La comida se come, se acaba, se la llevan y traen otra? | `platillos.cjs` (no dibuja) |
+| ¿Los objetos se ven finos de cerca y vuelven a lo normal al alejarse, sin pasarse del tope? | `finos.cjs alta` (`media`, `baja`; un número al final = cuántos lugares visita) |
 | ¿Los frutales cumplen? (594 árboles, 33 frutas, 3:33 y 33 segundos, en el mismo punto) | `frutales.cjs` (no dibuja) |
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
 | ¿Las bebidas se toman, bajan, se acaban y alguien las recoge? | `bebidas.cjs` (`baja`, `media` o `alta`) |
