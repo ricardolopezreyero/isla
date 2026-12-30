@@ -115,6 +115,7 @@ export async function mariposas(mundo, H, S) {
       const t = await lamina(URL_(zona)), L = lam[k], vieja = L.tex;
       L.zona = zona; L.tex = t; L.lista = D.secciones[zona]; U[k ? 'tAlasB' : 'tAlasA'].value = t; vieja?.suelta();
       L.lista.forEach(e => { const o = (k * 20 + e.k) * 20, [a, b] = e.u.split('/'), [ih, is] = (e.iris || '#000000:0').split(':'); ficha.set(e.D, o); ficha.set(e.T, o + 4); hex(ih, o + 8, +is); hex(a, o + 12, e.w ? 1 : 0); hex(b, o + 16, { salta: 1.75, brinca: 0.85, planea: 0.85, vidrio: 0.7, buho: 1.15, veloz: 1.2 }[e.v] ?? 1); }); tFicha.needsUpdate = true; for (const m of vivas) if (m.lam === k && m.estado !== 'nueva') nace(m, true);        // las de la sección que se deja se mudan con la nueva
+      const otra = lam[1 - k]; if (otra.zona && S.pesos(ojo.x, ojo.z)[S.nombres.indexOf(otra.zona)] < 0.03) for (const m of vivas) if (m.lam === 1 - k && m.estado !== 'nueva') nace(m, true);        // al saltar por el mapa, las de donde se venía no se quedan aquí
     } catch (err) { console.error('[mariposas]', zona, err); } bajando = null;
   }
   const deCual = zona => (lam[0].zona === zona ? 0 : lam[1].zona === zona ? 1 : -1);
