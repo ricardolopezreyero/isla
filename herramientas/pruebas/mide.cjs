@@ -2,13 +2,14 @@
 // Mide el mundo de verdad (no estima): cuadros por segundo, cuántas veces dibuja y quién, MB para entrar y tirones al llegar.
 //   ISLA_GPU=1 node herramientas/pruebas/mide.cjs alta            computadora 1440×900 @2x
 //   ISLA_GPU=1 node herramientas/pruebas/mide.cjs baja movil      pantalla de celular 390×844 @3x (emulada: NO sustituye a un teléfono real)
+//   MAS="nubes=0" agrega algo a la dirección, para comparar cuánto cuesta una cosa con y sin ella.
 //   MB y tirones se miden contra lo que sirve el equipo; ISLA_URL=https://… mide el sitio publicado.
 const fs = require('fs'), { abre } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero', [, , cal = 'alta', eq = 'pc', sal] = process.argv, movil = eq === 'movil';
 const VISTAS = { alberca: null, playa: [60, -1312, 1.7, 250, -8, 62], selva: [1226, -571, 1.7, 20, -3, 62], aerea: [0, -2100, 420, 0, -14, 55], lobby: [0, -1008, 1.7, 180, -3, 62], arrecife: [40, -1452, 1.3, 180, -4, 62] };
 (async () => {
   let bytes = 0; const tipo = {}, urls = {};
-  const { pagina: p, ctx, cierra, errores, carga } = await abre({ consulta: `calidad=${cal}&gente=7`, ancho: movil ? 390 : 1440, alto: movil ? 844 : 900, escala: movil ? 3 : 2, movil, pronto: true, antes: async (pg, cx) => {
+  const { pagina: p, ctx, cierra, errores, carga } = await abre({ consulta: `calidad=${cal}&gente=7${process.env.MAS ? "&" + process.env.MAS : ""}`, ancho: movil ? 390 : 1440, alto: movil ? 844 : 900, escala: movil ? 3 : 2, movil, pronto: true, antes: async (pg, cx) => {
     const c = await cx.newCDPSession(pg); await c.send('Network.enable');
     c.on('Network.responseReceived', e => { urls[e.requestId] = e.response.url; });
     c.on('Network.loadingFinished', e => { bytes += e.encodedDataLength; const k = (urls[e.requestId] || '').split('?')[0].split('.').pop().slice(0, 5); tipo[k] = (tipo[k] || 0) + e.encodedDataLength; });
