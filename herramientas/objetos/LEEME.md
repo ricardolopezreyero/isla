@@ -212,7 +212,17 @@ conjuntos sin tocar edificios: `mundo.capas.objetos.agrega([{ id, var, pos: Vect
   `_habitacion`, regenera los cuatro: `fabrica.py habitacion habitacion_b ala suite`.
 - La web guarda las anclas una vez por modelo: 20 alas iguales cuestan lo que una.
 
+## La versión fina
+
+La fábrica guarda cada conjunto dos veces: el normal y, si de verdad gana algo, el **fino** (`modelos/objetos/fino/`), con los redondos más lisos.
+`capa_objetos.js` lo baja y lo enseña sólo a unos pasos (3.4 m en alta, 2.6 en media, 1.5 en baja), con tope de triángulos y de memoria (`NIVELES`, arriba
+en ese archivo). También es el que se toma en la mano. Dentro de un objeto, `if o.fino:` agrega lo que sólo se aprecia de cerca: costuras, rosca, hilo.
+La silueta y los materiales deben ser los mismos en las dos. Lo revisa `node herramientas/pruebas/finos.cjs media`.
+
 ## Cómo probar
+
+0. **Una pieza o una hoja completa, en segundos**: `node herramientas/pruebas/retrato.cjs hoja.png --familia mesa --sub cristalería`, o ids y conjuntos
+   sueltos: `retrato.cjs hoja.png copa_tinto,puesto_servido.A` (arriba del archivo están LADO, GIROS, CERCA y NOCHE).
 
 1. **Catálogo** (rápido, sin mundo): `http://localhost:8765/catalogo/` · un objeto en grande:
    `/catalogo/?ver=<id>&az=30&el=25` · un conjunto armado: `/catalogo/?conjunto=<id>.<variante>` · `&noche=1`.
