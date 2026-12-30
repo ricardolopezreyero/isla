@@ -922,6 +922,12 @@ function pulido(m, k = 0.8, soloLuz = false) {
   m.customProgramCacheKey = () => `pulido${k}${soloLuz}`;
   return m;
 }
+/** Tela con pelillo: a contraluz la orilla se aclara, como pasa con el lino, la toalla y el terciopelo. Una cuenta por punto, sin capas de más. */
+function conPelillo(m, f) {
+  m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `outgoingLight *= 1.0 + ${f.toFixed(2)} * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 3.0);\n  #include <opaque_fragment>`); };
+  m.customProgramCacheKey = () => `pelillo${f}`;
+  return m;
+}
 const vc = (o) => S({ vertexColors: true, ...o });
 const fina = (k, f, m, lado = 256) => t(k, () => pinta(lado, m, f, false));
 function impreso(nombre) {                                         // atlas de etiquetas, cartas y letreros de una familia
@@ -941,10 +947,10 @@ Object.assign(RECETAS, {
   hierro: () => S({ color: col(0.045, 0.045, 0.05), metalness: 0.55, roughness: 0.62, side: THREE.DoubleSide }),
   metal: () => vc({ metalness: 1, roughness: 0.2, side: THREE.DoubleSide }),
   seda: () => vc({ roughness: 0.34, map: fina('hilo_seda', hiloSeda, 0.03), side: THREE.DoubleSide }),
-  terciopelo: () => vc({ roughness: 0.96, map: fina('pelusa', pelusa, 0.09), side: THREE.DoubleSide }),
-  textil: () => vc({ roughness: 0.95, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), bumpMap: fina('tejido_fino', tejidoFino, 0.05), bumpScale: 0.5 }),
+  terciopelo: () => conPelillo(vc({ roughness: 0.96, map: fina('pelusa', pelusa, 0.09), side: THREE.DoubleSide }), 0.85),
+  textil: () => conPelillo(vc({ roughness: 0.95, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), bumpMap: fina('tejido_fino', tejidoFino, 0.05), bumpScale: 0.6 }), 0.28),
   lino_cama: () => { const r = CHICO ? 256 : 512; return vc({ roughness: 0.93, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), normalMap: t('arrugas', () => arrugas(r, 0.85)), normalScale: new THREE.Vector2(1, 1) }); },
-  rizo: () => vc({ roughness: 1, side: THREE.DoubleSide, map: fina('rizo', rizo, 0.06), bumpMap: fina('rizo', rizo, 0.06), bumpScale: 1.6 }),
+  rizo: () => conPelillo(vc({ roughness: 1, side: THREE.DoubleSide, map: fina('rizo', rizo, 0.06), bumpMap: fina('rizo', rizo, 0.06), bumpScale: 1.6 }), 0.40),
   cuero: () => vc({ roughness: 0.48, map: fina('cuero', granoCuero, 0.07), bumpMap: fina('cuero', granoCuero, 0.07), bumpScale: 0.7, side: THREE.DoubleSide }),
   mimbre: () => vc({ roughness: 0.85, map: fina('mimbre', mimbre, 0.045, 128), bumpMap: fina('mimbre', mimbre, 0.045, 128), bumpScale: 1.4, side: THREE.DoubleSide }),
   madera_obj: () => vc({ color: col(...deriva('teca')), roughness: 0.5, map: fina('veta_clara', vetaClara, 0.22), bumpMap: fina('veta_clara', vetaClara, 0.22), bumpScale: 0.35 }),

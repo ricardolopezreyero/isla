@@ -246,6 +246,11 @@ La silueta y los materiales deben ser los mismos en las dos. Lo revisa `node her
 que además reúsan lo de las otras familias). Una capa puede dejar los suyos en `conjuntos` (en lo que devuelve su
 `monta`) y `capa_objetos.js` los recoge: así lo hace `capa_playa.js`.
 
+**El taller de la villa.** `familias/villa_forma.py` no tiene objetos, sólo oficio: tornear, tapizar, encuadernar, tejer cestas y coser (`F.torno`, `F.cojin`,
+`F.libro`, `F.cesta`, `F.puntadas`…). Se escribe una vez la pieza y sale sobria de lejos y con costura de cerca; `F.acaba` le da veta a lo largo y un tono apenas
+disparejo. Lo impreso (portadas, naipes, etiquetas, pantallas, títulos del lomo) se pinta en `villa_impresos.py`. En los conjuntos, `_caidos`, `_migas`, `_gotas` y
+`_corcho` dejan huella de que ahí vive alguien sin agregar materiales.
+
 **Hojas de verdad.** `o.follaje(azulejo, largo, ancho, …)` pone una hoja, fronda o ramita escaneada del atlas de la flora
 (`web/mundo/tex/flora/hojas.json`) con el material `follaje`. Las plantas de interior, las matas de jardinera
 (`jardin_mata`, las ancla `K.mata`) y las plantas de maceta grande (`jardin_maceta`, las ancla `K.maceta`) salen de ahí.

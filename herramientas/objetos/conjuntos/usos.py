@@ -74,9 +74,9 @@ def uso_regadera(c, var):
 # ── Lo que gira, lo que se hojea y lo que se sirve ──────────────────────────────────────────────────────
 @conjunto("uso_disco", "Disco girando en el tocadiscos", radio=8, donde="sobre el plato del tocadiscos; origen en su eje")
 def uso_disco(c, var):
-    c.extrusion(circulo(0.1495, 28), 0.0016, "impreso_villa", uv=VILLA.uv("vinilo"))
+    c.extrusion(circulo(0.1495, 28), 0.0016, "impreso_villa", uv=VILLA.uv("disco"))
     with c.en(0, 0, 0.0016):                                          # etiqueta de color: por ella se nota que da vueltas
-        c.extrusion(circulo(0.047, 20), 0.0004, "satinado", "#c4643f"); c.cilindro(0.0035, 0.008, "acero_pulido", 8)
+        c.extrusion(circulo(0.047, 20), 0.0004, "satinado", "#b9674a"); c.cilindro(0.0035, 0.008, "acero_pulido", 8)
         with c.en(0.024, 0, 0.0004):
             c.caja(0.026, 0.006, 0.0003, "satinado", "#f2e6cc")
         with c.en(-0.024, 0.006, 0.0004):
@@ -85,7 +85,7 @@ def uso_disco(c, var):
 
 @conjunto("uso_hoja", "Hoja del libro que se pasa", radio=6, donde="sobre el libro abierto; origen en el lomo, la hoja hacia +X")
 def uso_hoja(c, var):
-    u0, v0, u1, v1 = VILLA.uv("paginas")
+    u0, v0, u1, v1 = VILLA.uv("hojas_novela")
     um = (u0 + u1) / 2
     with c.en(0.072, 0, 0.0014):
         c.lamina(0.142, 0.198, "impreso_villa", uv=(um, v0, u1, v1), nx=8, ny=1)
