@@ -14,7 +14,7 @@ const NOMBRES = {
   ramon: 'ramón', laurel: 'laurel de la selva', paloMulato: 'palo mulato', guarumo: 'guarumo', rosaMorada: 'rosa morada', lluviaOro: 'lluvia de oro', almendro: 'almendro de playa', uvaMar: 'uva de mar', mangle: 'mangle rojo', cacao: 'cacao', cafeto: 'cafeto', yaca: 'yaca', pina: 'piña',
   agave: 'agave', nopal: 'nopal', organo: 'cactus órgano', biznaga: 'biznaga', rinonina: 'riñonina', lirio: 'lirio de playa', papiro: 'papiro', adelfa: 'adelfa', ixora: 'ixora', copaOro: 'copa de oro', floripondio: 'floripondio', cordilina: 'cordilina', baston: 'bastón del emperador', costus: 'costus',
   costilla: 'costilla de Adán', filodendro: 'filodendro', anturio: 'anturio', nido: 'nido de ave (helecho)', oreja: 'oreja de elefante', calatea: 'calatea', bromelia: 'bromelia', cuerno: 'cuerno de alce', vinca: 'vinca', gazania: 'gazania',
-  morfoazul: 'morfo azul', 'coladegolondrina': 'cola de golondrina', colibries: 'colibrí', luciernagas: 'luciérnaga', guacamayas: 'guacamaya', loros: 'loro', gaviotas: 'gaviota', pelicanos: 'pelícano', fragatas: 'fragata', garzas: 'garza', buhos: 'búho',
+  luciernagas: 'luciérnaga', momoto: 'momoto', cenzontle: 'cenzontle',          // mariposas, colibríes, aves y búhos ya traen su nombre (data/mariposas.json y data/aves.json)
 };
 const DONDE = { bano: 'para el baño', habitacion: 'para la habitación', mesa: 'para mesa, bar y cocina', resort: 'para el resort', villa: 'para las villas y Villa Horizonte' };
 const bonito = (n, mapa = NOMBRES) => mapa[n] || n.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
@@ -22,11 +22,11 @@ const VARIANTE = /(Joven|Playa|Trepa|Techo|\d+)$/;             // el mismo cocot
 
 async function cuenta() {
   const { pagina, cierra, errores } = await abre({ consulta: 'calidad=alta&captura=1&gente=0&solo=terreno,mar,edificios,caminos,playa,luces,arte,cuevas,rocas,arrecife,vegetacion,casas,objetos,fauna', ancho: 160, alto: 100, tope: 900000 });   // sólo se cuenta: la imagen va chiquita
-  const m = await pagina.evaluate(() => { const C = mundo.capas; return { flora: C.vegetacion.cuenta, plantas: C.vegetacion.total, mariposas: C.fauna.especies.mariposas, cantores: C.fauna.especies.pajaros, vuelan: Object.keys(C.fauna.cuenta()).filter(k => k !== 'mariposas' && k !== 'pajaritos'), mar: C.arrecife.especies.map(e => e.nombre), arrecifes: C.arrecife.sitios.length, arte: C.arte.estado(), puestos: C.objetos.estado().anclas, piezas: mundo.D.piezas.map(p => p.tipo), calles: mundo.D.caminos.length }; });
+  const m = await pagina.evaluate(() => { const C = mundo.capas; return { flora: C.vegetacion.cuenta, plantas: C.vegetacion.total, mariposas: C.fauna.especies.mariposas, aves: C.fauna.especies.aves, colibries: C.fauna.especies.colibries, buhos: C.fauna.especies.buhos, mar: C.arrecife.especies.map(e => e.nombre), arrecifes: C.arrecife.sitios.length, arte: C.arte.estado(), puestos: C.objetos.estado().anclas, piezas: mundo.D.piezas.map(p => p.tipo), calles: mundo.D.caminos.length }; });
   await cierra(); if (errores.length) throw new Error('el mundo abrió con errores: ' + errores[0]);
   const cat = json('web/mundo/datos/catalogo.json'), gente = json('web/mundo/datos/personas.json').personas, unicos = l => [...new Set(l)];
   const flora = unicos(Object.keys(m.flora).map(k => k.replace(VARIANTE, ''))).map(k => bonito(k)).sort((a, b) => a.localeCompare(b, 'es'));
-  const aire = [...m.cantores, ...m.vuelan.filter(k => k !== 'luciernagas')].map(k => bonito(k)), insectos = [...m.mariposas, ...m.vuelan.filter(k => k === 'luciernagas')].map(k => bonito(k)), mar = unicos(m.mar);
+  const orden = l => unicos(l).sort((a, b) => a.localeCompare(b, 'es')), mar = unicos(m.mar);
   const { PLATICAS } = await import(path.join(RAIZ, 'web/mundo/js/gente/platicas.js')), gestos = fs.readFileSync(path.join(RAIZ, 'web/mundo/js/gente/gestos.js'), 'utf8').match(/^ {2}\w+: +\{/gm).length;
   const { USOS } = await import(path.join(RAIZ, 'web/mundo/js/objetos/usos_tabla.js'));
   const n = f => json(f).secciones.reduce((t, x) => t + Object.values(x).find(Array.isArray).length, 0);
@@ -34,7 +34,7 @@ async function cuenta() {
   return { grupos: [
     { id: 'naturaleza', titulo: 'Naturaleza', cifras: [
       { id: 'plantas', n: m.plantas, que: 'plantas sembradas' }, { id: 'flora', n: flora.length, que: 'especies de flora', lista: flora },
-      { id: 'mar', n: mar.length, que: 'especies del mar', lista: mar }, { id: 'aves', n: aire.length, que: 'especies de aves', lista: aire }, { id: 'insectos', n: insectos.length, que: 'mariposas y luciérnagas', lista: insectos }, { id: 'arrecifes', n: m.arrecifes, que: 'arrecifes para bucear' }] },
+      { id: 'mar', n: mar.length, que: 'especies del mar', lista: mar }, { id: 'mariposas', n: unicos(m.mariposas).length, que: 'especies de mariposas', lista: orden(m.mariposas) }, { id: 'colibries', n: m.colibries.length, que: 'especies de colibríes', lista: orden(m.colibries) }, { id: 'aves', n: m.aves.length, que: 'especies de aves', lista: orden(m.aves) }, { id: 'buhos', n: m.buhos.length, que: 'especies de búhos', lista: orden(m.buhos) }, { id: 'arrecifes', n: m.arrecifes, que: 'arrecifes para bucear' }] },
     { id: 'arte', titulo: 'Arte', cifras: [
       { id: 'cuadros', n: m.arte.colgadas, que: 'cuadros colgados' }, { id: 'obras', n: m.arte.obras, que: 'pinturas distintas' }, { id: 'esculturas', n: m.arte.esculturas, que: 'esculturas puestas' }, { id: 'piezas', n: m.arte.distintas, que: 'esculturas distintas' }] },
     { id: 'objetos', titulo: 'Objetos', cifras: [

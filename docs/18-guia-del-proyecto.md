@@ -78,7 +78,15 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | El Jardín de Coral (especies de otros mares: filas con `mar` en `mar/especies.js`) | qué hay y cuánto: `PLANTEL` en `mar/coleccion.js`, con la figura ahí mismo · dónde y sus peces: `COLECCION` en `mar/sitios.js` | `capas.cjs baja arrecife` |
 | Cuánto color se come el agua (el rojo primero) · la arena del fondo | `atenua` y `traga` · `fondoMar`, en `mar/mar.js`: lo usan arena, piedra, coral y peces | fotos en alta, a 1 m y a 15 m |
 | Cómo se mueven los peces · cómo se siembra el fondo | `mar/peces.js` · `mar/jardin.js` | `capas.cjs baja arrecife` |
-| El pasto · las rocas · los animales | `capa_pasto.js` · `suelo/capa_rocas.js` · `capa_fauna.js` | nada |
+| El pasto · las rocas | `capa_pasto.js` · `suelo/capa_rocas.js` | nada |
+| **Una mariposa nueva** | un renglón en `data/mariposas.json`: nombre, sección (`z`), forma del ala (`f`, catálogo en `fauna/alas.py`), tamaño (`mm`), cómo vuela (`v`), tornasol (`iris`) y el dibujo de sus alas (`A` delantera, `T` trasera; `a` y `t`, por debajo). Caben 20 por sección | `python3 herramientas/fauna/mariposas.py <sección> --lamina /ruta` (mirar la lámina) y `fauna.cjs` |
+| Cómo vuela cada tipo de mariposa · qué hacen de repente (cruzar, perseguirse, acompañarte, el charco) | `VUELOS` y `pasa` en `naturaleza/mariposas.js` | `fauna.cjs` |
+| Dónde empieza y acaba cada sección de mariposas | `ALREDEDOR` en `naturaleza/secciones.js` | `fauna.cjs` |
+| **Un ave nueva** (o colibrí, o búho) | su renglón en `data/aves.json` (medidas del cuerpo, alas, cola y vuelo) y su plumaje: una función con el mismo `id` en `fauna/aves.py`; si cruza el cielo, sus horas en `calendario.js`; si canta, su voz en `CANTOS` de `sonido/capa_sonido.js` | `python3 herramientas/fauna/aves.py --lamina /ruta` y `fauna.cjs` |
+| **A qué hora vuela cada ave** (el máximo del día es a las 15:33) | `naturaleza/calendario.js`, y nada más ahí | `fauna.cjs` |
+| Dónde vive cada búho · cada cuánto ululan | `buhos` en `data/aves.json` (especie, este, norte) y luego `aves.py` · `naturaleza/buhos.js` | `fauna.cjs` |
+| Los pajaritos, los colibríes, las luciérnagas | `naturaleza/pajaritos.js` · `colibries.js` · `luciernagas.js` | `fauna.cjs` |
+| Cómo se articula y se pinta un ave de cerca | `naturaleza/plumas.js` | retratos con `capas.fauna.retrata(…)` |
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
 | Ir caminando con alguien | `gente/compania.js` (caminar juntos) y `gente/rutas.js` (por dónde) | `node herramientas/pruebas/paseos.cjs` y `platica.cjs` |
@@ -160,6 +168,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | **¿Está todo bien?** (plano, vecindad, capas, mala red y velocidad en los dos equipos; 2 a 3 minutos) | `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` |
 | ¿Se ve igual o mejor? | `ISLA_GPU=1 GENTE=0 node herramientas/pruebas/fotos.cjs <carpeta>` antes y después; `HORA=21` para la noche |
 | ¿Se movió algo que no debía? | `node herramientas/pruebas/vecindad.cjs` · `huella.cjs antes.json` y `huella.cjs despues.json antes.json` |
+| ¿Las mariposas, las aves y los búhos hacen lo suyo? (secciones, 15:33, noche) | `node herramientas/pruebas/fauna.cjs baja` |
 | ¿Algo congela la imagen por entrar sin prepararse? | `frio.cjs alta` |
 | ¿Abre aunque el internet falle? | `red.cjs baja` |
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
