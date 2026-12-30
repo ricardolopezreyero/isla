@@ -304,7 +304,8 @@ def pisapapeles_mar(o):
             o.esfera(0.0008 + 0.0004 * (i % 3), "brillo", 8, 5, "#f2fbfb")
     with o.en(0, 0, 0.011):
         for i in range(5):
-            o.tubo([(0, 0, 0), (0.005 * math.cos(i * 1.256), 0.005 * math.sin(i * 1.256), 0.010), (0.012 * math.cos(i * 1.256 + .4), 0.012 * math.sin(i * 1.256 + .4), 0.017 + 0.002 * (i % 2))], [0.0020, 0.0014, 0.0006], "brillo", 6, ("#e8705a", "#f0a35a")[i % 2])
+            N = 14; brazo = lambda t: (0.0125 * t ** 1.35 * math.cos(i * 1.256 + 0.55 * t * t), 0.0125 * t ** 1.35 * math.sin(i * 1.256 + 0.55 * t * t), (0.017 + 0.002 * (i % 2)) * math.sin(PI / 2 * t) ** 0.9 + 0.0006 * math.sin(t * 9 + i))      # curvo de punta a punta, sin codos
+            o.tubo([brazo(k / N) for k in range(N + 1)], [0.0004 + 0.0017 * (1 - k / N) ** 0.75 for k in range(N + 1)], "brillo", 6, ("#e8705a", "#f0a35a")[i % 2], suave=180)
 
 
 @pieza("tijeras_papel", "las tijeras de sastre", "Punta redonda y ojos dorados. Cortan listón, papel y despedidas largas.", "escritorio", sonido="tijeras")

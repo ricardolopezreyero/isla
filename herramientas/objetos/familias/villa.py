@@ -9,7 +9,7 @@ import math
 
 import numpy as np
 
-from lib import PI, Atlas, circulo, curva, fuente, mezcla, objeto, rect_redondo, texto_centrado
+from lib import PI, Atlas, circulo, color, curva, fuente, mezcla, objeto, rect_redondo, texto_centrado
 from familias import villa_forma as F, villa_impresos
 from familias.mesa import _llama
 
@@ -1098,7 +1098,7 @@ def difusor_varitas(o):
     for i in range(7):
         with o.en(0, 0, 0.012, rz=i * 51.4, rx=7.5 + 3 * (i % 2) + F.azar(i) * 2 if not o.fino else 3.6 + 1.3 * (i % 2) + 1.4 * F.azar(i)):
             o.cilindro(0.0016, 0.225 + 0.012 * F.azar(i, 2), "madera_obj", 4, ("#cdb184", "#b8986a")[i % 2])
-    if o.fino: F.rotulo(o, 0.034, 0.024, 0.0385, ATLAS.uv("tarjeta_sello"), IMP, 0.021)
+    if o.fino: F.rotulo(o, 0.034, 0.024, 0.0396, ATLAS.uv("tarjeta_sello"), IMP, 0.021)
     else: _de_pie(o, 0.03, 0.022, "tarjeta_sello", 0.0385, 0.022)
 
 
@@ -1148,11 +1148,19 @@ def lentes_lectura(o):
 @sala("escultura_nudo", "Nudo escultórico de madera clara", "mesa de centro y librero", 620)
 def escultura_nudo(o):
     """Nudo de trébol tallado en una pieza: grueso donde respira y delgado donde cruza."""
-    m = 118 if o.fino else 40; P, R = [], []
+    m, seg = (110, 16) if o.fino else (33, 6); P, R = [], []
     for i in range(m):
         t = 2 * PI * i / m; q = 0.05 + 0.028 * math.cos(3 * t)
         P.append((q * math.cos(2 * t), 0.052 * math.sin(3 * t) * 0.8, 0.0935 + q * math.sin(2 * t))); R.append(0.0148 + 0.0022 * math.cos(3 * t + 0.6))
-    o.tubo(P, R, "madera_obj", 8 if o.fino else 7, "#c9b69a", cerrado=True, suave=180)
+    P = np.array(P); g = np.roll(P, -1, 0) - np.roll(P, 1, 0); g /= np.linalg.norm(g, axis=1)[:, None]; u = np.cross(g[0], (0, 1.0, 0)); U = []
+    for k in list(range(m)) + [0]: u = u - g[k] * np.dot(u, g[k]); u = u / np.linalg.norm(u); U.append(u)
+    falta = math.atan2(float(np.dot(np.cross(U[m], U[0]), g[0])), float(np.dot(U[m], U[0])))      # lo que se torció al dar la vuelta se reparte: el final cae justo sobre el principio
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.roll(P, -1, 0) - P, axis=1))]); vetas = round(s[-1] * 1.5 / 0.22) * 0.22 / s[-1]; V, UV, C = [], [], []
+    for k in range(m + 1):                                                              # la veta corre a lo largo, como si la pieza se hubiera curvado con ella: sin cortes en ningún lado
+        q = k % m; n = U[k] * math.cos(falta * k / m) + np.cross(g[q], U[k]) * math.sin(falta * k / m); b = np.cross(g[q], n)
+        for j in range(seg + 1): a = 2 * PI * (j % seg) / seg; V.append(P[q] + R[q] * (math.cos(a) * n + math.sin(a) * b)); UV.append((s[k] * vetas, 0.22 * j / seg)); C.append(color(mezcla("#c9b69a", "#b89f7c", 0.30 + 0.30 * math.sin(6 * PI * k / m + a))))
+    T = [t for k in range(m) for j in range(seg) for q in [k * (seg + 1) + j] for t in ((q, q + 1, q + seg + 2), (q, q + seg + 2, q + seg + 1))]
+    o.malla(np.array(V), np.array(T), "madera_obj", np.array(C), 180, np.array(UV))
 
 
 # — Plantas de interior con hojas de verdad (sustituyen a las láminas cruzadas cuando se ven de cerca) —

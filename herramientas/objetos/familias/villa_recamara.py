@@ -688,13 +688,14 @@ def portaplumas(o):
 @hor("pisapapeles", "Pisapapeles de cristal con burbuja azul", "escritorio y librero", 540)
 def pisapapeles(o):
     """Media esfera de cristal macizo con una medusa de vidrio azul atrapada y burbujas de aire."""
-    _cuerpo(o, [(0.026, 0), (0.0325, 0.0012), (0.0385, 0.0080), (0.0415, 0.0200), (0.0400, 0.0340), (0.0320, 0.0480), (0.0180, 0.0570), (0, 0.0600)], "cristal", 20, None, 180, 2)
+    _cuerpo(o, [(0.026, 0), (0.0325, 0.0012), (0.0385, 0.0080), (0.0415, 0.0200), (0.0400, 0.0340), (0.0320, 0.0480), (0.0180, 0.0570), (0, 0.0600)], "cristal", 44, None, 180, 2)
     with o.en(0, 0, 0.004):
-        _cuerpo(o, [(0.031, 0.0005), (0, 0.0006)], "vidrio_color", 14, "#2c5a72")
-        _cuerpo(o, [(0.0040, 0.0140), (0.0170, 0.0180), (0.0195, 0.0250), (0.0165, 0.0340), (0.0090, 0.0400), (0, 0.0415)], "vidrio_color", 14, ["#d9ecee", "#8ac4cc", "#3f93a8", "#1f6a88", "#1f5f80", "#1a5574"], 180, 2)
-        for i in range(8 if o.fino else 4):
-            a = i * 2 * PI / (8 if o.fino else 4); x, y = math.cos(a), math.sin(a)
-            F.hilo(o, ([(x * 0.0135, y * 0.0135, 0.0180)] if o.fino else []) + [(x * 0.013, y * 0.013, 0.019 if not o.fino else 0.0160), (x * 0.011 + y * 0.003, y * 0.011 - x * 0.003, 0.012), (x * 0.015, y * 0.015, 0.006), (x * 0.012 - y * 0.004, y * 0.012 + x * 0.004, 0.0015)], ([0.0005] if o.fino else []) + [0.0014, 0.0011, 0.0009, 0.0004], "vidrio_color", 4, "#9ad0d6", 1)
+        _cuerpo(o, [(0.031, 0.0005), (0.022, 0.0009), (0.010, 0.0014), (0, 0.0015)] if o.fino else [(0.031, 0.0005), (0, 0.0006)], "vidrio_color", 40 if o.fino else 14, ["#f0f8f7", "#cfe6e8", "#9ccbd3", "#7db7c4"] if o.fino else "#a9d0d8", 180)
+        _cuerpo(o, [(0.0040, 0.0140), (0.0170, 0.0180), (0.0195, 0.0250), (0.0165, 0.0340), (0.0090, 0.0400), (0, 0.0415)], "vidrio_color", 36 if o.fino else 14, ["#d9ecee", "#8ac4cc", "#3f93a8", "#1f6a88", "#1f5f80", "#1a5574"], 180, 2)
+        for i in range(11 if o.fino else 4):                                            # tentáculos: nacen adentro de la campana, ondulan sin quiebres y acaban en nada
+            N, a, L = 30 if o.fino else 4, i * 2 * PI / (11 if o.fino else 4), 0.0150 + 0.0035 * F.azar(i, 4); w = 0.9 + 0.5 * F.azar(i, 6); lado = -1 if i % 2 else 1
+            def q(t): r = 0.0118 - 0.0030 * math.sin(PI * t) + 0.0075 * t * t; b = a + lado * w * 0.42 * math.sin(t * 5.4 + i) * (0.25 + 0.75 * t); return (r * math.cos(b), r * math.sin(b), 0.0200 - L * t + 0.0012 * math.sin(t * 7 + i))
+            o.tubo([q(k / N) for k in range(N + 1)], [0.0003 + 0.00085 * (1 - k / N) ** 0.8 * min(1.0, 0.04 + k / N * 4) for k in range(N + 1)], "vidrio_color", 6 if o.fino else 4, "#4fa9b6", suave=180)
         for i in range(12 if o.fino else 4):
             with o.en(0.026 * math.cos(i * 2.4) * F.azar(i, 2), 0.026 * math.sin(i * 2.4) * F.azar(i, 2), 0.010 + 0.034 * F.azar(i)): o.esfera(0.0008 + 0.0011 * F.azar(i, 1), "vidrio_color", 5, 4, "#eef6f6", z=0)
 

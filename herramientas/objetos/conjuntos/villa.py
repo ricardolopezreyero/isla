@@ -7,6 +7,8 @@
 # de piso → origen en el piso; cuadros → origen en el muro, al CENTRO del cuadro.
 import math
 
+import numpy as np
+
 from lib import OBJETOS, conjunto, mezcla
 from familias import villa_forma as F
 
@@ -274,6 +276,10 @@ def villa_cocina_tarja(c, var):
 @conjunto("villa_cocina_fuegos", "Parrilla con cacerola y tetera", variantes="ABC", radio=17, donde="parrilla de 90 cm; origen en el muro, al centro")
 def villa_cocina_fuegos(c, var):
     _p(c, "cacerola_esmaltada" if var != "C" else "cacerola_cobre", -0.22, 0.36, 0.034, rz=20)
+    if "negro" in c.partes:                                                             # el ojo del mango, de cerca: pasa a un material que el arreglo ya usa, para no agregar otra llamada de dibujo
+        q = c.partes.pop("negro"); i0 = sum(len(i) for i in c._parte("mate")["I"]); n = sum(len(i) for i in q["I"])
+        for a in zip(q["P"], q["N"], q["UV"], q["C"], q["I"]): c._crudo("mate", a[0], a[1], a[2], a[3], a[4] - a[4].min(), np.eye(4))
+        c.puestos[:] = [(k, M, {("mate" if m == "negro" else m): ((i0, n) if m == "negro" else t) for m, t in tr.items()}) for k, M, tr in c.puestos]
     _p(c, "tetera_estufa", 0.24, 0.24, 0.034, rz=200)
     _p(c, "utensilios_jarra", 0.56, 0.16, 0); _p(c, "aceites", -0.62, 0.12, 0); _p(c, "molinos_sal_pimienta", -0.60, 0.26, 0, rz=20)
 
