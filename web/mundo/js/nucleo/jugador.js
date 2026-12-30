@@ -42,7 +42,9 @@ export class Jugador {
     this.palanca = new THREE.Vector2();
     this.activo = false;
     this.pasos = 0;
+    this.desvia = null;                    // con algo en la mano (objetos/cajones.js): f(dx, dy, dedo) → true si el arrastre lo giró y no hay que voltear la cabeza
     this.guia = null;                      // de paseo: hacia dónde caminar solo
+    this.medio = null;                     // quien sabe nadar distinto (mar/buzo.js): nada(dt, …) → true si se hizo cargo; nivel = superficie del agua de aquí
     this._mando = this._miro = -9;         // cuándo movió por última vez las teclas y la vista
     // Nado
     this.nadando = false;                  // a flote o buceando
@@ -90,7 +92,7 @@ export class Jugador {
     d.addEventListener('click', () => { if (!this.tactil && document.pointerLockElement !== d) d.requestPointerLock?.(); });
     document.addEventListener('pointerlockchange', () => { this.activo = document.pointerLockElement === d; this.alCapturar?.(this.activo); });
     addEventListener('mousemove', e => {
-      if (document.pointerLockElement !== d) return;
+      if (document.pointerLockElement !== d || this.desvia?.(e.movementX, e.movementY, false)) return;
       this._miro = this._reloj;
       this.rumbo += e.movementX * 0.0022;
       this.incl = THREE.MathUtils.clamp(this.incl - e.movementY * 0.0022, -1.45, 1.45);
@@ -106,7 +108,7 @@ export class Jugador {
       for (const t of e.changedTouches) {
         const q = toques.get(t.identifier); if (!q) continue;
         if (q.izq) this.palanca.set(THREE.MathUtils.clamp((t.clientX - q.x0) / 60, -1, 1), THREE.MathUtils.clamp((t.clientY - q.y0) / 60, -1, 1));
-        else { this._miro = this._reloj; this.rumbo += (t.clientX - q.x) * 0.005; this.incl = THREE.MathUtils.clamp(this.incl - (t.clientY - q.y) * 0.005, -1.45, 1.45); }
+        else if (!this.desvia?.(t.clientX - q.x, t.clientY - q.y, true)) { this._miro = this._reloj; this.rumbo += (t.clientX - q.x) * 0.005; this.incl = THREE.MathUtils.clamp(this.incl - (t.clientY - q.y) * 0.005, -1.45, 1.45); }
         q.x = t.clientX; q.y = t.clientY;
       }
       e.preventDefault();
@@ -137,7 +139,7 @@ export class Jugador {
       return;
     }
 
-    if (this.nadando) { this._nada(dt, ad, la, corre, sr, cr); return; }
+    if (this.nadando) { if (!this.medio?.nada(dt, ad, la, corre, sr, cr)) this._nada(dt, ad, la, corre, sr, cr); return; }
 
     // A pie. Con el agua a media pierna se avanza más despacio (se vadea)
     const mojado = THREE.MathUtils.clamp(-this.pos.y / HONDO, 0, 1);
@@ -287,8 +289,8 @@ export class Jugador {
     // Nadando, un balanceo mínimo al ritmo del braceo
     const balanceo = libre ? 0 : Math.sin(this.brazada * 0.5) * 0.012 * Math.min(1, v / 1.5) * this.nado;
     this.cam.rotation.set(this.incl, -this.rumbo, balanceo, 'YXZ');
-    this.sumergido = this.cam.position.y < 0;
-    this.profOjos = Math.max(0, -this.cam.position.y);
+    this.sumergido = this.cam.position.y < (this.medio?.nivel ?? 0);
+    this.profOjos = this.sumergido ? Math.max(0, -this.cam.position.y) : 0;
   }
 
   /** Posición en coordenadas de mapa. */

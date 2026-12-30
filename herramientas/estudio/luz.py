@@ -22,10 +22,13 @@ SUELO = 0.22                                           # cuánta luz devuelve el
 CAJAS = {
     "lobby": [-32.2, 32.2, -16.4, 17.4, -0.3, 9.4, 0.5], "spa": [-22.1, 22.1, -15.0, 14.1, -0.3, 6.6, 0.5], "suite": None, "tienda": None, "club_playa": None, "cabina_spa": None, "club_nautico": None,
     "villa": None, "villa_b": None, "villa_c": None, "ala": None,
+    "yate": [-4.3, 4.3, -16.7, 13.5, 0.4, 10.6, 0.4], "yate_b": [-4.3, 4.3, -16.7, 13.5, 0.4, 10.6, 0.4], "yate_c": [-4.3, 4.3, -16.7, 13.5, 0.4, 10.6, 0.4], "yate_insignia": [-5.6, 5.6, -24.7, 19.7, 0.5, 11.3, 0.45],
     "restaurante": [-25, 25, -23, 3, 2.0, 9.0, 0.5], "horizonte": [-47.7, 47.7, -34.8, 1.5, 0.3, 13.6, 0.6],
 }
+# A bordo la luz nunca se apaga del todo: bajo cubierta no hay ventanas. {tipo: nivel mínimo de sus lámparas, a cualquier hora}. Con el apagador sí se puede.
+MINIMO = {"yate": 0.55, "yate_b": 0.55, "yate_c": 0.55, "yate_insignia": 0.55}
 # Cuánta luz devuelve cada material (0 negro, 1 blanco). Se busca por el principio del nombre.
-CLARO = {"estuco": .74, "interior": .74, "plafon": .80, "blanco": .80, "ceramica": .75, "marmol_verde": .15, "marmol": .72, "sabana": .8, "tela_blanca": .78, "lino": .7, "cortina": .65, "pantalla_lino": .7,
+CLARO = {"estuco": .74, "interior": .74, "plafon": .80, "blanco": .80, "ceramica": .75, "marmol_verde": .15, "marmol": .72, "sabana": .8, "tela_blanca": .78, "lino": .7, "cortina": .65, "casco_azul": .05, "casco_grafito": .06, "casco_perla": .55, "casco": .82, "moqueta": .42, "pantalla_lino": .7,
          "travertino": .60, "caliza": .60, "zellige": .6, "azulejo": .55, "piedra_oscura": .12, "piedra_volcanica": .12, "piedra_muro": .38, "laja": .35, "mosaico": .4,
          "nogal": .16, "madera_oscura": .09, "madera_clara": .42, "teca": .30, "duela": .34, "deck": .28, "lambrin": .22, "celosia": .25, "paja": .22, "ratan": .35, "tapete": .45,
          "tela_arena": .5, "tela": .3, "bronce": .25, "negro": .04, "laca_negra": .04, "tierra": .12, "hoja": .15, "barro": .3, "agua": .12, "pantalla_mar": .1}
@@ -44,6 +47,7 @@ def malla(nombre):
     V, F, C = [], [], []; k = 0
     for nd in j["nodes"]:
         if "mesh" not in nd: continue
+        if "__choque" in nd.get("name", ""): continue                                          # lo que sólo se toca no hace sombra
         assert not any(q in nd for q in ("matrix", "rotation", "scale", "translation")), f"{nombre}: nodo con transformación"
         for p in j["meshes"][nd["mesh"]]["primitives"]:
             m = j["materials"][p["material"]]["name"]
@@ -97,10 +101,10 @@ def hornea(nombre):
     def siembra(E):                                                                     # las celdas tapadas copian a sus vecinas buenas
         E = E.reshape(nz, ny, nx, 4).copy(); bien = (~dentro).reshape(nz, ny, nx).astype(np.float32)
         for _ in range(3):
-            sE = np.zeros_like(E); sW = np.zeros_like(bien)
+            sE = np.zeros_like(E); sW = np.zeros_like(bien); peso = bien / (0.03 + E[..., 0]) ** 1.5 if nombre in MINIMO else bien      # a bordo los muros son delgados: manda la vecina más oscura, para que no se cuele el sol
             for ax in range(3):
                 for dlt in (1, -1):
-                    w = np.roll(bien, dlt, ax); idx = [slice(None)] * 3; idx[ax] = 0 if dlt == 1 else -1; w[tuple(idx)] = 0; sE += np.roll(E, dlt, ax) * w[..., None]; sW += w
+                    w = np.roll(peso, dlt, ax); idx = [slice(None)] * 3; idx[ax] = 0 if dlt == 1 else -1; w[tuple(idx)] = 0; sE += np.roll(E, dlt, ax) * w[..., None]; sW += w
             pon = (bien == 0) & (sW > 0); E[pon] = sE[pon] / sW[pon][:, None]; bien[pon] = 1
         return E.reshape(-1, 4)
 
@@ -135,13 +139,13 @@ def hornea(nombre):
     T = X.reshape(nz, ny, nx, 8).transpose(3, 0, 1, 2); T = np.diff(T.astype(np.int16), axis=3, prepend=0).astype(np.uint8)   # diferencias por renglón: comprime el doble
     SAL.mkdir(exist_ok=True); z = gzip.compress(T.tobytes(), 9, mtime=0); (SAL / f"{nombre}.bin").write_bytes(z)
     print(f"{nombre:13s} {nx}×{ny}×{nz}  {len(F)} tri  {nl} lámparas  {dentro.mean():.0%} tapadas  {len(z) // 1024} KB  {time.time() - t0:.0f} s", flush=True)
-    return nombre, {"n": [int(nx), int(ny), int(nz)], "lo": [round(float(v), 3) for v in lo], "paso": paso, "lamparas": nl, "firma": firma(nombre, ind)}
+    return nombre, {"n": [int(nx), int(ny), int(nz)], "lo": [round(float(v), 3) for v in lo], "paso": paso, "lamparas": nl, **({"min": MINIMO[nombre]} if nombre in MINIMO else {}), "firma": firma(nombre, ind)}
 
 
 def firma(nombre, ind):
     h = hashlib.sha1((MOD / f"{nombre}.glb").read_bytes())
     for m in sorted({a["modelo"] for a in ind[nombre]["anclas"].get("modulo", [])}): h.update((MOD / f"{m}.glb").read_bytes())
-    h.update(json.dumps([ind[nombre]["anclas"].get("luz"), CAJAS[nombre], PASO, RAYOS, REBOTES, ORILLA, SUELO, CLARO, FUERZA, PASA]).encode()); return h.hexdigest()[:12]
+    h.update(json.dumps([ind[nombre]["anclas"].get("luz"), CAJAS[nombre], PASO, RAYOS, REBOTES, ORILLA, SUELO, CLARO, FUERZA, PASA] + ([MINIMO[nombre], 2] if nombre in MINIMO else [])).encode()); return h.hexdigest()[:12]
 
 
 def acomoda(D):

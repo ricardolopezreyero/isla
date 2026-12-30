@@ -270,8 +270,37 @@ EQUIPOS = [
     E("guardia", "guardia", "seguridad", "cuida la isla de noche y de día", "Conoce cada rincón y a cada persona; aquí nunca pasa nada, y es por algo", 12),
     E("técnico de mantenimiento", "técnica de mantenimiento", "mantenimiento", "mantiene todo funcionando sin que se note", "Arregla lo que sea antes de que el huésped se dé cuenta de que falló", 8),
 ]
+# La tripulación de los yates de la marina. No es gente nueva: `sale` dice de qué oficio (y cuántos) se pasa cada quien a los yates, con el
+# mismo nombre, la misma cara y el mismo carácter; sólo cambian su trabajo y su uniforme. Dónde trabaja cada uno: `tripulacion()` en yates.py.
+Y = lambda m, f, hace, sabe, dato, **sale: dict(m=m, f=f, zona="yates", hace=hace, sabe=sabe, dato=dato, sale=sale)
+TRIPULACION = [
+    Y("capitán de crucero", "capitana de crucero", "lleva el puente de mando de uno de los yates grandes", "Entra a la marina de popa y a la primera, aunque sople el viento", "Sube al puente cuando quieras: te enseño el radar y la carta de la isla", camarista=7),
+    Y("sobrecargo de yate", "sobrecargo de yate", "recibe al pie de la pasarela y cuida que a bordo no falte nada", "Se acuerda de qué toma cada invitado antes de que lo pida", "Bienvenido a bordo; los zapatos, si quieres, se quedan en la canasta", camarista=3, botones=2, mayordomo_de_piso=2),
+    Y("bartender de yate", "bartender de yate", "atiende las barras de popa y del solárium", "Hace un coctel con hielo de agua de mar que nadie más sabe hacer", "Siéntate en la barra de popa: a esta hora la luz es la mejor", bartender=6, ayudante_de_mesero=2),
+    Y("mesero de yate", "mesera de yate", "pone la mesa y sirve la cena a bordo", "Acomoda doce copas sin que se oiga una sola", "La mesa ya está puesta; la cena sale cuando tú digas", mesero=12, ayudante_de_mesero=2),
+    Y("chef de yate", "chef de yate", "cocina a bordo con lo que llega fresco del muelle", "Cocina igual de bien con el mar picado", "El pescado llegó hoy en la mañana; dime cómo te gusta y te lo preparo", cocinero=7),
+    Y("camarista de yate", "camarista de yate", "tiende los camarotes y cuida la ropa de a bordo", "Deja la cama sin una arruga aunque el yate se mueva", "Tu camarote ya quedó listo; las toallas de la cubierta están en el baúl", camarista=7),
+    Y("marinero de yate", "marinera de yate", "pule la teca y el acero, y cuida los cabos", "Hace un as de guía con los ojos cerrados", "Cuidado con los cabos al pasar; y si quieres, te enseño un nudo", camarista=5, encargado_de_lavandería=3),
+    Y("instructor de mar", "instructora de mar", "saca del club de playa las tablas, las aletas y los propulsores", "Conoce el bajo de coral que queda frente a la marina", "Aquí abajo tienes aletas, visor y tabla: dime qué quieres probar", camarista=2, mozo_de_playa=5),
+]
+
+
+def embarca(gente):
+    """Pasa a los yates a quienes dice TRIPULACION, siempre a los mismos: los primeros de cada oficio, salteados."""
+    varon = {q["f"]: q["m"] for q in EQUIPOS}; hay = {}
+    for p in gente:
+        if p["rol"] == "equipo" and not p.get("villa"): hay.setdefault(varon.get(p["oficio"], p["oficio"]).replace(" ", "_"), []).append(p)
+    for q in TRIPULACION:
+        for de, n in q["sale"].items():
+            for _ in range(n):
+                p = hay[de].pop(len(hay[de]) // 2); f = p["sexo"] == "f"
+                p.update(oficio=q["f"] if f else q["m"], zona="yates", trabajo=q["hace"], anecdota=q["sabe"], dato=q["dato"])
+                p["avatar"].update(camisa=ZONA_COLOR["yates"][f], abajo=None if f else PANTALON["yates"], vivo=VIVO["yates"])
+
+
 # Uniforme «Isla La Encantada»: tono principal de la prenda por área y un vivo (ribetes y bordado)
-ZONA_COLOR = {"villas": "#efe7d6", "pisos": "#dfe3e0", "mantenimiento": "#8a8f86", "recepcion": "#e6dcc8", "comedor": "#f3f0e8", "cocina": "#f7f5f0", "bar": "#26262b", "spa": "#9fb59b", "playa": "#a9c6de", "nautico": "#2b3a55", "jardin": "#7d9471", "salud": "#dfe9ee", "seguridad": "#3a3f47"}
+ZONA_COLOR = {"villas": "#efe7d6", "pisos": "#dfe3e0", "mantenimiento": "#8a8f86", "recepcion": "#e6dcc8", "comedor": "#f3f0e8", "cocina": "#f7f5f0", "bar": "#26262b", "spa": "#9fb59b", "playa": "#a9c6de", "nautico": "#2b3a55", "jardin": "#7d9471", "salud": "#dfe9ee", "seguridad": "#3a3f47",
+              "yates": ("#fbfaf6", "#1c2c4a")}      # a bordo: ellos de camisa blanca y pantalón azul noche; ellas de vestido azul noche; los dos con vivo dorado
 
 # ── Carácter: (él, ella, peso, alegría, entusiasmo, sociable, humor, formal) ──────────────────
 CARACTERES = [
@@ -350,9 +379,9 @@ MODELOS = {x: [_id(g) for g in _G if g["rol"] == "huesped" and g["sexo"] == x] f
 STAFF = {x: [_id(g) for g in _G if g["rol"] == "staff" and g["sexo"] == x] for x in "fm"}
 SOLO_VESTIDO = {_id(g) for g in _G if "vestido" in g["tintables"]}
 VIVO = {"villas": "#a8834a", "pisos": "#7d8a8c", "mantenimiento": "#3a3f47", "recepcion": "#a8834a", "comedor": "#26262b", "cocina": "#8a8f86", "bar": "#a8834a", "spa": "#f3f0e8",
-        "playa": "#f3f0e8", "nautico": "#f3f0e8", "jardin": "#e6dcc8", "salud": "#5fb6b0", "seguridad": "#a8834a"}
+        "playa": "#f3f0e8", "nautico": "#f3f0e8", "jardin": "#e6dcc8", "salud": "#5fb6b0", "seguridad": "#a8834a", "yates": "#c9a45c"}
 PANTALON = {"villas": "#26262b", "pisos": "#3a3f47", "mantenimiento": "#3a3f47", "recepcion": "#2b3a55", "comedor": "#26262b", "cocina": "#26262b", "bar": "#26262b", "spa": "#d2bc98",
-            "playa": "#d2bc98", "nautico": "#f3f0e8", "jardin": "#5b5a45", "salud": "#2b3a55", "seguridad": "#26262b"}
+            "playa": "#d2bc98", "nautico": "#f3f0e8", "jardin": "#5b5a45", "salud": "#2b3a55", "seguridad": "#26262b", "yates": "#1c2c4a"}
 
 
 def elige(lista, pesos=None):
@@ -464,6 +493,7 @@ def main():
     for p in gente:
         if p.get("villa"): por_villa[p["villa"]] = por_villa.get(p["villa"], 0) + 1
     assert len(por_villa) == VILLAS and set(por_villa.values()) == {3}, "cada villa lleva 3 personas del equipo"
+    embarca(gente)
     assert len(gente) == TOTAL == len({(p["nombre"], p["apellidos"]) for p in gente})
     datos = {"nota": "Generado por herramientas/estudio/personas.py — no editar a mano.", "total": len(gente),
              "paleta": PALETA, "personas": gente}

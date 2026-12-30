@@ -23,9 +23,11 @@ function texturaSinHuecos() {
 const GLSL_HUECOS = `
   uniform sampler2D uHuecos;
   uniform vec4 uHuecoCaja[3];
+  uniform vec3 uPozos[2];                                     // huecos redondos (x, z, radio) que abre otra capa: capa_buceo.js
   /** Descarta el fragmento si cae en un hueco; devuelve 1 en el borde del hueco y 0 a unos metros. */
   float huecoTerreno(vec3 p){
     float b = 0.0;
+    for (int i = 0; i < 2; i++) if (uPozos[i].z > 0.0 && distance(p.xz, uPozos[i].xy) + 0.6 * sin(p.x * 1.3 + p.z * 0.7) * sin(p.z * 1.9) < uPozos[i].z) discard;
     for (int i = 0; i < 3; i++) {
       vec4 c = uHuecoCaja[i];
       vec2 q = (p.xz - c.xy) * c.zw;
@@ -53,6 +55,7 @@ function material() {
     // distancia al hueco (0.5 = borde, < 0.5 = hueco) y la caja (x0, z0, 1/ancho, 1/fondo) que cubre cada uno.
     uHuecos: { value: texturaSinHuecos() },
     uHuecoCaja: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+    uPozos: { value: [new THREE.Vector3(), new THREE.Vector3()] },
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
   m.onBeforeCompile = sh => {
@@ -161,7 +164,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
 function materialSombra(u) {
   const m = new THREE.MeshDepthMaterial();
   m.onBeforeCompile = sh => {
-    sh.uniforms.uHuecos = u.uHuecos; sh.uniforms.uHuecoCaja = u.uHuecoCaja;
+    sh.uniforms.uHuecos = u.uHuecos; sh.uniforms.uHuecoCaja = u.uHuecoCaja; sh.uniforms.uPozos = u.uPozos;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vPosM;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPosM = position;');

@@ -106,7 +106,7 @@ export function creaMovimiento(mundo, { personas }) {
       else if (anda(o, o.casa, dt)) { o.fase2 = 0; o.giro0 = o.giroCasa; o.falta = 1.5; }
       return;
     }
-    if (o.d2 > CERCA2 || o.anfitrion || !o.accAnda || turnoVuelta > 0) return;
+    if (o.d2 > CERCA2 || o.anfitrion || o.tarea || !o.accAnda || turnoVuelta > 0) return;
     if ((o.sigVuelta = (o.sigVuelta ?? 3 + azar(o) * 26) - dt) > 0) return; o.sigVuelta = (16 + azar(o) * 30) / o.car.inquieto;
     if (o.grupo && (o.grupo.q >= 0 || o.grupo.tomado)) return;
     turnoVuelta = 0.12; o.casa ||= o.pos.clone(); o.giroCasa ??= o.giro0 ?? o.giro; o.destino ||= new THREE.Vector3();                 // uno a la vez: buscar sitio cuesta

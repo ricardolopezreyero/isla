@@ -151,7 +151,14 @@
   {"id": "staff_4", "tipo": "staff", "e": 666.558, "n": 988.213, "mira": 34},
   {"id": "staff_5", "tipo": "staff", "e": 723.992, "n": 946.942, "mira": 34},
   {"id": "staff_6", "tipo": "staff", "e": 778.877, "n": 902.338, "mira": 34},
-  {"id": "mirador", "tipo": "mirador", "e": 77.827, "n": 32.927, "mira": 196}
+  {"id": "mirador", "tipo": "mirador", "e": 77.827, "n": 32.927, "mira": 196},
+  {"id": "yate_insignia", "tipo": "yate_insignia", "e": 1027.818, "n": -1224.905, "mira": 140, "h": 0, "nombre": "Yate Luna Encantada", "letra": "A"},
+  {"id": "yate_laguna", "tipo": "yate", "e": 955.04, "n": -1100.213, "mira": 50, "h": 0, "nombre": "Yate Laguna", "letra": "B"},
+  {"id": "yate_coral", "tipo": "yate_b", "e": 993.608, "n": -1146.176, "mira": 50, "h": 0, "nombre": "Yate Coral", "letra": "C"},
+  {"id": "yate_obsidiana", "tipo": "yate_c", "e": 1012.891, "n": -1169.157, "mira": 50, "h": 0, "nombre": "Yate Obsidiana", "letra": "D"},
+  {"id": "yate_volcan", "tipo": "yate_c", "e": 925.757, "n": -1141.233, "mira": 230, "h": 0, "nombre": "Yate Volcán", "letra": "E"},
+  {"id": "yate_buganvilia", "tipo": "yate_b", "e": 945.04, "n": -1164.214, "mira": 230, "h": 0, "nombre": "Yate Buganvilia", "letra": "F"},
+  {"id": "yate_brisa", "tipo": "yate", "e": 964.324, "n": -1187.196, "mira": 230, "h": 0, "nombre": "Yate Brisa", "letra": "G"}
  ],
  "caminos": [
   {"nombre": "Paseo del hotel", "ancho": 5, "costa": [146, 214], "atras": 205},

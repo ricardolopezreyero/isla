@@ -557,7 +557,7 @@ export class Submarino {
     FONDO.tArena.value = tex('./tex/arena.jpg', true); FONDO.tArenaN.value = tex('./tex/arena_n.jpg', false); FONDO.uLado.value = 2 * media + paso;
     this.uCau = {
       tAlt: { value: D.texAlturas }, uCelda: { value: new THREE.Vector2() }, uMedia: { value: media }, uPaso: { value: paso },
-      uRadio: { value: N / 2 * paso }, ...FONDO, ...AGUA, ...THREE.UniformsLib.fog,
+      uRadio: { value: N / 2 * paso }, uPozos: this.mundo.capas.terreno?.terreno?.u.uPozos || { value: [new THREE.Vector3(), new THREE.Vector3()] }, ...FONDO, ...AGUA, ...THREE.UniformsLib.fog,
     };
     const m = new THREE.ShaderMaterial({
       uniforms: this.uCau, transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide,
@@ -584,12 +584,13 @@ export class Submarino {
       fragmentShader: /* glsl */`
         precision highp float;
         varying vec3 vW; varying float vH; varying vec3 vN;
-        uniform float uRadio;
+        uniform float uRadio; uniform vec3 uPozos[2];
         #include <common>
         #include <fog_pars_fragment>
         ${GLSL_AGUA}
         ${GLSL_FONDO}
         void main(){
+          for (int i = 0; i < 2; i++) if (uPozos[i].z > 0.0 && distance(vW.xz, uPozos[i].xy) + 0.6 * sin(vW.x * 1.3 + vW.z * 0.7) * sin(vW.z * 1.9) < uPozos[i].z) discard;      // los mismos huecos del terreno
           float entra = smoothstep(-0.22, -0.75, vH);            // en la orilla manda la arena del terreno
           float borde = 1.0 - smoothstep(uRadio * 0.80, uRadio * 0.98, distance(cameraPosition.xz, vW.xz));
           float a = entra * borde;

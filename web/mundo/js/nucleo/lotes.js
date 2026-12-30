@@ -20,7 +20,7 @@ export class Lotes {
   agrega(partes, matrices, { sombra = true, recibe = true, visible = true } = {}) {
     const usos = [], sombras = { 0: [], 2: [] };
     for (const { geo, mat } of partes) {
-      const da = sombra && !mat.transparent, propia = da && recortado(mat);
+      const da = sombra && !mat.transparent && !mat.userData.pasaLuz, propia = da && recortado(mat);
       usos.push(this._apunta(mat, { recibe, propia }, geo, matrices, visible));
       if (da && !propia) sombras[mat.side === THREE.DoubleSide ? 2 : 0].push(geo);
     }
@@ -52,6 +52,7 @@ export class Lotes {
       let nv = 0, nk = 0, ni = 0; for (const u of usos) { nv += u.geo.attributes.position.count; nk += u.geo.index.count; ni += u.matrices.length; }
       const b = new THREE.BatchedMesh(Math.max(1, ni), nv, nk, mat);
       Object.assign(b, { name: (op.silueta ? 'silueta' : 'lote:' + mat.name), frustumCulled: false, sortObjects: !!mat.transparent, castShadow: !!(op.propia || op.silueta), receiveShadow: op.recibe !== false && !op.silueta });
+      b.renderOrder = mat.userData.orden || 0;                // p. ej. lo que brilla bajo el agua se dibuja después del mar
       b.userData = { van: 0, soloSombra: !!op.silueta };      // `van`: cuántas copias encendidas; sin ninguna, el lote ni se toca
       for (const u of usos) {
         u.malla = b; u.gid = b.addGeometry(u.geo);
