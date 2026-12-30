@@ -13,6 +13,7 @@ import { imagenDe } from '../nucleo/red.js';
 import { VERTICE_ENJAMBRE } from './enjambre.js';
 import { Malla, TILES, azarDe, lerp, rango, mez, por, terna, tubo, hoja, tarjeta, rama, penacho, esfera, flor, colgante, posaderos } from './malla.js';
 import { NUEVAS } from './especies.js';
+import { FRUTALES } from './frutales.js';
 export { azarDe };
 
 // ── Texturas escaneadas ─────────────────────────────────────────────────────────────────────
@@ -642,7 +643,7 @@ export function especies(tex) {
   pon('pastoAlto', 'chica', 2, v => pastoAlto(540 + v, 1));
   [['vinca0', BLANCO], ['gazania', [1, 1, 1], 'gazania', 0.036], ['vinca1', [1, 1, 1], 'vinca'], ['vinca2', [0.52, 0.36, 0.9]]].forEach(([nombre, ...c], k) => pon(nombre, 'chica', 1, () => floresBajas(550 + k, ...c)));
   [[1, 1, 1], [1.0, 0.8, 1.0], [1.0, 0.9, 0.5]].forEach((c, k) => pon('orquidea' + k, 'chica', 1, () => orquidea(560 + k, c)));
-  for (const e of NUEVAS) pon(...e);
+  for (const e of [...NUEVAS, ...FRUTALES]) pon(...e);
   // Tapiz: pasto corto de jardín, pasto silvestre, y los helechos/monsteras del sotobosque
   const suelto = (clase, gen, extra) => forma('_', clase, detalles(gen, 0, clase), extra), tapiz = {
     cesped: suelto('tapiz', () => ({ M: mataPasto(0.13, 0.26, [1.25, 1.45, 1.15]) })), silvestre: suelto('tapiz', () => ({ M: mataPasto(0.5, 0.42, [1.15, 1.25, 1.0]) })),

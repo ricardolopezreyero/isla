@@ -91,6 +91,8 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Una hoja, fronda o flor nueva para las plantas | `herramientas/materiales/flora_hojas.py` | `python3 herramientas/materiales/flora_hojas.py` |
 | Cómo se dibujan las plantas (distancias, cambio de detalle) | `naturaleza/enjambre.js` y los radios en `capa_vegetacion.js` | `mide.cjs` y `capas.cjs baja vegetacion` |
 | Dónde crece cada cosa | `naturaleza/capa_vegetacion.js` (las listas por ambiente, en `MONTE`) | `vecindad.cjs` |
+| **Los frutales**: cuántos y en qué zona | un renglón de `frutales` en `data/mundo.json` (la suma es 594, 99 de cada tipo) | `python3 herramientas/mundo.py frutales` y `frutales.cjs` |
+| Los frutales: cuántas frutas, cuánto tardan en volver a salir, la forma de cada árbol y de cada fruta | `naturaleza/frutales.js` ([ficha](#los-frutales)) | `frutales.cjs` |
 | Una especie del mar (pez, raya, tortuga, coral, estrella…) | una fila en `mar/especies.js`; si es coral o animal de fondo, también su figura con el mismo nombre en `mar/corales.js` o `mar/invertebrados.js` | nada |
 | Dónde hay arrecife, arena o pasto marino, y los grandes cardúmenes | `mar/sitios.js` | `capas.cjs baja arrecife` |
 | El Jardín de Coral (especies de otros mares: filas con `mar` en `mar/especies.js`) | qué hay y cuánto: `PLANTEL` en `mar/coleccion.js`, con la figura ahí mismo · dónde y sus peces: `COLECCION` en `mar/sitios.js` | `capas.cjs baja arrecife` |
@@ -180,6 +182,21 @@ Lo que se toma o se come lleva la cuenta en un solo lugar, `objetos/consumo.js`:
 
 Cuántas porciones y cuánto tarda cada cosa: la tabla `CLASES`, arriba en ese archivo.
 
+### Los frutales
+
+594 árboles, 99 de cada uno: limón, manzana verde, manzana roja, mandarina, toronja y aguacate. Cada árbol tiene **siempre 33 lugares** para fruta. Se arranca la que se mira; su lugar queda vacío con su rabito, a los **3 minutos con 33 segundos** exactos brota ahí mismo la nueva, y tarda **33 segundos** en crecer: flor, verde chiquita, y de su tamaño y color. Los tres números están una sola vez, arriba en `naturaleza/frutales.js`: `FRUTAS`, `ESPERA` y `CRECE`.
+
+| Quiero cambiar… | Está en |
+|---|---|
+| Cuántos árboles y en qué zona | `frutales` de `data/mundo.json`; luego `python3 herramientas/mundo.py frutales` |
+| Cómo se busca el lugar de cada uno (distancia a muros, caminos y otros troncos) | `naturaleza/huerta.js` |
+| La forma del árbol, y tamaño y silueta de cada fruta | `naturaleza/frutales.js` (`PORTE`, `TIPOS`) |
+| La piel, la flor, la mordida, los gajos y el hueso | `naturaleza/fruta_glsl.js` |
+| Qué dice el aviso, cuántas mordidas, qué tan lejos se ve cada detalle | arriba en `naturaleza/capa_frutales.js` (`COMER`, `BRAZO`, `CERCA`) |
+| Cómo suena arrancar, morder, pelar y partir | `sonido/toques.js` |
+
+El tiempo es de reloj de verdad: irse lejos o dormir la pestaña no lo detiene. Para probar sin esperar: `mundo.capas.frutales.reloj.adelanta(213)`. La isla sin frutales, para comparar: `?sinfrutales=1`. Lo que arranca un visitante **no lo ven los demás** todavía; quien lo conecte escucha `frutales.al('arrancar', f)` (árbol, fruta y hora) y aplica lo ajeno con `frutales.arranca(árbol, fruta, hora)`.
+
 ## 3. Probar valores en vivo: el panel
 
 `http://localhost:8765/mundo/?panel=1` abre un panel con la hora, la luz, los materiales y cada capa.
@@ -239,6 +256,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se puede recorrer a pie cada yate, de la pasarela a todos sus cuartos, sin caerse? | `yates.cjs` (uno de cada modelo; `yates.cjs yate_brisa` prueba ése) |
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
 | ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
+| ¿Los frutales cumplen? (594 árboles, 33 frutas, 3:33 y 33 segundos, en el mismo punto) | `frutales.cjs` (no dibuja) |
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |

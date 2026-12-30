@@ -32,4 +32,4 @@ Material escaneado de [Poly Haven](https://polyhaven.com), licencia **CC0** (dom
 **Construido con tiras escaneadas:** hojas de palma y datilera (briznas de zacate como folíolos), hoja de platanera (tallo verde), racimo de dátiles (geometría).
 
 **Segunda lámina (`hojas2*.webp`)**: dibujada por código aquí mismo con `herramientas/materiales/flora_hojas.py` (hoja de abanico, guarumo, uva de mar,
-mangle, almendro, bambú, café, costilla de Adán, cuerno de alce, lluvia de oro, agave…). No se bajó nada: la piel de las hojas sale de los escaneos CC0 de la tabla.
+mangle, almendro, bambú, café, costilla de Adán, cuerno de alce, lluvia de oro, agave, ramas de cítrico, manzano y aguacate…). No se bajó nada: la piel de las hojas sale de los escaneos CC0 de la tabla.
