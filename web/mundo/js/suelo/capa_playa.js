@@ -71,8 +71,8 @@ export async function monta(mundo) {
   const conjuntos = [], palapas = [], camastros = [], sombrillas = [], asientos = [], despejes = [], brillos = [], charcos = [], fogatas = [];
   const obra = new Obra();
   let azar = 1234567; const r = () => { azar = (azar * 1664525 + 1013904223) >>> 0; return azar / 4294967296; };
-  let nGrupo = 0, nBalinesas = 0;
-  const asiento = (x, y, z, giro, tipo) => asientos.push({ pos: obra.punto(x, y, z), rumbo: ((obra.mira + giro) % 360 + 360) % 360, tipo, grupo: 'p' + nGrupo });
+  let nGrupo = 0, nBalinesas = 0, rueda = null;                             // `rueda`: de cuál fogata es el asiento que se está poniendo
+  const asiento = (x, y, z, giro, tipo) => asientos.push({ pos: obra.punto(x, y, z), rumbo: ((obra.mira + giro) % 360 + 360) % 360, tipo, grupo: 'p' + nGrupo, fogata: rueda });
   const TOALLAS = ['tela_blanca', 'tela_blanca', 'tela_turquesa', 'tela_blanca', 'tela_coral', 'tela_arena'];
   const linterna = (x, y, z) => {
     obra.cil('negro', x, y + 0.015, z, 0.07, 0.08, 0.03, 8); obra.caja('luz_farol', x, y + 0.15, z, 0.12, 0.22, 0.12);
@@ -127,7 +127,7 @@ export async function monta(mundo) {
   function fogata(e, n, th, estilo) {
     const h = altura(e, n) + 0.02;
     obra.marco(e, n, h, th + 180);
-    nGrupo++;
+    nGrupo++; rueda = estilo;
     for (let k = 0; k < 11; k++) { const a = k / 11 * 6.283; obra.cil('piedra_volcanica', Math.cos(a) * 0.66, 0.09, Math.sin(a) * 0.66, 0.15 + r() * 0.05, 0.19, 0.2 + r() * 0.08, 6, 0, r() * 3); }
     for (let k = 0; k < 4; k++) obra.cil('madera_oscura', 0, 0.16 + k * 0.03, 0, 0.055, 0.065, 0.95, 7, Math.PI / 2 - 0.35, k * 0.8);
     for (let k = 0; k < 3; k++) obra.plano('luz_fuego', 0, 0.62, 0, 0.85, 1.05, k * 1.047);
@@ -150,7 +150,7 @@ export async function monta(mundo) {
       for (let k = 0; k < 2; k++) obra.plano('luz_fuego', x, 2.0, z, 0.26, 0.36, k * 1.571);
       brillos.push(obra.punto(x, 2.0, z), 1.2); charcos.push(obra.punto(x, 0.05, z), 2.6, 1.6);
     }
-    despejes.push({ e, n, r: 6 });
+    despejes.push({ e, n, r: 6 }); rueda = null;
   }
 
   // ── Playa principal (frente al hotel): dos filas con aire, el paso del club libre y dos fogatas ──

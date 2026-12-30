@@ -124,6 +124,7 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
 | Ir caminando con alguien | `gente/compania.js` (caminar juntos) y `gente/rutas.js` (por dónde) | `node herramientas/pruebas/paseos.cjs` y `platica.cjs` |
+| Cómo van vestidos a cenar, y cuántos se sientan de noche en las fogatas | `SPORT`, `EN_FOGATA` arriba en `gente/capa_gente.js`; los colores, `DE_GALA` en `gente/molde_gente.js` | `node herramientas/pruebas/convive.cjs` |
 | Pláticas entre habitantes | `gente/platicas.js` y `gente/platicas_caracter.js` | `node herramientas/pruebas/platicas.mjs` |
 | Un gesto, un carácter, un juego en grupo o algo que hacer con el visitante | [docs/14](14-habitantes-y-charla.md), sección 7 | `convive.cjs` |
 | La voz de los habitantes | `gente/voz.js` (navegador) y `src/voz.js` (ElevenLabs) | [docs/14](14-habitantes-y-charla.md), sección 4 |

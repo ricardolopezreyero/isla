@@ -71,6 +71,8 @@ const TIPOS = { cuerpo: 'piel', cabeza: 'piel', pelo: 'pelo', camisa: 'tela', pa
 const SIN_SOMBRA = new Set(['bordado', 'placa', 'armazon', 'cristal', 'vivo']);
 const ROPA_ARRIBA = new Set(['camisa', 'vestido']), ROPA_ABAJO = new Set(['pantalon', 'falda']), DEL_VIVO = new Set(['vivo', 'bordado']);
 export const OSCUROS = ['#f3f0e8', '#e6dcc8', '#d2bc98', '#2b3a55', '#26262b', '#2f5f6c'];
+// Para el restaurante: marfil, champaña, vino, esmeralda, azul noche y negro arriba; abajo, sólo oscuros
+export const DE_GALA = { arriba: ['#f3f0e8', '#d9c7a3', '#5a1f2b', '#1f4a42', '#1f2a44', '#1c1c20'], abajo: ['#1c1c20', '#26262b', '#1f2a44', '#33302e'] };
 
 // ─────────────────────────────────────────── Texturas de detalle (por código) ───────────────────────────────────────────
 let _detalle = null;
