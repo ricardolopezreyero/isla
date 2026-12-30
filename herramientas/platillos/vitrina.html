@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- RLR · Isla La Encantada — Ricardo López Reyero
+     Vitrina de platillos: para mirarlos juntos o en grande, con el material de verdad. La abre fotos.cjs.
+     ?platos=burger_wagyu.0,burger_wagyu.1&col=5&lado=420&az=20&el=35&cerca=1  ·  nivel=cerca|medio|lejos  ·  noche=1  ·  metros=0.35 (distancia fija) -->
+<html lang="es"><head><meta charset="utf-8"><title>Vitrina de platillos</title><meta name="author" content="Ricardo López Reyero">
+<script type="importmap">{ "imports": { "three": "/mundo/lib/three/build/three.module.js", "three/addons/": "/mundo/lib/three/addons/" } }</script>
+<style>body{margin:0;background:#d8d2c4;font:13px sans-serif}canvas{display:block}#t{position:absolute;inset:0;pointer-events:none}#t b{position:absolute;padding:4px 7px;font-weight:500;color:#2a2018}</style></head><body><div id="t"></div>
+<script type="module">
+// RLR · Isla La Encantada — Ricardo López Reyero
+import * as THREE from 'three';
+import { modelo, preparaCarga, texturasListas } from '/mundo/js/nucleo/carga.js';
+import { material, actualizaMateriales } from '/mundo/js/materiales/materiales.js';
+const q = new URLSearchParams(location.search), platos = q.get('platos').split(','), col = +(q.get('col') || Math.ceil(Math.sqrt(platos.length))), lado = +(q.get('lado') || 420), alto = +(q.get('alto') || lado), noche = q.get('noche') === '1', nivel = q.get('nivel') || 'cerca', fil = Math.ceil(platos.length / col);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(col * lado, fil * alto); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = +(q.get('exp') || 1.0); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; document.body.append(renderer.domElement);
+await preparaCarga({ renderer, calidad: { nombre: q.get('calidad') || 'alta' } });
+const e = new THREE.Scene(), panel = (x, y, z, w, h, c, i) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); e.add(m); };
+e.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(noche ? '#1a1410' : '#8fa3ad').multiplyScalar(noche ? 0.6 : 0.8), side: THREE.BackSide })));
+panel(-3, 8, -9, 10, 5, noche ? '#ffb46a' : '#fff4e0', noche ? 4 : 8); panel(-9, 4, 3, 6, 7, noche ? '#40506a' : '#cfe4ff', noche ? 0.6 : 2.5); panel(1, 4, 9, 9, 5, '#fff1dc', noche ? 0.5 : 2.2); panel(9, 3, 0, 5, 5, '#ffe9d0', noche ? 0.8 : 1.5);
+const piso = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshBasicMaterial({ color: noche ? '#2a2018' : '#9a8468' })); piso.rotation.x = -Math.PI / 2; piso.position.y = -0.5; e.add(piso);
+const env = new THREE.PMREMGenerator(renderer).fromScene(e, 0.03).texture;
+const escena = new THREE.Scene(); escena.environment = env; escena.environmentIntensity = noche ? 0.6 : 0.62; escena.background = new THREE.Color(noche ? 0x14100c : 0xcfc6b4);
+const sol = new THREE.DirectionalLight(noche ? 0xffc890 : 0xfff0dc, noche ? 1.2 : 2.7); sol.position.set(-0.55, 0.85, -0.65); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.camera.left = sol.shadow.camera.bottom = -0.28; sol.shadow.camera.right = sol.shadow.camera.top = 0.28; sol.shadow.camera.near = 0.2; sol.shadow.camera.far = 3; sol.shadow.bias = -0.0003; sol.shadow.normalBias = 0.0008; sol.shadow.radius = 3; escena.add(sol, new THREE.HemisphereLight(0xe8eef0, 0xa08060, noche ? 0.15 : 0.45));
+const mesa = new THREE.Mesh(new THREE.CircleGeometry(1.2, 64), new THREE.MeshStandardMaterial({ color: noche ? 0x5a4a38 : 0xb89a74, roughness: 0.8 })); mesa.rotation.x = -Math.PI / 2; mesa.position.y = -0.0006; mesa.receiveShadow = true; escena.add(mesa);
+actualizaMateriales({ luces: noche ? 1 : 0, elev: noche ? -12 : 50 }, 0);
+const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 26), lado / alto, 0.01, 10), az = THREE.MathUtils.degToRad(+(q.get('az') || 18)), el = THREE.MathUtils.degToRad(+(q.get('el') || 38)), cerca = +(q.get('cerca') || 1), metros = +q.get('metros');
+const grupos = await Promise.all(platos.map(p => modelo(`/mundo/modelos/platillos/${p}.glb`).then(g => g.scene).catch(() => null)));
+grupos.forEach((g, i) => { const b = document.createElement('b'); b.style.left = (i % col) * lado + 'px'; b.style.top = Math.floor(i / col) * alto + 'px'; let n = 0; if (g) { for (const x of [...g.children]) if (x.name !== nivel) x.visible = false; g.traverse(o => { if (o.isMesh) { o.material = material(o.material.name); o.castShadow = !o.material.transparent; o.receiveShadow = true; if (o.parent.visible && o.visible) n += o.geometry.index.count / 3; } }); } b.textContent = `${platos[i]} · ${n | 0}`; document.getElementById('t').append(b); });
+await texturasListas(60);
+renderer.setScissorTest(true); const c = new THREE.Vector3(), caja = new THREE.Box3();
+grupos.forEach((g, i) => {
+  if (!g) return; escena.add(g); g.updateMatrixWorld(true); caja.makeEmpty(); for (const x of g.children) if (x.visible) caja.expandByObject(x); caja.getCenter(c); const r = caja.getSize(new THREE.Vector3()).length() / 2; if (q.get('mira')) { const [x, y, z] = q.get('mira').split('_').map(Number); c.set(x, z, -y); }
+  const d = metros || r * cerca / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2)); cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); cam.near = 0.02; cam.lookAt(c); cam.updateProjectionMatrix();
+  const x = (i % col) * lado, y = (fil - 1 - Math.floor(i / col)) * alto; renderer.setViewport(x, y, lado, alto); renderer.setScissor(x, y, lado, alto); renderer.render(escena, cam); escena.remove(g);
+});
+window.__listo = true;
+</script></body></html>

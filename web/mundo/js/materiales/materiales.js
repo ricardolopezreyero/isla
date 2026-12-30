@@ -4,6 +4,7 @@
 // Las UV de los modelos vienen en metros: `m` = cuántos metros cubre una repetición de la textura.
 import * as THREE from 'three';
 import { textura } from '../nucleo/carga.js';
+import { platillo } from './comida.js';
 import { obedece, recortable, seRecorta, UNIFORMES, GLSL as MANDO, UNIFORMES_CORTINA, CORTINA_PARS, CORTINA_VERTICE } from './mando.js';
 
 const cache = new Map();
@@ -844,6 +845,7 @@ Object.assign(RECETAS, {
   brillo: () => vc({ roughness: 0.1, envMapIntensity: 1.3, side: THREE.DoubleSide }),
   comida: () => vc({ roughness: 0.72, side: THREE.DoubleSide }),
   comida_brillo: () => vc({ roughness: 0.42, envMapIntensity: 0.22, side: THREE.DoubleSide }),
+  platillo,                                                        // todo lo que va servido en un plato, y el plato (materiales/comida.js)
   follaje: () => {                                               // hojas y ramitas escaneadas: comparte el atlas de la flora
     const m = vc({ roughness: 0.52, alphaTest: 0.5, alphaToCoverage: true, side: THREE.DoubleSide, visible: false });
     import('../naturaleza/flora.js').then(f => f.cargaFlora({ nombre: CHICO ? 'baja' : 'alta' })).then(tx => { m.map = tx.color; m.normalMap = tx.normal; m.normalScale.set(0.8, -0.8); m.visible = true; m.needsUpdate = true; globalThis.dispatchEvent?.(new Event('follaje')); })

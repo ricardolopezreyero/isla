@@ -21,3 +21,6 @@ archivo/unreal/**/.idea/
 
 # Cálculos guardados de las herramientas (se rehacen solos)
 herramientas/.cache/
+
+# lo que la fábrica de platillos guarda para no amasar todo de nuevo
+herramientas/platillos/_lejos/

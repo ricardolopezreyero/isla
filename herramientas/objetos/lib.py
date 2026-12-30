@@ -69,6 +69,7 @@ MATERIALES = {
     "comida": (True, "comida mate (pan, carne, verduras, frutas, hielo frappé, espumas)"),
     "follaje": (True, "hojas y ramitas ESCANEADAS del atlas de la flora (sólo con o.follaje: necesita sus UV; el color es tinte)"),
     "comida_brillo": (True, "comida brillante (salsas, glaseados, yema, pescado crudo, aceitunas)"),
+    "platillo": (True, "los platillos de la carta: lo usa sólo herramientas/platillos (necesita las UV de su atlas)"),
     "cera": (True, "cera de vela o jabón (ligeramente translúcida, tibia de noche)"),
     "nogal": (False, "nogal escaneado de los muebles (el mismo de los edificios: frentes de cajón y puertas)"),
     "luz_vela": (False, "llama o pabilo encendido (ya existía: se enciende de noche)"),
@@ -1022,7 +1023,7 @@ def escribe_glb(ruta, nodos):
             at = dict(POSITION=acc(yup(P), "VEC3", 5126, 34962, minmax=True), NORMAL=acc(yup(N), "VEC3", 5126, 34962),
                       TEXCOORD_0=acc(UV.astype(np.float32), "VEC2", 5126, 34962))
             if es_vc(mat):
-                rgba = np.column_stack([np.round(_lineal(C) * 255), np.full(len(C), 255)]).astype(np.uint8)
+                rgba = np.column_stack([np.round(_lineal(C) * 255), np.full(len(C), 255)]).astype(np.uint8) if C.shape[1] == 3 else np.round(np.clip(C, 0, 1) * 255).astype(np.uint8)   # con 4 canales ya viene lineal (platillos)
                 at["COLOR_0"] = acc(rgba, "VEC4", 5121, 34962, normalizado=True)
             if len(P) < 65536:
                 ii = acc(I.astype(np.uint16).ravel(), "SCALAR", 5123, 34963)

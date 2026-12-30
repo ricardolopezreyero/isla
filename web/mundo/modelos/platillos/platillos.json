@@ -1,0 +1,3 @@
+{
+ "burger_wagyu": {"nombre": "Burger de wagyu con trufa", "clase": "fuerte", "sirve": "comida cena", "mano": true, "vapor": true, "caja": [-0.15, -0.15, 0.0, 0.151, 0.149, 0.11], "tris": [12000, 12000, 12000, 12000, 7326]}
+}
