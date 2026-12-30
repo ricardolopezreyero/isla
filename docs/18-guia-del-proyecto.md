@@ -166,6 +166,20 @@ Si cambió algún letrero, `impreso_servicio.webp` se vuelve a prensar con `ktx2
 La Casa está a 14 m de la llegada: lo suyo lleva `tarde=True` y se baja ya adentro. En calidad baja sólo se dibuja lo `esencial` (toallas, almohadas, sombreros, sombrillas, aguas); lo demás del mostrador va en `servicio_mostrador_piel`.
 Regla de la casa: entre dos cosas de una repisa queda aire, cada repisa trae una sola familia de color y siempre hay 90 cm libres para pasar.
 
+### Lo que se acaba: bebidas y comida («consumo»)
+
+Lo que se toma o se come lleva la cuenta en un solo lugar, `objetos/consumo.js`: cuántas porciones tiene, cuál va, cuándo se acabó, quién se lo lleva y si traen otro. No dibuja nada; quien dibuja sólo lee `queda` (de 1 a 0, baja sin brincos) o `va` (0, 1, 2, 3 mordidas).
+
+| Paso | Se escribe | Pasa |
+|---|---|---|
+| Se sirve | `c = consumos.abre('mesa4:hamburguesa', { clase: 'comida', que: 'hamburguesa' })` | `c.estado` = `servido`, `c.queda` = 1 |
+| Un sorbo o una mordida | `consumos.toma(c)` y `consumos.avanza(dt)` cada cuadro | `c.va` sube de uno en uno; `c.queda` baja continuo |
+| Se acaba | solo, al tomar la última porción | `acabado`; en unos segundos alguien lo recoge (`recoge`, `retira`) o se lo lleva el reloj si nadie lo ve |
+| Otro igual, u otra cosa | `consumos.pide(c)` o `consumos.pide(c, 'paloma')` | cuando ya se llevaron el vacío llega el nuevo, lleno (`repone`) |
+| La gente de lejos | `aSuPaso(quién, hora, clase)` | pura cuenta: por dónde va, sin simular a nadie |
+
+Cuántas porciones y cuánto tarda cada cosa: la tabla `CLASES`, arriba en ese archivo.
+
 ## 3. Probar valores en vivo: el panel
 
 `http://localhost:8765/mundo/?panel=1` abre un panel con la hora, la luz, los materiales y cada capa.
