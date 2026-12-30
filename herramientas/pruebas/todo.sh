@@ -25,6 +25,7 @@ corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs 
 corre "Ninguna luz mira al cielo" node herramientas/pruebas/luces.cjs baja
 corre "Nada entra a la isla en frío" node herramientas/pruebas/frio.cjs alta
 corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
+corre "Se oye, y el primer paso no congela la imagen" node herramientas/pruebas/oye.cjs baja
 corre "El servidor de voz" node herramientas/pruebas/voz.mjs
 corre "El servidor de llaves y luces" node herramientas/pruebas/estados.mjs
 corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
