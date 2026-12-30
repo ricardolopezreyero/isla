@@ -8,6 +8,7 @@ const _RLR = 'Ricardo López Reyero';
   const [, , dir = '', calidad = 'media'] = process.argv; if (dir) fs.mkdirSync(dir, { recursive: true });
   const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&cerebro=local&voz=navegador`, ancho: dir ? 1280 : 480, alto: dir ? 760 : 285, tope: 600000 });
   const foto = async n => { if (dir) fs.writeFileSync(path.join(dir, n + '.jpg'), await pagina.screenshot({ type: 'jpeg', quality: 88 })); };
+  await pagina.waitForFunction('mundo.capas.gente?.listas', null, { timeout: 120000 });        // la gente entra en segundo plano
   await pagina.evaluate(dibuja => {
     if (!dibuja) { const mira = () => mundo.camara.updateMatrixWorld(); mundo.renderer.render = mira; if (mundo.revelado) mundo.revelado.dibuja = mira; }
     mundo.corre(false); document.querySelector('.ayuda')?.classList.add('oculto');
