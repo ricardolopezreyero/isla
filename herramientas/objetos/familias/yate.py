@@ -195,22 +195,22 @@ def _servicio(j):
         o.revolucion([(0.1302, 0.0178), (0.1303, 0.0194), (0.1262, 0.0188)], metal, 24); o.revolucion([(0.0985, 0.0096), (0.0955, 0.0086)], metal, 24)
 
     # el cubierto de gala es más pesado que el de diario
-    @pieza("tenedor", f"Tenedor de mesa {de}", 90)
+    @pieza("tenedor", f"Tenedor de mesa {de}", 100)
     def tenedor(o): _tenedor(o, 0.212, 0.027, mat=metal)
 
-    @pieza("tenedor_entrada", f"Tenedor de entrada {de}", 90)
+    @pieza("tenedor_entrada", f"Tenedor de entrada {de}", 100)
     def tenedor_entrada(o): _tenedor(o, 0.186, 0.024, ld=0.043, mat=metal)
 
-    @pieza("cuchillo", f"Cuchillo de mesa {de}", 90)
+    @pieza("cuchillo", f"Cuchillo de mesa {de}", 100)
     def cuchillo(o): _cuchillo(o, 0.240, 0.021, mat=metal)
 
-    @pieza("cuchillo_entrada", f"Cuchillo de entrada {de}", 90)
+    @pieza("cuchillo_entrada", f"Cuchillo de entrada {de}", 100)
     def cuchillo_entrada(o): _cuchillo(o, 0.210, 0.018, mat=metal)
 
-    @pieza("cuchara", f"Cuchara sopera {de}", 140)
+    @pieza("cuchara", f"Cuchara sopera {de}", 150)
     def cuchara(o): _cuchara(o, 0.196, 0.044, 0.062, mat=metal)
 
-    @pieza("cuchara_postre", f"Cucharita de postre {de}", 140)
+    @pieza("cuchara_postre", f"Cucharita de postre {de}", 150)
     def cuchara_postre(o): _cuchara(o, 0.150, 0.031, 0.045, mat=metal)
 
     def copa(o, alto, rc, rb, tallo, mat, color_=None, seg=16):

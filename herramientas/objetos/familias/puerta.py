@@ -150,7 +150,7 @@ NOMBRE = {"A": "de cuarto y villa", "B": "de puerta ancha", "C": "de puerta alta
 for _k, _t in TALLAS.items():
     pieza(f"puerta_bisagra_{_k.lower()}", f"Bisagra maciza {NOMBRE[_k]}", "bisagras", "cinco en cada puerta", 1200, lambda o, t=_t: bisagra(o, t))
     pieza(f"puerta_ala_{_k.lower()}", f"Ala de marco {NOMBRE[_k]}", "bisagras", "en la jamba, frente a cada bisagra", 300, lambda o, t=_t: ala(o, t))
-    pieza(f"puerta_chapa_{_k.lower()}", f"Chapa de cinco pernos {NOMBRE[_k]}", "chapas", "en el canto de la puerta", 2700, lambda o, t=_t: chapa(o, t))
+    pieza(f"puerta_chapa_{_k.lower()}", f"Chapa de cinco pernos {NOMBRE[_k]}", "chapas", "en el canto de la puerta", 2750, lambda o, t=_t: chapa(o, t))
     pieza(f"puerta_pasiva_{_k.lower()}", f"Manija de la hoja que recibe {NOMBRE[_k]}", "chapas", "en la segunda hoja de una puerta doble", 2700, lambda o, t=_t: chapa(o, t, False))
     pieza(f"puerta_contra_{_k.lower()}", f"Contra con cinco bocas {NOMBRE[_k]}", "chapas", "en la jamba, frente a los pernos", 880, lambda o, t=_t: contra(o, t, -1))
 

@@ -219,11 +219,16 @@ def main():
             # la versión de cerca: sólo si de verdad gana algo (si no, no hay archivo y se queda la normal)
             cerca = lib.SAL / "fino" / f"{id_}.{v}.glb"
             try:
-                fino = lib.conjunto_fino(id_, v); nf = fino.tris()
+                for por in (2.5, 2.1, 1.7):                   # lo más lisa que quepa en el tope
+                    fino = lib.conjunto_fino(id_, v, por); nf = fino.tris()
+                    if nf <= TOPE_FINO: break
             except Exception:
                 avisos.append(f"conjunto {id_}.{v}: no se pudo armar su versión fina\n{traceback.format_exc(limit=4)}"); nf = 0
             if nf > c.tris() * 1.15:
-                fa = fino.arreglos(); info.setdefault("fino", {})[v] = nf; kb_finos.append(lib.escribe_glb(cerca, [(f"{id_}.{v}", fa)]) / 1024)
+                fa = fino.arreglos()
+                for m in set(fa) - set(arr):                  # un hilo o un remache en un material que la normal no trae: se queda fuera (sería otro lote por unos cuantos triángulos)
+                    if len(fa[m][4]) < 0.03 * nf: nf -= len(fa.pop(m)[4])
+                info.setdefault("fino", {})[v] = nf; kb_finos.append(lib.escribe_glb(cerca, [(f"{id_}.{v}", fa)]) / 1024)
                 if nf > TOPE_FINO: avisos.append(f"conjunto {id_}.{v}: su versión fina trae {nf} triángulos (tope {TOPE_FINO})")
                 if set(fa) - set(arr): avisos.append(f"conjunto {id_}.{v}: su versión fina usa materiales que la normal no tiene: {sorted(set(fa) - set(arr))}")
             else:

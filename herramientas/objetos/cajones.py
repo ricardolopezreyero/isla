@@ -47,6 +47,28 @@ def _compacta(P, N, UV, C, I):
     return P[v], N[v], UV[v], C[v], inv.reshape(-1, 3)
 
 
+def _copia_impresos(obras, atlas):
+    """Aparta de una vez el lugar de todo lo impreso que viene de otras familias, de lo más alto a lo más bajo: así las filas del atlas casi no dejan huecos."""
+    from familias.cajon import ATLAS
+    faltan = {}
+    for ob in obras:
+        for mat, (P, N, UV, C, I) in ob.arreglos().items():
+            if not mat.startswith("impreso_") or mat == ATLAS.material:
+                continue
+            de = atlas[mat[8:]]; cen = UV[I].mean(axis=1) * de.lado
+            for nombre, (x, y, w, h, pinta) in de.celdas.items():
+                if not ((cen[:, 0] >= x) & (cen[:, 0] <= x + w) & (cen[:, 1] >= y) & (cen[:, 1] <= y + h)).any():
+                    continue
+                e = min(1.0, 260 / max(w, h))                 # las cartas enteras del restaurante se copian más chicas
+                def reducida(d, w_, h_, p=pinta, W=w, H=h):
+                    from PIL import Image, ImageDraw
+                    im = Image.new("RGB", (W, H), (240, 236, 226)); p(ImageDraw.Draw(im), W, H); d._image.paste(im.resize((w_, h_), Image.LANCZOS))
+                faltan[f"{mat[8:]}:{nombre}"] = (max(4, round(w * e)), max(4, round(h * e)), reducida)
+    for k, c in sorted(faltan.items(), key=lambda t: (-t[1][1], -t[1][0], t[0])):
+        if k not in ATLAS.celdas:
+            ATLAS.celda(k, *c)
+
+
 def _traduce_impresos(ob, atlas):
     """Lo impreso de otras familias (la etiqueta de una botella del restaurante) se copia a este atlas: así todo el cajón comparte una textura."""
     from familias.cajon import ATLAS
@@ -60,12 +82,6 @@ def _traduce_impresos(ob, atlas):
                 if not t.any():
                     continue
                 k = f"{mat[8:]}:{nombre}"
-                e = min(1.0, 260 / max(w, h))                 # las cartas enteras del restaurante se copian más chicas
-                if k not in ATLAS.celdas:
-                    def reducida(d, w_, h_, p=pinta, W=w, H=h):
-                        from PIL import Image, ImageDraw
-                        im = Image.new("RGB", (W, H), (240, 236, 226)); p(ImageDraw.Draw(im), W, H); d._image.paste(im.resize((w_, h_), Image.LANCZOS))
-                    ATLAS.celda(k, max(4, round(w * e)), max(4, round(h * e)), reducida)
                 u0, v0, u1, v1 = ATLAS.uv(k); vs = np.unique(I[t]); vs = vs[~hecho[vs]]; hecho[vs] = True
                 UV[vs, 0] = u0 + ((UV[vs, 0] * L - x) / w).clip(0, 1) * (u1 - u0); UV[vs, 1] = v0 + ((UV[vs, 1] * L - y) / h).clip(0, 1) * (v1 - v0)
             mat = ATLAS.material
@@ -94,8 +110,15 @@ def exporta(ids, atlas, avisos):
     from familias.cajon import FICHAS
     CARPETA.mkdir(parents=True, exist_ok=True)
     fichas, peso = {}, 0
-    for i in ids:
-        ob = lib.construye(i) if i in FICHAS else lib.construye_fina(i)
+    def de_cerca(i, tope=1900):                               # lo más lisa que se pueda sin que un cajón lleno (hasta 20 cosas) pase de 25 mil triángulos
+        for por in (2.0, 1.6, 1.3):
+            ob = lib.construye_fina(i, por, 10 ** 9)
+            if ob.tris() <= tope:
+                return ob
+        return lib.construye(i)
+    obras = {i: lib.construye(i) if i in FICHAS else de_cerca(i) for i in ids}
+    _copia_impresos(obras.values(), atlas)
+    for i, ob in obras.items():
         arr = _traduce_impresos(ob, atlas)
         if i not in FICHAS:
             arr.pop("luz_vela", None)                         # guardadas, las velas van apagadas

@@ -978,14 +978,21 @@ class Atlas:
         self.material = f"impreso_{familia}"
         self.celdas = {}
         self._x = self._y = self._alto = 2
+        self._filas = []                                      # filas cerradas: [dónde acaba, y, alto]
 
     def celda(self, nombre, w, h, pinta):
         if nombre in self.celdas:
             raise KeyError(f"celda repetida: {nombre}")
         if self._x + w + 2 > self.lado:
+            self._filas.append([self._x, self._y, self._alto])
             self._x, self._y, self._alto = 2, self._y + self._alto + 4, 0
-        if self._y + h + 2 > self.lado:
-            raise ValueError(f"el atlas de {self.familia} se llenó: sube `lado` o achica celdas")
+        if self._y + h + 2 > self.lado:                       # ya no cabe otra fila: se busca hueco al final de las que ya están, sin mover nada
+            hueco = min((f for f in self._filas if f[0] + w + 2 <= self.lado and f[2] >= h), key=lambda f: f[2], default=None)
+            if not hueco:
+                raise ValueError(f"el atlas de {self.familia} se llenó: sube `lado` o achica celdas")
+            self.celdas[nombre] = (hueco[0], hueco[1], w, h, pinta)
+            hueco[0] += w + 4
+            return nombre
         self.celdas[nombre] = (self._x, self._y, w, h, pinta)
         self._x += w + 4
         self._alto = max(self._alto, h)
