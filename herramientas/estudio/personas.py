@@ -1,6 +1,6 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
-# Los 1,000 habitantes de la isla: ni uno más. Cada uno con nombre, origen, oficio, historia, carácter,
-# ánimo de hoy, gustos, manera de hablar, voz y avatar (cuerpo base + ropa + estatura).
+# Los 1,450 habitantes de la isla: ni uno más. Cada uno con nombre, origen, oficio, historia, carácter,
+# ánimo de hoy, gustos, manera de hablar, voz y avatar (colores de su ropa + estatura).
 # Escribe web/mundo/datos/personas.json. Es determinista: la misma semilla da la misma gente.
 #
 #   python3 herramientas/estudio/personas.py
@@ -14,6 +14,7 @@ RAIZ = Path(__file__).resolve().parent.parent.parent
 SALIDA = RAIZ / "web/mundo/datos/personas.json"
 MENU = json.loads((RAIZ / "web/mundo/datos/menu.json").read_text("utf-8"))
 R = random.Random(20261228)
+MUJERES = 1.0           # qué parte de la gente es mujer. Por lo pronto, todas: el Avatar todavía no hace hombres (pedido de Ricardo); cuando los haya, 0.5
 
 # ── Nombres ──────────────────────────────────────────────────────────────────────────────────
 N_F = """Mariana Valeria Ximena Regina Fernanda Camila Sofía Renata Daniela Paulina Andrea Natalia Isabela Lucía Victoria
@@ -295,12 +296,12 @@ def embarca(gente):
             for _ in range(n):
                 p = hay[de].pop(len(hay[de]) // 2); f = p["sexo"] == "f"
                 p.update(oficio=q["f"] if f else q["m"], zona="yates", trabajo=q["hace"], anecdota=q["sabe"], dato=q["dato"])
-                p["avatar"].update(camisa=ZONA_COLOR["yates"][f], abajo=None if f else PANTALON["yates"], vivo=VIVO["yates"])
+                p["avatar"].update(camisa=ZONA_COLOR["yates"], abajo=PANTALON["yates"], vivo=VIVO["yates"])
 
 
 # Uniforme «Isla La Encantada»: tono principal de la prenda por área y un vivo (ribetes y bordado)
 ZONA_COLOR = {"villas": "#efe7d6", "pisos": "#dfe3e0", "mantenimiento": "#8a8f86", "recepcion": "#e6dcc8", "comedor": "#f3f0e8", "cocina": "#f7f5f0", "bar": "#26262b", "spa": "#9fb59b", "playa": "#a9c6de", "nautico": "#2b3a55", "jardin": "#7d9471", "salud": "#dfe9ee", "seguridad": "#3a3f47",
-              "yates": ("#fbfaf6", "#1c2c4a")}      # a bordo: ellos de camisa blanca y pantalón azul noche; ellas de vestido azul noche; los dos con vivo dorado
+              "yates": "#fbfaf6"}      # a bordo: blanco y pantalón azul noche, con vivo dorado
 
 # ── Carácter: (él, ella, peso, alegría, entusiasmo, sociable, humor, formal) ──────────────────
 CARACTERES = [
@@ -369,19 +370,21 @@ EXTRAS = [("En sus días libres sale a pescar con los marineros", "En mis días 
           ("Manda parte de su sueldo a su familia en {ciudad}", "Le mando parte de mi sueldo a mi familia en {ciudad}"), ("Quiere poner algún día un negocio propio en {ciudad}", "Algún día quiero poner mi propio negocio en {ciudad}"),
           ("Dice que no cambiaría este trabajo por una oficina ni por el doble de sueldo", "No cambiaría este trabajo por una oficina ni por el doble de sueldo"), ("Extraña la comida de su casa, pero no el tráfico", "Extraño la comida de mi casa, pero no el tráfico"),
           ("Está estudiando una carrera en línea por las noches", "Estoy estudiando una carrera en línea por las noches"), ("Le llama a su familia por videollamada cada domingo", "Le llamo a mi familia por videollamada cada domingo")]
-PALETA = ["#f3f0e8", "#e6dcc8", "#d2bc98", "#2b3a55", "#e07a62", "#9fb59b", "#26262b", "#a9c6de", "#c26a4c", "#2f5f6c", "#d6a94a", "#e7b7b0", "#b8a9d4", "#5fb6b0", "#7a2f3a", "#7c8450"]
-ABAJO = ["#f3f0e8", "#e6dcc8", "#d2bc98", "#2b3a55", "#26262b", "#2f5f6c", "#8a7a62", "#c9c2b4"]
-# Cuerpos disponibles: salen de modelos/gente/gente.json (lo escribe gente.py), así el censo se adapta solo
-# cuando el molde gana cuerpos nuevos.
-_G = json.loads((SALIDA.parent.parent / "modelos" / "gente" / "gente.json").read_text("utf-8"))["personas"]
-_id = lambda g: g["archivo"].split(".")[0]
-MODELOS = {x: [_id(g) for g in _G if g["rol"] == "huesped" and g["sexo"] == x] for x in "fm"}
-STAFF = {x: [_id(g) for g in _G if g["rol"] == "staff" and g["sexo"] == x] for x in "fm"}
-SOLO_VESTIDO = {_id(g) for g in _G if "vestido" in g["tintables"]}
+# La ropa de las visitas es la misma para todas, en colores que no se repiten: 45 de arriba por 34 de abajo, siempre con contraste entre las dos
+PALETA = """#f3f0e8 #eeeae0 #2b3a55 #9fb59b #26262b #a9c6de #2f5f6c #d6a94a #b8a9d4 #5fb6b0 #7a2f3a #7c8450 #44607e #cf6f86 #efe3b8 #4d6b57 #87a7c7 #a88bb0 #8c3b4a #6fa58f #c9698c #3f4a6b #bcd3c3 #596b8c
+#c9b0d9 #93a6ad #dfc7d2 #5a3f5c #1f4a42 #d9c94e #4f8fb8 #e3b7cc #9ec7c0 #6d7fb3 #b03a48 #7fb069 #dfe6ee #35506b #a3b18a #8d6a9f #c4d7a8 #2e7d74 #e6d36c #6b7280 #d1495b""".split()
+ABAJO = """#f3f0e8 #eeeae0 #2b3a55 #26262b #2f5f6c #6f7f8a #4a5a4c #34465c #3a3f47 #50576b #46525c #2c3a34 #57626e #413a45 #64707a #4f5f52 #725f6b #dfe1e0 #c8cdd0 #a7b0b5 #8b959c #1f2a44 #3d4f6b #5b6f8c
+#7d8fa3 #55604a #707a5e #4b2e3a #5e3a4a #3b3350 #e4e8ea #2f4f4a #1c1c20 #6a7f78""".split()
+def _de_piel(h):      # tonos que de lejos parecen piel (café claro, durazno, terracota): nadie se viste de esos
+    r, g, b = (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)); M, m = max(r, g, b), min(r, g, b); return M == r and M > .30 and g >= b and .17 < (M - m) / M < .62 and 60 * (g - b) / (M - m + 1e-9) < 44
+_claro = lambda h: sum(k * (int(h[i:i + 2], 16) / 255) ** 2.2 for i, k in ((1, .21), (3, .72), (5, .07))) ** (1 / 2.2)
+CONJUNTOS = [(a, b) for a in PALETA for b in ABAJO if abs(_claro(a) - _claro(b)) > .08]
+random.Random(17).shuffle(CONJUNTOS)
+assert not [c for c in PALETA + ABAJO if _de_piel(c)], "hay ropa de color piel"
 VIVO = {"villas": "#a8834a", "pisos": "#7d8a8c", "mantenimiento": "#3a3f47", "recepcion": "#a8834a", "comedor": "#26262b", "cocina": "#8a8f86", "bar": "#a8834a", "spa": "#f3f0e8",
         "playa": "#f3f0e8", "nautico": "#f3f0e8", "jardin": "#e6dcc8", "salud": "#5fb6b0", "seguridad": "#a8834a", "yates": "#c9a45c"}
-PANTALON = {"villas": "#26262b", "pisos": "#3a3f47", "mantenimiento": "#3a3f47", "recepcion": "#2b3a55", "comedor": "#26262b", "cocina": "#26262b", "bar": "#26262b", "spa": "#d2bc98",
-            "playa": "#d2bc98", "nautico": "#f3f0e8", "jardin": "#5b5a45", "salud": "#2b3a55", "seguridad": "#26262b", "yates": "#1c2c4a"}
+PANTALON = {"villas": "#26262b", "pisos": "#3a3f47", "mantenimiento": "#3a3f47", "recepcion": "#2b3a55", "comedor": "#26262b", "cocina": "#26262b", "bar": "#26262b", "spa": "#4a5a4c",
+            "playa": "#2f5f6c", "nautico": "#f3f0e8", "jardin": "#5b5a45", "salud": "#2b3a55", "seguridad": "#26262b", "yates": "#1c2c4a"}
 
 
 def elige(lista, pesos=None):
@@ -439,9 +442,8 @@ def crea(i, sexo, equipo, usados, avatares, villa=None):
         p.update(ciudad=ciudad, trabajo=q["hace"], anecdota=q["sabe"], dato=q["dato"], viaje=llego, anios=anios, sueno=extra[0].format(ciudad=ciudad), sueno1=extra[1].format(ciudad=ciudad))
         p["compania"] = "vive y trabaja en la isla"
         if villa: p["villa"] = villa
-        # uniforme «Isla La Encantada»: ellas de vestido, ellos de camisa y pantalón; el tono dice el área
-        modelo = elige(STAFF[sexo])
-        av = {"modelo": modelo, "camisa": ZONA_COLOR[q["zona"]], "abajo": None if f else PANTALON[q["zona"]], "vivo": VIVO[q["zona"]], "uniforme": True}
+        # uniforme «Isla La Encantada»: el mismo para todas; el tono dice el área. Qué cuerpo le toca lo decide el mundo al abrir (gente/generador.js)
+        av = {"camisa": ZONA_COLOR[q["zona"]], "abajo": PANTALON[q["zona"]], "vivo": VIVO[q["zona"]], "uniforme": True}
     else:
         o = elige(OFICIOS, [x["peso"] for x in OFICIOS])
         while pais != "México" and o["m"] in ("ganadero", "agricultor", "productor de mezcal"): o = elige(OFICIOS, [x["peso"] for x in OFICIOS])
@@ -456,15 +458,8 @@ def crea(i, sexo, equipo, usados, avatares, villa=None):
                  noche=noches, noches=de, sueno=sue[0], sueno1=sue[1])
         if f: p["sueno1"] = p["sueno1"].replace("de niño", "de niña")
         p["compania"] = comp[1] if f else comp[0]
-        # avatar: cuerpo base + colores de ropa, sin repetir combinación entre visitantes
-        for _ in range(400):
-            modelo = "p08" if (not f and pais in ("Japón", "Corea del Sur") and R.random() < .8) else elige(MODELOS[sexo])
-            av = {"modelo": modelo, "camisa": elige(PALETA), "abajo": None if modelo in SOLO_VESTIDO else elige(ABAJO)}
-            llave = (modelo, av["camisa"], av["abajo"])
-            if llave not in avatares and av["camisa"] != av["abajo"]:
-                avatares.add(llave); break
-        else:
-            raise SystemExit("se acabaron las combinaciones de avatar")
+        # avatar: los colores de su ropa; nadie más trae los mismos dos
+        av = dict(zip(("camisa", "abajo"), CONJUNTOS[len(avatares)])); avatares.add(tuple(av.values()))
     av["talla"] = round(R.uniform(0.955, 1.04), 3)
     p["avatar"] = av
     p.update(caracter=c[1] if f else c[0], animo=animo, animo1=animo1, alegria=alegria, entusiasmo=entusiasmo, sociable=sociable, humor=humor, formal=formal,
@@ -486,7 +481,7 @@ def main():
     R.shuffle(orden)
     k = 0
     for i, es_equipo in enumerate(orden, 1):
-        sexo = "f" if R.random() < 0.5 else "m"
+        sexo = "f" if R.random() < MUJERES else "m"
         gente.append(crea(i, sexo, cupos[k][0], usados, avatares, cupos[k][1]) if es_equipo else crea(i, sexo, None, usados, avatares))
         k += es_equipo
     por_villa = {}

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { modelo } from '/mundo/js/nucleo/carga.js';
 import { instalaTono } from '/mundo/js/luz/tono.js';
-import { generadas, esGenerada, rutaDe } from '/mundo/js/gente/generador.js';
+import { cuerpoDe, generadas } from '/mundo/js/gente/generador.js';
 import { dotaFino, esFino, mueveFino } from '/mundo/js/gente/fino.js';
 import { huesosDe, posaSentado } from '/mundo/js/gente/pose.js';
 import { preparaModelo, vistePersona, gesto } from '/mundo/js/gente/molde_gente.js';
@@ -25,8 +25,8 @@ Object.assign(sol.shadow.camera, { left: -1.2, right: 1.2, top: 1.6, bottom: -1.
 const piso = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshStandardMaterial({ color: 0xb9b2a6, roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
 const cam = new THREE.PerspectiveCamera(20, 1, 0.05, 40); let actual = null, info = null;
 window.retrata = async (id, vistas, w, h) => {
-  if (!info) { info = await fetch('/mundo/modelos/gente/gente.json?' + Date.now()).then(x => x.json()); info.personas.push(...await generadas()); } const ficha = info.personas.find(p => p.id === id); if (actual) escena.remove(actual);
-  const g = await modelo(esGenerada(id) ? rutaDe(id) : '/mundo/modelos/gente/' + id + '.glb'), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
+  if (!info) { info = { personas: await generadas() }; } const [quien, cual = ''] = id.split(/(?=\.)/), ficha = info.personas.find(p => p.id === quien); if (actual) escena.remove(actual);
+  const g = await cuerpoDe(quien, cual), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
   preparaModelo(g, ficha, { mundo }); actual = g.scene; const c = ficha.tintables || {};
   vistePersona(actual, { ficha, nombre: 'Isla', lentes: ficha.lentes, camisa: c.camisa || c.vestido, abajo: c.pantalon || c.falda, mundo });
   actual.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; } });

@@ -82,6 +82,7 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .puerta .liga{background:none;border:0;padding:6px 0;color:var(--suave);font:500 14px var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .p-entrar [data-login-ct]{min-width:min(320px,100%)}
 .sexo{display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(11,26,36,.6);border:1px solid var(--linea);backdrop-filter:blur(6px)}
+.sexo[hidden]{display:none}
 .sexo button{border:0;border-radius:999px;padding:8px 20px;font:600 14px var(--sans);color:var(--suave);background:none;cursor:pointer}
 .sexo button[aria-selected=true]{background:var(--arena);color:#1b1408}
 .cuerpos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%;max-height:min(50vh,460px);overflow:auto;padding:4px;border-radius:16px;scrollbar-width:thin}
@@ -355,8 +356,8 @@ aplicar();
   const q = new URLSearchParams(location.search);
   const sigue = /^\/mundo\/(\?[\w=&.,%-]*)?$/.test(q.get("sigue") || "") ? q.get("sigue") : "/mundo/";   // sólo de vuelta a la isla
   let invitado = false, cambiando = false, cuerpos = [], sexo = lee("isla-sexo") === "m" ? "m" : "f", elegido = lee("isla-yo");
-  const AVATAR = "https://avatar.capitaltorreon.com/isla/", deAvatar = id => /^v\d+$/.test(id);           // las que hace el Avatar viven allá (mundo/js/gente/generador.js)
-  const MINI = id => `${deAvatar(id) ? AVATAR : "/mundo/modelos/gente/"}mini/${id}.webp`;
+  const AVATAR = "https://avatar.capitaltorreon.com/isla/";           // todos los cuerpos los hace el Avatar y viven allá (mundo/js/gente/generador.js)
+  const MINI = id => `${AVATAR}mini/${id}.webp`;
 
   function nombre() {                                   // nombre de pila, del pase de la casa
     let n = "";
@@ -377,7 +378,7 @@ aplicar();
   }
   function pinta() {
     const dentro = invitado || !!(window.LoginCT && LoginCT.quien && LoginCT.quien());
-    const paso = !dentro ? "entrar" : elegido && !cambiando ? "listo" : "elige";
+    const paso = !dentro ? "entrar" : /^v\d+$/.test(elegido) && !cambiando ? "listo" : "elige";
     puerta.dataset.paso = paso;
     document.body.dataset.paso = paso;
     const n = dentro ? nombre() : "";
@@ -401,10 +402,12 @@ aplicar();
   }
   function avance(x) { document.querySelectorAll(".avance").forEach(a => { a.textContent = x >= 1 ? "La isla está lista" : "Preparando la isla… " + Math.floor(x * 100) + " %"; }); }
   async function lista() {
-    if (!cuerpos.length) {
-      const trae = async u => { try { return (await (await fetch(u, { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => p.rol !== "staff").map(p => ({ id: p.archivo.split(".")[0], sexo: p.sexo })); } catch (e) { return []; } };
-      const [nuevas, base] = await Promise.all([trae(AVATAR + "gente.json"), trae("/mundo/modelos/gente/gente.json")]); cuerpos = [...nuevas.filter(c => deAvatar(c.id)).reverse(), ...base];
+    for (let i = 0; !cuerpos.length && i < 3; i++) {     // las de uniforme trabajan en la isla: no se eligen
+      try { cuerpos = (await (await fetch(AVATAR + "gente.json", { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => !p.uniforme).map(p => ({ id: p.id, sexo: p.sexo })); } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     }
+    if (!cuerpos.length) { $("entrar").setAttribute("aria-disabled", false); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
+    document.querySelector(".sexo").hidden = new Set(cuerpos.map(c => c.sexo)).size < 2;                                                    // «Mujer / Hombre» sale sola en cuanto haya de los dos
+    if (!cuerpos.some(c => c.sexo === sexo)) sexo = cuerpos[0].sexo; if (!cuerpos.some(c => c.id === elegido)) elegido = null;
     const el = cuerpos.find(c => c.id === elegido); if (el) sexo = el.sexo;
     document.querySelectorAll(".sexo button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sexo));
     $("cuerpos").innerHTML = cuerpos.filter(c => c.sexo === sexo).map(c =>

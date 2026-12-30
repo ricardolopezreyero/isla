@@ -4,7 +4,7 @@
 const fs = require('fs'), path = require('path'), { sirve, lanza, delAvatar } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero';
 (async () => {
-  const [, , dir = 'gestos', filtro = '', ids = 'p03,p05', ang = '28'] = process.argv; fs.mkdirSync(dir, { recursive: true });
+  const [, , dir = 'gestos', filtro = '', ids = 'v51,v52', ang = '28'] = process.argv; fs.mkdirSync(dir, { recursive: true });
   const srv = await sirve(), nav = await lanza(), p = await nav.newPage({ viewport: { width: 1520, height: 900 } }); let errores = 0; p.on('pageerror', e => { errores++; console.log('error', String(e).slice(0, 400)); }); p.on('console', m => m.type() === 'error' && !/favicon/.test(m.text() + m.location().url) && (errores++, console.log(m.text().slice(0, 400))));
   await delAvatar(p);
   await p.route('**/gestos.html', r => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(__dirname, 'gestos.html')) }));

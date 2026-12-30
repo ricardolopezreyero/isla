@@ -12,13 +12,12 @@
 // En el mundo anda una parte de ellos a la vez; quién sale depende del día y de la hora en que se entra.
 import * as THREE from 'three';
 import { Multitud } from './multitud.js';
-import { OSCUROS, DE_GALA } from './molde_gente.js';
 import { D, altura } from '../nucleo/datos.js';
 import { azarDe } from '../naturaleza/flora.js';
 import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { mueveFino } from './fino.js';
-import { generadas, habitan } from './generador.js';
+import { comun, generadas, repartidas } from './generador.js';
 import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
 import { dotaGestos, aplicaGestos, haz, suelta } from './gestos.js';
 import { Utileria } from './utileria.js';
@@ -27,7 +26,6 @@ import { creaActividades } from './actividades.js';
 import { caracterDe, encarna as ponCaracter, mirada, ponCabeza } from './caracter.js';
 import { creaMovimiento } from './movimiento.js';
 
-const RUTA = './modelos/gente/';
 const VER = 150, SOLTAR = 170;        // metros: a partir de dónde se dibuja / se deja de dibujar a quien camina
 const VER_QUIETO = 95;                // quien está sentado o de pie se dibuja desde más cerca
 const VER_ADENTRO = 26, VER_YATE = 60;  // en los yates: quien está tras el cristal ahumado sólo se dibuja desde a bordo; la tripulación de cubierta, desde el muelle
@@ -37,8 +35,6 @@ const GANAS = { restaurante: 0.8, club_playa: 0.8, alberca: 0.5, lobby: 0.55, ho
   yate: 0.10, yate_b: 0.10, yate_c: 0.10, yate_insignia: 0.22,
   villa: 0.05, villa_b: 0.05, villa_c: 0.05, ala: 0.03, vegetacion: 0.4, playa: 0.3, rocas: 0.25, cuevas: 0.12 };
 const EN_FOGATA = 5;                  // cuántos se sientan de noche en cada fogata de la arena (de 7 lugares: siempre quedan dos para el visitante)
-// A cenar no se va de short: quien está en el restaurante sale de los que visten largo, y con los colores de DE_GALA
-const SPORT = /short|bermuda|playera|sin mangas|lentes de sol/, deGala = o => !o.staff && o.lugar === 'restaurante';
 const RECOSTADOS = new Set(['camastro', 'cama', 'hamaca', 'balinesa']);
 
 const CLASE = ['yoga_montana', 'yoga_media_luna', 'yoga_guerrero1', 'yoga_guerrero', 'yoga_triangulo', 'yoga_arbol', 'yoga_silla', 'yoga_medita'], POSE = {};      // la clase completa, en su orden
@@ -51,7 +47,6 @@ export async function monta(mundo) {
   grupo.name = 'gente';
   mundo.escena.add(grupo);
   const personas = [];
-  let info = null;
 
   // Peso de cada calle: las del hotel y el eje del lobby llevan más gente
   const peso = ruta => ruta.largo * (/hotel|lobby|alas|alberca/i.test(ruta.nombre) ? 2.6 : /spa|marina|restaurante/i.test(ruta.nombre) ? 1.3 : /norte/i.test(ruta.nombre) ? 0.15 : 0.8);
@@ -374,22 +369,13 @@ export async function monta(mundo) {
 
   // ── Los cuerpos ──────────────────────────────────────────────────────────────
   const multitud = new Multitud(mundo, grupo, personas.length);
-  let fichas = null, paleta = [], dePlaya = new Set(), largos = new Set();
-  // Quien trae short de baño y torso al sol (playa: true en su ficha) sólo aparece junto al agua: albercas, club de playa y arena
-  const AGUA = D.piezas.filter(p => p.tipo === 'alberca' || p.tipo === 'club_playa');
-  const juntoAlAgua = o => !o.adentro && o.horario !== 'noche' && (o.ruta?.nombre === 'terraza' || o.tipo === 'camastro' || (!o.ruta && (AGUA.some(p => Math.hypot(p.e - o.pos.x, p.n + o.pos.z) < 48) || altura(o.pos.x, -o.pos.z) < 3.2)));
+  let info = null;
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
-      const [inf, censo, nuevas] = await Promise.all([fetch(RUTA + 'gente.json').then(x => x.json()), fetch('./datos/personas.json').then(x => x.json()).catch(() => null), generadas()]);
-      info = inf; info.personas.push(...nuevas); if (censo?.personas) delAvatar = Object.values(habitan(censo.personas, nuevas));
-      const hues = info.personas.filter(p => p.rol !== 'staff'), staff = info.personas.filter(p => p.rol === 'staff');
-      // A cada persona le toca un habitante del censo (y con él, su avatar); sin censo, un personaje cualquiera
-      dePlaya = new Set(info.personas.filter(p => p.playa).map(p => p.archivo));
-      largos = new Set(hues.filter(p => !p.playa && !SPORT.test(p.descripcion)).map(p => p.archivo)); const finos = hues.filter(p => largos.has(p.archivo));
-      personas.forEach((o, i) => { const lista = o.staff && staff.length ? staff : deGala(o) && finos.length ? finos : hues; o.archivo = lista[(i * 7 + 3) % lista.length].archivo; if (dePlaya.has(o.archivo) && !juntoAlAgua(o)) o.archivo = hues.find(p => !p.playa).archivo; });
-      if (censo?.personas?.length) reparte(censo.personas, new Set([...hues, ...staff].map(p => p.archivo)));
-      fichas = new Map(info.personas.map(p => [p.archivo, p])); paleta = Object.values(info.paleta);
-      await multitud.carga(info.personas);
+      const [todos, censo] = await Promise.all([comun(), fetch('./datos/personas.json').then(x => x.json()), generadas().then(l => multitud.carga(l))]);
+      info = todos; if (!multitud.fichas?.size) return;
+      reparte(censo.personas); repartidas(personas, [...multitud.fichas.values()]);
+      await multitud.abre();
     } catch (err) { console.error('[gente]', err); }
   })();
 
@@ -397,18 +383,13 @@ export async function monta(mundo) {
    * Reparte a los habitantes del censo entre las personas del mundo. Los que atienden (recepción, bar, spa…)
    * salen del equipo de la isla y de su misma área; el resto son visitantes. La mezcla cambia con el día y la hora.
    */
-  function reparte(censo, disponibles) {
+  function reparte(censo) {
     const semilla = Number(mundo.q.get('gente')) || Math.floor(Date.now() / 86400000) * 4 + Math.floor((mundo.amb.hora % 24) / 6);
     const rz = azarDe(semilla), baraja = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rz() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-    const sirve = p => disponibles.has(p.avatar.modelo + '.glb');
-    const equipo = baraja(censo.filter(p => p.rol === 'equipo' && sirve(p))), visita = baraja(censo.filter(p => p.rol !== 'equipo' && sirve(p)));
+    const equipo = baraja(censo.filter(p => p.rol === 'equipo')), visita = baraja(censo.filter(p => p.rol !== 'equipo'));
     const AREAS = { recepcion: ['recepcion'], playa: ['playa'], bar: ['bar'], comedor: ['comedor', 'cocina'], spa: ['spa'], yoga: ['spa'], ronda: ['jardin', 'seguridad', 'recepcion', 'nautico', 'salud'] };
     const saca = (lista, f) => { const i = f ? lista.findIndex(f) : 0; return i >= 0 && lista.length ? lista.splice(i, 1)[0] : null; };
-    // De los que traen short de baño, uno de cada tres junto al agua y ninguno en otra parte. Y nadie lleva el mismo cuerpo que sus tres vecinos
-    const deBano = x => dePlaya.has(x.avatar.modelo + '.glb'), bano = visita.filter(deBano), vestidos = visita.filter(x => !deBano(x)), cerca = ['', '', '']; let agua = 0;
-    const otro = x => !cerca.includes(x.avatar.modelo), elige = (l, o) => (o.gusto && (saca(l, x => o.gusto.test(x.gustos.join()) && otro(x)) || saca(l, x => o.gusto.test(x.gustos.join())))) || saca(l, otro) || saca(l);      // al ajedrez, quien le gusta el ajedrez
-    const deLargo = x => largos.has(x.avatar.modelo + '.glb');
-    for (const o of [...personas.filter(deGala), ...personas.filter(o => !deGala(o))]) {      // primero quien va a cenar: escoge entre los que visten largo
+    for (const o of personas) {
       let p = null;
       if (o.staff) {
         p = (o.villa && saca(equipo, x => x.villa === o.villa && (!o.oficio || o.oficio.test(x.oficio))))
@@ -416,28 +397,25 @@ export async function monta(mundo) {
           || (o.zona === 'yoga' && saca(equipo, x => /yoga/.test(x.oficio)))
           || saca(equipo, x => !x.villa && (AREAS[o.zona] || [o.zona]).includes(x.zona)) || saca(equipo, x => !x.villa && x.zona !== 'yates') || saca(equipo);
       }
-      if (deGala(o)) p = saca(vestidos, x => deLargo(x) && otro(x)) || saca(vestidos, deLargo);
-      p = p || (juntoAlAgua(o) && agua++ % 3 === 0 && elige(bano, o)) || elige(vestidos, o) || saca(equipo);
+      p = p || (o.gusto && saca(visita, x => o.gusto.test(x.gustos.join()))) || saca(visita) || saca(equipo);      // al ajedrez, quien le gusta el ajedrez
       if (!p) break;
-      cerca.shift(); cerca.push(p.avatar.modelo);
-      o.persona = p; o.archivo = p.avatar.modelo + '.glb';
+      o.persona = p; o.staff = p.rol === 'equipo';                                                                  // el uniforme va con la persona, no con el puesto
     }
-    // Las que hizo el Avatar y ?habla=<id>: esas personas salen hoy sí o sí (de pie, para poder ir directo a platicar con ellas)
-    for (const id of [...delAvatar, Number(mundo.q.get('habla'))]) {
-      const quiero = censo.find(p => p.id === id); if (!quiero || !sirve(quiero) || personas.some(o => o.persona === quiero)) continue;
-      const eq = quiero.rol === 'equipo', libre = o => o.persona && !delAvatar.includes(o.persona.id);
-      const o = personas.find(o => libre(o) && o.modo === 'pie' && !!o.staff === eq) || personas.find(o => libre(o) && o.modo === 'pie') || personas.find(o => libre(o) && !o.horario);
-      if (o) { o.persona = quiero; o.archivo = quiero.avatar.modelo + '.glb'; }
+    // ?habla=<id>: esa persona sale hoy sí o sí (de pie, para poder ir directo a platicar con ella)
+    const quiero = censo.find(p => p.id === Number(mundo.q.get('habla')));
+    if (quiero && !personas.some(o => o.persona === quiero)) {
+      const eq = quiero.rol === 'equipo', o = personas.find(o => o.modo === 'pie' && !!o.staff === eq) || personas.find(o => o.modo === 'pie') || personas.find(o => !o.horario);
+      if (o) { o.persona = quiero; o.staff = eq; }
     }
     porId.clear();
     for (const o of personas) if (o.persona) porId.set(o.persona.id, o);
   }
-  const porId = new Map(); let delAvatar = [];
+  const porId = new Map();
 
   /** Cada persona toma cuerpo cuando el visitante se acerca (así caben cientos). */
   function encarna(o) {
     if (o.obj || !multitud.lista) return !!o.obj;
-    const ficha = fichas.get(o.archivo), tinte = ficha.tintables, rr = azarDe(900 + o.k * 31), av = o.persona?.avatar;
+    const ficha = multitud.fichas.get(o.archivo), tinte = ficha.tintables, rr = azarDe(900 + o.k * 31), av = o.persona?.avatar;
     if (o.puesto && !o.asentado) {                                  // pisa el suelo de verdad y no queda dentro de un mueble
       const y = mundo.colisiones.piso?.(o.pos.x, o.pos.y + 0.7, o.pos.z);                 // también sube a las tarimas y terrazas que tapan el terreno
       if (y != null && Math.abs(y - o.pos.y) < 2.2) o.pos.y = y;
@@ -445,17 +423,15 @@ export async function monta(mundo) {
       if (c && Math.hypot(c.x - o.pos.x, c.z - o.pos.z) < 1.6) { o.pos.x = c.x; o.pos.z = c.z; }
       o.asentado = true;
     }
-    // sus colores: los de su avatar; sin avatar, los del modelo o alguno de la paleta. La multitud y el cuerpo completo usan los mismos
-    const suyo = (deAvatar, deModelo, lista) => deAvatar ?? (!av && !ficha.uniforme && rr() < 0.75 ? lista[Math.floor(rr() * lista.length)] : deModelo);
-    const ropa = { camisa: suyo(av?.camisa, tinte.camisa ?? tinte.vestido, paleta), abajo: suyo(av?.abajo, tinte.pantalon ?? tinte.falda, OSCUROS), vivo: av?.vivo ?? ficha.vivo };
-    if (deGala(o)) { ropa.camisa = DE_GALA.arriba[rr() * DE_GALA.arriba.length | 0]; ropa.abajo = DE_GALA.abajo[rr() * DE_GALA.abajo.length | 0]; }
-    o.viste = { ...ropa, nombre: ficha.rol === 'staff' ? o.persona?.nombre : null };
+    // sus colores: los de su ficha del censo (el equipo, los del uniforme de su área). La figura de lejos y el cuerpo de cerca usan los mismos
+    const ropa = { camisa: av?.camisa ?? tinte.camisa, abajo: av?.abajo ?? tinte.pantalon, vivo: av?.vivo ?? null };
+    o.viste = { ...ropa, nombre: ficha.uniforme ? o.persona?.nombre : null };
     const clips = multitud.nace(o, ropa), obj = o.obj;
     obj.scale.setScalar(av?.talla || 0.96 + rr() * 0.08);
     obj.rotation.order = 'YXZ';
     obj.visible = false;
     o.mezcla = new THREE.AnimationMixer(obj);
-    o.huesos = huesosDe(obj); o.huesos.apoyo = ficha.apoyo || 0;
+    o.huesos = huesosDe(obj); o.huesos.apoyo = info.apoyo;
     o.pelvis = altoPelvis(obj, o.huesos);
     o.mezcla.clipAction(clips.quieto).play(); o.mezcla.update(0); obj.updateWorldMatrix(true, true); dotaGestos(o);       // parado y tranquilo: así se le miden las manos
     o.car = caracterDe(o.persona, o.k);
@@ -463,9 +439,9 @@ export async function monta(mundo) {
     const acc = o.mezcla.clipAction(clip);
     acc.play();
     acc.time = rr() * clip.duration;
-    o.clips = clips; o.velClip = ficha.velocidad || info.velocidad;
+    o.clips = clips; o.velClip = info.velocidad;
     if (anda) { const q = o.modo === 'pie' ? 1 : 0; o.accAnda = acc; o.accQuieto = o.mezcla.clipAction(clips.quieto); o.accQuieto.play(); o.accQuieto.time = rr() * clips.quieto.duration; o.accQuieto.setEffectiveWeight(q); acc.setEffectiveWeight(1 - q); o.parado = q; }
-    o.ritmo = o.modo === 'camina' ? (o.vel * info.velocidad) / (ficha.velocidad || info.velocidad) : 0.8 + rr() * 0.4;
+    o.ritmo = o.modo === 'camina' ? o.vel : 0.8 + rr() * 0.4;
     o.rapidez = o.modo === 'camina' ? o.vel * info.velocidad : 0;
     o.limpia = new Float32Array(o.lista.length * 4 + 3); o.sucia = false; o.ve = o.vm = 0; o.debe = 0;
     o.giro0 = o.giro;

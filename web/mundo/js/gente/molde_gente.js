@@ -72,8 +72,6 @@ const TIPOS = { cuerpo: 'piel', cabeza: 'piel', pelo: 'pelo', camisa: 'tela', pa
 const SIN_SOMBRA = new Set(['bordado', 'placa', 'armazon', 'cristal', 'vivo']);
 const ROPA_ARRIBA = new Set(['camisa', 'vestido']), ROPA_ABAJO = new Set(['pantalon', 'falda']), DEL_VIVO = new Set(['vivo', 'bordado']);
 export const OSCUROS = ['#f3f0e8', '#e6dcc8', '#d2bc98', '#2b3a55', '#26262b', '#2f5f6c'];
-// Para el restaurante: marfil, champaña, vino, esmeralda, azul noche y negro arriba; abajo, sólo oscuros
-export const DE_GALA = { arriba: ['#f3f0e8', '#d9c7a3', '#5a1f2b', '#1f4a42', '#1f2a44', '#1c1c20'], abajo: ['#1c1c20', '#26262b', '#1f2a44', '#33302e'] };
 
 // ─────────────────────────────────────────── Texturas de detalle (por código) ───────────────────────────────────────────
 let _detalle = null;
@@ -315,6 +313,13 @@ const TRAS_MAPA = {
       float irr = texture2D( uMicro, vMapUv * uMolde.x * 0.37 ).a;
       diffuseColor.rgb *= 1.0 + ( irr - 0.5 ) * ( uMolde.z < 0.5 ? 0.07 : 0.035 ) * gCerca;
     }
+    #ifdef MOLDE_VIVO
+    { // uniforme: franja del segundo tono en cuello, mangas y ruedo (vZona.x vale .5 en la raya), con su costura
+      float raya = vZona.x - 0.5, orilla = max( fwidth( raya ), 0.0005 );
+      diffuseColor.rgb = mix( diffuseColor.rgb, uVivo * diffuseColor.rgb / max( diffuse, vec3( 0.004 ) ), smoothstep( - orilla, orilla, raya ) );
+      diffuseColor.rgb *= 1.0 - 0.30 * gCerca * ( 1.0 - smoothstep( 0.02, 0.05 + orilla, abs( raya ) ) );
+    }
+    #endif
     gSombra = vZona.z;
     diffuseColor.rgb *= mix( vec3( 1.0 ), pow( vec3( max( gSombra, 0.02 ) ), vec3( 0.92, 1.0, 1.04 ) ), ${AJUSTES.sombra.directa.toFixed(2)} );`,
   bordado: /* glsl */`
@@ -414,10 +419,11 @@ function alCompilar(sh) {
   sh.uniforms.uCerca = U.cerca;
   sh.uniforms.uMolde = { value: m.u1 };
   sh.uniforms.uMolde2 = { value: m.u2 };
+  if (m.vivo) sh.uniforms.uVivo = { value: new THREE.Color(m.vivo) };
   sh.defines = sh.defines || {};
   const T = m.tipo;
   let v = sh.vertexShader, f = sh.fragmentShader;
-  const def = `#define MOLDE_${T.toUpperCase()}\n` + (m.zona ? '#define MOLDE_ZONA\n' : '') + (m.hebra ? '#define MOLDE_HEBRA\n' : '') + (m.suave ? '#define MOLDE_SUAVE\n' : '');
+  const def = `#define MOLDE_${T.toUpperCase()}\n` + (m.zona ? '#define MOLDE_ZONA\n' : '') + (m.hebra ? '#define MOLDE_HEBRA\n' : '') + (m.suave ? '#define MOLDE_SUAVE\n' : '') + (m.vivo ? '#define MOLDE_VIVO\nuniform vec3 uVivo;\n' : '');
   v = reemplaza(v, '#include <common>', def + CABECERA_V);
   if (m.suave) v = reemplaza(v, '#include <project_vertex>', LEJOS_V);
   v = reemplaza(v, '#include <begin_vertex>', CUERPO_V);
@@ -429,7 +435,7 @@ function alCompilar(sh) {
   f = reemplaza(f, '#include <normal_fragment_maps>', TRAS_NORMAL[T] || '');
   sh.vertexShader = v; sh.fragmentShader = f;
 }
-const claveDe = function () { const m = this.userData.molde; return 'molde' + VERSION + m.tipo + (m.zona ? 'z' : '') + (m.hebra ? 'h' : '') + (m.suave ? 's' : ''); };
+const claveDe = function () { const m = this.userData.molde; return 'molde' + VERSION + m.tipo + (m.zona ? 'z' : '') + (m.hebra ? 'h' : '') + (m.suave ? 's' : '') + (m.vivo ? 'v' : ''); };
 
 /** Pone (o repone, tras clonar) el sombreador del molde en un material. */
 function arma(mat) {
@@ -493,6 +499,7 @@ export function preparaModelo(gltf, ficha = {}, op = {}) {
       mat.metalnessMap = null; mat.metalness = 0;
       if (!mat.normalMap) mat.normalMap = d.plana;
       mat.userData.molde = { tipo, zona, tela, a1: [A.mosaico.tela, A.tela.trama, TIPO_TELA[tela] ?? 1, A.tela.pelusa], a2: [A.tela.pliegue, A.arruga[tela] ?? 0.3, A.arruga.mosaico, sinTextura ? 1 : 0] };
+      if (nombre === 'camisa' && ficha.uniforme && zona) mat.userData.molde.vivo = '#a8834a';      // la franja del uniforme; vistePersona le pone el tono de su área
     } else if (tipo === 'bordado') {
       mat.transparent = true; mat.depthWrite = false; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2;
       mat.alphaTest = 0.02; mat.envMapIntensity = 0.9;
@@ -726,7 +733,7 @@ export function vistePersona(obj, op = {}) {
       const lista = ROPA_ABAJO.has(n) ? OSCUROS : (op.paleta || OSCUROS);
       color = lista[Math.floor(op.azar() * lista.length)];
     }
-    if (color != null) { o.material = clonaMaterial(o.material); o.material.color.set(color); o.material.userData.suya = true; }
+    if (color != null) { o.material = clonaMaterial(o.material); o.material.color.set(color); o.material.userData.suya = true; if (op.vivo && o.material.userData.molde?.vivo) o.material.userData.molde.vivo = op.vivo; }
   });
   if (op.nombre) ponNombre(obj, op.nombre);
   if (lentes) ponLentes(obj, op.lentes === undefined ? (lentes.userData.lentes ?? ficha.lentes ?? false) : op.lentes, op.mundo);

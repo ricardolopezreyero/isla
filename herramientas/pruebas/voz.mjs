@@ -18,5 +18,5 @@ dice(visto.u.includes(vozDe(P[3])) && visto.u.includes('/stream?output_format=pc
 dice((await pide({ id: 999999, texto: 'hola' })).status === 404 && (await pide('no es json')).status === 400 && (await pide({ id: 1, texto: '  ' })).status === 400, 'persona que no existe o cuerpo malo: se rechaza');
 usos.clear(); let n = 0; while ((await pide({ id: 1, texto: 'a'.repeat(400) }, { ...con, VOZ_TOPE_VISITANTE: '2500' })).status === 200) n++;
 dice(n === 6, `tope por visitante: ${n} frases de 400 letras y luego 429`);
-const cuantas = s => new Set(P.filter(p => p.sexo === s).map(vozDe)).size; dice(cuantas('f') > 8 && cuantas('m') > 6 && P.every(p => vozDe(p)), `voces: ${cuantas('f')} de mujer, ${cuantas('m')} de hombre`);
+const cuantas = s => new Set(P.filter(p => p.sexo === s).map(vozDe)).size; dice(cuantas('f') > 8 && (cuantas('m') > 6 || !P.some(p => p.sexo === 'm')) && P.every(p => vozDe(p)), `voces: ${cuantas('f')} de mujer, ${cuantas('m')} de hombre`);
 process.exit(mal ? 1 : 0);

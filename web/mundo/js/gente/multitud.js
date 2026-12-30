@@ -1,22 +1,25 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Los cuerpos de la gente, en dos versiones que comparten el mismo esqueleto en movimiento:
-//   · la MULTITUD: todas las personas en UNA llamada de dibujo (y otra para sus sombras). Mallas chicas con el color en los
-//     vértices (modelos/gente/multitud.glb, las hace herramientas/estudio/multitud.py). Los huesos de todos viajan en una textura;
-//   · el cuerpo COMPLETO (modelos/gente/pNN.glb: piel, pelo, tela, gestos) sólo para los más cercanos. Se baja cuando alguien
-//     de ese cuerpo se acerca y se suelta cuando ya nadie lo usa.
+// Los cuerpos de la gente, en tres versiones que comparten el mismo esqueleto en movimiento. Todos los hace el Avatar (generador.js):
+//   · la MULTITUD: todas las personas en UNA llamada de dibujo (y otra para sus sombras). Figuras chicas con el color en los
+//     vértices (lejos.N.glb). Los huesos de todos viajan en una textura;
+//   · el cuerpo LIGERO (vNN.ligera.glb: 22 mil triángulos): el de cerca cuando hay mucha gente alrededor;
+//   · el cuerpo COMPLETO (vNN.glb: 80 mil): cuando hay poca gente, y siempre el de quien platica contigo o está a dos pasos.
+//     El ligero y el completo tienen los mismos huesos y los mismos 52 gestos: cambiar de uno a otro no se nota.
+// Se bajan cuando alguien con ese cuerpo se acerca y se sueltan cuando ya nadie lo usa.
 // capa_gente.js decide quién es cada quien y qué hace; aquí sólo se le da cuerpo.
 import * as THREE from 'three';
-import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
 import { dotaFino, esFino } from './fino.js';
-import { deLejos, rutaDe } from './generador.js';
+import { LIGERA, clips, comun, cuerpoDe, deLejos, suelta } from './generador.js';
 import { adelantaDetalle, preparaModelo, vistePersona } from './molde_gente.js';
 
-const RUTA = './modelos/gente/';
-const NIVELES = {                       // completos: cuántos cuerpos completos a la vez · hasta: a cuántos metros · fina: hasta dónde usa la malla buena · moldes: cuántos GLB guarda
-  alta:  { completos: 14, hasta: 24, fina: 48, moldes: 18 },
-  media: { completos: 9,  hasta: 18, fina: 36, moldes: 12 },
-  baja:  { completos: 4,  hasta: 11, fina: 20, moldes: 6 },
+// cerca: cuántos cuerpos con piel y tela a la vez · hasta: a cuántos metros · fina: hasta dónde usa la figura buena de lejos · moldes: cuántos guarda
+// pocas: hasta cuántas personas alrededor cuentan como «poca gente» (ahí todas salen completas) · dosPasos: metros a los que sale completa aunque haya gentío
+// siempre: cuántas completas a lo más en el gentío · paquetes: cuántos de 20 figuras distintas baja
+const NIVELES = {
+  alta:  { cerca: 18, hasta: 26, fina: 46, moldes: 26, pocas: 6, dosPasos: 3.2, siempre: 2, paquetes: 99 },
+  media: { cerca: 12, hasta: 20, fina: 36, moldes: 18, pocas: 3, dosPasos: 2.6, siempre: 1, paquetes: 4 },
+  baja:  { cerca: 6,  hasta: 13, fina: 20, moldes: 9,  pocas: 1, dosPasos: 2.0, siempre: 1, paquetes: 2 },
 };
 const HUESOS = 22, ANCHO = HUESOS * 3;  // cada hueso ocupa tres renglones de matriz (tres puntos de la textura)
 const _m = new THREE.Matrix4(), _c = new THREE.Color(), _t = new THREE.Vector3();
@@ -26,19 +29,17 @@ export class Multitud {
   constructor(mundo, grupo, cupo) {
     this.mundo = mundo; this.grupo = grupo; this.cupo = cupo; this.n = 0;
     this.nivel = NIVELES[mundo.calidad.nombre] || NIVELES.alta;
-    this.moldes = new Map(); this.cola = []; this.bajando = 0; this.completos = new Set(); this.espera = 0;
-    this.quita = si => { for (const o of this.completos) this.lote.setVisibleAt(o.fila, si); };    // de cerca se ve el cuerpo completo, pero la sombra la da siempre el ligero
+    this.moldes = new Map(); this.cola = []; this.bajando = 0; this.completos = new Set(); this.espera = 0; this.gentio = false;
+    this.quita = si => { for (const o of this.completos) this.lote.setVisibleAt(o.fila, si); };    // de cerca se ve el cuerpo completo, pero la sombra la da siempre la figura
     mundo.sombras?.antes.push(this.quita);
   }
 
+  /** Baja lo que comparten todas y las figuras de lejos. Después, `fichas` dice con cuáles cuerpos se cuenta hoy. */
   async carga(fichas) {
-    this.fichas = new Map(fichas.map(f => [f.archivo, f]));
-    const [gltf, d] = await Promise.all([cargaGLB(RUTA + 'multitud.glb'), tabla(RUTA + 'multitud.json')]);
-    const nuevas = await deLejos(fichas, cargaGLB), geos = [];             // las que hace el Avatar traen lo suyo aparte
-    this.d = { ...d, cuerpos: { ...d.cuerpos }, clips: { ...d.clips } };
-    for (const n of nuevas) { this.d.cuerpos[n.id] = n.cuerpo; this.d.clips[n.cuerpo.sexo] = n.clips; }
-    for (const g of [gltf, ...nuevas.map(n => n.gltf)]) g.scene.traverse(o => { if (o.isMesh) geos.push([o.name.replace(/[._]?(\d)$/, '.$1'), o.geometry]); });
-    let nv = 0, nk = 0; for (const [, g] of geos) { nv += g.attributes.position.count; nk += g.index.count; }
+    const [d, cs, geos] = await Promise.all([comun(), clips(), deLejos(this.nivel.paquetes)]); this.d = d; this.clips = cs;
+    this.fichas = new Map(fichas.filter(f => geos.has(f.id + '.1')).map(f => [f.id, f])); if (!this.fichas.size) return;
+    this.inversas = Array.from({ length: HUESOS }, (_, i) => new THREE.Matrix4().fromArray(d.cuerpo.inv, i * 16));
+    let nv = 0, nk = 0; for (const g of geos.values()) { nv += g.attributes.position.count; nk += g.index.count; }
     this.huesos = new Float32Array(ANCHO * this.cupo * 4); this.tHuesos = new THREE.DataTexture(this.huesos, ANCHO, this.cupo, THREE.RGBAFormat, THREE.FloatType);
     this.ropa = new Float32Array(4 * this.cupo * 4).fill(1); this.tRopa = new THREE.DataTexture(this.ropa, 4, this.cupo, THREE.RGBAFormat, THREE.FloatType);
     this.tHuesos.needsUpdate = this.tRopa.needsUpdate = true;
@@ -52,11 +53,9 @@ export class Multitud {
       p.setIndex(g.index); p.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
       this.geo.set(nombre, lote.addGeometry(p));
     }
-    this.clips = {};
-    for (const [sexo, cs] of Object.entries(this.d.clips)) this.clips[sexo] = Object.fromEntries(Object.entries(cs).map(([n, pistas]) => [n, new THREE.AnimationClip(n, -1, Object.entries(pistas).map(([k, [t, v]]) => new (k.endsWith('position') ? THREE.VectorKeyframeTrack : THREE.QuaternionKeyframeTrack)(k, t, v)))]));
-    await this.mundo.estrena(lote);                                   // llega con el mundo ya abierto: primero se prepara, luego se enseña
-    this.grupo.add(lote); this.lista = true;
   }
+  /** Ya con la gente repartida: se prepara el lote y se enseña (el mundo ya está abierto: primero se prepara, luego se enseña). */
+  async abre() { await this.mundo.estrena(this.lote); this.grupo.add(this.lote); this.lista = true; }
 
   /** Material de la multitud: el normal de three, con los huesos leídos de la textura y la ropa teñida por persona. */
   _material(sombra) {
@@ -84,14 +83,13 @@ export class Multitud {
 
   /** Le da esqueleto y lugar en la multitud a una persona. `ropa`: { camisa, abajo, vivo } (colores) */
   nace(o, ropa) {
-    const suyo = o.archivo.replace('.glb', ''), id = this.d.cuerpos[suyo] ? suyo : 'p01', c = this.d.cuerpos[id], obj = new THREE.Group(), huesos = [];
+    const c = this.d.cuerpo, obj = new THREE.Group(), huesos = [];
     this.d.huesos.forEach((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(c.t, i * 3); b.quaternion.fromArray(c.r, i * 4); (this.d.padres[i] < 0 ? obj : huesos[this.d.padres[i]]).add(b); huesos.push(b); });
-    c.inversas ||= Array.from({ length: HUESOS }, (_, i) => new THREE.Matrix4().fromArray(c.inv, i * 16));
     obj.updateMatrixWorld = () => {};                         // sus huesos se calculan una vez, al posarlo (escribe), no otra vez al dibujar
-    Object.assign(o, { obj, lista: huesos, inversas: c.inversas, cuerpo: id, fila: this.lote.addInstance(this.geo.get(id + '.1')), completo: null });
+    Object.assign(o, { obj, lista: huesos, fila: this.lote.addInstance(this.geo.get(o.archivo + '.1')), completo: null, ropero: {} });
     this.lote.setVisibleAt(o.fila, false);
     [ropa.camisa, ropa.abajo, ropa.vivo].forEach((v, k) => { if (v != null) _c.set(v).toArray(this.ropa, (o.fila * 4 + k) * 4); }); this.tRopa.needsUpdate = true;
-    return this.clips[c.sexo];
+    return this.clips;
   }
 
   /** Pasa la pose de este cuadro a la gráfica. */
@@ -99,7 +97,7 @@ export class Multitud {
     refresca.call(o.obj, true);
     const a = this.huesos; let k = o.fila * ANCHO * 4;
     for (let i = 0; i < HUESOS; i++) {
-      const e = _m.multiplyMatrices(o.lista[i].matrixWorld, o.inversas[i]).elements;
+      const e = _m.multiplyMatrices(o.lista[i].matrixWorld, this.inversas[i]).elements;
       a[k] = e[0]; a[k + 1] = e[4]; a[k + 2] = e[8]; a[k + 3] = e[12]; a[k + 4] = e[1]; a[k + 5] = e[5]; a[k + 6] = e[9]; a[k + 7] = e[13]; a[k + 8] = e[2]; a[k + 9] = e[6]; a[k + 10] = e[10]; a[k + 11] = e[14]; k += 12;
     }
     this.lote.setMatrixAt(o.fila, o.obj.matrixWorld); this.tHuesos.needsUpdate = true;
@@ -110,77 +108,86 @@ export class Multitud {
     o.obj.visible = si; this.lote.setVisibleAt(o.fila, si && !this.completos.has(o));
   }
 
-  /** Decide, unas veces por segundo, quién trae cuerpo completo y qué malla usan los demás. `personas`: las visibles, con su distancia² en `d2`. */
+  /**
+   * Decide, unas veces por segundo, quién trae cuerpo de cerca, si le toca el completo o el ligero, y qué figura usan los demás.
+   * Poca gente alrededor: todas completas. Gentío: ligeras, menos quien platica contigo y quien está a dos pasos. `personas`: con su distancia² en `d2`.
+   */
   reparte(dt, personas) {
     if ((this.espera -= dt) > 0) return; this.espera = 0.2;
-    const { completos: tope, hasta, fina } = this.nivel, cerca = [];
+    const { cerca: tope, hasta, fina, pocas, dosPasos, siempre } = this.nivel, cerca = []; let hay = 0;
     for (const o of personas) {
       if (!o.visible || !o.obj) continue;
-      this.lote.setGeometryIdAt(o.fila, this.geo.get(o.cuerpo + (o.d2 < fina * fina ? '.0' : '.1')));
+      this.lote.setGeometryIdAt(o.fila, this.geo.get(o.archivo + (o.d2 < fina * fina ? '.0' : '.1')));
       const d = Math.sqrt(o.d2) - (o.completo ? 3 : 0) - (o.atento ? 100 : 0) + (o.hasta ? o.otroPiso ? 100 : 13 : 0);       // con holgura para no ir y venir; con quien platicas, siempre completo; la tripulación de los yates (trae `hasta`), a menos de 11 m y sólo en la cubierta donde uno está
-      if (d < hasta + 22) cerca.push([d, o]);
+      if (d < hasta) hay++; if (d < hasta + 22) cerca.push([d, o]);
     }
+    this.gentio = this.gentio ? hay > Math.max(1, pocas - 2) : hay > pocas;                                               // también con holgura
     cerca.sort((a, b) => a[0] - b[0]);
-    const van = new Set(); let nuevos = 1;
+    const van = new Map(); let nuevos = 1, plenas = 0;
     for (const [d, o] of cerca) {
-      const molde = this.moldes.get(o.archivo);
-      if (d < hasta && van.size < tope) { if (molde?.gltf && (o.completo || o.vestuario || nuevos-- > 0)) van.add(o); }
-      if (!molde && van.size < tope && (d < hasta || this.cola.length < 2)) this.pide(o.archivo);
+      const ya = o.completo?.cual === '', pleno = !this.gentio ? plenas < pocas + 2 : plenas < siempre && Math.sqrt(o.d2) < dosPasos + (ya ? 0.8 : 0) || (o.atento && Math.sqrt(o.d2) < 6);
+      let cual = pleno ? '' : LIGERA; if (pleno) plenas++;
+      if (d >= hasta || van.size >= tope) { if (van.size < tope && this.cola.length < 2) this.pide(o.archivo, cual); continue; }
+      if (!this.pide(o.archivo, cual).gltf) { const otra = cual ? '' : LIGERA; if (!this.moldes.get(o.archivo + otra)?.gltf) { if (!cual) this.pide(o.archivo, LIGERA); continue; } cual = otra; }      // mientras llega la que le toca, la que haya (la ligera llega primero)
+      if (o.completo?.cual === cual || o.ropero[cual] || nuevos-- > 0) van.set(o, cual); else if (o.completo) van.set(o, o.completo.cual);
     }
-    for (const o of this.completos) if (!van.has(o)) this._guarda(o);
-    for (const o of van) if (!o.completo) this._pone(o);
+    for (const o of this.completos) if (van.get(o) !== o.completo.cual) this._guarda(o);
+    for (const [o, cual] of van) if (!o.completo) this._pone(o, cual);
     this._limpia();
   }
 
-  /** Baja el cuerpo completo de alguien (de dos en dos, para no atascar). */
-  pide(archivo) {
-    if (this.moldes.has(archivo)) return this.moldes.get(archivo).lista;
-    const molde = { archivo, gltf: null, uso: 0 }; this.moldes.set(archivo, molde);
+  /** Baja el cuerpo de cerca de alguien (de dos en dos, para no atascar). `cual`: '' completo, LIGERA. Devuelve su molde: `gltf` cuando ya está, `lista` para esperarlo. */
+  pide(id, cual = '') {
+    const clave = id + cual, ya = this.moldes.get(clave); if (ya) return ya;
+    const molde = { id, cual, clave, gltf: null, uso: this.mundo.reloj.t }; this.moldes.set(clave, molde);
     molde.lista = new Promise(listo => this.cola.push(async () => {
-      try { const [g] = await Promise.all([cargaGLB(rutaDe(archivo)), adelantaDetalle()]); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
+      try { const [g] = await Promise.all([cuerpoDe(id, cual), adelantaDetalle()]); preparaModelo(g, this.fichas.get(id), { mundo: this.mundo, sombras: false, peloFino: !cual }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', clave, err); }
       listo(molde); this.bajando--; this._sigue();
     }));
-    this._sigue(); return molde.lista;
+    this._sigue(); return molde;
   }
   _sigue() { while (this.bajando < 2 && this.cola.length) { this.bajando++; this.cola.shift()(); } }
 
-  _pone(o) {
-    const molde = this.moldes.get(o.archivo);
-    if (!o.vestuario) {
-      const clon = clona(molde.gltf.scene), mallas = []; let lentes = null;
-      clon.traverse(x => { if (x.isSkinnedMesh) mallas.push(x); if (x.name === 'lentes') lentes = x; });
+  _pone(o, cual) {
+    const molde = this.moldes.get(o.archivo + cual); let v = o.ropero[cual];
+    if (!v) {
+      const clon = clona(molde.gltf.scene), mallas = [];
+      clon.traverse(x => { if (x.isSkinnedMesh) mallas.push(x); });
       const deNombre = Object.fromEntries(o.lista.map(b => [b.name, b])), s0 = mallas[0].skeleton, mas = [];
-      for (const b of s0.bones) if (!deNombre[b.name] && deNombre[b.parent.name]) mas.push([b, deNombre[b.parent.name]]);      // el cuerpo completo trae más huesos (gente/fino.js): se cuelgan de los suyos
+      for (const b of s0.bones) if (!deNombre[b.name] && deNombre[b.parent.name]) mas.push([b, deNombre[b.parent.name]]);      // el cuerpo de cerca trae más huesos (gente/fino.js): se cuelgan de los suyos
       for (const b of s0.bones) deNombre[b.name] ||= b;
       for (const [b, p] of mas) p.add(b);
       const sk = new THREE.Skeleton(s0.bones.map(b => deNombre[b.name]), s0.boneInverses);
       for (const m of mallas) { m.bind(sk, m.bindMatrix); o.obj.add(m); }                       // un solo esqueleto para todas sus prendas
-      if (lentes) deNombre.cabeza.add(lentes);
-      vistePersona(o.obj, { ...o.viste, ficha: this.fichas.get(o.archivo), mundo: this.mundo });
-      o.vestuario = { mallas, lentes, sk, molde, mas, fino: esFino(sk) ? dotaFino(sk) : null };
-    } else { for (const m of o.vestuario.mallas) o.obj.add(m); for (const [b, p] of o.vestuario.mas) p.add(b); if (o.vestuario.lentes) o.huesos.cabeza.add(o.vestuario.lentes); }
-    o.obj.updateMatrixWorld = refresca; o.completo = o.vestuario; o.fino = o.completo.fino; molde.uso = this.mundo.reloj.t; if (!o.obj.parent) this.grupo.add(o.obj);
+      const antes = o.obj.cara; delete o.obj.cara; vistePersona(o.obj, { ...o.viste, ficha: this.fichas.get(o.archivo), mundo: this.mundo });
+      v = o.ropero[cual] = { cual, mallas, sk, molde, mas, fino: esFino(sk) ? dotaFino(sk) : null, cara: o.obj.cara }; if (antes && v.cara) Object.assign(v.cara.pide, antes.pide);            // lo que su cara estaba haciendo (hablar, sonreír) sigue
+    } else { if (o.obj.cara && v.cara && o.obj.cara !== v.cara) Object.assign(v.cara.pide, o.obj.cara.pide); for (const m of v.mallas) o.obj.add(m); for (const [b, p] of v.mas) p.add(b); o.obj.cara = v.cara; }
+    o.obj.updateMatrixWorld = refresca; o.completo = v; o.fino = v.fino; molde.uso = this.mundo.reloj.t; if (!o.obj.parent) this.grupo.add(o.obj);
     this.completos.add(o); this.lote.setVisibleAt(o.fila, false);
   }
   _guarda(o) {
-    for (const m of o.completo.mallas) m.removeFromParent(); for (const [b] of o.completo.mas) b.removeFromParent(); o.fino = null; o.completo.lentes?.removeFromParent(); o.obj.removeFromParent();
+    for (const m of o.completo.mallas) m.removeFromParent(); for (const [b] of o.completo.mas) b.removeFromParent(); o.fino = null; o.obj.removeFromParent();
     o.obj.updateMatrixWorld = () => {}; o.completo.molde.uso = this.mundo.reloj.t; o.completo.t = this.mundo.reloj.t; o.completo = null;
     this.completos.delete(o); this.lote.setVisibleAt(o.fila, o.visible); (this.guardados ||= new Set()).add(o);
   }
 
   /** Suelta de la memoria los vestuarios y los cuerpos que ya nadie usa. */
   _limpia() {
-    const t = this.mundo.reloj.t, listos = [...this.moldes.values()].filter(m => m.gltf);
+    const t = this.mundo.reloj.t;
     for (const o of this.guardados || []) {
-      if (o.completo) { this.guardados.delete(o); continue; }
-      if (t - o.vestuario.t < 20) continue;
-      for (const m of [...o.vestuario.mallas, ...(o.vestuario.lentes?.children || [])]) if (m.material?.userData.suya) m.material.dispose();
-      o.vestuario.sk.dispose(); o.vestuario = null; delete o.obj.cara; this.guardados.delete(o);
+      let quedan = 0;
+      for (const k in o.ropero) {
+        const v = o.ropero[k]; if (v === o.completo) continue; if (t - v.t < 20) { quedan++; continue; }
+        for (const m of v.mallas) if (m.material?.userData.suya) m.material.dispose();
+        v.sk.dispose(); delete o.ropero[k]; if (!o.completo) delete o.obj.cara;
+      }
+      if (!quedan) this.guardados.delete(o);
     }
-    if (listos.length <= this.nivel.moldes) return;
-    const enUso = new Set([...this.completos, ...(this.guardados || [])].map(o => o.archivo)), m = listos.filter(x => !enUso.has(x.archivo)).sort((a, b) => a.uso - b.uso)[0]; if (!m) return;
-    this.moldes.delete(m.archivo);
-    m.gltf.scene.traverse(x => { if (!x.isMesh) return; x.geometry.dispose(); for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (x.material[k]?.source?.data instanceof ImageBitmap) x.material[k].dispose(); x.material.dispose(); });
+    let listos = 0; for (const m of this.moldes.values()) if (m.gltf) listos++;
+    if (listos <= this.nivel.moldes) return;
+    const enUso = new Set(); for (const l of [this.completos, this.guardados || []]) for (const o of l) for (const k in o.ropero) enUso.add(o.ropero[k].molde);
+    let m = null; for (const x of this.moldes.values()) if (x.gltf && !enUso.has(x) && (!m || x.uso < m.uso)) m = x; if (!m) return;
+    this.moldes.delete(m.clave); suelta(m.gltf.scene);
   }
 
   suelta() { const l = this.mundo.sombras?.antes, i = l?.indexOf(this.quita) ?? -1; if (i >= 0) l.splice(i, 1); this.tHuesos?.dispose(); this.tRopa?.dispose(); }

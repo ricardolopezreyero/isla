@@ -10,7 +10,7 @@ import { instalaTono } from '/mundo/js/luz/tono.js';
 import { huesosDe, posaSentado, guardaPose, devuelvePose, altoPelvis } from '/mundo/js/gente/pose.js';
 import { preparaModelo, vistePersona } from '/mundo/js/gente/molde_gente.js';
 import { GESTOS, dotaGestos, haz, aplicaGestos } from '/mundo/js/gente/gestos.js';
-import { generadas, esGenerada, rutaDe } from '/mundo/js/gente/generador.js';
+import { cuerpoDe, generadas } from '/mundo/js/gente/generador.js';
 import { dotaFino, esFino, mueveFino } from '/mundo/js/gente/fino.js';
 import { Utileria } from '/mundo/js/gente/utileria.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -24,8 +24,8 @@ const piso = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshStand
 const cam = new THREE.PerspectiveCamera(24, 1, 0.05, 40), util = new Utileria(32); escena.add(util.grupo);
 const moldes = {}; let info = null;
 async function persona(id) {
-  if (!info) { info = await fetch('/mundo/modelos/gente/gente.json').then(x => x.json()); info.personas.push(...await generadas()); } const ficha = info.personas.find(p => p.id === id), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
-  if (!moldes[id]) { const g = moldes[id] = await modelo(esGenerada(id) ? rutaDe(id) : '/mundo/modelos/gente/' + id + '.glb'); preparaModelo(g, ficha, { mundo }); }
+  if (!info) { info = { personas: await generadas() }; } const [quien, cual = ''] = id.split(/(?=\.)/), ficha = info.personas.find(p => p.id === quien), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
+  if (!moldes[id]) { const g = moldes[id] = await cuerpoDe(quien, cual); preparaModelo(g, ficha, { mundo }); }
   const g = moldes[id], obj = clone(g.scene), c = ficha.tintables || {}; vistePersona(obj, { ficha, nombre: 'Isla', lentes: ficha.lentes, camisa: c.camisa || c.vestido, abajo: c.pantalon || c.falda, mundo });
   obj.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; } });
   const mz = new THREE.AnimationMixer(obj); mz.clipAction(g.animations.find(a => a.name === 'quieto')).play(); mz.setTime(1.2); escena.add(obj); obj.updateMatrixWorld(true);
@@ -34,7 +34,7 @@ async function persona(id) {
 }
 /** Una hoja: por cada gesto, la persona a varios tiempos. `duo`: con alguien enfrente (o al lado). */
 window.hoja = async (nombres, op) => {
-  const { ids = ['p03', 'p05'], w = 150, h = 290, tiempos = [0.35, 0.75], sentado = [], ang = 28 } = op, gente = [await persona(ids[0]), await persona(ids[1])], [o, z] = gente, sal = [], malos = [];
+  const { ids = ['v51', 'v52'], w = 150, h = 290, tiempos = [0.35, 0.75], sentado = [], ang = 28 } = op, gente = [await persona(ids[0]), await persona(ids[1])], [o, z] = gente, sal = [], malos = [];
   const lienzo = document.createElement('canvas'); lienzo.width = w * tiempos.length; lienzo.height = h + 16; const c2 = lienzo.getContext('2d'); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
   for (const n of nombres) {
     const g = GESTOS[n], duo = JSON.stringify([g.d?.pasos, g.i?.pasos]).match(/"su_|"entre/) || g.lado === 'suyo', lado = g.lado === 'suyo', sienta = sentado.includes(n) || /"mesa"/.test(JSON.stringify([g.d?.pasos, g.i?.pasos]));

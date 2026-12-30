@@ -2,13 +2,12 @@
 // Capa «yo»: el cuerpo del visitante y sus cámaras. Por omisión se mira en primera persona; con V se cambia a
 // verse por detrás, de frente, de lado o desde arriba. El cuerpo vive en la capa de dibujo 1: la cámara en
 // primera persona no lo ve (no estorba), pero los espejos sí. También sienta al visitante y lo pone a nadar.
-//   ?yo=p05        qué personaje usa (p01…p36, v56… de las que hace el Avatar, o la dirección de un GLB)
+//   ?yo=v56        qué cuerpo usa (de los que hace el Avatar: gente/generador.js)
 //   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
 import * as THREE from 'three';
-import { modelo as cargaGLB } from '../nucleo/carga.js';
 import { moldea } from './molde_gente.js';
 import { dotaFino, esFino, mueveFino } from './fino.js';
-import { esGenerada, generadas, rutaDe } from './generador.js';
+import { comun, cuerpoDe, generadas } from './generador.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
 export const CAPA_CUERPO = 1;
@@ -21,8 +20,7 @@ export async function monta(mundo) {
   const guarda = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento */ } };
   const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
   let vista = VISTAS.includes(mundo.q.get('vista')) ? mundo.q.get('vista') : (VISTAS.includes(lee('isla-vista')) ? lee('isla-vista') : 'primera');
-  const cual = mundo.q.get('yo') || lee('isla-yo') || 'p02';
-  const url = rutaDe(cual);
+  const pide = mundo.q.get('yo') || lee('isla-yo');
 
   const yo = { obj: null, huesos: null, mezcla: null, caminar: null, quieto: null, pelvis: 0.95, velocidad: 1.3 };
   let sentado = null;               // { pos, rumbo, frente, relajado, asiento, mece, k, ojos, desde }
@@ -31,9 +29,10 @@ export async function monta(mundo) {
   let distancia = 3.2, aviso = null, tAviso = 0;
 
   // El cuerpo se carga sin detener la entrada al mundo
-  cargaGLB(url).catch(err => { if (!esGenerada(cual)) throw err; console.warn('[yo] el Avatar no contesta: otro cuerpo por hoy'); return cargaGLB(rutaDe('p01')); }).then(async gltf => {
-    const obj = gltf.scene;
-    moldea(gltf, {}, { mundo, anisotropia: 8 });
+  (async () => {
+    const hay = await generadas(), ficha = hay.find(f => f.id === pide) || hay.find(f => !f.uniforme); if (!ficha) return;      // quien traía un cuerpo de los de antes estrena uno; si el Avatar no contesta, hoy no se ve a sí mismo
+    const gltf = await cuerpoDe(ficha.id), obj = gltf.scene, c = ficha.tintables;
+    moldea(gltf, ficha, { mundo, anisotropia: 8, camisa: c.camisa, abajo: c.pantalon });
     obj.traverse(m => {
       m.layers.set(CAPA_CUERPO);
       if (!m.isMesh) return;
@@ -41,7 +40,7 @@ export async function monta(mundo) {
     });
     obj.rotation.order = 'YXZ';
     obj.name = 'Yo';
-    yo.huesos = huesosDe(obj); yo.huesos.apoyo = esGenerada(cual) ? (await generadas()).find(f => f.id === cual)?.apoyo || 0 : 0;
+    yo.huesos = huesosDe(obj); { const c = await comun(); yo.huesos.apoyo = c.apoyo; yo.velocidad = c.velocidad; }
     obj.traverse(m => { if (m.isSkinnedMesh && !yo.fino && esFino(m.skeleton)) yo.fino = dotaFino(m.skeleton); });
     yo.mezcla = new THREE.AnimationMixer(obj);
     const clip = n => gltf.animations.find(c => c.name === n) || gltf.animations[0];
@@ -52,7 +51,7 @@ export async function monta(mundo) {
     }
     yo.pelvis = altoPelvis(obj, yo.huesos);
     await mundo.estrena(obj); mundo.escena.add(obj); yo.obj = obj;
-  }).catch(err => console.error('[yo] no pude cargar el cuerpo', url, err));
+  })().catch(err => console.error('[yo] no pude cargar el cuerpo', pide, err));
 
   // Rótulo breve al cambiar de vista
   const ui = document.getElementById('ui');

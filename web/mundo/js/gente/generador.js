@@ -1,39 +1,93 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Las personas que hace el Avatar (avatar.capitaltorreon.com). Se hacen y se guardan allá; la isla sólo las lee al abrir:
-//   isla/gente.json      quiénes hay (una ficha igual a las de modelos/gente/gente.json)
-//   isla/v56.glb         de cerca · v56.lejos.glb  de lejos y para la sombra · v56.json  sus huesos y sus clips · mini/v56.webp  su foto
-// Una mujer nueva aparece aquí sola en cuanto se publica allá: no hay que tocar la isla. Si aquel sitio no contesta, la isla
-// abre igual, con la gente de siempre. Los archivos los hace fabrica/web/isla.py en el repositorio «avatar».
-//   ?generadas=0   sin ellas (para comparar)
+// De dónde salen los cuerpos de toda la gente: los hace el Avatar (avatar.capitaltorreon.com) y se guardan allá; la isla sólo los lee al abrir.
+//   isla/gente.json        quiénes hay: 5.1 a 5.50 (v51…v550) son para las visitas; de la 5.51 en adelante trabajan aquí y llevan uniforme
+//   isla/comun.json        lo que comparten todas: huesos, clips de caminar y respirar
+//   isla/cuerpo.glb · uniforme.glb       el cuerpo vestido, igual para todas: se baja y se guarda UNA vez
+//   isla/v56.glb           su cabeza y su pelo · mini/v56.webp  su foto
+//   isla/….ligera.glb      lo mismo con la quinta parte de triángulos: los mismos huesos y los mismos 52 gestos (la usa multitud.js cuando hay mucha gente)
+//   isla/lejos.0.glb…      las figuras de lejos, de 20 en 20
+// Una mujer nueva aparece aquí sola en cuanto se publica allá: no hay que tocar la isla; entre más haya, menos se repiten (repartidas()).
+// Los archivos los hace fabrica/web/isla.py en el repositorio «avatar».
+import * as THREE from 'three';
 import { GENERADOR, trae } from '../nucleo/red.js';
+import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 
-const _RLR = 'Ricardo López Reyero', PACIENCIA = 7000;                // ms que se le esperan a su lista: la gente de la isla no se detiene por esto
-const VIVE = { v51: 86, v52: 131, v53: 93, v54: 139, v55: 149, v56: 102 };   // quién del censo tiene cuál cuerpo; a las que no estén aquí se les escoge a alguien
-let lista = null;
+const _RLR = 'Ricardo López Reyero', INTENTOS = 3;
+let lista = null; const prendas = new Map(), listos = new Map();
 
 export const esGenerada = id => /^v\d+$/.test(id);
-/** Dónde está el cuerpo `id` (p03, v56 o la dirección de un GLB). */
-export const rutaDe = id => /\.glb($|\?)/.test(id) && /[/:]/.test(id) ? id : (n => `${esGenerada(n) ? GENERADOR : './modelos/gente/'}${n}.glb`)(id.replace('.glb', ''));
+export const LIGERA = '.ligera';
 
-/** Las fichas de las que hay hoy; vacío si no contesta. Se piden una sola vez. */
+/** Las fichas de todas las que hay hoy; vacío si después de tres intentos no contesta. Se piden una sola vez. */
 export function generadas() {
-  if (new URLSearchParams(location.search).get('generadas') === '0') return Promise.resolve([]);
-  return lista ||= Promise.race([trae(GENERADOR + 'gente.json').then(r => r.ok ? r.json() : null).then(d => d?.personas.filter(p => esGenerada(p.id)) || []), new Promise(r => setTimeout(r, PACIENCIA, []))])
-    .catch(e => { console.warn('[generador] hoy no contesta', e.message); return []; });
+  return lista ||= (async () => {
+    for (let i = 1; i <= INTENTOS; i++) {
+      try { const r = await trae(GENERADOR + 'gente.json'); if (r.ok) return (await r.json()).personas.filter(p => esGenerada(p.id)); } catch (e) { console.warn('[generador] intento', i, e.message); }
+      await new Promise(r => setTimeout(r, 1500 * i));
+    }
+    console.warn('[generador] hoy no contesta: la isla abre sin gente'); return [];
+  })();
 }
-/** Les da a alguien del censo: { v56: 102, … } y le pone su cuerpo. Siempre a la misma persona. */
-export function habitan(censo, fichas) {
-  const son = {}, tomadas = new Set(Object.values(VIVE));
-  for (const f of fichas) {
-    const p = censo.find(p => p.id === VIVE[f.id]) || censo.find(p => p.rol === 'visitante' && p.sexo === f.sexo && p.edad >= 23 && p.edad <= 34 && p.sociable > 0.6 && !tomadas.has(p.id)); if (!p) continue;
-    tomadas.add(p.id); son[f.id] = p.id; p.avatar = { modelo: f.id, camisa: f.tintables.camisa, abajo: f.tintables.pantalon, talla: 1 };
+export const comun = () => tabla(GENERADOR + 'comun.json');
+
+/** Los clips de todas ({ caminar, quieto }): como tienen los mismos huesos, uno solo sirve para cualquiera. */
+export async function clips() {
+  const d = await comun(); if (listos.size) return listos.get('clips');
+  listos.set('clips', Object.fromEntries(Object.entries(d.clips).map(([n, pistas]) => [n, new THREE.AnimationClip(n, -1, Object.entries(pistas).map(([k, [t, v]]) => new (k.endsWith('position') ? THREE.VectorKeyframeTrack : THREE.QuaternionKeyframeTrack)(k, t, v)))])));
+  return listos.get('clips');
+}
+
+/** El cuerpo vestido que comparten: 'cuerpo' o 'uniforme', completo o ligero. Lo suyo no se suelta de la memoria (`comun`). */
+function prenda(nombre) {
+  if (!prendas.has(nombre)) prendas.set(nombre, cargaGLB(`${GENERADOR}${nombre}.glb`).then(g => {
+    const mallas = []; g.scene.traverse(m => { if (m.isSkinnedMesh) { m.geometry.userData.comun = true; m.material.userData.comun = true; mallas.push(m); } }); return mallas;
+  }).catch(e => { prendas.delete(nombre); throw e; }));
+  return prendas.get(nombre);
+}
+
+/** El cuerpo entero de una: su cabeza puesta sobre el cuerpo que comparten, con el tono de su piel. `cual`: '' completa, LIGERA. Sale como un glTF cualquiera. */
+export async function cuerpoDe(id, cual = '') {
+  const ficha = (await generadas()).find(f => f.id === id); if (!ficha) throw new Error('no hay ficha de ' + id);
+  const [g, mallas, c] = await Promise.all([cargaGLB(`${GENERADOR}${id}${cual}.glb`), prenda(ficha.ropa + cual), clips()]);
+  let huesos = null; g.scene.traverse(m => { huesos ||= m.isSkinnedMesh && m.skeleton; });
+  for (const m of mallas) {
+    const mat = m.material.clone(), n = new THREE.SkinnedMesh(m.geometry, mat); n.name = m.name; mat.userData = { comun: true };
+    if (mat.name === 'cuerpo' && mat.normalMap) mat.color.setRGB(...ficha.piel);          // los tenis también se llaman «cuerpo», pero no traen relieve de piel
+    n.bind(huesos, m.bindMatrix); g.scene.add(n);
   }
-  return son;
+  g.animations = Object.values(c); return g;
 }
-/** Lo que necesita la multitud de cada una: su malla de lejos, sus huesos y sus clips. Quien no llegue completa, no sale. */
-export async function deLejos(fichas, cargaGLB) {
-  const l = await Promise.all(fichas.filter(f => esGenerada(f.id)).map(async f => {
-    try { const [d, g] = await Promise.all([trae(`${GENERADOR}${f.id}.json`).then(r => r.json()), cargaGLB(`${GENERADOR}${f.id}.lejos.glb`)]); return { id: f.id, ...d, gltf: g }; } catch (e) { console.warn('[generador]', f.id, e.message); return null; }
-  }));
-  return l.filter(Boolean);
+
+/** Suelta de la memoria un cuerpo que ya nadie usa (menos lo que comparten todas). */
+export function suelta(raiz) {
+  raiz.traverse(x => {
+    if (!x.isMesh) return; if (!x.geometry.userData.comun) x.geometry.dispose();
+    if (!x.material.userData.comun) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap']) if (x.material[k]?.source?.data instanceof ImageBitmap) x.material[k].dispose();
+    x.material.dispose();
+  });
+}
+
+/** Las figuras de lejos: `cuantos` paquetes de 20 (la mitad de visita, la mitad del equipo). Devuelve sus mallas por nombre: «v56.0» de cerca, «v56.1» de lejos. */
+export async function deLejos(cuantos) {
+  const hay = Math.max(0, ...(await generadas()).map(f => f.lejos + 1)), geos = new Map();
+  for (const g of await Promise.all(Array.from({ length: Math.min(hay, cuantos) }, (_, k) => cargaGLB(`${GENERADOR}lejos.${k}.glb`).catch(e => { console.warn('[generador] lejos', k, e.message); return null; }))))
+    g?.scene.traverse(o => { if (o.isMesh) geos.set(o.name.replace(/[._]?(\d)$/, '.$1'), o.geometry); });
+  return geos;
+}
+
+/**
+ * A cada persona, su cuerpo. Se repiten (hay más gente que cuerpos), pero siempre en otra zona: a cada quien le toca, de los de su rol, el que
+ * tenga a su gemela más lejos; si hay empate, el menos usado. `personas`: { pos, staff }; `cuerpos`: fichas. Escribe `archivo` en cada una.
+ */
+export function repartidas(personas, cuerpos) {
+  const de = { true: cuerpos.filter(f => f.uniforme), false: cuerpos.filter(f => !f.uniforme) }, puestas = new Map(cuerpos.map(f => [f.id, []]));
+  for (const o of personas) {
+    const l = de[!!o.staff].length ? de[!!o.staff] : cuerpos; let mejor = null, gana = -1;
+    for (let i = 0; i < l.length; i++) {
+      const f = l[(i + o.k * 7) % l.length], ya = puestas.get(f.id); let d = 250000;             // a más de 500 m ya da lo mismo
+      for (const p of ya) { const x = p.x - o.pos.x, z = p.z - o.pos.z; d = Math.min(d, x * x + z * z); }
+      d -= ya.length * 40; if (d > gana || !mejor) { gana = d; mejor = f; }
+    }
+    puestas.get(mejor.id).push(o.pos); o.archivo = mejor.id;
+  }
 }

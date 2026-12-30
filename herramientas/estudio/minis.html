@@ -1,14 +1,14 @@
 <!doctype html>
 <!-- RLR · Isla La Encantada — Ricardo López Reyero
-     Retratos de los cuerpos de modelos/gente para el selector de avatar de la portada. Lo maneja minis.cjs. -->
+     Retratos de las mujeres del Avatar para el selector de la portada. Lo maneja minis.cjs. -->
 <meta charset="utf-8">
 <style>html,body{margin:0;background:transparent}canvas{display:block}</style>
-<script type="importmap">{ "imports": { "three": "/web/mundo/lib/three/build/three.module.js", "three/addons/": "/web/mundo/lib/three/addons/" } }</script>
+<script type="importmap">{ "imports": { "three": "/mundo/lib/three/build/three.module.js", "three/addons/": "/mundo/lib/three/addons/" } }</script>
 <canvas id="c" width="336" height="504"></canvas>
 <script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { preparaModelo, vistePersona } from '/mundo/js/gente/molde_gente.js';
+import { cuerpoDe, generadas } from '/mundo/js/gente/generador.js';
 const _RLR = 'Ricardo López Reyero';
 const lienzo = document.getElementById('c');
 const r = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -19,16 +19,14 @@ const clave = new THREE.DirectionalLight(0xffe2bd, 2.6); clave.position.set(1.6,
 const contra = new THREE.DirectionalLight(0x9fd6ff, 1.5); contra.position.set(-2.2, 1.8, -2.0); escena.add(contra);
 const relleno = new THREE.DirectionalLight(0xffffff, 0.5); relleno.position.set(-1.5, 0.6, 2.0); escena.add(relleno);
 const cam = new THREE.PerspectiveCamera(24, 336 / 504, 0.1, 30);
-const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-let molde = null;
-try { molde = await import('/web/mundo/js/gente/molde_gente.js'); } catch { /* aún sin molde: materiales tal cual */ }
 let actual = null;
 /** Retrata un cuerpo: de la coronilla a medio muslo, tres cuartos, en su pose de reposo. Devuelve un data URL webp. */
-window.retrata = async (archivo, info) => {
+window.quienes = async () => (await generadas()).map(f => f.id);
+window.retrata = async id => {
+  const ficha = (await generadas()).find(f => f.id === id), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
   if (actual) escena.remove(actual);
-  const gltf = await cargador.loadAsync('/web/mundo/modelos/gente/' + archivo);
-  try { molde?.preparaModelo?.(gltf, info, { THREE }); } catch (e) { console.warn('[molde]', e.message); }
-  actual = gltf.scene;
+  const gltf = await cuerpoDe(id); preparaModelo(gltf, ficha, { mundo });
+  actual = gltf.scene; vistePersona(actual, { ficha, nombre: ficha.uniforme ? 'Isla' : null, camisa: ficha.tintables.camisa, abajo: ficha.tintables.pantalon, mundo });
   actual.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
   const clip = gltf.animations.find(c => c.name === 'quieto') || gltf.animations[0];
   if (clip) { const mz = new THREE.AnimationMixer(actual); mz.clipAction(clip).play(); mz.update(0.4); }
