@@ -5,6 +5,7 @@
 #   python herramientas/estudio/fabrica.py              → todos
 #   python herramientas/estudio/fabrica.py villa suite  → sólo esos
 #   python herramientas/estudio/fabrica.py --lista      → nombres disponibles
+#   python herramientas/estudio/fabrica.py --cajones    → sólo modelos/cajones.json: qué cajones y puertas se abren (no toca ningún modelo)
 import json
 import pathlib
 import sys
@@ -38,6 +39,55 @@ def catalogo():
     return c
 
 
+def guarda_cajones(nombre, lista, datos):
+    """Los cajones y puertas que declaró kit.guarda, en modelos/cajones.json: { muebles: {clave: {clase, fondo, f: frentes}},
+    lugares: {modelo: [[clave, x, y, z, rz, lado], …]} }. Los muebles iguales se escriben una sola vez; `lado` = −1 si el
+    mueble quedó en espejo. No van en indice.json para que nadie los baje hasta que haga falta (los lee objetos/cajones.js)."""
+    lugares = []
+    for a in lista:
+        m = dict(clase=a["que"], fondo=a["fondo"], f=a["f"])
+        clave = next((k for k, v in datos["muebles"].items() if v == m), None)
+        if clave is None:
+            i = 0
+            while f"{m['clase']}.{i}" in datos["muebles"]:
+                i += 1
+            clave = f"{m['clase']}.{i}"
+            datos["muebles"][clave] = m
+        lugares.append([clave, a["x"], a["y"], a["z"], a["rz"] + 0.0, a["lado"]])
+    if lugares:
+        datos["lugares"][nombre] = lugares
+    else:
+        datos["lugares"].pop(nombre, None)
+
+
+def lee_cajones():
+    ruta = SAL / "cajones.json"
+    return json.loads(ruta.read_text()) if ruta.exists() else dict(muebles={}, lugares={})
+
+
+def escribe_cajones(datos):
+    usados = {l[0] for ls in datos["lugares"].values() for l in ls}
+    datos = dict(muebles={k: datos["muebles"][k] for k in sorted(usados)}, lugares=dict(sorted(datos["lugares"].items())))
+    texto = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
+    (SAL / "cajones.json").write_text(texto.replace('},"', '},\n"').replace(']],"', ']],\n"') + "\n")
+    return sum(len(datos["muebles"][l[0]]["f"]) for ls in datos["lugares"].values() for l in ls)
+
+
+def solo_cajones(cat, pedir):
+    """Arma cada modelo sin exportarlo y se queda con sus cajones: segundos, y ni un modelo cambia."""
+    datos = lee_cajones()
+    for nombre in pedir:
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        lista = []
+        for P in cat[nombre][0]():
+            lista += P._saca_anclas().get("cajones", [])
+            P.bm.free()
+        guarda_cajones(nombre, lista, datos)
+        if lista:
+            print(f"✓ {nombre:14s} {len(lista)} muebles, {sum(len(a['f']) for a in lista)} cajones y puertas")
+    print(f"cajones.json: {escribe_cajones(datos)} frentes")
+
+
 def construye(nombre, f, bisel):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     piezas = f()
@@ -66,6 +116,7 @@ def construye(nombre, f, bisel):
     ruta = SAL / f"{nombre}.glb"
     base.exporta_glb(ruta, obs); glb.comprime(ruta)
     res = dict(tris=info, caja=caja, kb=round(ruta.stat().st_size / 1024))
+    res["cajones"] = anclas.pop("cajones", [])
     if anclas:
         # Puntos útiles para otras capas, en el marco local del modelo (x derecha, y frente, z arriba; rz en grados,
         # 0 = viendo hacia +Y, antihorario visto desde arriba): espejo, apagador, asiento, luz.
@@ -80,6 +131,9 @@ def main(args):
         return
     pedir = [a for a in args if not a.startswith("-")] or list(cat)
     SAL.mkdir(parents=True, exist_ok=True)
+    if "--cajones" in args:
+        return solo_cajones(cat, [n for n in pedir if n in cat])
+    cajones = lee_cajones()
     indice_ruta = SAL / "indice.json"
     indice = json.loads(indice_ruta.read_text()) if indice_ruta.exists() else {}
     for nombre in pedir:
@@ -87,10 +141,12 @@ def main(args):
             print(f"✗ no existe el modelo «{nombre}»"); continue
         t = time.time()
         indice[nombre] = construye(nombre, *cat[nombre])
+        guarda_cajones(nombre, indice[nombre].pop("cajones"), cajones)
         na = {k: len(v) for k, v in indice[nombre].get("anclas", {}).items()}
         print(f"✓ {nombre:14s} {indice[nombre]['tris']}  {indice[nombre]['kb']} KB  anclas {na}  {time.time() - t:.1f}s")
     texto = json.dumps(dict(sorted(indice.items())), ensure_ascii=False, separators=(",", ":"))
     indice_ruta.write_text(texto.replace('},"', '},\n"'))
+    escribe_cajones(cajones)
 
 
 if __name__ == "__main__":

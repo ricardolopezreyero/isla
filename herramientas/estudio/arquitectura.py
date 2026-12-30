@@ -638,7 +638,7 @@ def horizonte():
     K.piano(F, 5.0, -6.1, z + 0.02, rz=K.PI + 0.12); Ls.caja(4.55, 5.45, -7.0, -6.2, z + 0.70, z + 0.95, "laca_negra", sin=""); K.conjunto(F, "villa_carrito", 3.6, -10.2, z + 0.02, rz=K.PI / 2, var="A")
     # Bar con botellas de verdad y comedor de gala
     Ls.caja(8.5, 15.0, -19.6, -19.0, z, z + 1.04, "marmol_verde", sin="z"); K.frente(F, 8.5, 15.0, -18.998, z + 0.08, z + 1.0, "lambrin"); F.bloque(8.35, 15.15, -19.72, -18.72, z + 1.06, z + 1.12, "marmol_verde", r=0.012); K.frente(F, 8.6, 14.9, -18.99, z + 1.01, z + 1.04, "luz_indirecta"); F.caja(8.6, 14.9, -18.80, -18.77, z + 0.20, z + 0.225, "laton", sin="")
-    F.caja(8.5, 15.4, -21.98, -21.45, z + 0.02, z + 0.92, "nogal", sin="yz"); K.frentes(F, 8.5, 15.4, -21.449, z + 0.10, z + 0.90, 8, 1, parada=True); F.bloque(8.48, 15.42, -21.99, -21.42, z + 0.92, z + 0.96, "marmol_verde", r=0.008, sin="y")
+    F.caja(8.5, 15.4, -21.98, -21.45, z + 0.02, z + 0.92, "nogal", sin="yz"); K.frentes(F, 8.5, 15.4, -21.449, z + 0.10, z + 0.90, 8, 1, parada=True, clase="bar_salon", fondo=0.50); F.bloque(8.48, 15.42, -21.99, -21.42, z + 0.92, z + 0.96, "marmol_verde", r=0.008, sin="y")
     K.barra_botellas(F, 8.6, 15.4, -21.97, z + 1.35, niveles=4, alto=0.5, reales=True)
     for x in (10.2, 13.3):
         K.conjunto(F, "villa_bar", x, -19.24, z + 1.12, var="AB"[x > 12])

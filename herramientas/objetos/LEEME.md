@@ -60,11 +60,36 @@ Luego: `fabrica_objetos.py` y `herramientas/estudio/fabrica.py <modelo>` (ver «
 
 ## Lo que se abre, se prende y se sirve: la familia `usos`
 
-`conjuntos/usos.py` modela lo que sólo se ve cuando alguien usa algo: el cajón con sus cosas, la puerta del minibar, la regadera. No son
+`conjuntos/usos.py` modela lo que sólo se ve cuando alguien usa algo: la puerta de la caja fuerte, el disco que gira, la regadera. No son
 anclas de ningún edificio; las pone `web/mundo/js/objetos/capa_usos.js` según su tabla. Su marco es **el mismo del mueble u objeto** sobre el que se abren.
 
 La fábrica escribe además `modelos/objetos/usos.json`: la caja de cada objeto y en qué punto de cada conjunto quedó. Con eso el mundo sabe
 qué objeto tienes enfrente sin abrir los `.glb`. Se rehace solo en cada corrida; `--usos` escribe únicamente ese archivo.
+
+## Lo que hay en los cajones: la familia `cajon`
+
+Las cosas que se toman con la mano. Se ven a 25 cm, así que llevan más detalle que las de una mesa (tope: 4 100 triángulos) y cada una trae su ficha:
+
+```python
+# herramientas/objetos/familias/cajon_papel.py    se modela de frente a quien la mira: él está en −Y, y la cosa acostada como queda en el cajón
+@pieza("lupa", "la lupa", "Para la letra chiquita de los mapas viejos.", "escritorio", gracia="lupa")
+def lupa(o, dato):
+    ...
+    with parte(o, "tapa", (0, .03, .01), (1, 0, 0), -110):      # lo que se modele aquí adentro gira al tomarla
+        ...
+```
+
+Y su lugar es un renglón de `contenido_cajones.py` (arriba de ese archivo está explicado cómo se escribe). También se puede poner cualquier objeto del
+catálogo: basta nombrarlo, y darle artículo y frase en `DEL_CATALOGO`.
+
+```bash
+python3 herramientas/objetos/fabrica_objetos.py --familia cajon    # modela, acomoda, revisa y escribe todo
+node herramientas/materiales/ktx2.mjs                              # si cambió algo impreso: la versión de celular
+python3 herramientas/objetos/cajones.py                            # sólo acomoda y revisa (cambiar de lugar lo que ya existe)
+```
+
+Sale un `.glb` por cosa en `web/mundo/modelos/objetos/cajones/`, sus etiquetas en `impreso_cajon.webp` y el acomodo en `modelos/objetos/cajones.json`.
+Los lee `web/mundo/js/objetos/cajones.js`.
 
 ## Convenciones
 
