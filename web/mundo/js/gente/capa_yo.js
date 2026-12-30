@@ -6,7 +6,7 @@
 //   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
 import * as THREE from 'three';
 import { modelo as cargaGLB } from '../nucleo/carga.js';
-import { moldea } from './molde_gente.js';
+import { adelantaDetalle, moldea } from './molde_gente.js';
 import { dotaFino, esFino, mueveFino } from './fino.js';
 import { esGenerada, generadas, rutaDe } from './generador.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
@@ -32,6 +32,7 @@ export async function monta(mundo) {
 
   // El cuerpo se carga sin detener la entrada al mundo
   cargaGLB(url).catch(err => { if (!esGenerada(cual)) throw err; console.warn('[yo] el Avatar no contesta: otro cuerpo por hoy'); return cargaGLB(rutaDe('p01')); }).then(async gltf => {
+    await adelantaDetalle();                                    // la trama de piel y tela, en pedacitos: de golpe congelaba la imagen
     const obj = gltf.scene;
     moldea(gltf, {}, { mundo, anisotropia: 8 });
     obj.traverse(m => {
