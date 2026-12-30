@@ -23,19 +23,23 @@ export const NUBES = {
   hora: 5200,                   // cuántos metros de cielo pasan por cada hora del reloj: así cada hora tiene sus propias nubes
   isla: 0.10,                   // cuánto se abre el cielo justo encima de la isla, para que mande el sol
   multiplica: { cumulos: 1, torres: 1, cirros: 1, corona: 1 },      // más o menos de cada cosa, a todas horas
-  // Por hora: cúmulos y torres (0 nada … 1 cielo lleno) · cirros · corona del volcán. Entre renglón y renglón se pasa poco a poco.
+  // Por hora: cúmulos y torres (0 o menos = nada … 1 cielo lleno) · cirros · corona del volcán · techo: qué tan altas y cercanas las torres
+  // (1 = como dice «torres»; 0.3 = bajitas y pegadas al horizonte). Entre renglón y renglón se pasa poco a poco.
+  // DE NOCHE EL CIELO SE DESPEJA (pedido de Ricardo): sólo quedan unas cuantas nubes bajas, muy lejos, sobre el mar.
   horas: [
-    // hora cúmulos torres cirros corona
-    [0,    0.36,   0.45,  0.18,  0.45],
-    [5,    0.40,   0.55,  0.55,  0.80],
-    [7,    0.46,   0.62,  0.60,  0.95],
-    [10,   0.52,   0.60,  0.30,  0.35],
-    [13,   0.58,   0.66,  0.25,  0.12],
-    [15.5, 0.62,   0.80,  0.35,  0.45],
-    [18,   0.56,   0.85,  0.50,  0.70],
-    [20,   0.50,   0.85,  0.60,  0.60],
-    [22,   0.38,   0.55,  0.22,  0.45],
-    [24,   0.36,   0.45,  0.18,  0.45],
+    // hora cúmulos torres cirros corona techo
+    [0,   -0.80,   0.22,  0.00,  0.00,  0.30],
+    [4.8, -0.80,   0.22,  0.00,  0.00,  0.30],
+    [5.8,  0.20,   0.50,  0.50,  0.30,  0.85],
+    [7,    0.46,   0.62,  0.60,  0.95,  1],
+    [10,   0.52,   0.60,  0.30,  0.35,  1],
+    [13,   0.58,   0.66,  0.25,  0.12,  1],
+    [15.5, 0.62,   0.80,  0.35,  0.45,  1],
+    [18,   0.56,   0.85,  0.50,  0.70,  1],
+    [20,   0.50,   0.85,  0.60,  0.60,  1],
+    [20.6, 0.30,   0.65,  0.45,  0.25,  0.9],
+    [21.3,-0.80,   0.22,  0.00,  0.00,  0.30],
+    [24,  -0.80,   0.22,  0.00,  0.00,  0.30],
   ],
 };
 
@@ -131,9 +135,10 @@ export class Nubes {
 
   /** Al cambiar la hora: cuántas hay, de qué color les pega la luz, y a rehacer la bóveda. */
   fija(amb) {
-    const B = this.mB.uniforms, Q = NUBES; B.uCel.value.set(Q.celda, Q.alto[0], Q.alto[1], ALCANCE); B.uEsc.value.set(...Q.coliflor); B.uBase.value = Q.base; B.uDens.value = Q.densidad; this.mT.uniforms.uTorre.value.set(...Q.torres);      // la tabla se puede mover en vivo (panel)
+    const B = this.mB.uniforms, Q = NUBES; B.uCel.value.set(Q.celda, Q.alto[0], Q.alto[1], ALCANCE); B.uEsc.value.set(...Q.coliflor); B.uBase.value = Q.base; B.uDens.value = Q.densidad;      // la tabla se puede mover en vivo (panel)
     const H = NUBES.horas, h = amb.hora; let i = 0; while (i < H.length - 2 && h >= H[i + 1][0]) i++; const f = (h - H[i][0]) / (H[i + 1][0] - H[i][0]), de = k => H[i][k] + (H[i + 1][k] - H[i][k]) * f;
-    this.hay = { cumulos: de(1), torres: de(2), cirros: de(3), corona: de(4), pasado: h * NUBES.hora / Math.hypot(...NUBES.viento) }; const M = Q.multiplica; this.hay.cumulos *= M.cumulos; this.hay.torres *= M.torres; this.hay.cirros *= M.cirros; this.hay.corona = Math.min(1, this.hay.corona * M.corona);
+    this.hay = { cumulos: de(1), torres: de(2), cirros: de(3), corona: de(4), techo: de(5), pasado: h * NUBES.hora / Math.hypot(...NUBES.viento) }; const M = Q.multiplica; this.hay.cumulos *= M.cumulos; this.hay.torres *= M.torres; this.hay.cirros *= M.cirros; this.hay.corona = Math.min(1, this.hay.corona * M.corona);
+    { const [x, a, b] = Q.torres, k = this.hay.techo; this.mT.uniforms.uTorre.value.set(x * (1 + 2 * (1 - k)), a * k, b * k); }
     const L = this.lee, el = amb.elev, noche = suave(0.55, 0.95, amb.noche), dia = suave(10, 26, el), luna = amb.noche > 0.6;
     // Luz directa: blanca de día, dorada con el sol bajo, naranja al tocar el mar y rosa cuando ya se metió y sólo la ven las nubes
     const s = L.uColSol.value.setRGB(1.0, 0.30, 0.30).lerp(_c.setRGB(1.0, 0.30, 0.09), suave(-2.5, 1.5, el)).lerp(_c.setRGB(1.0, 0.50, 0.21), suave(2, 11, el)).lerp(_c.setRGB(1.0, 0.975, 0.94), suave(9, 27, el));

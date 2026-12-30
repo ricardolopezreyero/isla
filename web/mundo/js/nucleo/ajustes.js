@@ -8,17 +8,18 @@
 //                     nubes: la bóveda del cielo (luz/nubes.js) — lado: puntos por lado · trozos: se parte en trozos × trozos y se calcula UNO por cuadro (más = más
 //                     ligero y más lento en renovarse) · pasos: tope de paradas por rayo dentro de las nubes · pasosSol: cuántas mira hacia el sol en cada una
 //                     paso y zancada: [metros, fracción de la distancia] entre paradas, adentro de una nube y buscándola · ruido y mapa: lado de sus dos texturas · reflejo: lado de lo que ve el mar
+//                     estrellas: polvo: cuántas estrellitas tenues se suman a las del catálogo · espejo: cuántas de las más brillantes se reflejan en el mar
 //                     prisa: en cuántos cuadros se rehace al cambiar la hora · cima: jirones de la corona del volcán
 export const CALIDADES = {
   alta:  { nombre: 'alta',  sombras: 2048, radioSombra: 110, sombraPlantas: 2, dpr: 1.6, revelado: true,  veg: 1.00, gente: 190,
     mar: { radio: 50, coral: 2.7, detalle: 6, malla: 30, peces: 1.0, cupo: 1.0, lamina: 0.75 },
-    nubes: { lado: 1920, trozos: 12, pasos: 150, pasosSol: 5, paso: [22, 0.0068], zancada: [110, 0.020], ruido: 128, mapa: 512, reflejo: 512, prisa: 8, cima: 56 } },
+    nubes: { lado: 1920, trozos: 12, pasos: 150, pasosSol: 5, paso: [22, 0.0068], zancada: [110, 0.020], ruido: 128, mapa: 512, reflejo: 512, prisa: 8, cima: 56 }, estrellas: { polvo: 46000, espejo: 1600 } },
   media: { nombre: 'media', sombras: 2048, radioSombra: 110, sombraPlantas: 3, dpr: 1.3, revelado: true,  veg: 0.75, gente: 140,
     mar: { radio: 44, coral: 2.1, detalle: 5, malla: 24, peces: 0.7, cupo: 0.75, lamina: 0.75 },
-    nubes: { lado: 1440, trozos: 12, pasos: 120, pasosSol: 4, paso: [28, 0.0088], zancada: [120, 0.024], ruido: 96, mapa: 512, reflejo: 384, prisa: 8, cima: 44 } },
+    nubes: { lado: 1440, trozos: 12, pasos: 120, pasosSol: 4, paso: [28, 0.0088], zancada: [120, 0.024], ruido: 96, mapa: 512, reflejo: 384, prisa: 8, cima: 44 }, estrellas: { polvo: 28000, espejo: 1000 } },
   baja:  { nombre: 'baja',  sombras: 1024, radioSombra:  80, sombraPlantas: 6, dpr: 1.0, revelado: false, veg: 0.50, gente: 70,
     mar: { radio: 34, coral: 1.0, detalle: 3.5, malla: 16, peces: 0.4, cupo: 0.5, lamina: 0.5 },
-    nubes: { lado: 960, trozos: 10, pasos: 84, pasosSol: 3, paso: [42, 0.0130], zancada: [140, 0.032], ruido: 64, mapa: 256, reflejo: 256, prisa: 10, cima: 30 } },
+    nubes: { lado: 960, trozos: 10, pasos: 84, pasosSol: 3, paso: [42, 0.0130], zancada: [140, 0.032], ruido: 64, mapa: 256, reflejo: 256, prisa: 10, cima: 30 }, estrellas: { polvo: 12000, espejo: 400 } },
 };
 
 /** La calidad de esta visita: la que pide la dirección, la que eligió antes, o la que le toca a su equipo. */
