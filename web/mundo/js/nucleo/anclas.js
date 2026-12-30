@@ -33,7 +33,8 @@ export function cuartoEn(cuartos, l, margen = 0) {
   return -1;
 }
 
-/** Todas las anclas de una clase ('espejo' | 'apagador' | 'asiento' | 'luz'), ya en coordenadas de mundo. */
+/** Todas las anclas de una clase ('espejo' | 'apagador' | 'asiento' | 'luz'), ya en coordenadas de mundo. `orden` = su número dentro del modelo:
+ *  con el id de la pieza hace un nombre que no cambia de una visita a otra (nucleo/estados.js). */
 export async function anclasMundo(clase) {
   const idx = await indiceModelos(), sal = [], m = new THREE.Matrix4();
   D.piezas.forEach((p, k) => {
@@ -41,9 +42,10 @@ export async function anclasMundo(clase) {
     const lista = idx[modelo]?.anclas?.[clase];
     if (!lista?.length) return;
     matrizDe(p.e, p.n, p.h, p.mira, 1, m);
-    for (const a of lista) {
+    for (let i = 0; i < lista.length; i++) {
+      const a = lista[i];
       const rumbo = p.mira - (a.rz || 0), r = THREE.MathUtils.degToRad(rumbo);
-      sal.push({ ...a, pos: new THREE.Vector3(a.x, a.z, -a.y).applyMatrix4(m), rumbo, frente: new THREE.Vector3(Math.sin(r), 0, -Math.cos(r)), pieza: p, lugar: `${k}:${a.zona || ''}`, modelo });
+      sal.push({ ...a, pos: new THREE.Vector3(a.x, a.z, -a.y).applyMatrix4(m), rumbo, frente: new THREE.Vector3(Math.sin(r), 0, -Math.cos(r)), pieza: p, lugar: `${k}:${a.zona || ''}`, modelo, orden: i });
     }
   });
   return sal;

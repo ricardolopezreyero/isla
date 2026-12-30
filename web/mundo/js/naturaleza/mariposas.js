@@ -145,8 +145,10 @@ export async function mariposas(mundo, H, S) {
   const suelta = m => { if (m.ancla) { ocupadas.delete(m.ancla.clave); m.ancla = null; } }, toma = (m, a) => { suelta(m); m.ancla = a; ocupadas.add(a.clave); };
   const especie = (m, x, z, filtro) => { let k = deCual(S.sortea(x, z, R())); if (k < 0) k = deCual(S.en(x, z)); if (k < 0) k = lam[0].tex ? 0 : 1; const L = lam[k]; if (!L.tex) return false; let mejor = null, mn = 1e9; for (let i = 0; i < 5; i++) { const e = L.lista[Math.floor(R() * L.lista.length)]; if (filtro && !filtro(e)) continue; let n = R(); for (const o of vivas) if (o !== m && o.e === e) n += 2; if (n < mn) { mn = n; mejor = e; } } if (!mejor) return false; m.lam = k; m.e = mejor; m.vu = VUELOS[mejor.v] || VUELOS.revuelo; m.tam = (0.034 + 1.28 * mejor.mm / 1000) / 2 * (0.92 + R() * 0.16); return true; };      // que no se repitan a la vista
   /** Se muda cerca del caminante sin que se note: lejos de sus ojos o a sus espaldas. */
+  let duermen = false;                                                // de noche: las nuevas aparecen ya posadas, nadie llega volando ni se espanta
   function nace(m, lejos) {
-    suelta(m); m.estado = 'nueva'; m.par = null; m.mision = ''; if (!cerca.length && !hojas.length && H.enj && !(suelo(ojo.x, ojo.z) > 0.6)) return; const a = busca(ojo.x, ojo.z, 1.6, R() < 0.7 ? 9 : 20, m) || busca(ojo.x, ojo.z, 1.6, 24, m); if (!a) { if (m.i > MAX * 0.35 || !especie(m, ojo.x, ojo.z)) return; detras(m); porDelante(m, 2.4 + R() * 5); return; }      // en la arena o la piedra pelona no hay dónde posarse: pasan unas cuantas
+    if (duermen) lejos = false;
+    suelta(m); m.estado = 'nueva'; m.par = null; m.mision = ''; if (!cerca.length && !hojas.length && H.enj && !(suelo(ojo.x, ojo.z) > 0.6)) return; const a = busca(ojo.x, ojo.z, 1.6, R() < 0.7 ? 9 : 20, m) || busca(ojo.x, ojo.z, 1.6, 24, m); if (!a) { if (duermen || m.i > MAX * 0.35 || !especie(m, ojo.x, ojo.z)) return; detras(m); porDelante(m, 2.4 + R() * 5); return; }      // en la arena o la piedra pelona no hay dónde posarse: pasan unas cuantas
     lugar(a, P, N); if (!especie(m, P.x, P.z)) return; if (!lejos) { toma(m, a); posa(m); m.t = 1 + R() * 14; m.abre = R() * 9; return; }
     detras(m); if (R() < 0.35) porDelante(m, 2.4 + R() * 3); else vuela(m, a);      // llega volando desde atrás de ti
   }
@@ -187,7 +189,7 @@ export async function mariposas(mundo, H, S) {
   function paso(m, dt, noche, rapido) {
     const vu = m.vu; m.fase += dt * TAU * vu.hz * (0.9 + 0.2 * m.azar); if (m.fase > 1e4) m.fase -= TAU * 1000;
     if (m.estado === 'posada') {
-      lugar(m.ancla, m.p, N); m.t -= dt * (noche > 0.4 ? 0 : 1); m.abre += dt; const d = m.p.distanceTo(ojo), espanta = m.mision !== 'charco' && ((d < 0.9 && rapido > 1.6) || (d < 0.24 && rapido > 0.25));       // puedes acercar la cara: sólo se va si llegas de prisa
+      lugar(m.ancla, m.p, N); m.t -= dt * (noche > 0.4 ? 0 : 1); m.abre += dt; const d = m.p.distanceTo(ojo), espanta = !duermen && m.mision !== 'charco' && ((d < 0.9 && rapido > 1.6) || (d < 0.24 && rapido > 0.25));       // puedes acercar la cara: sólo se va si llegas de prisa
       const cerrada = m.e.p === 'cerrada', abierta = m.e.p === 'abierta', ciclo = m.abre * (cerrada ? 0.30 : 0.55) + m.azar * 20, late = 0.5 + 0.5 * Math.sin(ciclo * 2.1), rato = 0.5 + 0.5 * Math.sin(ciclo * 0.37 + 1.3); let q = abierta ? lerp(0.06, 0.62, late * late * rato) : cerrada ? lerp(1.42, 0.35, suave(0.80, 0.97, rato) * (0.6 + 0.4 * late)) : lerp(0.10, 1.40, suave(0.12, 0.88, late * 0.55 + rato * 0.45)); if (noche > 0.4) q = abierta ? 0.08 : 1.45; q += 0.02 * Math.sin(reloj * 9 + m.azar * 50) * (rato > 0.7 ? 1 : 0);
       m.ang += (q - m.ang) * Math.min(1, dt * 4); m.listo += (1 - m.listo) * Math.min(1, dt * 4); m.flex = 0; m.barre += ((m.ang > 1 ? -0.42 : 0.02) - (m.barre || 0)) * Math.min(1, dt * 3); m.angH = m.ang * 0.99 + 0.01;
       // de pie sobre la flor: el lomo sigue a la flor, pero nunca de cabeza
@@ -233,7 +235,7 @@ export async function mariposas(mundo, H, S) {
     /** Que pase algo ya: cruza, persigue, acompana, charco (pruebas). */
     pasa(k) { return { cruza, persigue, acompana, charco: ponCharco }[k](); },
     actualiza(dt, t, noche) {
-      reloj = t; mundo.camara.getWorldDirection(frente); frente.y = 0; frente.normalize(); if (fijas) { n = escribe(); return; } const rapido = Math.min(12, ant.distanceTo(ojo) / Math.max(dt, 1e-3)); const salto = ant.distanceToSquared(ojo) > 900; if (salto) espera = 0; ant.copy(ojo);
+      reloj = t; duermen = noche > 0.4; mundo.camara.getWorldDirection(frente); frente.y = 0; frente.normalize(); if (fijas) { n = escribe(); return; } const rapido = Math.min(12, ant.distanceTo(ojo) / Math.max(dt, 1e-3)); const salto = ant.distanceToSquared(ojo) > 900; if (salto) espera = 0; ant.copy(ojo);
       if ((espera -= dt) <= 0 || paseo.distanceToSquared(ojo) > 30) {
         espera = 0.6; if (paseo.distanceToSquared(ojo) > 9) { paseo.copy(ojo); H.plantas('flores', ojo.x, ojo.z, 28, cerca); H.plantas('hojas', ojo.x, ojo.z, 18, hojas); } revisaLaminas();
         const alto = ojo.y - Math.max(0, suelo(ojo.x, ojo.z)); let mudan = 0; const pesan = S.pesos(ojo.x, ojo.z), ajena0 = lam[0].zona && pesan[S.nombres.indexOf(lam[0].zona)] < 0.03, ajena1 = lam[1].zona && pesan[S.nombres.indexOf(lam[1].zona)] < 0.03;

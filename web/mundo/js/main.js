@@ -13,6 +13,7 @@ import { Jugador } from './nucleo/jugador.js';
 import { Colisiones } from './nucleo/colisiones.js';
 import { CAPAS } from './capas.js';
 import { montaUI } from './interfaz/ui.js';
+import { estados } from './nucleo/estados.js';
 import { LUGARES } from './nucleo/lugares.js';
 import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
@@ -88,6 +89,7 @@ async function inicia() {
   if (!q.has('sinhorno')) mundo.horno = mundo.techos.horno = new Horneada(renderer, calidad.nombre);   // la luz ya calculada de cada edificio
   mundo.revelado = conRevelado ? new Revelado(renderer, camara, q) : null; mundo.estrena = estrena;
   await preparaCarga(mundo);
+  estados.abre(q); mundo.estados = estados;                 // cómo quedó cada llave, apagador y lámpara
   const montador = mundo.montador = new Montador(mundo, CAPAS);
   mundo.cuadro = 0; mundo.sombras = new Sombras(mundo);     // el mapa de sombras se redibuja por partes, sólo lo que cambió
   colisiones.recuerda = q.has('panel');

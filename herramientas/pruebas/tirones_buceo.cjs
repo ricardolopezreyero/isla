@@ -1,10 +1,10 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Quién congela la imagen buceando: nada un tramo, con perfil, y dice qué función hizo cada pausa.
-//   ISLA_GPU=1 node herramientas/pruebas/tirones_buceo.cjs <fraccion del camino> <segundos>
+//   ISLA_GPU=1 node herramientas/pruebas/tirones_buceo.cjs <fraccion del camino> <segundos> [espera: segundos con el mundo abierto antes de ponerse el equipo y luego 12 con él puesto]
 const { abre } = require('./navegador.cjs'), _RLR = 'Ricardo López Reyero', de = +process.argv[2] || 0.5, seg = +process.argv[3] || 40;
 (async () => {
   let c; const { pagina: p, cierra } = await abre({ consulta: 'calidad=alta&hora=11&gente=7&buceo=1', ancho: 1440, alto: 900, escala: 2, antes: async (pg, cx) => { c = await cx.newCDPSession(pg); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 1000 }); } });
-  await p.waitForFunction('window.mundo?.capas?.buceo && window.__completo', null, { timeout: 120000 }); await p.waitForTimeout(3000);
+  await p.waitForFunction('window.mundo?.capas?.buceo && window.__completo', null, { timeout: 120000 }); await p.waitForTimeout(3000); if (+process.argv[4]) { await p.waitForTimeout(process.argv[4] * 1000); await p.evaluate(() => mundo.capas.buceo.toma(true)); await p.waitForTimeout(12000); }
   await c.send('Profiler.start');
   const R = await p.evaluate(async ([de, seg]) => {
     const w = mundo, j = w.jugador, b = w.capas.buceo, z = b.buzo, T = await import(new URL('./js/mar/fondo_traza.js', location.href).href), R = T.RUTA, N = T.N, C = [], F = []; { const r = w.renderer, gl = r.getContext(), o = gl.getProgramInfoLog.bind(gl), d = r.renderBufferDirect.bind(r); let que = ''; r.renderBufferDirect = (...a) => { que = `${a[3].name || a[3].type} · ${a[4].name || a[4].type} · en ${a[4].parent?.name || a[4].parent?.type}${a[4].isInstancedMesh ? ' · instancias' : ''}`; d(...a); }; gl.getProgramInfoLog = p => { const t = performance.now(), x = o(p), q = performance.now() - t; if (q > 20) F.push([Math.round(q), que]); return x; }; } if (!z.equipo) b.toma(true); z.propulsor || b.toma(true);

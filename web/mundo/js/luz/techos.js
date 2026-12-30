@@ -7,6 +7,7 @@
 // Sólo viajan a la tarjeta los volúmenes más cercanos. `instala()` va ANTES de crear cualquier material.
 import * as THREE from 'three';
 import { D } from '../nucleo/datos.js';
+import { TAPA, TAPAN } from '../materiales/mando.js';
 import { HORNO, SOMBREADO } from './horneada.js';
 
 const TOPE = 8;                                              // volúmenes simultáneos en el sombreador
@@ -51,13 +52,15 @@ const VOLUMENES = {
 
 export function instala() {
   if (THREE.ShaderChunk.envmap_physical_pars_fragment.includes('uTechos')) return;
-  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta }, uRebote: { value: rebote }, uHorno: { value: HORNO.cajas }, uHornoG: { value: HORNO.celdas }, uHornoA: { value: HORNO.ajuste }, uHornoT: { value: HORNO.textura } };
+  const u = { uTechos: { value: datos }, uTechosN: { value: cuenta }, uTapa: { value: TAPA.datos }, uTapaN: { value: TAPA.cuantas }, uRebote: { value: rebote }, uHorno: { value: HORNO.cajas }, uHornoG: { value: HORNO.celdas }, uHornoA: { value: HORNO.ajuste }, uHornoT: { value: HORNO.textura } };
   for (const k of ['physical', 'standard']) if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, u);
   THREE.ShaderChunk.envmap_physical_pars_fragment += `
 #ifdef STANDARD
   uniform vec4 uTechos[ ${TOPE * 4} ];
   uniform float uTechosN[ 1 ];
   uniform float uRebote[ 6 ];                     // luz de las lámparas que ya rebotó en muros y plafón (la pone capa_luces.js)
+  uniform vec4 uTapa[ ${TAPAN * 3} ];                  // cortinas y persianas cerradas (materiales/mando.js)
+  uniform float uTapaN[ 1 ];
   float techoLuz = 1.0, techoAO = 1.0, techoSol = 1.0; vec3 techoVentana = vec3( 0.0 );   // hacia dónde queda el ventanal (y qué tan abierto)
 ${SOMBREADO}
   void bajoTecho( vec3 pVista, vec3 nVista, vec3 sVista ) {
@@ -96,6 +99,17 @@ ${SOMBREADO}
     #ifndef SIN_HORNO
       luzHorneada( P, N, techoLuz );
     #endif
+    for ( int i = 0; i < ${TAPAN}; i ++ ) {
+      if ( float( i ) >= uTapaN[ 0 ] ) break;
+      vec4 A = uTapa[ i * 3 ], B = uTapa[ i * 3 + 1 ], C = uTapa[ i * 3 + 2 ]; vec3 d = P - A.xyz;
+      float u = dot( d.xz, B.xy ), fondo = dot( d.xz, vec2( - B.y, B.x ) );        // fondo = metros hacia adentro del cuarto
+      if ( fondo < 0.07 || fondo > C.z || abs( u ) > B.w + 1.6 || d.y < - 0.25 || d.y > C.x + 0.7 ) continue;
+      float s = dot( S.xz, vec2( B.y, - B.x ) );
+      if ( s > 0.01 ) { float t = fondo / s, us = abs( u + dot( S.xz, B.xy ) * t ), ys = d.y + S.y * t;      // el rayo hacia el sol, ¿cruza la tela?
+        if ( ys < C.x && us < B.w + 0.1 ) techoSol *= 1.0 - ( B.z > 3.5 && B.z < 4.5 ? 0.97 : C.y ) * ( B.z < 3.5 || B.z > 4.5 ? smoothstep( B.w - A.w - 0.02, B.w - A.w + 0.02, us ) : smoothstep( C.w - 0.02, C.w + 0.02, ys ) ); }
+      float cubre = B.z < 3.5 || B.z > 4.5 ? min( 1.0, A.w / B.w ) : 1.0 - clamp( C.w / C.x, 0.0, 1.0 );
+      techoLuz *= 1.0 - 0.80 * C.y * cubre * smoothstep( C.z, C.z * 0.7, fondo ) * ( B.z > 3.5 && B.z < 4.5 && B.w > 4.0 ? smoothstep( B.w + 1.6, B.w - 1.0, abs( u ) ) : smoothstep( B.w + 0.35, B.w, abs( u ) ) );      // en los salones grandes la penumbra no tiene orilla
+    }
   }
 #endif
 `;

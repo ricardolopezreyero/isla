@@ -518,10 +518,10 @@ def tira(P, filas, mat, suave=True, uv=None):
                     lazo[P._uv].uv = uv(a, b)
 
 
-def _onda(P, a0, a1, fijo, z0, z1, eje, mat, n, fondo, k=4, filas=2):
+def _onda(P, a0, a1, fijo, z0, z1, eje, mat, n, fondo, k=4, filas=2, omega=0.13):
     """Tela colgada en onda francesa: `n` pliegues parejos de `k` tramos. Arriba la onda la marca el carrito y es exacta;
     hacia abajo la tela pesa, los pliegues se abren, se desfasan tantito y se redondean en «omega». Con `filas` ≥ 4 lleva
-    dobladillo de 10 cm (tela doble). Las UV van en metros de tela y la altura cuenta desde el riel (la brisa la usa)."""
+    dobladillo de 10 cm (tela doble). `omega` = cuánto se dobla sobre sí mismo cada pliegue (la que se corre: menos de 0.08, o al estirarse enseña el doblez). Las UV van en metros de tela y la altura cuenta desde el riel (la brisa la usa)."""
     m, alto = n * k, z1 - z0
     paso = (a1 - a0) / n
     if filas <= 2:
@@ -540,7 +540,7 @@ def _onda(P, a0, a1, fijo, z0, z1, eje, mat, n, fondo, k=4, filas=2):
             s = math.sin(c + vago)
             d = amp * math.copysign(abs(s) ** 0.80, s)
             d += math.copysign(gordo, d)
-            a = a0 + (a1 - a0) * t + paso * 0.13 * h * math.sin(2 * (c + vago))
+            a = a0 + (a1 - a0) * t + paso * omega * h * math.sin(2 * (c + vago))
             fila.append((a, fijo + d, z) if eje == "x" else (fijo + d, a, z))
         puntos.append(fila)
     arco = [0.0]
@@ -603,6 +603,115 @@ def cortina(P, a0, a1, fijo, z0, z1, eje="x", mat="cortina", pliegues=None, fond
             barra(riel[0], riel[1], f - 0.012, f + 0.012, z1 - 0.004, z1 + 0.018, "bronce")
             for u in riel:
                 barra(u - 0.006, u + 0.006, f - 0.017, f + 0.017, z1 - 0.009, z1 + 0.020, "bronce", sin="Z")
+
+
+# ── Vanos: cortinas, persianas y ventanales con motor ───────────────────────────────────────
+# Las piezas de aquí abajo dibujan la mecánica (riel, tambor, cable, polea, carritos, guías) y declaran su ancla `vano`; quien las mueve es
+# web/mundo/js/objetos/capa_vanos.js. Lo que corre va en `cortina`, `velo`, `persiana`, `vidrio_corre` y `bronce_corre`: sólo esos materiales saben
+# moverse (materiales/mando.js). Marco propio: (x, y, z) = centro del hueco, en el piso; +Y = hacia el cristal; `rz` lo gira.
+def _tubo(P, x0, x1, y, z, r, mat, seg=12, tapas=True):
+    """Cilindro acostado a lo largo de X."""
+    g = P.inicio(); P.cilindro(0, 0, 0, x1 - x0, r, mat, seg=seg, tapas=tapas); P.mueve_desde(g, (x0, y, z), rz=-PI / 2, rx=-PI / 2)
+
+
+def _riel(P, h, y, zt, motor):
+    """Riel con su cable de ida y vuelta: en una punta el motor (tubo colgado; su tambor lo pone y lo gira la web), en la otra la polea."""
+    P.caja(-h, h, y - 0.012, y + 0.012, zt, zt + 0.022, "bronce")
+    for s in (-1, 1): P.caja(s * h - 0.006, s * h + 0.006, y - 0.017, y + 0.017, zt - 0.004, zt + 0.025, "bronce", sin="Z")
+    xm, xp = motor * (h - 0.036), -motor * (h - 0.036)
+    for q in (-0.022, 0.022): P.caja(min(xm, xp), max(xm, xp), y + q - 0.0014, y + q + 0.0014, zt - 0.0195, zt - 0.0167, "acero", sin="xX")
+    P.cilindro(xm, y, zt - 0.262, zt - 0.046, 0.021, "bronce", seg=12); P.cilindro(xm, y, zt - 0.268, zt - 0.262, 0.017, "bronce_oscuro", seg=12)
+    P.cilindro(xm, y, zt - 0.046, zt - 0.040, 0.030, "bronce", seg=14)
+    for a in (xm, xp): P.cilindro(a, y, zt - 0.003, zt, 0.030, "bronce", seg=14)
+
+
+def _hojas_tela(P, h, y, zt, n, w, fondo, mat, k, filas, grueso, bajo):
+    """Las dos hojas de una tela con sus carritos; el que va al frente de cada hoja muerde el cable (la izquierda el tramo de adelante, la derecha el de atrás)."""
+    for s in (-1, 1):
+        a = -h + 0.074 if s < 0 else h - 0.074 - w
+        _onda(P, a, a + w, y, bajo, zt - 0.030, "x", mat, n, fondo, k=k, filas=filas, omega=0.05)
+        for i in range(n):
+            c = a + (i + 0.5) * w / n
+            P.caja(c - grueso, c + grueso, y - grueso, y + grueso, zt - 0.034, zt - 0.001, "bronce_corre", sin="zZ")
+        c = a + ((n - 0.5) if s < 0 else 0.5) * w / n
+        P.caja(c - 0.007, c + 0.007, y - (0.027 if s < 0 else 0.004), y + (0.004 if s < 0 else 0.027), zt - 0.024, zt - 0.012, "bronce_corre")
+
+
+def cortinaje(P, x, y, z, ancho, alto, rz=0.0, zona="", telas=("cortina", "velo"), motor=1):
+    """Cortina de onda francesa en dos hojas, de muro a muro, con su velo atrás (10 cm hacia el cristal). Cada tela con su riel, su motor y su cable: un
+    solo tambor junta o separa las dos hojas. La cortina nace recogida y el velo a media caída. `telas` = cuáles lleva (un spa, sólo el velo)."""
+    g = P.inicio(); h = ancho / 2; zt = alto
+    n = max(4, math.ceil((h + 0.03) / 0.205)); w = n * 0.047; fina = n <= 20
+    if "cortina" in telas:
+        _hojas_tela(P, h, 0.0, zt, n, w, 0.050, "cortina", 6 if fina else 5, 6 if fina else 4, 0.004, 0.0); _riel(P, h, 0.0, zt, motor)
+        P.ancla("vano", 0, 0, 0, rz=0, zona=zona, tipo="cortina", h=round(h - 0.074, 4), alto=round(zt, 4), n=n, w=round(w, 4), wo=round(w, 4), m=round(h - 0.036, 4), lado=motor)
+    if "velo" in telas:
+        n = max(5, math.ceil((h + 0.02) / 0.165)); w = n * 0.082
+        _hojas_tela(P, h, 0.10, zt, n, w, 0.032, "velo", 6 if fina else 5, 4, 0.003, 0.005); _riel(P, h, 0.10, zt, -motor)
+        P.ancla("vano", 0, 0.10, 0, rz=0, zona=zona, tipo="velo", h=round(h - 0.074, 4), alto=round(zt, 4), n=n, w=round(w, 4), wo=round(n * 0.036, 4), m=round(h - 0.036, 4), lado=-motor)
+    P.mueve_desde(g, (x, y, z), rz)
+
+
+def persiana(P, x, y, z, ancho, alto, rz=0.0, zona="", pan=2.6, motor=1):
+    """Persiana enrollable de lino técnico en paños: un solo tubo con su motor de punta a punta, la tela que baja por el lado del cristal con su
+    contrapeso de bronce, y a cada lado de cada paño un cable de acero que la guía hasta el piso. Nace enrollada, con 20 cm a la vista."""
+    g = P.inicio(); h = ancho / 2; m = max(1, round(ancho / pan)); a = (ancho - 0.12) / m; zc = alto - 0.075; yt = 0.040; cae, pesa = 0.20, 0.026
+    _tubo(P, -h + 0.02, h - 0.02, 0, zc, 0.020, "bronce_oscuro", seg=10, tapas=False)
+    _tubo(P, motor * (h - 0.050) - 0.030, motor * (h - 0.050) + 0.030, 0, zc, 0.032, "bronce", seg=14)                       # cabeza del motor
+    for i in range(m + 1):                                         # ménsulas: abrazan el tubo y cuelgan del plafón
+        c = -h + 0.06 + i * a; P.bloque(c - 0.006, c + 0.006, -0.040, 0.040, zc - 0.036, alto, "bronce", r=0.003, sin="Z")
+    zb = zc - cae
+    for i in range(m):
+        x0, x1 = -h + 0.06 + i * a + 0.028, -h + 0.06 + (i + 1) * a - 0.028; v = cae / 0.35; L = (x1 - x0) / 0.35
+        P.quad((x1, yt, zb), (x0, yt, zb), (x0, yt, zc), (x1, yt, zc), "persiana", uv=((L, 0), (0, 0), (0, v), (L, v)))
+        P.bloque(x0 - 0.004, x1 + 0.004, yt - 0.010, yt + 0.010, zb - pesa, zb + 0.002, "bronce_corre", r=0.003)
+        for s, c in ((1, x0 - 0.012), (-1, x1 + 0.012)):
+            P.caja(c - 0.0014, c + 0.0014, yt - 0.0014, yt + 0.0014, 0.012, alto, "acero", sin="zZ"); P.cilindro(c, yt, 0.0, 0.014, 0.011, "bronce", seg=8)
+            P.caja(min(c - s * 0.004, c + s * 0.014), max(c - s * 0.004, c + s * 0.014), yt - 0.005, yt + 0.005, zb - pesa + 0.006, zb - 0.004, "bronce_corre")      # orejita que corre por el cable
+    P.ancla("vano", 0, yt, 0, rz=0, zona=zona, tipo="persiana", h=round(h, 4), alto=round(alto, 4), zc=round(zc, 4), a=cae, b=pesa, viaje=round(zb - pesa - 0.004, 4), pan=m, an=round(a, 4), lado=motor)
+    P.mueve_desde(g, (x, y, z), rz)
+
+
+def ventanal(P, x, y, z, hueco, alto, rz=0.0, zona="", hojas=2, lado=-1, tope=0.02, desde=0.075):
+    """Cierra el hueco de un muro de cristal con hojas corredizas de piso a techo que se guardan sobre el paño fijo de junto. `hojas` = 2 (se
+    encuentran en medio) o 1 (se guarda del `lado` −1 izquierdo o +1 derecho). Riel de piso al ras, riel de arriba con banda, motor y polea,
+    ruedas a la vista y jaladera larga por las dos caras. (x, y) = centro del hueco en el plano del cristal; corren `desde` más afuera."""
+    g = P.inicio(); q = hueco / 2; e = desde; zt, z0 = alto - 0.075, 0.016
+    def hoja(a, b, canto):                                         # canto = la orilla que llega: ahí va la jaladera
+        t = 0.042
+        P.caja(a + t, b - t, e - 0.005, e + 0.005, z0 + 0.06, zt - t, "vidrio_corre", sin="xXzZ")
+        for u in (a, b - t): P.bloque(u, u + t, e - 0.020, e + 0.020, z0, zt, "bronce_corre", r=0.004, sin="")
+        P.caja(a + t, b - t, e - 0.020, e + 0.020, z0, z0 + 0.06, "bronce_corre", sin="xX"); P.caja(a + t, b - t, e - 0.020, e + 0.020, zt - t, zt, "bronce_corre", sin="xX")
+        c = b - t / 2 if canto > 0 else a + t / 2
+        for s in (-1, 1):
+            P.bloque(c - 0.009, c + 0.009, e + s * 0.046 - 0.007, e + s * 0.046 + 0.007, 0.72, 1.42, "bronce_corre", r=0.004)
+            for zz in (0.80, 1.34): P.caja(c - 0.006, c + 0.006, min(e + s * 0.018, e + s * 0.042), max(e + s * 0.018, e + s * 0.042), zz - 0.006, zz + 0.006, "bronce_corre", sin="yY")
+        for u in (a + 0.16, b - 0.16):                             # carro con sus dos ruedas
+            P.caja(u - 0.050, u + 0.050, e - 0.004, e + 0.004, zt - 0.002, zt + 0.030, "bronce_corre", sin="z")
+    if hojas == 2:
+        w = q + 0.05; hoja(-q - w, -q, 1); hoja(q, q + w, -1); X0, X1 = -q - w - 0.02, q + w + 0.02
+        P.ancla("vano", 0, e, 0, rz=0, zona=zona, tipo="ventanal", a=round(q - 0.001, 4), b=round(q + w + 0.001, 4), viaje=round(-(q - 0.001), 4), par=1, alto=round(alto, 4), q=round(q, 4), z1=round(zt + 0.032, 4))
+    else:
+        w = hueco + 0.05 + tope; c = lado * (q + w / 2)
+        hoja(c - w / 2, c + w / 2, -lado); X0, X1 = (c - w / 2 - 0.02, q + tope) if lado < 0 else (-q - tope, c + w / 2 + 0.02)
+        P.ancla("vano", c, e, 0, rz=PI / 2 * lado, zona=zona, tipo="ventanal", a=round(-w / 2 - 0.001, 4), b=round(w / 2 + 0.001, 4), viaje=round(hueco + tope, 4), par=0, alto=round(alto, 4), q=round(q, 4), z1=round(zt + 0.032, 4))
+    P.caja(X0, X1, e - 0.024, e + 0.024, 0.0, 0.010, "bronce_oscuro", sin="z"); P.caja(X0, X1, e - 0.003, e + 0.003, 0.010, 0.017, "bronce", sin="z")       # guía de piso
+    P.caja(X0, X1, e - 0.030, e + 0.030, alto - 0.030, alto, "bronce_oscuro"); P.caja(X0, X1, e + 0.024, e + 0.030, alto - 0.062, alto - 0.030, "bronce_oscuro", sin="Z")
+    P.caja(X0, X1, e - 0.006, e + 0.006, alto - 0.045, alto - 0.040, "bronce", sin="xX")                                                                # la vía donde ruedan
+    P.caja(X0 + 0.03, X1 - 0.03, e - 0.0190, e - 0.0160, alto - 0.036, alto - 0.033, "acero", sin="xX"); P.caja(X0 + 0.03, X1 - 0.03, e - 0.0190, e - 0.0160, alto - 0.064, alto - 0.061, "acero", sin="xX")
+    P.bloque(X0, X0 + 0.20, e - 0.030, e + 0.024, alto - 0.074, alto - 0.030, "bronce", r=0.004, sin="Z")                                              # motor
+    P.mueve_desde(g, (x, y, z), rz)
+
+
+def mando(P, x, y, z, rz=0.0, zona="", de=("cortina", "velo", "ventanal"), pie=False):
+    """Botonera de los vanos de una zona, a la altura de la mano: (x, y, z) = el muro y su piso; rz = hacia dónde ve. Una columna por función,
+    con su nombre arriba y sus dos botones; la dibuja la web (capa_vanos.js). Van dos por cuarto: junto a la ventana y junto a la cama o la entrada.
+    `pie` = donde todo es cristal y no hay muro: un poste de bronce con su placa atrás."""
+    if pie:
+        g = P.inicio(); w = 0.055 * len(de) + 0.008
+        P.cilindro(0, 0, 0, 0.012, 0.13, "bronce", seg=20); P.bloque(-0.018, 0.018, -0.012, 0.012, 0.012, 1.14, "bronce", r=0.004, sin="zZ"); P.bloque(-w, w, -0.012, 0.0, 1.115, 1.325, "nogal", r=0.004)
+        P.mueve_desde(g, (x, y, z), rz)
+    P.ancla("mando", x, y, z + 1.22, rz=rz, zona=zona, de=",".join(de))
 
 
 def tapete(P, x0, x1, y0, y1, z, mat="tapete"):

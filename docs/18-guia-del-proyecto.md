@@ -49,6 +49,7 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | **Qué hay en un cajón** (o de qué va forrado) | su renglón en `objetos/contenido_cajones.py` | `python3 herramientas/objetos/cajones.py` y `node herramientas/pruebas/usos.cjs cajones` |
 | Una cosa nueva para los cajones | su `@pieza` en `objetos/familias/cajon_*.py`, y nombrarla en el renglón del cajón | `python3 herramientas/objetos/fabrica_objetos.py --familia cajon` y la misma prueba. Si trae etiqueta impresa, además `node herramientas/materiales/ktx2.mjs` (la versión de celular) |
 | **Una puerta** (hoja, marco, bisagras, chapa) | hoja y medidas: `PUERTAS`, `puerta`, `portada` y `corrediza` en `estudio/kit.py`; herrajes: `objetos/familias/puerta.py` (tallas A–D) | `$PY herramientas/objetos/fabrica_objetos.py --familia puerta`, `$PY herramientas/estudio/fabrica.py` con los edificios que la llevan, `luz.py` y `node herramientas/pruebas/puertas.cjs` (revisa 5 bisagras, 5 pernos y contra; con `fotos <carpeta>` las retrata) |
+| **Una cortina, una persiana o un ventanal corredizo** | `cortinaje`, `persiana`, `ventanal` y `mando` (la botonera) en `estudio/kit.py`; dónde van: la función del edificio en `estudio/arquitectura.py`; velocidad y palabras: `objetos/capa_vanos.js` | `$PY herramientas/estudio/fabrica.py <edificio>`, `node herramientas/pruebas/vanos.cjs` y, si cambió cómo se mueven, `vanos.cjs prueba` |
 | **Un mueble nuevo con cajones** | dale `clase` a sus `frentes` (o llama `guarda`) en `estudio/kit.py`, y un renglón a esa clase en `objetos/contenido_cajones.py` | `$PY herramientas/estudio/fabrica.py --cajones`, `cajones.py` (avisa cuál quedó sin contenido) y la prueba |
 | Lo que dice el aviso, cuánto se abre, los colores del forro | `CAJONES`, al final de `objetos/usos_tabla.js` | la misma prueba |
 | Volver a colgar los cuadros de un edificio | — | `python3 herramientas/arte/muros.py villa` |
@@ -70,6 +71,7 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | Un material en toda la isla | su receta en `materiales/materiales.js` | nada |
 | Sol, cielo, niebla y tono según la hora | `luz/cielo.js` | nada |
 | Las nubes: cuántas, altura, tamaño, velocidad, sombra y cuántas a cada hora | la tabla `NUBES` de `luz/nubes.js` (también se mueven en el panel) | fotos a 7, 13, 18 y 22 h |
+| Las estrellas y la Vía Láctea · cuántas por equipo | `luz/firmamento.js` · el renglón `estrellas` de `nucleo/ajustes.js` | fotos a las 22 h desde playa, mirador y mar |
 | La forma de las nubes · cuánto pesan por equipo | `luz/nubes_glsl.js` · el renglón `nubes` de `nucleo/ajustes.js` | `frio.cjs`, y comparar con `?nubes=0` |
 | Los interiores más claros o más oscuros | `HORNO.ajuste` en `luz/horneada.js` | nada |
 | El acabado de cámara (halo, grano, contraste) | `luz/revelado.js` y `luz/tono.js` | nada |
@@ -83,7 +85,10 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 
 - **Color y hora.** La bóveda guarda cuánta luz recibe cada nube, no su color; el color se pone en vivo según el sol, el cielo y la luna.
 - **Sombra y reflejo** salen de las mismas nubes, en dos imágenes chicas: una la leen los materiales y el mar (`sombraNube`), otra el mar (`conNubes`). No hay luces nuevas.
-- **La corona del volcán** es aparte: jirones sueltos que rodean la cima (columna «corona» de `NUBES.horas`) y se abren al acercarte.
+- **La corona del volcán** es aparte: jirones sueltos que rodean la cima (columna «corona» de `NUBES.horas`): pasan de lado con el viento, sólo a ratos, y siempre dejan ver el cráter.
+- **De noche el cielo se despeja** (pedido de Ricardo): las nubes se van tras el ocaso y regresan al amanecer; sólo quedan unas cuantas, bajas y lejanas, sobre el mar. Está en la misma tabla.
+- **Al abrir** se pinta primero una bóveda chica; la completa la releva en los primeros segundos, sin que se note.
+- **Las estrellas** del catálogo están en su lugar, color y brillo verdaderos; el polvo tenue que les da profundidad es sorteado y sigue a la Vía Láctea. Ninguna mide menos de un par de puntos de pantalla: si se hace más chica, hierve al girar.
 
 ### Naturaleza, gente y sonido
 
@@ -138,6 +143,16 @@ y se queda como lo dejaste durante toda la visita. Es un solo sistema: todo entr
 - **Agregar un uso es copiar un renglón** de `usos_tabla.js`: qué objeto, qué dice el aviso, qué obra lo mueve y qué suena. Todas las copias de ese objeto en la isla responden desde ese momento.
 - **No cuesta si nadie usa nada.** Cada cuarto de segundo se pregunta sólo por lo que hay a 3 metros. Al usar algo se saca esa copia de su lote, se arma su pieza suelta (pasa por `estrena`) y se esconde a los 15 metros sin olvidar cómo quedó.
 - **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco.
+
+### Cortinas, persianas y ventanales
+
+Cada vano declara un ancla `vano` y cada cuarto **dos** botoneras (`mando`): una junto a la ventana y otra junto a la cama o la entrada. Un botón abre
+del todo y el otro cierra del todo; picarle mientras corre lo detiene, y picarle otra vez en el tope lo deja a la mitad. No suenan. Con la tela cerrada el
+cuarto queda en penumbra (`TAPA` en `materiales/mando.js`), el cristal cerrado no se atraviesa y un ventanal nunca aprieta a quien va pasando.
+Lo que corre tiene que ir en `cortina`, `velo`, `persiana`, `vidrio_corre` o `bronce_corre`: son los únicos materiales que saben moverse, y lo hacen
+en el sombreador, sin una sola llamada de dibujo más. Hasta 12 vanos movidos se ven a la vez, los más cercanos.
+Para verlos sin cargar la isla: `node herramientas/pruebas/vanos.cjs estudio <carpeta> villa` retrata cada cuarto abierto, con velo, a la mitad, cerrado, su
+motor y sus dos botoneras. Y una sola `fabrica.py` a la vez: dos al mismo tiempo se pisan `indice.json` y un cuarto se queda con sus botones de antes.
 
 ### Los cajones y lo que guardan
 
