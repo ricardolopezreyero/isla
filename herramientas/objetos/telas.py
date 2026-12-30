@@ -112,7 +112,7 @@ def doblada(o, w, l, h, mat, c, capas=4, nx=2, cenefa=None, sem=0, arruga=0.0012
     """Una pieza doblada de w × l × h (toalla, cobija, playera): apoyada en z = 0, el lomo hacia +Y. `cenefa` = (color, ancho):
     dos franjas tejidas a lo ancho, sobre la cara de arriba. `vence` (m) = cuánto se vencen los costados."""
     capas = 4 if capas >= 4 else 2; g = h / capas - 0.0006
-    cam = doblez(l, g, capas, 7 if o.fino else 4); ban = ()
+    cam = doblez(l, g, capas, 10 if o.fino else 4); ban = ()
     q = np.asarray(cam); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
     k = int(np.argmax((q[:, 1] > h - g * 0.9) & (np.arange(len(q)) > 2)))      # donde empieza la cara de arriba
     if cenefa:
@@ -257,15 +257,32 @@ def petalo(o, largo, ancho, forma, mat, tinte, nu=2, nv=4, uv=None):
 
 # ── Remates ─────────────────────────────────────────────────────────────────────────────────────────────────
 def borla(o, largo, r, mat, c, c2=None, hilos=7):
-    """Borla que cuelga de z = 0 hacia abajo: cabeza amarrada y falda de hilos (en la fina se ven los hilos sueltos)."""
-    c2 = mezcla(c, "#000000", 0.25) if c2 is None else c2
-    o.revolucion([(r * 0.22, 0), (r * 0.72, -r * 0.30), (r * 0.80, -r * 0.95), (r * 0.55, -r * 1.45), (r * 0.60, -r * 1.75), (r * 0.98, -largo * 0.72), (r * 0.92, -largo), (0, -largo * 0.985)][::-1], mat, 6, c, suave=75)
+    """Borla que cuelga de z = 0 hacia abajo: cabeza amarrada y falda acanalada, un surco por mechón; en la fina, la punta
+    despareja y unos cuantos hilos que se escapan."""
+    c2 = mezcla(c, "#000000", 0.25) if c2 is None else c2; n = 11 if o.fino else 5; hondo = mezcla(c, "#000000", 0.42)
+    o.revolucion(ralo(o, [(r * 0.60, -r * 1.75), (r * 0.55, -r * 1.45), (r * 0.80, -r * 0.95), (r * 0.72, -r * 0.30), (r * 0.40, -r * 0.05), (0, 0)], 4), mat, 10 if o.fino else 6, c, suave=80)
     with o.en(0, 0, -r * 1.72):
-        o.cilindro(r * 0.64, r * 0.34, mat, 6, c2, tapa=False)
+        o.cilindro(r * 0.66, r * 0.34, mat, 10 if o.fino else 6, c2, tapa=False)
+    P, C = [], []; Z = ((r * 0.62, -r * 1.70), (r * 0.92, -largo * 0.52), (r * 1.02, -largo * 0.80), (r * 0.97, -largo)) if o.fino else ((r * 0.62, -r * 1.70), (r * 1.02, -largo * 0.72), (r * 0.97, -largo))
+    for k, (q, z) in enumerate(Z):
+        for i in range(2 * n):                                     # lomo y surco, y cada mechón baja torciéndose un poco
+            a = PI * i / n + 0.22 * k; s = i % 2; e = q * (1 - (0.17 if o.fino else 0.22) * s); P.append((e * math.cos(a), e * math.sin(a), z + (k == len(Z) - 1) * largo * (0.035 * math.sin(i * 2.3) + 0.05 * s))); C.append(mezcla(c, hondo, 0.75) if s else mezcla(c, "#ffffff", 0.07 * ((i // 2) % 3)))
+    m = len(P); P.append((0, 0, -largo * 0.93)); C.append(hondo); u = m - 2 * n
+    o.malla(np.array(P), np.vstack([_malla_rejilla(len(Z), 2 * n, True)[:, [0, 2, 1]], [(m, u + (i + 1) % (2 * n), u + i) for i in range(2 * n)]]), mat, np.array([color(q) for q in C]), 70)
     if o.fino:
-        for i in range(hilos * 2):
-            a = i * 2.4; k = 0.84 + 0.12 * math.sin(i * 5.1)
-            o.tubo([(r * 0.55 * math.cos(a), r * 0.55 * math.sin(a), -r * 1.8), (r * 0.98 * math.cos(a), r * 0.98 * math.sin(a), -largo * 0.7), (r * k * 1.05 * math.cos(a + 0.1), r * k * 1.05 * math.sin(a + 0.1), -largo * (1.0 + 0.05 * math.sin(i * 3)))], r * 0.09, mat, 3, mezcla(c, "#ffffff", 0.10 * (i % 3)), tapas=False)
+        for i in range(hilos + 2):
+            a = i * 2.4; k = 0.80 + 0.20 * math.sin(i * 5.1)
+            o.tubo([(r * k * math.cos(a), r * k * math.sin(a), -largo * 0.93), (r * k * 1.10 * math.cos(a + 0.1), r * k * 1.10 * math.sin(a + 0.1), -largo * (1.02 + 0.035 * math.sin(i * 3)))], r * 0.055, mat, 3, mezcla(c, "#ffffff", 0.12 * (i % 3)), tapas=False)
+
+
+def redondo(o, perfil, mat, seg, c=None, trama=0.045, **k):
+    """Como `revolucion`, pero la trama da la vuelta completa y cierra exacta: sin la costura que deja proyectarla de frente y de
+    lado. Para canastos, macetas y piedra torneada (`trama` = metros que mide un cuadro del dibujo)."""
+    q = np.asarray(perfil, float); alto = np.linalg.norm(np.diff(q, axis=0), axis=1).sum(); vuelta = max(1, round(2 * PI * q[:, 0].max() / trama)) * trama
+    n = len(o.partes[mat]["UV"]) if mat in o.partes else 0
+    o.revolucion(perfil, mat, seg, c, uv=(0, 0, 1, 1), **k)
+    for i in range(n, len(o.partes[mat]["UV"])):
+        o.partes[mat]["UV"][i] = o.partes[mat]["UV"][i] * [vuelta, alto]
 
 
 def ralo(o, perfil, *quita):
@@ -288,16 +305,32 @@ def lofta(o, anillos, mat, c, suave=60, tapas=(True, True), cierra=True):
     o.malla(P, T, mat, C, suave)
 
 
-def crin(o, rx, ry, z0, z1, n, claro, oscuro, abre=0.17, mat="mate", px=0.55, py=0.75, hondo=0.0014):
+def crin(o, rx, ry, z0, z1, n, claro, oscuro, abre=0.17, mat="mate", px=0.55, py=0.75, hondo=0.0014, mata=0.42):
     """Cerdas de un cepillo: un solo cuerpo de mechones claros y oscuros, que en la punta (z1) se abren y quedan disparejos."""
-    n = int(n * 2.2) // 2 * 2 if o.fino else n; P, C = [], []; d = 1 if z1 > z0 else -1
+    P, C = [], []; d = 1 if z1 > z0 else -1
+    if o.fino:                                                     # de cerca son mechones: matas en hileras, cada una abierta en la punta y a su altura
+        q = max(min(rx, ry) * mata, math.sqrt(rx * ry / 70)); nx, ny = max(1, round(rx / q)), max(1, round(ry / q)); T = []; T_ = []
+        for i in range(-nx, nx + 1):
+            for j in range(-ny, ny + 1):
+                x, y = (i + 0.5 * (j % 2)) * rx / (nx + 0.35), j * ry / (ny + 0.35)
+                if abs(x / rx) ** 3 + abs(y / ry) ** 3 > 1.02:
+                    continue
+                g = 0.5 + 0.5 * math.sin(i * 12.9 + j * 78.2); b = min(rx / (nx + 0.35), ry / (ny + 0.35)) * 0.46; k = len(P); zf = z1 - d * abs(z1 - z0) * 0.10 * g; m = 5
+                for t, w in ((0.0, 0.62), (1.0, 1.25)):
+                    for a in range(m):
+                        an = 2 * PI * a / m + g * 6; P.append((x * (1 + abre * t) + b * w * math.cos(an), y * (1 + abre * t * rx / ry * 0.6) + b * w * math.sin(an), z0 + (zf - z0) * t - d * t * abs(z1 - z0) * 0.05 * (a % 2))); C.append(mezcla(mezcla(oscuro, claro, 0.35 * g), claro, t * (0.70 + 0.30 * g)))
+                P.append((x * (1 + abre), y * (1 + abre * rx / ry * 0.6), zf - d * abs(z1 - z0) * 0.10)); C.append(mezcla(oscuro, claro, 0.45))
+                for a in range(m):
+                    e = (a + 1) % m; T += [(k + a, k + e, k + m + e), (k + a, k + m + e, k + m + a), (k + m + a, k + m + e, k + 2 * m)]
+        T = np.array(T); o.malla(np.array(P), T if d > 0 else T[:, [0, 2, 1]], mat, np.array([color(q) for q in C]), 60)
+        return
     for t in (0.0, 0.55, 1.0):
         k = 1 + abre * t
         for i in range(n):
             a = 2 * PI * i / n; r = hondo * (i % 2) * (0.4 + t)
-            P.append(((rx * k - r) * math.copysign(abs(math.cos(a)) ** px, math.cos(a)), (ry * (1 + (k - 1) * rx / ry) - r) * math.copysign(abs(math.sin(a)) ** py, math.sin(a)), z0 + (z1 - z0) * t - d * (0.0008 * ((i * 7) % 3) if t == 1 else 0)))
-            C.append(mezcla((oscuro, claro)[i % 2], claro, 0.30 * (t == 1)))
-    T = _malla_rejilla(3, n, True); T = T if d < 0 else T[:, [0, 2, 1]]; P.append((0, 0, z1 - d * 0.0012)); C.append(mezcla(oscuro, claro, 0.35))
+            P.append(((rx * k - r) * math.copysign(abs(math.cos(a)) ** px, math.cos(a)), (ry * (1 + (k - 1) * rx / ry) - r) * math.copysign(abs(math.sin(a)) ** py, math.sin(a)), z0 + (z1 - z0) * t - d * (0.022 * abs(z1 - z0) * ((i * 7) % 3) if t == 1 else 0)))
+            C.append(mezcla((oscuro, claro)[i % 2], claro, 0.80 * (t == 1)))
+    T = _malla_rejilla(3, n, True); T = T if d < 0 else T[:, [0, 2, 1]]; P.append((0, 0, z1 - d * 0.0006)); C.append(mezcla(oscuro, claro, 0.62))
     cap = [(3 * n, 2 * n + i, 2 * n + (i + 1) % n) if d > 0 else (3 * n, 2 * n + (i + 1) % n, 2 * n + i) for i in range(n)]
     o.malla(np.array(P), np.vstack([T, cap]), mat, np.array(C), 45)
 
@@ -342,13 +375,28 @@ def grava(o, r, z, n=26, claro="#cfc4ae", oscuro="#8d8270", hueco=0.0, sem=0, d=
             o.esfera(k, "mate", 6, 4, mezcla(oscuro, claro, g.random()), sx=g.uniform(0.8, 1.2), sy=g.uniform(0.6, 0.9), sz=0.55)
 
 
-def flecos(o, a, b, n, largo, c, r=0.0022, mat="textil", cae=(0, 0, -1), sem=0, nudo=True):
-    """Hilera de `n` flecos torcidos entre los puntos a y b, que caen hacia `cae`, cada uno con su nudo."""
+def flecos(o, a, b, n, largo, c, r=0.0022, mat="textil", cae=(0, 0, -1), sem=0, nudo=True, tupido=False):
+    """Hilera de `n` flecos torcidos entre los puntos a y b, que caen hacia `cae`, cada uno con su nudo. `tupido` = hebras juntas, sin
+    nudo: de lejos es una sola tira peinada de orilla despareja; de cerca, hebra por hebra."""
     a, b, d = np.array(a, float), np.array(b, float), np.array(cae, float); lado = (b - a) / max(np.linalg.norm(b - a), 1e-9)
+    if tupido:
+        cl, os_ = color(mezcla(c, "#ffffff", 0.16)), color(mezcla(c, "#000000", 0.16)); fuera = np.cross(lado, d); m = n * 3 if o.fino else n
+        if o.fino:
+            for i in range(m):
+                p = a + (b - a) * (i + 0.5) / m; k = largo * (0.93 + 0.09 * math.sin(i * 2.7 + sem)); w = lado * 0.10 * k * math.sin(i * 1.3 + sem) + fuera * 0.05 * k * math.sin(i * 2.1)
+                o.tubo([p, p + d * k * 0.45 + w * 0.3, p + d * k + w], [r, r * 0.95, r * 0.55], mat, 3, mezcla(c, "#000000" if i % 3 else "#ffffff", 0.05 + 0.13 * abs(math.sin(i * 4.3))), tapas=False)
+            return
+        P, C = [], []
+        for i in range(m + 1):
+            q = a + (b - a) * i / m; k = largo * ((0.88, 1.0)[i % 2] + 0.05 * math.sin(i * 2.7 + sem)); P += [q, q + d * k + lado * 0.0012 * math.sin(i * 1.9)]; C += [(cl, os_)[i % 2]] * 2
+        o.malla(np.array(P), _malla_rejilla(m + 1, 2), mat, np.array(C), 180)
+        return
     for i in range(n):
         p = a + (b - a) * (i + 0.5) / n; k = largo * (0.90 + 0.13 * math.sin(i * 2.7 + sem)); m = lado * 0.10 * k * math.sin(i * 1.9 + sem)
         if nudo and o.fino:
-            o.tubo([p, p + d * k * 0.14, p + d * k * 0.20, p + d * k * 0.27, p + d * k + m], [r * 0.7, r * 0.9, r * 1.7, r * 0.9, r * 1.35], mat, 2, c, tapas=False)
+            o.tubo([p, p + d * k * 0.13, p + d * k * 0.20, p + d * k * 0.28], [r * 0.75, r * 0.8, r * 1.6, r * 0.8], mat, 4, c, tapas=False)
+            for e in (-1, 0, 1):                                   # del nudo salen tres hebras que se abren y no miden igual
+                h = k * (1 + 0.07 * math.sin(i * 3.1 + e * 2)); o.tubo([p + d * k * 0.25, p + d * k * 0.55 + m * 0.4 + lado * r * 0.9 * e, p + d * h + m + lado * r * (1.7 * e + 0.5 * math.sin(i * 2.3 + e))], [r * 0.55, r * 0.62, r * 0.42], mat, 3, mezcla(c, "#000000", 0.10 * (e == 0) + 0.05 * (i % 2)), tapas=False)
         else:
             o.tubo([p, p + d * k * 0.2, p + d * k + m], [r * 0.8, r * 1.5, r * 1.3], mat, 3, c, tapas=False)
 
@@ -390,6 +438,16 @@ class Prenda:
         n = len(P) // len(vs)
         o.malla(np.array(P), _malla_rejilla(len(vs), n), mat, c, 180)
         self._n = n
+        if self.hombro > 0:                                        # el lomo del hombro: la tela pasa por encima del gancho, del frente a la espalda
+            k = 7 if o.fino else 4; F = np.linspace(self.cuello * 0.80, self.medio(0.0) * 0.999, k)
+            for s in (-1, 1):
+                Q = []
+                for x in F:
+                    a, b = self.punto(s * x, 0.0, 1), self.punto(s * x, 0.0, -1); y = a[1]; a = self.punto(s * x, 0.004, 1); b = self.punto(s * x, 0.004, -1); b[2] = min(b[2], a[2]) if x < self.cuello else b[2]
+                    Q += [a, (a + b) / 2 + [0, 0, 0.0035 + 0.22 * y], b]
+                T = _malla_rejilla(k, 3); o.malla(np.array(Q), T if s < 0 else T[:, [0, 2, 1]], mat, c, 180)
+                if o.fino:
+                    pespunte(o, [q + [0, 0.0006, 0.0010] for q in Q[0::3]], mezcla(c, "#5a5040", 0.25), r=0.0005, paso=0.0055)
         if not o.ligero:                                           # dobladillo: la tela da la vuelta hacia adentro
             fin = np.array(P[-n:]); cen = np.array([0, 0, 0.0]); ad = fin * np.array([0.965, 0.80, 1.0]) + np.array([0, 0, 0.018])
             o.malla(np.vstack([fin, ad]), _malla_rejilla(2, n), mat, mezcla(c, "#2a241c", 0.30), 180)

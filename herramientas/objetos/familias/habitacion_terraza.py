@@ -8,7 +8,7 @@ from familias.habitacion import CUERO, TEJIDO, frasco, suela
 from familias.habitacion_closet import horma
 from familias.mesa import _llama
 from lib import PI, circulo, curva, mezcla, objeto, rect_redondo
-from telas import _malla_rejilla, anillo, bordado, doblada, enrollada, grava, lofta, losa, pespunte, ralo
+from telas import _malla_rejilla, anillo, bordado, doblada, enrollada, grava, lofta, losa, pespunte, ralo, redondo
 
 _RLR = "Ricardo López Reyero"
 
@@ -23,7 +23,7 @@ def _velon(o, r, alto, c="#f3ead6"):
         o.tubo([(0, 0, 0), (0.0002, 0, 0.006), (0.0012, 0, 0.0095)], 0.0009, "mate", 4, "#1c1c1c"); _llama(o, 0.0075)
 
 
-@objeto("linterna_teca", "Linterna de teca con vela", "terraza", medidas=(0.22, 0.22, 0.44), donde="piso de la terraza", max_tris=670, v=2)
+@objeto("linterna_teca", "Linterna de teca con vela", "terraza", medidas=(0.22, 0.22, 0.44), donde="piso de la terraza", max_tris=670, v=3)
 def linterna_teca(o):
     """Farol de carpintero: marco machihembrado, vidrios metidos en su ranura, techo a cuatro aguas con chimenea y asa de latón."""
     C4 = lambda w, z, r=0.004: [(x, y, z) for x, y in rect_redondo(w, w, r if o.fino else 0, 1)]
@@ -48,27 +48,28 @@ def linterna_teca(o):
         o.revolucion([(0.050, 0), (0.0520, 0.0012), (0.0510, 0.0040), (0.0420, 0.0030), (0, 0.0030)], "laton", 12, suave=50)
         with o.en(0, 0, 0.0030):
             _velon(o, 0.036, 0.130)
-    o.tubo(curva([(-0.056, 0, 0.379), (-0.066, 0, 0.392), (-0.052, 0, 0.422), (0, 0, 0.4365), (0.052, 0, 0.422), (0.066, 0, 0.392), (0.056, 0, 0.379)], 2 if o.fino else 1), 0.0034, "laton", 5)
+    o.tubo(curva([(-0.056, 0, 0.379), (-0.066, 0, 0.392), (-0.052, 0, 0.422), (0, 0, 0.4365), (0.052, 0, 0.422), (0.066, 0, 0.392), (0.056, 0, 0.379)], 4 if o.fino else 2), 0.0034, "laton", 6 if o.fino else 4, suave=80)
 
 
-@objeto("cenicero_piedra", "Cenicero de piedra", "terraza", medidas=(0.13, 0.13, 0.04), donde="mesita de la terraza", max_tris=460, v=2)
+@objeto("cenicero_piedra", "Cenicero de piedra", "terraza", medidas=(0.13, 0.13, 0.04), donde="mesita de la terraza", max_tris=460, v=3)
 def cenicero_piedra(o):
     """Tallado de un bloque, con tres muescas en el labio."""
     n = 60 if o.fino else 24; pf = [(0, 0.0006), (0.0520, 0), (0.0590, 0.0035), (0.0645, 0.0180), (0.0650, 0.0330), (0.0620, 0.0392), (0.0560, 0.0398), (0.0500, 0.0370), (0.0440, 0.0160), (0.0360, 0.0115), (0, 0.0105)]; P = []
     for r, z in pf:
-        for i in range(n):
+        for i in range(n + 1):
             a = 2 * PI * i / n; q = min(abs((a - k * 2 * PI / 3 + PI) % (2 * PI) - PI) for k in range(3)); P.append((r * math.cos(a), r * math.sin(a), z - (0.0085 * math.exp(-(q / 0.125) ** 2) if z > 0.034 else 0)))
-    P = np.array(P); T = _malla_rejilla(len(pf), n, True); T = T if np.cross(P[T[n * 14, 1]] - P[T[n * 14, 0]], P[T[n * 14, 2]] - P[T[n * 14, 0]])[2] > 0 else T[:, [0, 2, 1]]
+    P = np.array(P); T = _malla_rejilla(len(pf), n + 1); T = T if np.cross(P[T[n * 14, 1]] - P[T[n * 14, 0]], P[T[n * 14, 2]] - P[T[n * 14, 0]])[2] > 0 else T[:, [0, 2, 1]]
+    L = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(np.array(pf), axis=0).T))]); UV = [(0.405 * i / n, s) for s in L for i in range(n + 1)]      # la veta de la piedra le da la vuelta, sin costura
     a = P[T]; T = T[np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1) > 1e-12]
-    o.malla(P, T, "piedra_obj", "#cfc6b4", 55)
+    o.malla(P, T, "piedra_obj", "#cfc6b4", 55, UV)
 
 
-@objeto("binoculares", "Binoculares", "terraza", medidas=(0.14, 0.155, 0.06), donde="mesita de la terraza", max_tris=1510, v=2)
+@objeto("binoculares", "Binoculares", "terraza", medidas=(0.14, 0.155, 0.06), donde="mesita de la terraza", max_tris=1510, v=3)
 def binoculares(o):
     """De prismas, como los de barco: dos cañones forrados de piel, puente con rueda de enfoque, lentes con su brillo y correa."""
     for s in (-1, 1):
         with o.en(s * 0.0400, 0.0, 0.0295, rx=-90):
-            o.revolucion([(0.0190, -0.004), (0.0255, 0.010), (0.0278, 0.030), (0.0285, 0.0600), (0.0295, 0.0640), (0.0295, 0.0740), (0.0280, 0.0770), (0.0262, 0.0765), (0.0255, 0.0660)], "cuero", 14, ["#23282a"] * 4 + ["#15181a"] * 5, suave=50); o.revolucion([(0.0258, 0.0670), (0.0150, 0.0700), (0, 0.0712)], "vidrio_oscuro", 14, suave=180)
+            o.revolucion([(0.0190, -0.004), (0.0255, 0.010), (0.0278, 0.030), (0.0285, 0.0600), (0.0295, 0.0640), (0.0295, 0.0740), (0.0280, 0.0770), (0.0262, 0.0765), (0.0255, 0.0660)], "cuero", 17 if not o.fino else 14, ["#23282a"] * 4 + ["#15181a"] * 5, suave=50); o.revolucion(ralo(o, [(0.0258, 0.0670), (0.0150, 0.0700), (0, 0.0712)], 1), "vidrio_oscuro", 17 if not o.fino else 14, suave=180)
         lofta(o, [[(s * 0.0330 + x * s, y - 0.020, z + 0.0290) for x, z in rect_redondo(w, h, 0.012, 4 if o.fino else 1)] for y, w, h in ((-0.026, 0.040, 0.040), (-0.022, 0.050, 0.047), (0.016, 0.050, 0.047), (0.021, 0.042, 0.042))], "cuero", "#23282a", 50)        # caja del prisma
         with o.en(s * 0.0290, -0.0420, 0.0295, rx=90):             # ocular con su aro de hule
             o.revolucion([(0.0145, 0), (0.0145, 0.0120), (0.0160, 0.0130)], "laton", 11, suave=40); o.revolucion([(0.0160, 0.0130), (0.0178, 0.0160), (0.0180, 0.0310), (0.0160, 0.0350), (0.0125, 0.0345), (0.0112, 0.0290)], "mate", 11, "#17191a", suave=50); o.revolucion([(0.0115, 0.0295), (0, 0.0310)], "vidrio_oscuro", 12)
@@ -84,23 +85,23 @@ def binoculares(o):
     o.tubo(curva([(-0.0600, -0.020, 0.036), (-0.0665, -0.020, 0.020), (-0.0660, 0.010, 0.0030), (-0.030, 0.0350, 0.0026), (0.010, 0.0350, 0.0026), (0.0600, 0.0150, 0.0030), (0.0670, -0.012, 0.018), (0.0600, -0.020, 0.036)], 3 if o.fino else 2), 0.0032, "cuero", 5, CUERO, aplasta=0.5)
 
 
-@objeto("bloqueador_sol", "Protector solar «Sol amable»", "terraza", donde="mesita de la terraza, bolsa de playa", max_tris=250, v=2)
+@objeto("bloqueador_sol", "Protector solar «Sol amable»", "terraza", donde="mesita de la terraza, bolsa de playa", max_tris=250, v=3)
 def bloqueador_sol(o):
     frasco(o, 0.024, 0.13, "et_bloqueador", "#f3b64a", tapa="rosca", c_tapa="#f7f2e6")
 
 
-@objeto("repelente", "Loción de citronela", "terraza", donde="terraza, recibidor", max_tris=250, v=2)
+@objeto("repelente", "Loción de citronela", "terraza", donde="terraza, recibidor", max_tris=250, v=3)
 def repelente(o):
     frasco(o, 0.019, 0.105, "et_repelente", "#a9c49a", tapa="rosca", c_tapa="#f7f2e6")
 
 
 def _suela_viva(o, s, w, l, c, c2, z=0.0165):
     """Suela en capas con la plantilla hundida donde pisa el pie."""
-    o.extrusion(suela(w, l, s), 0.0085, "mate", c2, bisel=0.0015 * o.fino, fondo=True)
+    ns = 5 if o.fino else 2; o.extrusion(suela(w, l, s, ns), 0.0085, "mate", c2, bisel=0.0015 * o.fino, fondo=True)
     with o.en(0, 0, 0.0080):
-        o.extrusion(suela(w * 0.985, l * 0.99, s), z - 0.0080, "mate", c, bisel=0.0030)
+        o.extrusion(suela(w * 0.985, l * 0.99, s, ns), z - 0.0080, "mate", c, bisel=0.0030)
     if o.fino:                                                     # surcos de la suela
-        b = suela(w * 1.004, l * 1.002, s); o.tubo([(x, y, 0.0082) for x, y in b], 0.0008, "mate", 3, mezcla(c2, "#000000", 0.35), cerrado=True)
+        b = suela(w * 1.004, l * 1.002, s, ns); o.tubo([(x, y, 0.0082) for x, y in b], 0.0008, "mate", 3, mezcla(c2, "#000000", 0.35), cerrado=True)
 
 
 def _banda(o, h, y0, y1, ancho, alto, mat, c, nu, z0=0.012, cruza=0.0, hilo=None):
@@ -115,7 +116,7 @@ def _banda(o, h, y0, y1, ancho, alto, mat, c, nu, z0=0.012, cruza=0.0, hilo=None
             pespunte(o, [np.array(f(i / 20, 0.12 + 0.76 * v, 0.0020)) for i in range(21)], hilo, r=0.0005, paso=0.0048, mat=mat)
 
 
-@objeto("sandalias_cuero", "Sandalias de cuero", "terraza", medidas=(0.26, 0.31, 0.066), donde="terraza, junto a la puerta", max_tris=1100, v=2)
+@objeto("sandalias_cuero", "Sandalias de cuero", "terraza", medidas=(0.26, 0.31, 0.066), donde="terraza, junto a la puerta", max_tris=1100, v=3)
 def sandalias_cuero(o):
     """De dos tiras cruzadas de piel cosida sobre plantilla de cuero."""
     for s in (-1, 1):
@@ -123,10 +124,10 @@ def sandalias_cuero(o):
             w, l = 0.100, 0.275; _suela_viva(o, s, w, l, "#c9a06a", "#4a2c18"); h = horma(w, l, s); nu = 18 if o.fino else 8
             _banda(o, h, 0.078, 0.022, 0.040, 0.048, "cuero", "#7a4826", nu, hilo="#e6cf9a"); _banda(o, h, 0.020, 0.074, 0.040, 0.0525, "cuero", "#6a4024", nu, hilo="#e6cf9a")
             if o.fino:
-                b = suela(w * 0.93, l * 0.945, s); pespunte(o, [(x, y, 0.0168) for x, y in [*b, b[0]]], "#8a5f34", r=0.0005, paso=0.006, mat="mate")
+                b = suela(w * 0.93, l * 0.945, s, 4); pespunte(o, [(x, y, 0.0168) for x, y in [*b, b[0]]], "#8a5f34", r=0.0005, paso=0.006, mat="mate")
 
 
-@objeto("sandalias_mar", "Sandalias de playa", "terraza", medidas=(0.26, 0.31, 0.050), donde="terraza, junto a la puerta", max_tris=1060, v=2)
+@objeto("sandalias_mar", "Sandalias de playa", "terraza", medidas=(0.26, 0.31, 0.050), donde="terraza, junto a la puerta", max_tris=1060, v=3)
 def sandalias_mar(o):
     """De hule, de pata de gallo: el botón, las dos ramas que se ensanchan y la plantilla con su franja."""
     for s in (-1, 1):
@@ -139,16 +140,31 @@ def sandalias_mar(o):
                 p = curva([top, ((xm * 1.4 + x) / 2.4, 0.040, 0.0440), (xm * 0.3 + x * 0.7, 0.014, 0.0440), (x, -0.010, 0.0310), (x, -0.024, 0.0140)], 2); n = len(p); o.tubo(p, [0.0050 + 0.0042 * math.sin(PI * min(1, 0.15 + 0.7 * i / (n - 1))) for i in range(n)], "satinado", 6, "#f3e6cc", aplasta=0.42)
 
 
-@objeto("toalla_playa_rollo", "Toalla de playa enrollada", "terraza", medidas=(0.42, 0.120, 0.145), donde="diván, camastro, cesto de la alberca", max_tris=1000, v=2)
+def _cenida(Q, n):
+    """Contorno de una cinta apretada alrededor de los puntos Q (su envolvente), repartido en n pasos iguales."""
+    Q = sorted({(round(y, 6), round(z, 6)) for y, z in Q}); gira = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); H = []
+    for fila in (Q, Q[::-1]):
+        h = []
+        for p in fila:
+            while len(h) > 1 and gira(h[-2], h[-1], p) <= 0:
+                h.pop()
+            h.append(p)
+        H += h[:-1]
+    H = np.array(H + H[:1]); s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(H, axis=0).T))]); t = np.linspace(0, s[-1], n + 1)[:-1]
+    return list(zip(np.interp(t, s, H[:, 0]), np.interp(t, s, H[:, 1])))
+
+
+@objeto("toalla_playa_rollo", "Toalla de playa enrollada", "terraza", medidas=(0.42, 0.120, 0.145), donde="diván, camastro, cesto de la alberca", max_tris=1000, v=3)
 def toalla_playa_rollo(o):
     enrollada(o, 0.0725, 0.408, "rizo", "#f6f1e6", 3.0, nx=4 if o.fino else 3, sem=5, seg=11, listas=[(0.215, 0.250, "#1f7f86"), (0.265, 0.275, "#1f7f86"), (0.290, 0.300, "#1f7f86")])
     for x in (-0.085, 0.085):                                      # cinta que la detiene
-        if o.fino:
-            with o.en(x, 0, 0.0725, ry=90):
-                o.revolucion([(0.0725, -0.006), (0.0738, -0.005), (0.0738, 0.005), (0.0725, 0.006)], "rizo", 16, "#c9a87a", suave=40)
+        g = 0.0725 / 3.55; Q = [((0.0725 - g * q / (2 * PI) + 0.0008) * math.cos(-q - 0.489), 0.0725 + (0.0725 - g * q / (2 * PI) + 0.0008) * math.sin(-q - 0.489)) for q in np.linspace(0, 2 * PI, 40)]      # va ceñida a la espiral y salta el escalón de la orilla
+        Q = _cenida(Q, 30 if o.fino else 15); B = ((-0.007, -0.0010), (-0.006, 0.0006), (0.006, 0.0006), (0.007, -0.0010)) if o.fino else ((-0.007, 0.0004), (0.007, 0.0004)); m = len(Q)
+        k = 1 + 0.012 * math.sin(x * 34 + 5) - 0.035 * abs(x / 0.204) ** 4; P = np.array([(x + dx, k * (y + s * y / 0.0725), k * (z + s * (z - 0.0725) / 0.0725)) for dx, s in B for y, z in Q]); P[:, 2] -= min(0.0, P[:, 2].min()); T = _malla_rejilla(len(B), m, True); q_ = P[T[0]]
+        T = T if np.cross(q_[1] - q_[0], q_[2] - q_[0]) @ (q_[0] - [x, 0, 0.0725]) > 0 else T[:, [0, 2, 1]]; o.malla(P, T, "rizo", "#c9a87a", 50)
 
 
-@objeto("toalla_playa_doblada", "Toallas de playa dobladas", "terraza", medidas=(0.40, 0.30, 0.17), donde="diván, cesto, baño de la suite", max_tris=1300, v=2)
+@objeto("toalla_playa_doblada", "Toallas de playa dobladas", "terraza", medidas=(0.40, 0.30, 0.17), donde="diván, cesto, baño de la suite", max_tris=1300, v=3)
 def toalla_playa_doblada(o):
     z = 0.0
     for i, (c, cb) in enumerate((("#f6f1e6", "#2f8f94"), ("#2f8f94", "#f6f1e6"), ("#f6f1e6", "#c9764a"))):
@@ -158,11 +174,11 @@ def toalla_playa_doblada(o):
         z += g - 0.0010
 
 
-@objeto("cesto_toallas", "Cesto con toallas de alberca", "terraza", medidas=(0.50, 0.50, 0.56), donde="junto a la alberca de la suite", max_tris=3300, v=2)
+@objeto("cesto_toallas", "Cesto con toallas de alberca", "terraza", medidas=(0.50, 0.50, 0.56), donde="junto a la alberca de la suite", max_tris=3300, v=3)
 def cesto_toallas(o):
     """Canasto de fibra con su panza y su boca trenzada, y las toallas enrolladas de pie, cada una a su altura."""
     n = 24; c2 = mezcla(TEJIDO, "#6a4a24", 0.35)
-    o.revolucion([(0, 0.001), (0.185, 0), (0.197, 0.006), (0.208, 0.040), (0.226, 0.150), (0.234, 0.260), (0.2300, 0.3640)], "mimbre", n, [c2, c2, c2, TEJIDO, TEJIDO, TEJIDO, TEJIDO], suave=70); o.revolucion([(0.2230, 0.3660), (0.222, 0.250), (0.198, 0.050), (0, 0.045)], "mimbre", n, mezcla(TEJIDO, "#3a2410", 0.45), suave=70)
+    redondo(o, [(0, 0.001), (0.185, 0), (0.197, 0.006), (0.208, 0.040), (0.226, 0.150), (0.234, 0.260), (0.2300, 0.3640)], "mimbre", n, [c2, c2, c2, TEJIDO, TEJIDO, TEJIDO, TEJIDO], trama=0.12, suave=70); redondo(o, [(0.2230, 0.3660), (0.222, 0.250), (0.198, 0.050), (0, 0.045)], "mimbre", n, mezcla(TEJIDO, "#3a2410", 0.45), trama=0.12, suave=70)
     m = 156 if o.fino else 52
     for f in (0, PI):                                              # orilla trenzada
         o.tubo([((0.2265 + 0.0065 * math.cos(q * 26 + f)) * math.cos(q), (0.2265 + 0.0065 * math.cos(q * 26 + f)) * math.sin(q), 0.3690 + 0.0060 * math.sin(q * 26 + f)) for q in np.linspace(0, 2 * PI, m + 1)[:-1]], 0.0075, "mimbre", 3, (TEJIDO, c2)[f > 0], cerrado=True)
@@ -202,13 +218,14 @@ def _piel(o, f, m, n, mat, c, cierra=True, voltea=False):
     o.malla(P, T if fuera != voltea else T[:, [0, 2, 1]], mat, np.array(c) if isinstance(c, list) else c, 80); return P
 
 
-@objeto("traje_bano_coral", "Traje de baño coral", "terraza", donde="colgado en la terraza", max_tris=1340, v=2)
+@objeto("traje_bano_coral", "Traje de baño coral", "terraza", donde="colgado en la terraza", max_tris=1340, v=3)
 def traje_bano_coral(o):
     """De una pieza, colgado de sus tirantes: escote redondo, pierna alta, cintura entallada y fruncido al frente."""
-    n, m = (56, 20) if o.fino else (30, 9); W = lambda z: 0.128 - 0.030 * math.exp(-((z + 0.385) / 0.085) ** 2) + 0.010 * math.exp(-((z + 0.52) / 0.07) ** 2)
+    n, m = (76, 20) if o.fino else (32, 9); W = lambda z: 0.128 - 0.030 * math.exp(-((z + 0.385) / 0.085) ** 2) + 0.010 * math.exp(-((z + 0.52) / 0.07) ** 2)
 
     def orillas(a):
-        q = abs(math.cos(a)); frente = math.sin(a) > 0; tira = math.exp(-((q - 0.66) / 0.17) ** 2); arriba = -0.235 + (0.052 if frente else 0.030) * tira - (0.0 if frente else 0.060) * (1 - q)
+        q = abs(math.cos(a)); frente = math.sin(a) > 0; pico, hondo, qs = (-0.184, 0.074, 0.64) if frente else (-0.207, 0.105, 0.64)      # escote en U y sisa en curva, que nacen del tirante
+        arriba = pico - (hondo * (1 - (q / qs) ** 2.4) if q < qs else (0.046 if frente else 0.023) * math.sin(PI / 2 * (q - qs) / (1 - qs)))
         return arriba, -0.690 + (0.205 if frente else 0.165) * max(0.0, (q - 0.13) / 0.87) ** 0.62
 
     def f(i, j, sale=0.0):
@@ -227,10 +244,10 @@ def traje_bano_coral(o):
             o.tubo([(px, py, 0) for px, py in rect_redondo(0.0165, 0.0110, 0.002, 1)], 0.0011, "textil", 3, "#b8975a", cerrado=True)
 
 
-@objeto("short_bano", "Short de baño estampado", "terraza", donde="colgado en la terraza", max_tris=900, v=2)
+@objeto("short_bano", "Short de baño estampado", "terraza", donde="colgado en la terraza", max_tris=900, v=3)
 def short_bano(o):
     """Dos piernas de verdad, pretina fruncida con su cordón, bolsa atrás, bies en la orilla y hojas de palma estampadas."""
-    c, c2 = "#2f7f8a", "#f3e6c6"; n, m = (30, 14) if o.fino else (18, 8)
+    c, c2 = "#2f7f8a", "#f3e6c6"; n, m = (30, 14) if o.fino else (16, 8)
 
     def pierna(s, z, a, sale=0.0):                                 # contorno en D: arriba las dos comparten la costura de en medio
         v = (-z - 0.030) / 0.380; w = 0.162 + 0.040 * v; tiro = max(0.0, (-z - 0.205) / 0.205); xi = -0.016 + 0.040 * tiro ** 0.7; ca, sa = math.cos(a), math.sin(a)
@@ -243,18 +260,28 @@ def short_bano(o):
         for fr in (1, -1):                                         # hojitas sueltas: pegadas a la tela, cada una con su giro
             for fila in range(5):
                 for col in range(3):
-                    a0 = fr * PI * (0.26 + 0.24 * col + 0.06 * (fila % 2)); z0 = -0.100 - 0.058 * fila - 0.020 * (col % 2); gi = g.uniform(0, 2 * PI); L = 0.024; k += 1
+                    a0 = fr * PI * (0.26 + 0.24 * col + 0.06 * (fila % 2)); z0 = -0.100 - 0.058 * fila - 0.020 * (col % 2); gi = g.uniform(0, 2 * PI); L = 0.0175 if (fila + col) % 2 == 0 else 0.017; k += 1
                     t0 = math.copysign(abs(math.cos(a0)) ** 0.62, math.cos(a0)); pt = lambda u, v, t0=t0, z0=z0: (lambda t: pierna(s, z0 + v, fr * math.acos(math.copysign(abs(t) ** (1 / 0.62), t)), 0.0012))(max(-0.93, min(0.93, t0 * 0.86 + u / 0.092)))
+                    if (fila + col) % 2 == 0:                      # hibisco de cinco pétalos, con su centro y su pistilo
+                        cf = c2 if k % 3 else "#f0a25a"
+                        for h in range(5):
+                            b_ = gi + h * 2 * PI / 5; pe = ((0.30, 0.66), (0.62, 0.62), (1.0, 0.36), (1.06, 0.0), (0.96, -0.38), (0.60, -0.60), (0.30, -0.64)) if o.fino else ((1.0, 0.40), (1.0, -0.40))
+                            q = np.array([pt(0, 0)] + [pt(L * r_ * math.cos(b_ + t_), L * r_ * math.sin(b_ + t_)) for r_, t_ in pe]); T = [(0, i, i + 1) for i in range(1, len(pe))]
+                            T = T if np.cross(q[1] - q[0], q[2] - q[0])[1] * fr > 0 else [(x_, z_, y_) for x_, y_, z_ in T]; o.malla(q, T, "textil", mezcla(cf, "#ffffff", 0.10 * (h % 2)), 180)
+                        if o.fino:
+                            q = np.array([pt(0, 0)] + [pt(L * 0.24 * math.cos(h * PI / 3), L * 0.24 * math.sin(h * PI / 3)) for h in range(6)]) + [0, fr * 0.0005, 0]; T = [(0, 1 + h, 1 + (h + 1) % 6) for h in range(6)]
+                            T = T if np.cross(q[1] - q[0], q[2] - q[0])[1] * fr > 0 else [(x_, z_, y_) for x_, y_, z_ in T]; o.malla(q, T, "textil", "#c9542f", 180)
+                        continue
                     for d in (-0.75, 0, 0.75) if o.fino else (0,):
                         ca, sa = math.cos(gi + d), math.sin(gi + d); hj = [(0, 0), (0.42, 0.21), (1, 0), (0.42, -0.21)]; LL = L * (1 if d == 0 else 0.8); an = 1.5 if not o.fino else 1.0
                         Q = [pt((u * ca - v * an * sa) * LL, (u * sa + v * an * ca) * LL) for u, v in hj]; q = np.array(Q); T = [(0, 1, 2), (0, 2, 3)]
-                        T = T if np.cross(q[1] - q[0], q[2] - q[0])[1] * fr > 0 else [(0, 2, 1), (0, 3, 2)]; o.malla(q, T, "textil", c2 if (fila + col) % 3 else "#f0a25a", 180)
+                        T = T if np.cross(q[1] - q[0], q[2] - q[0])[1] * fr > 0 else [(0, 2, 1), (0, 3, 2)]; o.malla(q, T, "textil", "#7fc0b0", 180)
     for s, l in ((-1, 0.115), (1, 0.092)):                         # cordón
         o.tubo(curva([(s * 0.004, 0.0525, -0.046), (s * 0.012, 0.0570, -0.060), (s * (0.018 + 0.006 * (s < 0)), 0.0660, -0.046 - l * 0.6), (s * 0.014, 0.0680, -0.046 - l)], 2), 0.0019, "textil", 4, "#f6f1e6")
     o.tubo([(-0.105, 0.0300, -0.034), (-0.030, 0.0140, -0.004), (0, 0.0100, 0.003), (0.030, 0.0140, -0.004), (0.105, 0.0300, -0.034)], 0.0022, "textil", 4, c2)
 
 
-@objeto("toalla_colgada_rayas", "Toalla de playa colgada", "terraza", donde="colgada en la terraza o la baranda", max_tris=1510, v=2)
+@objeto("toalla_colgada_rayas", "Toalla de playa colgada", "terraza", donde="colgada en la terraza o la baranda", max_tris=1510, v=3)
 def toalla_colgada_rayas(o):
     """Colgada de un gancho por la mitad: del gancho nacen los pliegues, que se abren al bajar; las orillas caen en picos."""
     n = 72 if o.fino else 22; R = [(0.060, 0.150), (0.190, 0.225), (0.330, 0.420), (0.465, 0.500), (0.610, 0.700), (0.750, 0.785)]; e = 0.0008
@@ -262,16 +289,16 @@ def toalla_colgada_rayas(o):
 
     def f(i, j):
         z = Z[i]; v = max(0.0, z) / 0.855; a = 2 * PI * j / n; w = 0.020 + 0.128 * min(1.0, v * 2.2) ** 0.62; g = 0.016 + 0.036 * min(1.0, v * 2.6); pl = 1 + (0.10 + 0.20 * v) * math.sin(a * 7 + 0.8 * math.sin(v * 5)) + 0.08 * math.sin(a * 3 + 1)
-        cae = 0.075 * v ** 2 * math.cos(a * 2) - 0.018 * v * math.sin(a * 7)
+        cae = 0.055 * v ** 2 * math.cos(a * 2) - 0.018 * v * math.sin(a * 7)
         if z < 0:
             w, g = 0.010, 0.008
         return (w * math.cos(a) * pl, 0.034 + g * math.sin(a) * pl, 0.014 - z - cae)
     col = [mezcla("#f3a93c", "#f3a93c", 0) if any(a_ < z < b_ for a_, b_ in R) else mezcla("#fbf6ea", "#fbf6ea", 0) for z in Z for _ in range(n)]
-    P = _piel(o, f, len(Z), n, "rizo", col); _piel(o, lambda i, j: P[(len(Z) - 1 - i * 5) * n + j] * [0.95, 0.985, 1], 2, n, "rizo", "#cfc8b6", voltea=True); o.tubo(P[-n:], 0.0042, "rizo", 3, "#fbf6ea", cerrado=True)
+    P = _piel(o, f, len(Z), n, "rizo", col); r_ = [len(Z) - 1 - 3 * q for q in range(6)] if o.fino else [len(Z) - 1, len(Z) - 6]; _piel(o, lambda i, j: P[r_[i] * n + j] * [0.93, 1, 1] - [0, 0.0045 * math.sin(2 * PI * j / n) + 0.0006, 0], len(r_), n, "rizo", "#cfc8b6", voltea=True); o.tubo(P[-n:], 0.0042, "rizo", 3, "#fbf6ea", cerrado=True)
     o.tubo(curva([(-0.012, 0.034, 0.018), (-0.008, 0.020, 0.034), (0.008, 0.020, 0.034), (0.012, 0.034, 0.018)], 2), 0.0026, "rizo", 4, "#c9b48a")
 
 
-@objeto("vaso_vela_barro", "Farolito de barro calado", "terraza", medidas=(0.13, 0.13, 0.15), donde="mesita o piso de la terraza", max_tris=1410, v=2)
+@objeto("vaso_vela_barro", "Farolito de barro calado", "terraza", medidas=(0.13, 0.13, 0.15), donde="mesita o piso de la terraza", max_tris=1410, v=3)
 def vaso_vela_barro(o):
     """Vasija de barro con panza, calada a mano en gotas: por los huecos se ve la vela y la pared tiene su grueso."""
     N, F, c, ci = 8, 3, "#b9623c", "#e39a5e"; m = 16 if o.fino else 8; z0, z1 = 0.026, 0.118
@@ -283,7 +310,7 @@ def vaso_vela_barro(o):
         for i in range(N):
             ac = 2 * PI * (i + 0.5 * (k % 2)) / N; zc = z0 + (z1 - z0) * (k + 0.5) / F; da, dz = PI / N, (z1 - z0) / F / 2; b = len(P)
             for j in range(m):
-                q = 2 * PI * (j + 0.5) / m; cq, sq = math.cos(q), math.sin(q); e = 1 / max(abs(cq), abs(sq)); gota = 0.56 * (1 - 0.20 * sq)
+                q = 2 * PI * j / m; cq, sq = math.cos(q), math.sin(q); e = 1 / max(abs(cq), abs(sq)); gota = 0.56 * (1 - 0.20 * sq)
                 P += [pto(ac + da * cq * e, zc + dz * sq * e), pto(ac + da * gota * cq, zc + dz * 0.70 * sq), pto(ac + da * gota * cq * 0.96, zc + dz * 0.67 * sq, 0.0052)]; C += [mezcla(c, c, 0), mezcla(c, "#e8a06a", 0.45), mezcla(ci, ci, 0)]
             for j in range(m):
                 a_, b_ = b + j * 3, b + (j + 1) % m * 3; T += [(a_, b_, b_ + 1), (a_, b_ + 1, a_ + 1), (a_ + 1, b_ + 1, b_ + 2), (a_ + 1, b_ + 2, a_ + 2)]
@@ -317,7 +344,7 @@ def agave_maceta(o):
     grava(o, 0.132, 0.203, n=40, hueco=0.075, sem=4, d=0.011)
 
 
-@objeto("jarra_agua_fresca", "Jarra de agua fresca con frutas", "terraza", medidas=(0.185, 0.13, 0.225), donde="mesita de la terraza, mesa de la alberca", max_tris=1250, v=2)
+@objeto("jarra_agua_fresca", "Jarra de agua fresca con frutas", "terraza", medidas=(0.185, 0.13, 0.225), donde="mesita de la terraza, mesa de la alberca", max_tris=1250, v=3)
 def jarra_agua_fresca(o):
     """Jarra soplada con pico y asa; adentro, rodajas con su cáscara y sus gajos, hielos y yerbabuena."""
     n = 30 if o.fino else 18; pf = [(0.0480, 0.0), (0.0560, 0.0040), (0.0610, 0.0300), (0.0630, 0.0900), (0.0580, 0.1450), (0.0535, 0.1780), (0.0560, 0.2080), (0.0585, 0.2220), (0.0570, 0.2235), (0.0535, 0.2080), (0.0510, 0.1780)]
@@ -327,9 +354,9 @@ def jarra_agua_fresca(o):
     _piel(o, f, len(pf), n, "cristal", None); o.revolucion([(0, 0.0075), (0.0480, 0.0075), (0.0560, 0.0120), (0.0590, 0.0900), (0.0545, 0.1450), (0.0525, 0.1620)], "cristal", 16, suave=80)
     o.revolucion([(0.0528, 0.1622), (0, 0.1618)], "vidrio_color", 18, "#f4c3b0")
     o.tubo(curva([(-0.0530, 0, 0.196), (-0.0840, 0, 0.203), (-0.1080, 0, 0.180), (-0.1090, 0, 0.128), (-0.0900, 0, 0.082), (-0.0610, 0, 0.060)], 3 if o.fino else 2), 0.0062, "cristal", 5)
-    for i in range(8 if o.fino else 6):
-        a = i * 2.4; c, pul = (("#e8b02e", "#f7dc7a"), ("#7fae2e", "#d3e58a"), ("#e2703a", "#f7b06a"))[i % 3]; k = 24 if o.fino else 9; R = 0.0185
-        with o.en(0.034 * math.cos(a), 0.034 * math.sin(a), 0.030 + (0.0165 if o.fino else 0.021) * i, rz=math.degrees(a), rx=68 + 14 * math.sin(i * 1.7), ry=10 * math.sin(i * 2.3)):
+    for i in range(8 if o.fino else 5):
+        a = i * 2.4; c, pul = (("#e8b02e", "#f7dc7a"), ("#7fae2e", "#d3e58a"), ("#e2703a", "#f7b06a"))[i % 3]; k = 24 if o.fino else 12; R = 0.0185
+        with o.en(0.034 * math.cos(a), 0.034 * math.sin(a), 0.030 + (0.0165 if o.fino else 0.026) * i, rz=math.degrees(a), rx=68 + 14 * math.sin(i * 1.7), ry=10 * math.sin(i * 2.3)):
             for sg in (1, -1):                                     # las dos caras: cáscara, blanco y gajos
                 P = [(0, 0, sg * 0.0020)] + [(R * q * math.cos(2 * PI * j / k), R * q * math.sin(2 * PI * j / k), sg * 0.0020) for q in (0.80, 0.90, 1.0) for j in range(k)]; blanco = mezcla("#fbf6dc", "#fbf6dc", 0)
                 C = [blanco] + [(mezcla(pul, pul, 0) if j % 3 else blanco) for j in range(k)] + [blanco] * k + [mezcla(c, c, 0)] * k; T = [(0, 1 + j, 1 + (j + 1) % k) for j in range(k)] + [t for q in (0, 1) for j in range(k) for t in ((1 + q * k + j, 1 + (q + 1) * k + j, 1 + (q + 1) * k + (j + 1) % k), (1 + q * k + j, 1 + (q + 1) * k + (j + 1) % k, 1 + q * k + (j + 1) % k))] if o.fino or sg > 0 else [(0, 1 + 2 * k + j, 1 + 2 * k + (j + 1) % k) for j in range(k)]

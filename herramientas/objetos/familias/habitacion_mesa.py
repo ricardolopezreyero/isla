@@ -6,8 +6,8 @@ import math
 import numpy as np
 
 from familias.habitacion import ATLAS, CUERO, CUERO_OSC, IMP, NOCHE, ORO, cara, etiqueta, hoja, libro
-from lib import PI, circulo, curva, mezcla, objeto, rect_redondo
-from telas import anillo, bordado, flecos, grava, lofta, losa, pespunte, ralo
+from lib import PI, circulo, color, curva, mezcla, objeto, rect_redondo
+from telas import anillo, bordado, flecos, grava, lofta, losa, pespunte, ralo, redondo
 
 _RLR = "Ricardo López Reyero"
 
@@ -31,7 +31,7 @@ def reloj_buro(o):
         o.tubo([(-a, 0.0252, z0), (a, 0.0252, z0), (a, 0.0252, z1), (-a, 0.0252, z1)], 0.0009, "madera_obj", 4, "ebano", cerrado=True)
 
 
-@objeto("base_carga", "Base de carga con teléfono", "buró", medidas=(0.106, 0.185, 0.019), donde="buró, escritorio", max_tris=400, v=2)
+@objeto("base_carga", "Base de carga con teléfono", "buró", medidas=(0.106, 0.185, 0.019), donde="buró, escritorio", max_tris=400, v=3)
 def base_carga(o):
     """Disco de cuero cosido con aro de latón y un teléfono de cantos redondos, cámara abajo y pantalla de vidrio."""
     o.revolucion([(0.050, 0), (0.0525, 0.0012), (0.0530, 0.0050), (0.0515, 0.0066)], "laton", 20, suave=60); o.revolucion([(0.0518, 0.0064), (0.0500, 0.0078), (0, 0.0080)], "cuero", 18, CUERO_OSC)
@@ -39,6 +39,10 @@ def base_carga(o):
         losa(o, 0.0715, 0.1480, 0.0078, "satinado", "#2b2f33", re=0.0110, canto=0.0026, n=4 if o.fino else 3)
         with o.en(0, 0, 0.00785):
             o.extrusion(rect_redondo(0.0672, 0.1437, 0.0092, 4 if o.fino else 3), 0.0003, "vidrio_oscuro")
+        hoja(o, "pantalla", 0.0628, 0.1332, z=0.00835)             # la hora en la pantalla dormida
+        if o.fino:                                                 # la cámara de enfrente
+            with o.en(0, 0.0692, 0.00815):
+                o.cilindro(0.0014, 0.0001, "satinado", 12, "#05080a")
         for z in (0.026, 0.040):                                   # botones del costado
             with o.en(0.0358, z, 0.0030):
                 o.caja(0.0010, 0.0100, 0.0018, "satinado", "#565c62")
@@ -97,17 +101,21 @@ def libreta_pluma(o):
                 anillo(o, 0.0048, 0.0004, "laton", n=12, lados=4)
 
 
-@objeto("jarra_noche", "Jarra de noche con su vaso", "buró", medidas=(0.095, 0.095, 0.226), donde="buró", max_tris=640, v=2)
+@objeto("jarra_noche", "Jarra de noche con su vaso", "buró", medidas=(0.095, 0.095, 0.226), donde="buró", max_tris=640, v=3)
 def jarra_noche(o):
     """Jarra soplada con fondo grueso y el vaso boca abajo sobre el cuello; el agua llega al hombro."""
     o.revolucion(ralo(o, [(0, 0.0012), (0.032, 0.0012), (0.037, 0), (0.0435, 0.0045), (0.0465, 0.020), (0.0472, 0.050), (0.0445, 0.085), (0.0380, 0.110), (0.0290, 0.128), (0.0252, 0.140), (0.0246, 0.152), (0.0262, 0.158), (0.0240, 0.1585)], 1, 2, 4, 7, 9), "cristal", 18, suave=70)
-    o.revolucion([(0.040, 0.0062), (0.0440, 0.022), (0.0447, 0.050), (0.0418, 0.0840), (0.0385, 0.0985)], "cristal", 15, suave=80); o.revolucion([(0.0385, 0.0985), (0, 0.0980)], "cristal", 15)
+    o.revolucion([(0.040, 0.0062), (0.0440, 0.022), (0.0447, 0.050), (0.0418, 0.0840), (0.0385, 0.0985)], "vidrio_color", 15, "#b9dcd8", suave=80); o.revolucion([(0.0385, 0.0985), (0, 0.0980)], "vidrio_color", 15, "#d3ebe6")
     with o.en(0, 0, 0.1390):                                       # vaso: pared con grueso y fondo de lente
         o.revolucion(ralo(o, [(0.0296, 0.0004), (0.0306, 0), (0.0318, 0.0012), (0.0338, 0.0780), (0.0325, 0.0855), (0.0290, 0.0868), (0, 0.0860)], 1), "cristal", 17, suave=60)
         o.revolucion([(0, 0.0740), (0.0290, 0.0755), (0.0318, 0.0720), (0.0296, 0.0004)], "cristal", 14)
     if o.fino:                                                     # tres hilos de vidrio en el cuello
         for z in (0.1300, 0.1325, 0.1350):
             anillo(o, 0.0286 - (z - 0.1280) * 0.32, 0.0006, "cristal", n=20, lados=4, z=z)
+        for i in range(26):                                        # burbujitas pegadas al vidrio, de agua que lleva rato quieta
+            a, z = i * 2.4, 0.012 + 0.078 * ((i * 0.618) % 1)
+            with o.en(0.0400 * math.cos(a), 0.0400 * math.sin(a), z):
+                o.esfera(0.0007 + 0.0004 * (i % 3), "cristal", 5, 4)
 
 
 @objeto("lentes_lectura", "Lentes de carey", "buró", medidas=(0.142, 0.145, 0.045), donde="sobre un libro o el buró", max_tris=610, v=2)
@@ -168,7 +176,7 @@ def novela_boca_abajo(o):
             o.malla(B, [t for i in range(6) for t in ((2 * i, 2 * i + 2, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 1))], "papel", "#ddd0b0", 180)
 
 
-@objeto("difusor_varas", "Difusor de varitas", "buró", medidas=(0.086, 0.079, 0.26), donde="buró, lavabo, consola", max_tris=430, v=2)
+@objeto("difusor_varas", "Difusor de varitas", "buró", medidas=(0.086, 0.079, 0.26), donde="buró, lavabo, consola", max_tris=430, v=3)
 def difusor_varas(o):
     o.revolucion(ralo(o, [(0, 0.001), (0.0270, 0.001), (0.0305, 0), (0.0330, 0.0028), (0.0335, 0.0100), (0.0335, 0.0520), (0.0310, 0.0600), (0.0220, 0.0660), (0.0145, 0.0700), (0.0130, 0.0760), (0.0130, 0.0830), (0.0150, 0.0850), (0.0120, 0.0852)], 1, 6, 9), "vidrio_color", 14, "#c89a5a", suave=60)
     etiqueta(o, "et_difusor", 0.0336, 0.0110, 0.0500)
@@ -181,22 +189,27 @@ def difusor_varas(o):
             o.revolucion([(0.0133, 0), (0.0142, 0.0006), (0.0142, 0.0052), (0.0133, 0.0058)], "madera_obj", 18, "ebano", suave=40)
 
 
-@objeto("bocina_tela", "Bocina forrada de tela", "buró", medidas=(0.17, 0.085, 0.104), donde="consola, buró", max_tris=830, v=2)
+@objeto("bocina_tela", "Bocina forrada de tela", "buró", medidas=(0.17, 0.085, 0.104), donde="consola, buró", max_tris=830, v=3)
 def bocina_tela(o):
     C_ = lambda w, d, z: [(x, y, z) for x, y in rect_redondo(w, d, d * 0.48, 9 if o.fino else 6)]
     lofta(o, [C_(0.150, 0.066, 0.0), C_(0.156, 0.072, 0.0026)], "satinado", "#22262a", 50); lofta(o, [C_(0.1655, 0.0815, 0.0026), C_(0.170, 0.085, 0.0070), C_(0.170, 0.085, 0.0860), C_(0.166, 0.081, 0.0910)], "textil", "#8a9a98", 60, tapas=(True, False))
     lofta(o, [C_(0.1645, 0.0795, 0.0905), C_(0.1645, 0.0795, 0.0965), C_(0.1605, 0.0755, 0.0995), C_(0.1420, 0.0570, 0.0998)], "madera_obj", "nogal", 40, tapas=(False, True))
     for i, x in enumerate((-0.030, 0, 0.030)):                     # tres botones con su aro
         with o.en(x, 0, 0.0996):
-            o.revolucion([(0.0072, 0), (0.0070, 0.0010), (0.0052, 0.0012), (0, 0.0009)], "satinado", 12, "#e8e0d0", suave=40)
-            if o.fino:
-                with o.en(0, 0, 0.0012):
-                    o.caja(0.0042, 0.0008, 0.0002, "satinado", "#4a5258")
-                    if i == 2:
-                        o.caja(0.0008, 0.0042, 0.0002, "satinado", "#4a5258")
+            o.revolucion([(0.0072, 0), (0.0070, 0.0010), (0.0052, 0.0012), (0, 0.0009)], "satinado", 10, "#e8e0d0", suave=40)
+            with o.en(0, 0, 0.0014):                               # menos, prender y más, con su signo grabado
+                if i == 1:
+                    anillo(o, 0.0025, 0.0004, "satinado", "#3a4248", n=14 if o.fino else 8, lados=3)
+                else:
+                    o.lamina(0.0058, 0.0011, "satinado", "#3a4248"); o.lamina(0.0011, 0.0058, "satinado", "#3a4248") if i == 0 else None
     o.tubo(curva([(0.082, -0.006, 0.080), (0.094, -0.004, 0.075), (0.096, 0.0, 0.055), (0.093, 0.004, 0.042), (0.084, 0.006, 0.040)], 2), 0.0032, "cuero", 5, CUERO, aplasta=0.5)
     with o.en(-0.058, 0.0424, 0.014):
         o.caja(0.018, 0.0010, 0.007, "laton")
+    with o.en(0.066, 0.0425, 0.080, rx=-90):                       # lucecita de que está conectada
+        o.cilindro(0.0014, 0.0008, "luz_pantalla", 6, "#8fe0c8")
+    if o.fino:                                                     # costura de la funda, por la orilla de arriba y la de abajo
+        for z in (0.0105, 0.0845):
+            q = rect_redondo(0.1706, 0.0856, 0.0411, 9); pespunte(o, [(x, y, z) for x, y in [*q, q[0]]], "#5f706e", r=0.0005, paso=0.0050)
 
 
 # ── Minibar y café ──────────────────────────────────────────────────────────────────────────────────────────
@@ -227,17 +240,17 @@ def cafetera_capsulas(o):
             o.revolucion([(0.0095, 0), (0.0092, 0.0026), (0.0074, 0.0030), (0, 0.0026)], "laton", 8, suave=40)
 
 
-@objeto("capsulas_cafe", "Cápsulas de café en su caja", "minibar", medidas=(0.21, 0.125, 0.053), donde="minibar, junto a la cafetera", max_tris=1010, v=2)
+@objeto("capsulas_cafe", "Cápsulas de café en su caja", "minibar", medidas=(0.21, 0.125, 0.053), donde="minibar, junto a la cafetera", max_tris=1010, v=3)
 def capsulas_cafe(o):
     losa(o, 0.21, 0.125, 0.0225, "madera_obj", "nogal", re=0.006, canto=0.002, n=2)
     for i, c in enumerate(("#8a5a2a", "#24506a", "#7a1f1f", "#c9a24a", "#2f5a4a", "#1f1f22", "#b9512f", "#8a7a9a", "#c9a24a", "#24506a")):
         x, y = -0.078 + (i % 5) * 0.039, -0.027 + (i // 5) * 0.054
         with o.en(x, y, 0.0226):                                   # el hueco donde encaja, y la cápsula con su reborde
             o.revolucion([(0.0190, 0.0001), (0, 0.0002)], "madera_obj", 12, "#24130a") if o.fino else None
-            o.revolucion(ralo(o, [(0.0176, 0.0), (0.0182, 0.0008), (0.0178, 0.0018), (0.0148, 0.0024), (0.0142, 0.0060), (0.0118, 0.0245), (0.0090, 0.0282), (0.0060, 0.0276), (0, 0.0280)], 1, 3, 4, 7), "brillo", 11, [c, c, mezcla(c, "#ffffff", 0.10)] + [c] * 5 + [mezcla(c, "#ffffff", 0.15)] if o.fino else c, suave=50)
+            o.revolucion(ralo(o, [(0.0176, 0.0), (0.0182, 0.0008), (0.0178, 0.0018), (0.0148, 0.0024), (0.0142, 0.0060), (0.0118, 0.0245), (0.0090, 0.0282), (0.0060, 0.0276), (0, 0.0280)], 0, 3, 4, 7), "brillo", 11, [c, c, mezcla(c, "#ffffff", 0.10)] + [c] * 5 + [mezcla(c, "#ffffff", 0.15)] if o.fino else c, suave=50)
 
 
-@objeto("hervidor", "Hervidor de cuello de cisne", "minibar", medidas=(0.27, 0.165, 0.192), donde="minibar", max_tris=1060, v=2)
+@objeto("hervidor", "Hervidor de cuello de cisne", "minibar", medidas=(0.27, 0.165, 0.192), donde="minibar", max_tris=1060, v=3)
 def hervidor(o):
     o.revolucion([(0.074, 0), (0.0800, 0.0022), (0.0805, 0.0120), (0.0770, 0.0170), (0.0600, 0.0182)], "satinado", 18, "#2a2a2c", suave=50)
     with o.en(0, 0, 0.018):
@@ -247,7 +260,7 @@ def hervidor(o):
             o.revolucion([(0.0050, 0), (0.0045, 0.0045), (0.0092, 0.0090), (0.0112, 0.0150), (0.0088, 0.0205), (0, 0.0225)], "madera_obj", 12, "nogal", suave=80)
         q = curva([(-0.064, 0, 0.028), (-0.092, 0, 0.034), (-0.106, 0, 0.066), (-0.110, 0, 0.108), (-0.124, 0, 0.143), (-0.144, 0, 0.150), (-0.155, 0, 0.143)], 3 if o.fino else 2)
         o.tubo(q, [0.0118 - 0.0066 * (i / (len(q) - 1)) ** 0.6 for i in range(len(q))], "acero_cepillado", 7, tapas=False)
-        o.tubo(curva([(0.049, 0, 0.122), (0.076, 0, 0.138), (0.103, 0, 0.134), (0.113, 0, 0.108), (0.110, 0, 0.066), (0.098, 0, 0.040)], 2), [0.0060, 0.0075, 0.0088, 0.0098, 0.0105, 0.0108, 0.0106, 0.0104, 0.0100, 0.0092, 0.0070], "madera_obj", 7, "nogal", aplasta=0.8)
+        o.tubo(curva([(0.049, 0, 0.122), (0.076, 0, 0.138), (0.103, 0, 0.134), (0.113, 0, 0.108), (0.110, 0, 0.066), (0.098, 0, 0.040)], 4 if o.fino else 2), np.interp(np.linspace(0, 10, 21 if o.fino else 11), range(11), [0.0060, 0.0075, 0.0088, 0.0098, 0.0105, 0.0108, 0.0106, 0.0104, 0.0100, 0.0092, 0.0070]), "madera_obj", 7, "nogal", aplasta=0.8, suave=80)
         with o.en(0.0715, 0, 0.0040):
             o.caja(0.010, 0.016, 0.012, "satinado", "#2a2a2c", r=0.002)
         if o.fino:
@@ -294,17 +307,17 @@ def caja_tes(o):
                 o.caja(0.009, 0.0004, 0.009, "papel", "#fbf8f0")
 
 
-@objeto("hielera_cuarto", "Hielera de latón y piel", "minibar", medidas=(0.222, 0.165, 0.238), donde="minibar", max_tris=960, v=2)
+@objeto("hielera_cuarto", "Hielera de latón y piel", "minibar", medidas=(0.222, 0.165, 0.238), donde="minibar", max_tris=960, v=3)
 def hielera_cuarto(o):
     o.revolucion([(0.0680, 0), (0.0750, 0.0010), (0.0765, 0.0045), (0.0765, 0.0100)], "laton", 17, suave=50); o.revolucion([(0.0772, 0.0085), (0.0778, 0.0095), (0.0800, 0.1690), (0.0790, 0.1705)], "cuero", 17, CUERO, suave=50)
     o.revolucion([(0.0790, 0.1700), (0.0815, 0.1715), (0.0820, 0.1800), (0.0800, 0.1830), (0.0760, 0.1830)], "laton", 17, suave=50)
     o.revolucion(ralo(o, [(0.0790, 0.1832), (0.0822, 0.1850), (0.0815, 0.1920), (0.0700, 0.2010), (0.0450, 0.2085), (0.0120, 0.2105), (0, 0.2105)], 5), "laton", 17, suave=60)
     with o.en(0, 0, 0.2100):
-        o.revolucion([(0.0052, 0), (0.0045, 0.0050), (0.0100, 0.0095), (0.0128, 0.0165), (0.0100, 0.0235), (0, 0.0260)], "madera_obj", 14, "nogal", suave=80)
+        o.revolucion([(0.0052, 0), (0.0045, 0.0050), (0.0100, 0.0095), (0.0128, 0.0165), (0.0100, 0.0235), (0, 0.0260)], "madera_obj", 10, "nogal", suave=80)
     for s in (-1, 1):                                              # asas con su placa
         with o.en(s * 0.0800, 0, 0.130, ry=s * 90):
-            losa(o, 0.050, 0.020, 0.0025, "laton", re=0.008, canto=0.0008, n=2)
-        o.tubo(curva([(s * 0.080, 0, 0.146), (s * 0.098, 0, 0.148), (s * 0.107, 0, 0.130), (s * 0.107, 0, 0.108), (s * 0.098, 0, 0.092), (s * 0.080, 0, 0.114)], 2 if o.fino else 1), 0.0046, "laton", 6)
+            losa(o, 0.052, 0.020, 0.0025, "laton", re=0.008, canto=0.0008, n=1)
+        o.tubo(curva([(s * 0.080, 0, 0.146), (s * 0.097, 0, 0.146), (s * 0.1065, 0, 0.138), (s * 0.1065, 0, 0.122), (s * 0.097, 0, 0.114), (s * 0.080, 0, 0.114)], 4 if o.fino else 2), 0.0042, "laton", 6 if o.fino else 4, suave=80)
     if o.fino:
         for z in (0.0150, 0.1640):
             pespunte(o, [((0.0779 + 0.0020 * z / 0.17) * math.cos(q), (0.0779 + 0.0020 * z / 0.17) * math.sin(q), z) for q in np.linspace(0, 2 * PI, 70)], "#e6cf9a", paso=0.0062, mat="cuero")
@@ -323,39 +336,49 @@ def _bolsa_botana(cel, c):
             o.rejilla(lambda u, v, s=s: g(u, v, s), nu, nv, "brillo", lambda P: np.where(((P[:, 2] < 0.011) | (P[:, 2] > 0.155))[:, None], cc[None], mezcla(c, c, 0)[None]), voltea=s > 0)
         u0, v0, u1, v1 = ATLAS.uv(cel)
         j0, j1 = round(nv * 0.09), round(nv * 0.92)              # lo impreso calca los mismos renglones de la bolsa: así ningún pliegue lo atraviesa
-        o.rejilla(lambda u, v: g(1 - u, (j0 + v * (j1 - j0)) / nv, 1, 0.0012), nu, j1 - j0, IMP, uv=(u0, v0, u1, v1))
+        o.rejilla(lambda u, v: g(u, (j0 + v * (j1 - j0)) / nv, 1, 0.0012), nu, j1 - j0, IMP, uv=(u1, v0, u0, v1), voltea=True)
         n = 38                                                     # dentado de los sellos
         for z, d in ((0.0, -0.0022), (h, 0.0022)):
             o.malla([(-w / 2 + w * i / n, 0.0004, z + (d if i % 2 else 0)) for i in range(n + 1)] + [(-w / 2, 0.0004, z - d * 0.2), (w / 2, 0.0004, z - d * 0.2)], [(i, i + 1, i + 2) for i in range(0, n - 1, 2)], "brillo", cc) if o.fino else None
     return f
 
 
-objeto("botana_platano", "Bolsita de plátano con limón", "minibar", medidas=(0.115, 0.05, 0.165), donde="minibar", max_tris=480, v=2)(_bolsa_botana("sn_platano", "#f0c94a"))
-objeto("botana_nuez", "Bolsita de nuez y miel", "minibar", medidas=(0.115, 0.05, 0.165), donde="minibar", max_tris=480, v=2)(_bolsa_botana("sn_nuez", "#a8643a"))
-objeto("botana_yuca", "Bolsita de yuca crujiente", "minibar", medidas=(0.115, 0.05, 0.165), donde="minibar", max_tris=480, v=2)(_bolsa_botana("sn_yuca", "#d8573a"))
-objeto("botana_mango", "Bolsita de mango seco", "minibar", medidas=(0.115, 0.05, 0.165), donde="minibar", max_tris=480, v=2)(_bolsa_botana("sn_mango", "#ee8f2a"))
+objeto("botana_platano", "Bolsita de plátano con limón", "minibar", medidas=(0.115, 0.05, 0.165), donde="minibar", max_tris=480, v=3)(_bolsa_botana("bt_platano", "#f0c94a"))
+objeto("botana_nuez", "Bolsita de nuez y miel", "minibar", medidas=(0.115, 0.05, 0.165), donde="minibar", max_tris=480, v=3)(_bolsa_botana("bt_nuez", "#a8643a"))
+objeto("botana_yuca", "Bolsita de yuca crujiente", "minibar", medidas=(0.115, 0.05, 0.165), donde="minibar", max_tris=480, v=3)(_bolsa_botana("bt_yuca", "#d8573a"))
+objeto("botana_mango", "Bolsita de mango seco", "minibar", medidas=(0.115, 0.05, 0.165), donde="minibar", max_tris=480, v=3)(_bolsa_botana("bt_mango", "#ee8f2a"))
 
 
-@objeto("barra_cacao", "Barras de cacao de la isla", "minibar", medidas=(0.090, 0.170, 0.031), donde="minibar, buró", max_tris=220, v=2)
+@objeto("barra_cacao", "Barras de cacao de la isla", "minibar", medidas=(0.090, 0.170, 0.031), donde="minibar, buró", max_tris=220, v=3)
 def barra_cacao(o):
     for i, (cel, c) in enumerate((("sn_galleta", "#e8efe6"), ("sn_cacao", "#3a2018"))):
-        with o.en(0.003 * i, 0, i * 0.0146, rz=5 * i):             # papel doblado sobre papel dorado
-            losa(o, 0.0745, 0.160, 0.0128, "satinado", ORO, re=0.002, canto=0.002, n=1)
+        with o.en(0.003 * i, 0, i * 0.0146, rz=5 * i):             # papel doblado sobre papel dorado; la de arriba ya se probó
+            if i:
+                losa(o, 0.0710, 0.148, 0.0098, "comida", "#4a2816", re=0.0015, canto=0.0010, n=1) if o.fino else o.caja(0.0710, 0.148, 0.0098, "comida", "#4a2816")
+                for q in range(4):                                 # los cuadritos, cada uno con su canto matado
+                    with o.en(-0.0264 + 0.0176 * q, 0.0665, 0.0096):
+                        o.extrusion([(-0.0078, -0.0066), (0.0078, -0.0066), (0.0078, 0.0066), (-0.0078, 0.0066)], 0.0022, "comida", "#5a3420", bisel=0.0012) if o.fino else o.caja(0.0152, 0.0130, 0.0020, "comida", "#5a3420")
+                n = 17 if o.fino else 7; X = np.linspace(-0.0372, 0.0372, n); D = [0.0585 + 0.0024 * math.sin(k * 2.9) + 0.0012 * math.sin(k * 5.3) for k in range(n)]      # el dorado, roto a mano
+                for z, s in ((0.0126, 1), (0.0, -1)):
+                    o.malla([(x, y, z + 0.0006 * math.sin(k * 2.1 + y * 90) * (y > 0.05)) for k, x in enumerate(X) for y in (0.040, D[k])], [t for k in range(n - 1) for t in (((2 * k, 2 * k + 2, 2 * k + 3), (2 * k, 2 * k + 3, 2 * k + 1)) if s > 0 else ((2 * k, 2 * k + 3, 2 * k + 2), (2 * k, 2 * k + 1, 2 * k + 3)))], "satinado", ORO, 25)
+                for s in (-1, 1):
+                    o.malla([(s * 0.0372, 0.040, 0), (s * 0.0372, D[0], 0), (s * 0.0372, D[0], 0.0126), (s * 0.0372, 0.040, 0.0126)], [(0, 1, 2), (0, 2, 3)] if s > 0 else [(0, 2, 1), (0, 3, 2)], "satinado", ORO)
+            else:
+                losa(o, 0.0745, 0.160, 0.0128, "satinado", ORO, re=0.002, canto=0.002, n=1) if o.fino else o.caja(0.0745, 0.160, 0.0128, "satinado", ORO)
             with o.en(0, -0.010, -0.0002):
                 losa(o, 0.0780, 0.134, 0.0142, "papel", c, re=0.0018, canto=0.0018, n=1)
             hoja(o, cel, 0.074, 0.094, 0.0144, y=-0.026)
             with o.en(0, 0.040, 0.0140):
                 o.caja(0.0786, 0.016, 0.0006, "papel", mezcla(c, ORO, 0.55))
-            if o.fino:                                             # pliegues del papel dorado en la punta
-                for q in range(5):
-                    with o.en(-0.028 + q * 0.014, 0.0735, 0.0128, rz=12 * (q - 2)):
-                        o.caja(0.0009, 0.0120, 0.0005, "satinado", mezcla(ORO, "#ffffff", 0.35))
+            if o.fino and not i:                                   # el dorado de la punta va doblado en sobre: dos solapas al sesgo
+                for s in (-1, 1):
+                    o.malla([(s * 0.0355, 0.0590, 0.0129), (s * 0.0355, 0.0790, 0.0129), (0.0, 0.0790, 0.0134), (s * 0.0040, 0.0660, 0.0134)], [(0, 1, 2), (0, 2, 3)] if s > 0 else [(0, 2, 1), (0, 3, 2)], "satinado", mezcla(ORO, "#ffffff", 0.18), 15)
 
 
-@objeto("tarro_galletas", "Tarro de galletas de coco", "minibar", medidas=(0.128, 0.128, 0.205), donde="minibar", max_tris=1210, v=2)
+@objeto("tarro_galletas", "Tarro de galletas de coco", "minibar", medidas=(0.128, 0.128, 0.205), donde="minibar", max_tris=1210, v=3)
 def tarro_galletas(o):
     for i in range(8):                                             # galletas de canto irregular, acomodadas como caen
-        a, k = i * 2.4, i // 3; n = 14 if o.fino else 8; r = 0.0265; c = mezcla("#dcae68", "#9a5f24", 0.10 * (i % 3))
+        a, k = i * 2.4, i // 3; n = 16 if o.fino else 9; r = 0.0265; c = mezcla("#dcae68", "#9a5f24", 0.10 * (i % 3))
         with o.en(0.023 * math.cos(a), 0.023 * math.sin(a), 0.009 + k * 0.0225 + 0.004 * (i % 3), rz=i * 40, rx=(12, -9, 15, -14, 8, 18, -11, 13, -7, 22)[i]):
             o.revolucion([(r * 0.80, 0), (r * 0.99, 0.0028), (r, 0.0055), (r * 0.90, 0.0090), (r * 0.55, 0.0108), (0, 0.0100)], "comida", n, [mezcla(c, "#7a4418", 0.35), mezcla(c, "#7a4418", 0.25), c, mezcla(c, "#f0d298", 0.35), mezcla(c, "#f0d298", 0.55), mezcla(c, "#f0d298", 0.45)], suave=180)
             if o.fino:
@@ -368,17 +391,22 @@ def tarro_galletas(o):
         o.revolucion([(0.0480, -0.0060), (0.0490, 0), (0.0565, 0.0004), (0.0580, 0.0030), (0.0575, 0.0140), (0.0530, 0.0190), (0.0300, 0.0205), (0, 0.0205)], "madera_obj", 15, "teca", suave=45)
         with o.en(0, 0, 0.0200):
             o.revolucion([(0.0070, 0), (0.0062, 0.0045), (0.0110, 0.0095), (0.0135, 0.0165), (0.0105, 0.0240), (0, 0.0265)], "madera_obj", 14, "teca", suave=80)
-    etiqueta(o, "sn_galleta", 0.0621, 0.034, 0.090)
+    etiqueta(o, "sn_galleta", 0.0621, 0.030, 0.100, seg=8)
+    if o.fino:                                                     # cordel de ixtle en el cuello, con su moño
+        for z in (0.1465, 0.1485, 0.1505):
+            anillo(o, 0.0533, 0.0011, "mate", "#b79a62", n=30, lados=4, z=z)
+        for s in (-1, 1):
+            o.tubo(curva([(0, 0.0545, 0.1485), (s * 0.012, 0.0600, 0.1540), (s * 0.019, 0.0610, 0.1480), (s * 0.010, 0.0590, 0.1440), (0, 0.0545, 0.1485)], 4), 0.0011, "mate", 4, "#b79a62", tapas=False); o.tubo(curva([(0, 0.0550, 0.1485), (s * 0.006, 0.0620, 0.1380), (s * 0.010, 0.0640, 0.1240)], 4), 0.0011, "mate", 4, "#b79a62")
 
 
-@objeto("frutero_cuarto", "Frutero con fruta de la isla", "minibar", medidas=(0.29, 0.29, 0.172), donde="minibar, mesa de centro", max_tris=1900, v=2)
+@objeto("frutero_cuarto", "Frutero con fruta de la isla", "minibar", medidas=(0.29, 0.29, 0.172), donde="minibar, mesa de centro", max_tris=1900, v=3)
 def frutero_cuarto(o):
     """Frutero torneado de olivo; naranja con poro y ombligo, manzanas con hombros y hoyo, y un racimo de plátanos con su cabo."""
     o.revolucion(ralo(o, [(0, 0.001), (0.050, 0.001), (0.0555, 0), (0.0590, 0.0030), (0.0550, 0.0075), (0.0470, 0.0130), (0.0560, 0.0185), (0.0980, 0.0320), (0.1300, 0.0530), (0.1425, 0.0690), (0.1435, 0.0730), (0.1405, 0.0745), (0.1250, 0.0590), (0.0900, 0.0400), (0.0400, 0.0290), (0, 0.0275)], 1, 3, 10), "madera_obj", 21, "olivo", suave=60)
     fr = [(0.060, 0.030, 0.0420, 0.041, "#e08a3a", 0), (-0.045, 0.058, 0.0430, 0.040, "#c9382a", 1), (-0.058, -0.036, 0.0420, 0.041, "#d9a23a", 1), (0.036, -0.056, 0.0420, 0.039, "#e08a3a", 0), (0.004, 0.010, 0.0860, 0.040, "#a9b84a", 1)]
     for i, (x, y, z, r, c, man) in enumerate(fr):
         with o.en(x, y, z, rz=i * 50, rx=(12, -16, 20, -10, 14)[i]):
-            nu, nv = (20, 14) if o.fino else (10, 7)
+            nu, nv = (26, 18) if o.fino else (11, 8)
             def g(u, v, r=r, man=man, i=i):
                 a, b = 2 * PI * u, PI * (1 - v); h = -math.cos(b); q = math.sin(b)
                 if man:
@@ -386,7 +414,7 @@ def frutero_cuarto(o):
                     return (k * q ** 0.82 * math.cos(a) * (1 + 0.06 * h), k * q ** 0.82 * math.sin(a) * (1 + 0.06 * h), r * 0.92 * (1 + h * (0.93 - hoyo)))
                 return (r * q * math.cos(a), r * q * math.sin(a), r * 0.96 * (1 + h * (1 - 0.10 * math.exp(-((1 - abs(h)) / 0.02)))))
             def col(P, r=r, c=c, man=man, i=i):
-                h = P[:, 2:3] / (2 * r); a = np.arctan2(P[:, 1:2], P[:, 0:1]); t = np.clip(0.5 + 0.35 * np.sin(a * 1 + i) + 0.16 * np.sin(a * 13 + h * 5) - 0.6 * (h - 0.5), 0, 1) if man else np.clip(0.25 + 0.2 * np.sin(a * 2 + h * 4), 0, 1)
+                h = P[:, 2:3] / (2 * r); a = np.arctan2(P[:, 1:2], P[:, 0:1]); t = np.clip(0.42 + 0.32 * np.sin(a * 1 + i) + 0.20 * np.sin(a * 13 + h * 5) * o.fino - 0.5 * (h - 0.5) + 0.7 * np.exp(-((1 - h) / 0.10) ** 2), 0, 1) if man else np.clip(0.25 + 0.2 * np.sin(a * 2 + h * 4), 0, 1)
                 return mezcla(c, c, 0)[None] * (1 - t * 0.55) + mezcla("#d9c25a" if man else "#f0a03a", "#d9c25a" if man else "#f0a03a", 0)[None] * t * 0.55
             o.rejilla(g, nu, nv, "comida_brillo", col, voltea=True)
             if man:
@@ -407,23 +435,24 @@ def _lata(cel, c):
         n = 18
         o.revolucion([(0, 0.0030), (0.0200, 0.0030), (0.0222, 0), (0.0245, 0.0015), (0.0285, 0.0090), (0.0287, 0.0105)], "satinado", n, "#cfd2d4", suave=50); o.revolucion([(0.0287, 0.0105), (0.0287, 0.1265), (0.0278, 0.1300)], "satinado", n, c, suave=50)
         o.revolucion(ralo(o, [(0.0278, 0.1300), (0.0252, 0.1375), (0.0258, 0.1395), (0.0256, 0.1410), (0.0240, 0.1410), (0.0232, 0.1368), (0, 0.1366)], 2), "satinado", n, "#d8dadc", suave=40)
-        etiqueta(o, cel, 0.0288, 0.022, 0.108, seg=8)
+        etiqueta(o, cel, 0.0287, 0.0130, 0.1240, seg=10, marco=False)
         with o.en(0, 0.003, 0.1367):                               # abrefácil con su ojo y la boca marcada
             o.tubo([(0.0050 * math.cos(q), 0.0062 + 0.0048 * math.sin(q), 0.0012) for q in np.linspace(0, 2 * PI, 8)[:-1]], 0.0009, "acero_pulido", 3, cerrado=True)
             with o.en(0, -0.0030, 0.0004):
                 losa(o, 0.0110, 0.0100, 0.0012, "acero_pulido", re=0.0040, canto=0.0004, n=2)
         if o.fino:
-            for q in range(26):                                    # rocío: viene del frío
-                a = q * 2.4; z = 0.020 + 0.100 * ((q * 0.618) % 1)
-                if math.sin(a) < 0.55:
-                    with o.en(0.0287 * math.cos(a), 0.0287 * math.sin(a), z):
-                        o.esfera(0.0008 + 0.0005 * (q % 3), "satinado", 5, 4, mezcla(c, "#ffffff", 0.55))
+            for q in range(46):                                    # rocío: viene del frío; las gotas gordas dejan su rastro
+                a = q * 2.4 + 0.3 * math.sin(q * 5); z = 0.016 + 0.108 * ((q * 0.618) % 1); r = 0.0291; t = 0.0004 + 0.0004 * ((q * 7) % 5) / 4
+                with o.en(r * math.cos(a), r * math.sin(a), z):
+                    o.esfera(t * 1.5, "cristal", 3, 2, sz=1.25)
+                if q % 13 == 0:
+                    o.tubo([(r * math.cos(a), r * math.sin(a), z), (r * math.cos(a + 0.02), r * math.sin(a + 0.02), z + 0.009), (r * math.cos(a), r * math.sin(a), z + 0.017)], [0.0007, 0.0004, 0.0001], "cristal", 3, tapas=False)
     return f
 
 
-objeto("lata_coco", "Lata de agua de coco", "minibar", medidas=(0.0575, 0.0575, 0.141), donde="minibar", max_tris=700, v=2)(_lata("sn_agua_coco", "#e6f1ee"))
-objeto("lata_quina", "Lata de tónica de quina", "minibar", medidas=(0.0575, 0.0575, 0.141), donde="minibar", max_tris=700, v=2)(_lata("sn_quina", "#24424e"))
-objeto("lata_tamarindo", "Lata de tamarindo con gas", "minibar", medidas=(0.0575, 0.0575, 0.141), donde="minibar", max_tris=700, v=2)(_lata("sn_refresco", "#b9512f"))
+objeto("lata_coco", "Lata de agua de coco", "minibar", medidas=(0.0575, 0.0575, 0.141), donde="minibar", max_tris=700, v=3)(_lata("lt_coco", "#e6f1ee"))
+objeto("lata_quina", "Lata de tónica de quina", "minibar", medidas=(0.0575, 0.0575, 0.141), donde="minibar", max_tris=700, v=3)(_lata("lt_quina", "#24424e"))
+objeto("lata_tamarindo", "Lata de tamarindo con gas", "minibar", medidas=(0.0575, 0.0575, 0.141), donde="minibar", max_tris=700, v=3)(_lata("lt_tamarindo", "#b9512f"))
 
 
 def _mini(c, cel, tipo):
@@ -451,9 +480,9 @@ def _mini(c, cel, tipo):
     return f
 
 
-objeto("mini_mezcal", "Botellita de mezcal", "minibar", medidas=(0.0365, 0.0365, 0.102), donde="minibar", max_tris=400, v=2)(_mini("#e8e2c8", "et_mezcal", "mezcal"))
-objeto("mini_ron", "Botellita de ron", "minibar", medidas=(0.0365, 0.0365, 0.093), donde="minibar", max_tris=400, v=2)(_mini("#b5651d", "et_ron", "ron"))
-objeto("mini_ginebra", "Botellita de ginebra", "minibar", medidas=(0.035, 0.035, 0.0945), donde="minibar", max_tris=400, v=2)(_mini("#a9cdd2", "et_ginebra", "ginebra"))
+objeto("mini_mezcal", "Botellita de mezcal", "minibar", medidas=(0.0365, 0.0365, 0.102), donde="minibar", max_tris=400, v=3)(_mini("#e8e2c8", "et_mezcal", "mezcal"))
+objeto("mini_ron", "Botellita de ron", "minibar", medidas=(0.0365, 0.0365, 0.093), donde="minibar", max_tris=400, v=3)(_mini("#b5651d", "et_ron", "ron"))
+objeto("mini_ginebra", "Botellita de ginebra", "minibar", medidas=(0.035, 0.035, 0.0945), donde="minibar", max_tris=400, v=3)(_mini("#a9cdd2", "et_ginebra", "ginebra"))
 
 
 @objeto("sacacorchos_mesero", "Sacacorchos de mesero", "minibar", medidas=(0.125, 0.052, 0.014), donde="minibar", max_tris=640, v=2)
@@ -473,9 +502,9 @@ def sacacorchos_mesero(o):
             o.revolucion([(0.0022, 0), (0.0018, 0.0008), (0, 0.0011)], "acero_pulido", 8)
 
 
-@objeto("carta_minibar", "Carta del minibar", "minibar", medidas=(0.125, 0.045, 0.202), donde="minibar", max_tris=90, v=2)
+@objeto("carta_minibar", "Carta del minibar", "minibar", medidas=(0.125, 0.045, 0.202), donde="minibar", max_tris=90, v=3)
 def carta_minibar(o):
-    losa(o, 0.120, 0.044, 0.0125, "madera_obj", "nogal", re=0.004, canto=0.002, n=2)
+    losa(o, 0.120, 0.044, 0.0095, "madera_obj", "nogal", re=0.004, canto=0.002, n=2)
     with o.en(0, 0.0045, 0.0050, rx=7):
         with o.en(0, 0, 0):
             o.caja(0.122, 0.0014, 0.198, "papel", "#efe6d2")
@@ -492,23 +521,23 @@ def charola_cafe(o):
         o.tubo([(x * 0.93, y * 0.89, 0.0072) for x, y in c], 0.0007, "madera_obj", 4, "#c9a24a", cerrado=True)
 
 
-@objeto("bote_utensilios", "Vasito con cucharitas y agitadores", "minibar", medidas=(0.072, 0.072, 0.168), donde="minibar", max_tris=720, v=2)
+@objeto("bote_utensilios", "Vasito con cucharitas y agitadores", "minibar", medidas=(0.072, 0.072, 0.168), donde="minibar", max_tris=720, v=3)
 def bote_utensilios(o):
-    o.revolucion(ralo(o, [(0, 0.001), (0.0275, 0.001), (0.0300, 0), (0.0328, 0.0030), (0.0335, 0.0400), (0.0330, 0.0830), (0.0318, 0.0855), (0.0303, 0.0835), (0.0300, 0.0080), (0, 0.0065)], 1), "loza", 15, "#efe7d6", suave=60)
+    o.revolucion(ralo(o, [(0, 0.001), (0.0275, 0.001), (0.0300, 0), (0.0328, 0.0030), (0.0335, 0.0400), (0.0330, 0.0830), (0.0318, 0.0855), (0.0303, 0.0835), (0.0300, 0.0080), (0, 0.0065)], 1), "loza", 18, "#efe7d6", suave=60)
     for i in range(7):
         a = math.radians(i * 51.4 + 8); ca, sa = math.cos(a), math.sin(a); h = 0.128 + 0.008 * (i % 3); r = 0.0275
         q = [(-0.012 * ca, -0.012 * sa, 0.010), (0.004 * ca, 0.004 * sa, 0.045), (r * ca, r * sa, h)]
         if i % 2:                                                  # cucharita: mango con cintura y cuenco de verdad
             o.tubo(q, [0.0024, 0.0014, 0.0017], "laton", 5, aplasta=0.6)
             with o.en(r * 1.10 * ca, r * 1.10 * sa, h + 0.013, rz=math.degrees(a), ry=16):
-                nu, nv = (10, 6) if o.fino else (7, 4)
+                nu, nv = (18, 7) if o.fino else (8, 4)
                 o.rejilla(lambda u, v: (0.0042 * (1 - (v * math.cos(2 * PI * u) * 0 + v ** 2)) - 0.001, 0.0082 * v * math.sin(2 * PI * u), 0.0145 * v * math.cos(2 * PI * u)), nu + 1, nv - 2, "laton"); o.rejilla(lambda u, v: (0.0042 * (1 - v ** 2) + 0.0002, 0.0084 * v * math.sin(2 * PI * u), 0.0148 * v * math.cos(2 * PI * u)), nu + 1, nv - 2, "laton", voltea=True)
         else:
-            o.tubo(q[:2] + [(r * ca, r * sa, h + 0.022)], [0.0026, 0.0028, 0.0026], "madera_obj", 5, mezcla("#d2ae76", "#a87a44", 0.2 * (i % 3)), aplasta=0.4)
+            o.tubo(q[:2] + [(r * ca, r * sa, h + 0.022)], [0.0026, 0.0028, 0.0026], "madera_obj", 6 if o.fino else 5, mezcla("#d2ae76", "#a87a44", 0.2 * (i % 3)), aplasta=0.62)
 
 
 # ── Consola de la tele ──────────────────────────────────────────────────────────────────────────────────────
-@objeto("control_tele", "Control de la tele", "consola", medidas=(0.048, 0.18, 0.017), donde="consola, buró, sofá", max_tris=260, v=2)
+@objeto("control_tele", "Control de la tele", "consola", medidas=(0.048, 0.18, 0.017), donde="consola, buró, sofá", max_tris=260, v=3)
 def control_tele(o):
     k = 6 if o.fino else 2; R = lambda w, l, z: [(x, y, z) for x, y in rect_redondo(w, l, w * 0.42, k)]
     lofta(o, [R(0.036, 0.166, 0.0), R(0.045, 0.177, 0.0030), R(0.048, 0.180, 0.0080), R(0.0465, 0.1785, 0.0125), R(0.042, 0.174, 0.0142)], "satinado", "#232629", 60)
@@ -517,9 +546,16 @@ def control_tele(o):
         o.revolucion([(0.0125, 0), (0.0120, 0.0012), (0.0072, 0.0010), (0.0065, 0.0002), (0.0055, 0.0012), (0, 0.0014)], "satinado", 14, "#3a4046", suave=40)
     if o.fino:                                                     # teclas de hule con su relieve
         for i in range(6):
-            for j in range(3):
-                with o.en(-0.011 + j * 0.011, 0.024 - i * 0.0175, 0.0149):
-                    losa(o, 0.0068, 0.0092, 0.0011, "satinado", "#474e54", re=0.0022, canto=0.0005, n=1, fondo=False)
+            for j in range(3):                                     # cada tecla lleva arriba su pedazo del impreso, con su número
+                u0, v0, u1, v1 = ATLAS.uv("botones"); du, dv = (u1 - u0) / 3, (v1 - v0) / 8; f = i + 2; y = -0.004 + 0.070 - (f + 0.5) * 0.0175
+                with o.en(-0.011 + j * 0.011, y, 0.0149):
+                    losa(o, 0.0084, 0.0128, 0.0011, "satinado", "#3c4246", re=0.0022, canto=0.0005, n=2, fondo=False)
+                    with o.en(0, 0, 0.00115):
+                        o.lamina(0.0070, 0.0112, IMP, uv=(u0 + du * (j + 0.5 - 0.32), v0 + dv * (f + 0.5 - 0.32), u0 + du * (j + 0.5 + 0.32), v0 + dv * (f + 0.5 + 0.32)))
+        with o.en(0, 0.0845, 0.0104, rx=-90):                      # ojo infrarrojo
+            o.extrusion(rect_redondo(0.012, 0.0032, 0.0015, 3), 0.0044, "vidrio_oscuro")
+        with o.en(0.0120, 0.0735, 0.0142):
+            o.cilindro(0.0011, 0.0003, "satinado", 9, "#c4503a")
 
 
 @objeto("libros_arte", "Pila de libros de arte", "consola", medidas=(0.33, 0.254, 0.093), donde="consola, mesa de centro", max_tris=170, v=2)
@@ -527,7 +563,7 @@ def libros_arte(o):
     libro(o, 0.30, 0.25, 0.034, "libro_mar", "#1f7f86"); libro(o, 0.28, 0.235, 0.030, "libro_arq", "#efe7d6", z=0.0345, x=0.006, rz=4); libro(o, 0.24, 0.205, 0.028, "libro_flora", "#3f5a3c", z=0.0650, x=-0.012, rz=-7)
 
 
-@objeto("libros_sujetos", "Libros de pie con sujetalibros", "consola", medidas=(0.30, 0.165, 0.235), donde="consola", max_tris=1100, v=2)
+@objeto("libros_sujetos", "Libros de pie con sujetalibros", "consola", medidas=(0.30, 0.165, 0.235), donde="consola", max_tris=1100, v=3)
 def libros_sujetos(o):
     """Lomos redondos con sus nervios y títulos dorados, uno ladeado; los detienen dos piedras partidas."""
     x = -0.105; n = 7 if o.fino else 4
@@ -544,8 +580,9 @@ def libros_sujetos(o):
             oro = "#c9a24a" if i not in (1, 5) else "#7a4a2a"
             for z, a in ((0.16, 0.0014), (0.19, 0.0014), (0.80, 0.0014), (0.83, 0.0014)) if o.fino else ((0.17, 0.0024), (0.82, 0.0024)):
                 o.malla([(px * 1.01, py + 0.0004, h * z + e * a) for e in (-1, 1) for px, py in L], [q for k in range(n) for q in ((k, k + n + 2, k + n + 1), (k, k + 1, k + n + 2))], "laton", oro, 180)
-            with o.en(0, d / 2 - 0.001 + g + 0.0003, h * 0.36):    # el título
-                o.caja(w * 0.26, 0.0007, h * (0.22 + 0.05 * (i % 3)), "laton", oro)
+            with o.en(0, d / 2 - 0.001 + g + 0.0005, h * 0.495, rz=180, rx=90):      # el tejuelo con su título
+                with o.en(rz=90):
+                    o.lamina(h * 0.50, min(w * 0.52, h * 0.066), IMP, uv=ATLAS.uv(f"tejuelo_{i}"))
         x += w
     for s, x0 in ((-1, -0.1265), (1, x + 0.0235)):
         q = np.random.default_rng(3 + s); m = 11 if o.fino else 7
@@ -589,15 +626,15 @@ def caja_nacar(o):
         o.revolucion([(0.0042, -0.0020), (0.0050, 0.0), (0.0040, 0.0022), (0, 0.0028)], "brillo", 9, "#c9a24a")
 
 
-@objeto("caracol_rosa", "Caracol rosado", "consola", medidas=(0.21, 0.155, 0.099), donde="consola, mesa de centro, baño", max_tris=1310, v=2)
+@objeto("caracol_rosa", "Caracol rosado", "consola", medidas=(0.21, 0.137, 0.099), donde="consola, mesa de centro, baño", max_tris=1310, v=3)
 def caracol_rosa(o):
     """Caracol de labio ancho: espira con su punta, cuerpo con hombros de nudos, y el labio rosa que se abre como abanico."""
-    seg, n, V = (18, 84, 5.4) if o.fino else (12, 48, 4.4); P, C = [], []
+    seg, n, V = (28, 92, 5.4) if o.fino else (13, 46, 4.4); P, C = [], []
     for i in range(n + 1):
         t = i / n; a = 2 * PI * V * (t - 1) + 0.35; k = math.exp(0.42 * V * (t - 1)); L = max(0.0, (t - (1 - 0.20 / V)) / (0.20 / V)) ** 1.6      # L: el último tramo, donde se abre el labio
         for j in range(seg):
             b = 2 * PI * j / seg; hombro = math.exp(-((b - 1.15) / 0.42) ** 2); nudo = 0.30 * hombro * max(0, math.sin(a * 4.0)) ** 2 * (1 - L)
-            r = 0.0310 * k * (1 + nudo); ex = 1.0 + 0.95 * L * max(0.0, math.cos(b)) + 0.40 * L * max(0, -math.sin(b))
+            r = 0.0310 * k * (1 + nudo); ex = 1.0 + 0.95 * L * max(0.0, math.cos(b)) + 0.40 * L * max(0, -math.sin(b)) + 0.05 * L * math.sin(b * 6 + 1) * o.fino
             px = 0.032 * k + r * math.cos(b) * ex; pz = -0.108 * k + 0.088 + (-r * 1.55 * math.sin(b) * (1.0 + 0.55 * (math.sin(b) < 0)) * -1) * (1 + 0.30 * L)
             P.append((-pz * 1.0, px * math.cos(a), px * math.sin(a)))
             est = 0.5 + 0.5 * math.sin(b * 9 + math.sin(a * 6)); base = mezcla(mezcla("#f6e8d2", "#cf8f64", 0.50 * est * (0.4 + 0.6 * abs(math.sin(a * 2)))), "#fff6e8", 0.35 * hombro)
@@ -611,7 +648,7 @@ def caracol_rosa(o):
     o.malla(Q, np.array(T)[:, [0, 2, 1]], "brillo", CQ, 70)
 
 
-@objeto("coral_escultura", "Coral blanco en su base", "consola", medidas=(0.158, 0.09, 0.30), donde="consola, repisas", max_tris=1500, v=2)
+@objeto("coral_escultura", "Coral blanco en su base", "consola", medidas=(0.158, 0.09, 0.30), donde="consola, repisas", max_tris=1500, v=3)
 def coral_escultura(o):
     losa(o, 0.112, 0.090, 0.032, "madera_obj", "ebano", re=0.006, canto=0.003, n=2)
     with o.en(0, 0.0456, 0.0095):
@@ -624,7 +661,7 @@ def coral_escultura(o):
             a += g.uniform(-0.10, 0.10) - ang * 0.05; q.append(q[-1] + np.array([math.sin(a), g.uniform(-0.10, 0.10), math.cos(a)]) * L / n)
         fin = niv == 0; R = [r * (1 - 0.24 * i / n) * (1 + 0.10 * math.sin(i * 2.7 + r * 900)) for i in range(n + 1)]
         if fin:
-            R[-1] = r * 1.02; q.append(q[-1] + (q[-1] - q[-2]) * 0.18); R.append(r * 0.45)
+            R[-1] = r * 1.02; e = (q[-1] - q[-2]) / np.linalg.norm(q[-1] - q[-2]) * r; q += [q[-1] + e * 0.55, q[-1] + e * 0.92] if o.fino else [q[-1] + e * 0.75]; R += [r * 0.86, r * 0.42] if o.fino else [r * 0.55]
         o.tubo(q, R, "piedra_obj", 7 if o.fino else 5, mezcla("#f6f1e5", "#e2d4bd", 0.5 * niv / 3), suave=80, tapas=fin)
         if niv:
             for d in ((-0.52, 0.10, 0.58) if niv > 1 else (-0.38, 0.40)):
@@ -661,7 +698,7 @@ objeto("foto_volcan", "Foto enmarcada del volcán", "consola", medidas=(0.17, 0.
 objeto("foto_atardecer", "Foto enmarcada del atardecer", "consola", medidas=(0.17, 0.096, 0.22), donde="consola, buró", max_tris=130, v=2)(_marco_foto("foto_b", "teca"))
 
 
-@objeto("vela_aromatica", "Vela aromática en barro negro", "consola", medidas=(0.085, 0.085, 0.09), donde="consola, baño, mesa de centro", max_tris=330, v=2)
+@objeto("vela_aromatica", "Vela aromática en barro negro", "consola", medidas=(0.085, 0.085, 0.09), donde="consola, baño, mesa de centro", max_tris=330, v=3)
 def vela_aromatica(o):
     from familias.mesa import _llama
     o.revolucion(ralo(o, [(0, 0.001), (0.0340, 0.001), (0.0370, 0), (0.0410, 0.0040), (0.0420, 0.0200), (0.0418, 0.0770), (0.0405, 0.0805), (0.0385, 0.0800), (0.0375, 0.0770), (0.0370, 0.0610)], 1, 3, 6, 8), "loza", 18, "#2c2a2b", suave=60)
@@ -674,11 +711,11 @@ def vela_aromatica(o):
             anillo(o, 0.0420, 0.0005, "loza", "#6a6664", n=30, lados=3, z=z)
 
 
-@objeto("florero_consola", "Florero con anturios y hojas", "consola", medidas=(0.416, 0.402, 0.52), donde="consola, escritorio, lavabo de la suite", max_tris=1900, v=2)
+@objeto("florero_consola", "Florero con anturios y hojas", "consola", medidas=(0.416, 0.402, 0.52), donde="consola, escritorio, lavabo de la suite", max_tris=1900, v=3)
 def florero_consola(o):
     """Anturios con espata acorazonada, venas y espádice; hojas de filodendro con su nervadura. Un florero de hombros llenos."""
     o.revolucion(ralo(o, [(0, 0.001), (0.0420, 0.001), (0.0465, 0), (0.0520, 0.0050), (0.0640, 0.0500), (0.0672, 0.0850), (0.0620, 0.1250), (0.0470, 0.1580), (0.0330, 0.1780), (0.0300, 0.1890), (0.0345, 0.1985), (0.0360, 0.2010), (0.0335, 0.2015), (0.0285, 0.1890), (0.0290, 0.1750), (0, 0.170)], 1, 10), "loza", 20, "#e9e1d0", suave=70)
-    nu, nv = (8, 12) if o.fino else (6, 7)
+    nu, nv = (10, 20) if o.fino else (6, 8)
     for i in range(6):
         a, inc, L = i * 61 + 10, 10 + 6 * (i % 3), 0.24 + 0.022 * (i % 4)
         with o.en(0, 0, 0.16, rz=a, rx=-inc):
@@ -694,7 +731,7 @@ def florero_consola(o):
             else:
                 def hj(u, v):
                     x = 2 * u - 1; w = 0.050 * math.sin(PI * min(1, v * 0.88 + 0.09)) ** 0.70 * (1.08 - 0.30 * v)
-                    return (x * w, 0.178 * v - 0.016 * abs(x) * (1 - v) ** 3, abs(x) * w * 0.32 - 0.052 * v * v + 0.0035 * math.sin(v * 22 + abs(x) * 5) * abs(x))
+                    return (x * w, 0.178 * v - 0.016 * abs(x) * (1 - v) ** 3, abs(x) * w * 0.32 - 0.052 * v * v + (0.0030 * math.sin(v * 22 + abs(x) * 5) if o.fino else 0.0020 * math.sin(v * 8)) * abs(x))
                 cv = lambda P: (lambda t: mezcla("#3b7539", "#3b7539", 0)[None] * (1 - t) + mezcla("#9cc07a", "#9cc07a", 0)[None] * t)(np.clip(0.75 * np.exp(-(P[:, :1] / 0.0030) ** 2) + 0.16 * (np.sin(P[:, 1:2] * 230 - np.abs(P[:, :1]) * 190) > 0.6), 0, 1))
                 with o.en(0, 0, L * 0.86, rx=42):
                     o.rejilla(hj, nu, nv, "mate", cv)
@@ -732,19 +769,19 @@ def orquidea_maceta(o):
 
 
 # ── Escritorio ──────────────────────────────────────────────────────────────────────────────────────────────
-@objeto("lampara_escritorio", "Lámpara de brazo de latón", "escritorio", medidas=(0.16, 0.343, 0.44), donde="escritorio", max_tris=1110, v=2)
+@objeto("lampara_escritorio", "Lámpara de brazo de latón", "escritorio", medidas=(0.16, 0.343, 0.44), donde="escritorio", max_tris=1110, v=3)
 def lampara_escritorio(o):
     o.revolucion(ralo(o, [(0, 0.001), (0.0700, 0.001), (0.0750, 0), (0.0780, 0.0025), (0.0775, 0.0080), (0.0730, 0.0125), (0.0180, 0.0160), (0.0095, 0.0200), (0.0080, 0.0290)], 1), "laton", 21, suave=50)
     p = curva([(0, 0, 0.012), (0, 0, 0.16), (0, 0.002, 0.30), (0, 0.022, 0.385), (0, 0.068, 0.418), (0, 0.112, 0.406), (0, 0.126, 0.396)], 2)
     o.tubo(p, 0.0052, "laton", 6)
     with o.en(0, 0.146, 0.300, rx=12):                             # pantalla con pared y filo; por dentro, blanca cálida
-        o.revolucion([(0.0735, 0.0), (0.0742, 0.0012), (0.0700, 0.0160), (0.0590, 0.0490), (0.0420, 0.0720), (0.0240, 0.0840), (0.0125, 0.0880)], "satinado", 18, "#24424e", suave=60); o.revolucion([(0.0120, 0.0850), (0.0400, 0.0690), (0.0565, 0.0480), (0.0680, 0.0150), (0.0735, 0.0)], "satinado", 17, "#f6ecd2", suave=70)
+        o.revolucion([(0.0735, 0.0), (0.0742, 0.0012), (0.0700, 0.0160), (0.0590, 0.0490), (0.0420, 0.0720), (0.0240, 0.0840), (0.0125, 0.0880)], "satinado", 18, "#24424e", suave=60); o.revolucion([(0.0120, 0.0850), (0.0400, 0.0690), (0.0565, 0.0480), (0.0680, 0.0150), (0.0735, 0.0)], "satinado", 18, "#f6ecd2", suave=70)
         o.revolucion([(0.0128, 0.0860), (0.0130, 0.0960), (0.0100, 0.1000), (0.0055, 0.1010)], "laton", 14, suave=50)
         with o.en(0, 0, 0.018):
             o.esfera(0.020, "luz_pantalla", 9, 6, "#ffdf9f")
     with o.en(0.045, 0.020, 0.0138):                               # apagador
         o.revolucion([(0.0070, 0), (0.0066, 0.0040), (0.0050, 0.0052), (0, 0.0054)], "laton", 12, suave=50)
-    o.tubo(curva([(0, -0.074, 0.0045), (0.006, -0.095, 0.0024), (0.002, -0.112, 0.0022), (-0.012, -0.124, 0.0022)], 2 if o.fino else 1), 0.0022, "satinado", 4, "#2b2f33")
+    o.tubo(curva([(0, -0.074, 0.0045), (0.001, -0.090, 0.0026), (0.004, -0.108, 0.0022), (0.005, -0.124, 0.0022)], 2 if o.fino else 1), 0.0022, "satinado", 4, "#2b2f33")
 
 
 @objeto("carpeta_piel", "Carpeta de piel del huésped", "escritorio", medidas=(0.33, 0.245, 0.016), donde="escritorio", max_tris=430, v=2)
@@ -828,9 +865,9 @@ def papelera_piel(o):
         pespunte(o, [(((0.1036 + 0.0244 * t) * math.cos(a0 - 0.02)), ((0.1036 + 0.0244 * t) * math.sin(a0 - 0.02)), 0.008 + 0.255 * t) for t in np.linspace(0, 1, 12)], "#e6cf9a", paso=0.0070, mat="cuero")
 
 
-@objeto("laptop_abierta", "Computadora abierta", "escritorio", medidas=(0.31, 0.29, 0.21), donde="escritorio", max_tris=520, v=2)
+@objeto("laptop_abierta", "Computadora abierta", "escritorio", medidas=(0.31, 0.29, 0.21), donde="escritorio", max_tris=520, v=3)
 def laptop_abierta(o):
-    k = 6 if o.fino else 3; R = lambda w, d, z, r: [(x, y, z) for x, y in rect_redondo(w, d, r, k)]
+    k = 6 if o.fino else 2; R = lambda w, d, z, r: [(x, y, z) for x, y in rect_redondo(w, d, r, k)]
     lofta(o, [R(0.300, 0.205, 0.0012, 0.012), R(0.308, 0.213, 0.0040, 0.013), R(0.310, 0.215, 0.0090, 0.013), R(0.3090, 0.2140, 0.0112, 0.0125), R(0.3070, 0.2120, 0.0118, 0.0115)], "acero_cepillado", None, 50)
     hoja(o, "teclas", 0.268, 0.108, 0.0121, y=0.030)
     if o.fino:                                                     # teclas con cuerpo
@@ -844,10 +881,14 @@ def laptop_abierta(o):
         for y in (-0.085, 0.085):
             with o.en(x, y, 0):
                 o.cilindro(0.0055, 0.0016, "satinado", 8, "#1c1c1c", tapa=False, fondo=True)
-    o.tubo([(-0.120, 0.1035, 0.0125), (0.120, 0.1035, 0.0125)], 0.0048, "satinado", 6, "#2b2f33")
+    o.tubo([(-0.120, 0.1010, 0.0125), (0.120, 0.1010, 0.0125)], 0.0042, "satinado", 6, "#2b2f33")
     with o.en(0, 0.104, 0.0130, rx=-20):
         with o.en(0, 0.0058, 0.1015, rx=90):
             losa(o, 0.310, 0.2030, 0.0058, "acero_cepillado", re=0.012, canto=0.0022, n=3)
+        with o.en(0, 0.0060, 0.108, rx=-90), o.en(0, 0, 0, rz=180):    # el volcán en la tapa
+            anillo(o, 0.0150, 0.0008, "satinado", "#5a6166", n=40 if o.fino else 12, lados=3); o.malla([(-0.0085, -0.0030, 0.0004), (-0.0018, 0.0080, 0.0004), (0.0018, 0.0080, 0.0004), (0.0085, -0.0030, 0.0004)], [(0, 3, 2), (0, 2, 1)], "satinado", "#5a6166", 180)
+            for y in (-0.0055, -0.0085):
+                o.tubo([(x, y + 0.0008 * math.sin(x * 900), 0.0003) for x in np.linspace(-0.0085, 0.0085, 14 if o.fino else 2)], 0.0006, "satinado", 3, "#5a6166", tapas=False)
         with o.en(0, -0.0003, 0.1015, rx=90):
             o.extrusion(rect_redondo(0.304, 0.197, 0.0095, 3), 0.0003, "satinado", "#0f1113")
         with o.en(0, 0, 0, rz=180):
@@ -877,7 +918,7 @@ def guia_huesped(o):
             o.malla([(x, y, 0.0146), (x - sx * 0.015, y, 0.0146), (x, y - sy * 0.015, 0.0146)], [(0, 1, 2) if sx * sy > 0 else (0, 2, 1)], "laton", None, 60)
 
 
-@objeto("mapa_isla", "Mapa de la isla desdoblado", "escritorio", medidas=(0.42, 0.315, 0.013), donde="escritorio, mesa de centro", max_tris=140, v=2)
+@objeto("mapa_isla", "Mapa de la isla desdoblado", "escritorio", medidas=(0.42, 0.315, 0.013), donde="escritorio, mesa de centro", max_tris=140, v=3)
 def mapa_isla(o):
     """Mapa en acordeón: cuatro dobleces a lo ancho y uno al centro que no acaban de aplanarse, con una esquina levantada."""
     nx, ny = (32, 10) if o.fino else (16, 4)
@@ -994,35 +1035,46 @@ def domino_isla(o):
                     o.malla([(c[0], c[1], 0.0091)] + [(c[0] + 0.0016 * math.cos(2 * PI * k / m), c[1] + 0.0016 * math.sin(2 * PI * k / m), 0.00915) for k in range(m)], [(0, k + 1, (k + 1) % m + 1) for k in range(m)], "mate", "#1c1c1c", 180)
 
 
-@objeto("platanillo_maceta", "Planta de hojas grandes en maceta", "salita", medidas=(1.19, 1.24, 1.35), donde="rincón junto al ventanal", max_tris=910, v=2)
+def _plato(o, r, c, sal=None):
+    """Plato de la maceta, con la marca de sal que deja el riego."""
+    o.revolucion([(r + 0.028, 0), (r + 0.040, 0.0215), (r + 0.036, 0.0225), (r + 0.024, 0.0050), (r - 0.012, 0.0050)], "loza", 23 if o.fino else 14, [c, c, mezcla(sal or c, "#ffffff", 0.10), sal or mezcla(c, "#8a7a60", 0.25), c], suave=50)
+
+
+def _tierra(o, r, z, sem):
+    """Tierra de la maceta: grumosa, más alta junto al tronco, y húmeda (oscura) en el centro."""
+    g = np.random.default_rng(60 + sem); f = g.uniform(0, 6.3, 4)
+    o.rejilla(lambda u, v: (r * v * math.cos(2 * PI * u), r * v * math.sin(2 * PI * u), z - 0.008 * v * v + (0.0045 * math.sin(6 * PI * u + f[0] + 7 * v) + 0.0030 * math.sin(14 * PI * u + f[1] - 9 * v)) * min(1, 3 * v) * (1 - 0.6 * v)), 26 if o.fino else 14, 6 if o.fino else 1, "mate", lambda P: (lambda q: color("#33261a")[None] * (1 - q) + color("#5c4833")[None] * q)(np.clip(np.hypot(P[:, 0], P[:, 1]) / r, 0, 1)[:, None]))
+
+
+@objeto("platanillo_maceta", "Planta de hojas grandes en maceta", "salita", medidas=(1.19, 1.24, 1.35), donde="rincón junto al ventanal", max_tris=910, v=3)
 def platanillo_maceta(o):
-    o.revolucion(ralo(o, [(0, 0.001), (0.1160, 0.001), (0.1260, 0), (0.1360, 0.0100), (0.1720, 0.2900), (0.1770, 0.3180), (0.1760, 0.3340), (0.1700, 0.3400), (0.1620, 0.3380), (0.1560, 0.3050)], 1, 4), "loza", 23, "#e3d9c6", suave=60)
-    o.rejilla(lambda u, v: (0.157 * v * math.cos(2 * PI * u), 0.157 * v * math.sin(2 * PI * u), 0.316 - 0.008 * v + 0.004 * math.sin(u * 44 + v * 13) * v), 16, 3, "mate", "#4a3a28")
+    o.revolucion(ralo(o, [(0, 0.001), (0.1160, 0.001), (0.1260, 0), (0.1360, 0.0100), (0.1720, 0.2900), (0.1770, 0.3180), (0.1760, 0.3340), (0.1700, 0.3400), (0.1620, 0.3380), (0.1560, 0.3050)], 1, 4), "loza", 23, "#e3d9c6", suave=60); _plato(o, 0.130, "#d8cdb8")
+    _tierra(o, 0.157, 0.314, 1)
     for i in range(10):
-        a, L, inc = i * 137.5, 0.36 + 0.075 * (i % 4), 4 + 3.6 * (i % 5)
+        a, L, inc = i * 137.5, 0.36 + 0.075 * (i % 4), 4 + 3.6 * (i % 5); vieja = i == 4      # la de abajo ya se está secando
         with o.en(0.02 * math.cos(a), 0.02 * math.sin(a), 0.30, rz=a, rx=-inc):
             o.tubo([(0, 0, 0), (0, 0.010, L * 0.5), (0, 0, L)], [0.0135, 0.0095, 0.0060], "mate", 6, mezcla("#7a9a4a", "#9aa860", 0.3 * (i % 3)), tapas=False)
             with o.en(0, 0, L - 0.02):
-                o.follaje("platano", 0.62 + 0.05 * (i % 3), 0.17 + 0.012 * (i % 3), a0=84, cae=70 + 9 * (i % 4), pliegue=0.22, n=6, tinte=("#ffffff", "#ecf5d8", "#dcebd0")[i % 3])
+                o.follaje("platano", 0.62 + 0.05 * (i % 3), (0.17 + 0.012 * (i % 3)) * (0.86 if vieja else 1), a0=84, cae=128 if vieja else 70 + 9 * (i % 4), pliegue=0.40 if vieja else 0.22, n=6, tinte="#f2cf86" if vieja else ("#ffffff", "#ecf5d8", "#dcebd0")[i % 3])
     grava(o, 0.148, 0.312, n=44, hueco=0.045, sem=1, d=0.012)
 
 
-@objeto("palmita_maceta", "Palmita en maceta de barro", "salita", medidas=(1.32, 1.2, 1.15), donde="rincón junto al ventanal, baño", max_tris=900, v=2)
+@objeto("palmita_maceta", "Palmita en maceta de barro", "salita", medidas=(1.32, 1.2, 1.15), donde="rincón junto al ventanal, baño", max_tris=900, v=3)
 def palmita_maceta(o):
-    o.revolucion(ralo(o, [(0, 0.001), (0.1140, 0.001), (0.1220, 0), (0.1310, 0.0080), (0.1650, 0.2480), (0.1680, 0.2560), (0.1790, 0.2600), (0.1810, 0.2660), (0.1800, 0.2960), (0.1760, 0.3010), (0.1660, 0.3000), (0.1600, 0.2660)], 1, 5, 7), "loza", 21, "#b8653f", suave=50)
-    o.rejilla(lambda u, v: (0.161 * v * math.cos(2 * PI * u), 0.161 * v * math.sin(2 * PI * u), 0.277 - 0.008 * v + 0.004 * math.sin(u * 44 + v * 13) * v), 16, 3, "mate", "#4a3a28")
+    o.revolucion(ralo(o, [(0, 0.001), (0.1140, 0.001), (0.1220, 0), (0.1310, 0.0080), (0.1650, 0.2480), (0.1680, 0.2560), (0.1790, 0.2600), (0.1810, 0.2660), (0.1800, 0.2960), (0.1760, 0.3010), (0.1660, 0.3000), (0.1600, 0.2660)], 1, 5, 7), "loza", 21, ralo(o, ["#a8583a", "#c79a80", "#c79a80", "#c08260", "#b8653f", "#b8653f", "#b8653f", "#b8653f", "#bb6c47", "#c98a68", "#c98a68", "#9a4f34"], 1, 5, 7), suave=50); _plato(o, 0.126, "#b0603c", "#c79a80")
+    _tierra(o, 0.161, 0.275, 2)
     with o.en(0, 0, 0.262):                                        # cepa con sus vainas viejas
         o.revolucion([(0.046, 0), (0.050, 0.014), (0.036, 0.032), (0.040, 0.040), (0.026, 0.062), (0.012, 0.074)], "mate", 9, ["#6a4c2e", "#8a6a42", "#5a4028", "#8a6a42", "#6a7a3a", "#7a9a4a"], suave=40)
     for i in range(15):
         with o.en(0.02 * math.cos(i * 2.4), 0.02 * math.sin(i * 2.4), 0.265, rz=i * 137.5, ry=6 * (i % 3 - 1)):
-            o.follaje("frondaDatil", 0.92 + 0.05 * (i % 4) - 0.022 * i, 0.38 + 0.03 * (i % 3), a0=88 - 2.0 * i, cae=66 + 5 * (i % 4), pliegue=0.24, n=6, tinte=("#ffffff", "#e4f2d6", "#f4ffe0")[i % 3])
+            o.follaje("frondaDatil", 0.92 + 0.05 * (i % 4) - 0.022 * i, 0.38 + 0.03 * (i % 3), a0=88 - 2.0 * i, cae=(66 + 5 * (i % 4)) * (1.4 if i == 13 else 1), pliegue=0.24, n=6, tinte="#e8c98a" if i == 13 else ("#ffffff", "#e4f2d6", "#f4ffe0")[i % 3])
     grava(o, 0.150, 0.272, n=40, hueco=0.055, sem=2, d=0.012)
 
 
-@objeto("sansevieria", "Lengua de suegra en maceta alta", "salita", medidas=(0.25, 0.25, 1.12), donde="rincón, baño", max_tris=2000, v=2)
+@objeto("sansevieria", "Lengua de suegra en maceta alta", "salita", medidas=(0.25, 0.25, 1.12), donde="rincón, baño", max_tris=2000, v=3)
 def sansevieria(o):
-    o.revolucion(ralo(o, [(0, 0.001), (0.1100, 0.001), (0.1190, 0), (0.1240, 0.0060), (0.1250, 0.0200), (0.1250, 0.4250), (0.1220, 0.4370), (0.1150, 0.4400), (0.1100, 0.4350), (0.1085, 0.4080)], 1, 3, 6), "piedra_obj", 21, "#cfc6b4", suave=60)
-    o.rejilla(lambda u, v: (0.109 * v * math.cos(2 * PI * u), 0.109 * v * math.sin(2 * PI * u), 0.416 - 0.006 * v + 0.004 * math.sin(u * 44 + v * 13) * v), 14, 3, "mate", "#4a3a28")
+    redondo(o, ralo(o, [(0, 0.001), (0.1100, 0.001), (0.1190, 0), (0.1240, 0.0060), (0.1250, 0.0200), (0.1250, 0.4250), (0.1220, 0.4370), (0.1150, 0.4400), (0.1100, 0.4350), (0.1085, 0.4080)], 1, 3, 6), "piedra_obj", 21, "#cfc6b4", trama=0.30, suave=60)
+    _tierra(o, 0.109, 0.414, 3)
     nv = 40 if o.fino else 18; U = (0.0, 0.10, 0.5, 0.90, 1.0) if o.fino else (0.0, 0.12, 0.88, 1.0); m = len(U)
     for i in range(12):
         a, r = i * 137.5, 0.016 + 0.0055 * i; L, tz = 0.68 - 0.030 * i, i * 0.6
@@ -1041,10 +1093,10 @@ def sansevieria(o):
     grava(o, 0.102, 0.410, n=34, hueco=0.050, sem=3, d=0.010)
 
 
-@objeto("manta_brazo", "Manta tejida en el brazo del sofá", "salita", donde="brazo del sofá o sillón", max_tris=1450, v=2)
+@objeto("manta_brazo", "Manta tejida en el brazo del sofá", "salita", donde="brazo del sofá o sillón", max_tris=1450, v=3)
 def manta_brazo(o):
     """Origen = arriba del brazo (20 cm de ancho en X); cae por fuera y por dentro, con pliegues que nacen en el doblez y flecos anudados."""
-    c, c2 = "#d8c8a4", "#b98a5c"; nu, nv = (20, 26) if o.fino else (14, 15); sab = np.unique(np.round(np.concatenate([np.linspace(0, 1, nv + 1), *[[q - 0.0055, q - 0.0045, q + 0.0045, q + 0.0055] for q in (0.09, 0.125, 0.875, 0.91)]]), 4))
+    c, c2 = "#d8c8a4", "#b98a5c"; nu, nv = (30, 30) if o.fino else (17, 17); sab = np.unique(np.round(np.concatenate([np.linspace(0, 1, nv + 1), *[[q - 0.0055, q - 0.0045, q + 0.0045, q + 0.0055] for q in (0.09, 0.125, 0.875, 0.91)]]), 4))
 
     def f(u, v):
         s = -0.36 + 0.60 * u; w = 0.106; q = (v - 0.5) * 2; ap = 1 - 0.10 * max(0, abs(s) - w) / 0.25
@@ -1064,4 +1116,6 @@ def manta_brazo(o):
         for v in (0.012, 0.988):
             pespunte(o, [np.array(f(u, v)) + [0, 0, 0.0008] for u in np.linspace(0, 1, 40)], c2, r=0.0011, paso=0.009)
     for u in (0.0, 1.0):
-        a, b = np.array(f(u, 0.02)), np.array(f(u, 0.98)); flecos(o, (a[0], a[1], (a[2] + b[2]) / 2 + 0.003), (a[0], b[1], (a[2] + b[2]) / 2 + 0.003), 20, 0.062, c2, r=0.0032, cae=(0.03 * np.sign(a[0]), 0, -1), sem=u * 3)
+        Q = [np.array(f(u, v)) + [0, 0, 0.002] for v in np.linspace(0.004, 0.996, 13)]      # el fleco sigue la orilla ondulada de la tela
+        for k, (a, b) in enumerate(zip(Q, Q[1:])):
+            flecos(o, a, b, 4, 0.060, c2, r=0.0014, cae=(0.03 * np.sign(a[0]), 0, -1), sem=u * 3 + k * 1.7, tupido=True)

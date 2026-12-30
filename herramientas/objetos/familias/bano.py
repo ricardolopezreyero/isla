@@ -8,7 +8,7 @@ import numpy as np
 
 from familias.habitacion import IMP, ATLAS, CUERO, CUERO_OSC, HUESO, NOCHE, ORO, TEJIDO, cara, etiqueta, frasco, hoja
 from lib import PI, circulo, color, curva, mezcla, objeto, rect_redondo
-from telas import anillo, bordado, colgada, crin, doblada, enrollada, grava, lofta, losa, pespunte, ralo
+from telas import _malla_rejilla, anillo, bordado, colgada, crin, doblada, enrollada, grava, lofta, losa, pespunte, ralo, redondo
 
 _RLR = "Ricardo López Reyero"
 BLANCA, ARENA, MAR = "#f7f4ed", "#d8c6a4", "#8fbab8"
@@ -25,7 +25,7 @@ def charola(o, w, d, h, mat, c=None, re=0.018, pared=0.005):
 
 
 # ── Lavabo ──────────────────────────────────────────────────────────────────────────────────────────────────
-@objeto("jabonera_piedra", "Jabonera de piedra con jabón", "lavabo", medidas=(0.135, 0.095, 0.045), donde="lavabo, regadera, tina", max_tris=680, v=2)
+@objeto("jabonera_piedra", "Jabonera de piedra con jabón", "lavabo", medidas=(0.135, 0.095, 0.045), donde="lavabo, regadera, tina", max_tris=680, v=3)
 def jabonera_piedra(o):
     charola(o, 0.135, 0.095, 0.019, "piedra_obj", "#d5cbb8", re=0.022, pared=0.006)
     for i in range(4):                                             # nervios para que escurra
@@ -33,7 +33,7 @@ def jabonera_piedra(o):
             losa(o, 0.006, 0.066, 0.0095, "piedra_obj", "#cbc1ae", re=0.003, canto=0.002, n=1, fondo=False)
     with o.en(0.002, 0, 0.0145, rz=6):
         losa(o, 0.082, 0.054, 0.0255, "cera", "#f1e7cf", re=0.020, canto=0.0095, n=3 if o.fino else 2, nc=2, boca=0.98)
-        with o.en(0, 0, 0.0257):                                   # el volcán de la isla, estampado en el jabón
+        with o.en(0, 0, 0.0257, rz=180):                           # el volcán de la isla, estampado en el jabón
             if o.fino:
                 anillo(o, 0.0150, 0.0007, "cera", "#dccfae", n=26, lados=4); o.tubo([(-0.0085, -0.004, 0), (-0.002, 0.006, 0), (0.002, 0.006, 0), (0.0085, -0.004, 0)], 0.0007, "cera", 4, "#dccfae")
                 o.tubo([(x, -0.0075 + 0.0011 * math.sin(x * 900), 0) for x in np.linspace(-0.008, 0.008, 11)], 0.0006, "cera", 4, "#dccfae")
@@ -44,11 +44,11 @@ def _dos(cel, c, h=0.165, r=0.034):
 
 
 DL = "lavabo, regadera"
-objeto("dosif_jabon", "Dosificador de jabón de manos", "lavabo", medidas=(0.068, 0.070, 0.207), donde=DL, max_tris=400, v=2)(_dos("et_jabon_l", "#e9ecd8"))
-objeto("dosif_crema", "Dosificador de crema corporal", "lavabo", medidas=(0.068, 0.070, 0.207), donde=DL, max_tris=400, v=2)(_dos("et_crema", "#ead9bf"))
-objeto("dosif_champu", "Dosificador de champú", "regadera", medidas=(0.062, 0.068, 0.227), donde="nicho de la regadera", max_tris=400, v=2)(_dos("et_champu", "#f1ede2", 0.185, 0.031))
-objeto("dosif_acond", "Dosificador de acondicionador", "regadera", medidas=(0.062, 0.068, 0.227), donde="nicho de la regadera", max_tris=400, v=2)(_dos("et_acond", "#d3ddd2", 0.185, 0.031))
-objeto("dosif_gel", "Dosificador de gel de baño", "regadera", medidas=(0.062, 0.068, 0.227), donde="nicho de la regadera", max_tris=400, v=2)(_dos("et_gel", "#c3d6d8", 0.185, 0.031))
+objeto("dosif_jabon", "Dosificador de jabón de manos", "lavabo", medidas=(0.068, 0.070, 0.207), donde=DL, max_tris=400, v=3)(_dos("et_jabon_l", "#e9ecd8"))
+objeto("dosif_crema", "Dosificador de crema corporal", "lavabo", medidas=(0.068, 0.070, 0.207), donde=DL, max_tris=400, v=3)(_dos("et_crema", "#ead9bf"))
+objeto("dosif_champu", "Dosificador de champú", "regadera", medidas=(0.062, 0.068, 0.227), donde="nicho de la regadera", max_tris=400, v=3)(_dos("et_champu", "#f1ede2", 0.185, 0.031))
+objeto("dosif_acond", "Dosificador de acondicionador", "regadera", medidas=(0.062, 0.068, 0.227), donde="nicho de la regadera", max_tris=400, v=3)(_dos("et_acond", "#d3ddd2", 0.185, 0.031))
+objeto("dosif_gel", "Dosificador de gel de baño", "regadera", medidas=(0.062, 0.068, 0.227), donde="nicho de la regadera", max_tris=400, v=3)(_dos("et_gel", "#c3d6d8", 0.185, 0.031))
 
 
 def jaboncito(o, w, d, h, c, cinta=ORO):
@@ -64,7 +64,7 @@ def jaboncito(o, w, d, h, c, cinta=ORO):
                 o.malla([(-d * 0.42, 0, -h * 0.42), (d * 0.42, 0, -h * 0.42), (0, 0.0003, h * 0.30)], [(0, 1, 2)], "papel", mezcla(c, "#000000", 0.10))
 
 
-@objeto("amenidades_charola", "Charola de amenidades", "lavabo", medidas=(0.25, 0.13, 0.092), donde="lavabo", max_tris=1700, v=2)
+@objeto("amenidades_charola", "Charola de amenidades", "lavabo", medidas=(0.25, 0.13, 0.092), donde="lavabo", max_tris=1700, v=3)
 def amenidades_charola(o):
     charola(o, 0.25, 0.13, 0.013, "piedra_obj", "#e6e0d4", re=0.022)
     for i, (cel, c) in enumerate((("et_champu", "#f1ede2"), ("et_acond", "#d3ddd2"), ("et_gel", "#c3d6d8"), ("et_crema", "#ead9bf"))):
@@ -81,14 +81,14 @@ def amenidades_charola(o):
             jaboncito(o, 0.052, 0.034, 0.013, ("#f3efe6", "#23424c", "#e6d9be")[i])
 
 
-@objeto("vaso_dientes", "Vaso de piedra con dos cepillos", "lavabo", medidas=(0.075, 0.075, 0.205), donde="lavabo", max_tris=790, v=2)
+@objeto("vaso_dientes", "Vaso de piedra con dos cepillos", "lavabo", medidas=(0.075, 0.075, 0.205), donde="lavabo", max_tris=790, v=3)
 def vaso_dientes(o):
-    o.revolucion([(0, 0.001), (0.031, 0.001), (0.034, 0), (0.0362, 0.004), (0.0368, 0.050), (0.0360, 0.103), (0.0345, 0.1052), (0.0328, 0.1035), (0.0325, 0.012), (0.028, 0.0085), (0, 0.008)], "piedra_obj", 17, "#e6e0d4", suave=55)
+    redondo(o, [(0, 0.001), (0.031, 0.001), (0.034, 0), (0.0362, 0.004), (0.0368, 0.050), (0.0360, 0.103), (0.0345, 0.1052), (0.0328, 0.1035), (0.0325, 0.012), (0.028, 0.0085), (0, 0.008)], "piedra_obj", 17, "#e6e0d4", trama=0.08, suave=55)
     for s, c in ((-1, "#c98a4a"), (1, "#7a5230")):
         with o.en(0, 0.004 * s, 0.010, rz=20 * s, ry=11 * s):
             o.tubo(curva([(0, 0, 0), (0, 0.0015, 0.055), (0, -0.001, 0.105), (0, 0.001, 0.140), (0, 0.0005, 0.165), (0, 0, 0.190)], 2 if o.fino else 1), [0.0040, 0.0046, 0.0050, 0.0051, 0.0050, 0.0040, 0.0033, 0.0040, 0.0054, 0.0056, 0.0030] if o.fino else [0.0040, 0.0050, 0.0050, 0.0033, 0.0055, 0.0030], "madera_obj", 8 if not o.fino else 6, c, aplasta=0.62)
             with o.en(0, 0.0035, 0.1665, rx=-90):                 # cerdas, con sus mechones
-                crin(o, 0.0045, 0.0125, 0.0, 0.0105, 18, "#fbf8ef", ("#9fcac6", "#e6d3ac")[s > 0], abre=0.10, py=0.6, hondo=0.0009)
+                crin(o, 0.0045, 0.0125, 0.0, 0.0105, 18, "#fbf8ef", ("#9fcac6", "#e6d3ac")[s > 0], abre=0.10, py=0.6, hondo=0.0003)
 
 
 @objeto("pasta_dientes", "Pasta de dientes de menta", "lavabo", medidas=(0.045, 0.158, 0.025), donde="lavabo", max_tris=420, v=2)
@@ -113,7 +113,7 @@ def pasta_dientes(o):
     m = len(xs); o.malla(np.array(P), [t for i in range(len(ys) - 1) for k in range(m - 1) for t in ((i * m + k, i * m + k + 1, (i + 1) * m + k + 1), (i * m + k, (i + 1) * m + k + 1, (i + 1) * m + k))], IMP, None, 180, np.array(UV))
 
 
-@objeto("secadora_pelo", "Secadora de pelo en su soporte", "lavabo", medidas=(0.09, 0.21, 0.246), donde="muro junto al lavabo, a 1.25 m", max_tris=1300, v=2)
+@objeto("secadora_pelo", "Secadora de pelo en su soporte", "lavabo", medidas=(0.09, 0.21, 0.246), donde="muro junto al lavabo, a 1.25 m", max_tris=1300, v=3)
 def secadora_pelo(o):
     with o.en(0, 0.010, 0.036):
         losa(o, 0.090, 0.020, 0.188, "satinado", "#f1ede3", re=0.007, canto=0.003, nc=1)
@@ -125,23 +125,40 @@ def secadora_pelo(o):
         o.revolucion(ralo(o, [(0, 0.0045), (0.012, 0.0040), (0.0125, 0.0015), (0.020, 0.0015), (0.0205, 0.0040), (0.027, 0.0040), (0.0275, 0.0015), (0.034, 0.0015), (0.0365, 0.004)], 1, 3, 5, 6), "satinado", 12, "#2b2f33", suave=30)
         o.revolucion([(0.0272, 0.134), (0.0288, 0.1345), (0.0288, 0.1390), (0.0262, 0.1394)], "satinado", 14, "#c9a24a", suave=40); o.revolucion([(0.0262, 0.1390), (0.0258, 0.1740), (0.0236, 0.1750), (0.0236, 0.150), (0, 0.148)], "satinado", 14, "#2b2f33", suave=40)
     o.tubo(curva([(0, 0.078, 0.176), (0, 0.068, 0.125), (0, 0.060, 0.075), (0, 0.057, 0.034)], 2), [0.0185, 0.0172, 0.0165, 0.0163, 0.0162, 0.0160, 0.0140], "satinado", 11, "#24424e", aplasta=0.88)
-    with o.en(0, 0.0765, 0.100, rx=-83):                           # interruptores
+    with o.en(0, 0.0795, 0.100, rx=-83):                           # interruptores
         losa(o, 0.0120, 0.034, 0.0022, "satinado", "#2b2f33", re=0.005, canto=0.0008, n=2)
         for y in (-0.008, 0.008):
             with o.en(0, y, 0.0018):
                 losa(o, 0.0072, 0.0095, 0.0026, "satinado", "#c9a24a", re=0.002, canto=0.0008, n=1)
+                if o.fino:                                         # rayitas donde apoya el dedo
+                    for k in (-1, 0, 1):
+                        with o.en(0, k * 0.0022, 0.0026):
+                            o.caja(0.0050, 0.0006, 0.0004, "satinado", "#8a6a24")
+    if o.fino:                                                     # la rejilla de atrás de verdad: aros y rayos; y el protector del cable
+        with o.en(0, 0.0372, 0.205, rx=-90):
+            for r in (0.009, 0.0165, 0.024, 0.031):
+                anillo(o, r, 0.0007, "acero_cepillado", n=18, lados=4)
+            for i in range(6):
+                a = i * PI / 3; o.tubo([(0.004 * math.cos(a), 0.004 * math.sin(a), 0), (0.0335 * math.cos(a), 0.0335 * math.sin(a), 0)], 0.0007, "acero_cepillado", 4, tapas=False)
+        for i in range(4):
+            with o.en(0, 0.057 - 0.0004 * i, 0.0345 - i * 0.0032):
+                o.revolucion([(0.0052 - 0.0004 * i, 0), (0.0052 - 0.0004 * i, 0.0020), (0.0040, 0.0024)], "satinado", 10, "#1d2023")
     t = np.linspace(0, 1, 22 if o.fino else 11)                    # cable: cae del mango, hace su curva y sube a la placa
     o.tubo([(0.030 * math.sin(q * PI) * (1 - 0.3 * q), 0.057 - 0.040 * q ** 1.5, 0.036 - 0.034 * math.sin(q * PI) ** 0.8 + 0.022 * q) for q in t], 0.0030, "satinado", 6, "#2b2f33", tapas=False)
 
 
-@objeto("espejo_aumento", "Espejo de aumento de brazo", "lavabo", medidas=(0.222, 0.124, 0.316), donde="lavabo o muro del baño", max_tris=650, v=2)
+@objeto("espejo_aumento", "Espejo de aumento de brazo", "lavabo", medidas=(0.222, 0.124, 0.316), donde="lavabo o muro del baño", max_tris=650, v=3)
 def espejo_aumento(o):
-    o.revolucion(ralo(o, [(0, 0.001), (0.056, 0.001), (0.060, 0), (0.0625, 0.0025), (0.0615, 0.0060), (0.052, 0.0095), (0.016, 0.0125), (0.0095, 0.0180), (0.0066, 0.032), (0.0060, 0.100), (0.0072, 0.106), (0.0072, 0.110), (0.0055, 0.112)], 0, 1, 3, 10, 11, 12), "laton", 15, suave=60)
+    o.revolucion(ralo(o, [(0, 0.001), (0.056, 0.001), (0.060, 0), (0.0625, 0.0025), (0.0615, 0.0060), (0.052, 0.0095), (0.016, 0.0125), (0.0095, 0.0180), (0.0066, 0.032), (0.0060, 0.100), (0.0080, 0.106), (0.0080, 0.1130), (0.0052, 0.1160)], 0, 1, 3, 9, 10, 11), "laton", 15, suave=60)
     n = 7 if not o.fino else 14                                    # horquilla que abraza el aro, con sus dos perillas
     o.tubo([(0.1015 * math.cos(a), -0.002, 0.215 + 0.1015 * math.sin(a)) for a in np.linspace(PI, 2 * PI, 2 * n + 1)], 0.0034, "laton", 5)
     for s in (-1, 1):
         with o.en(s * 0.0950, -0.002, 0.215, ry=s * 90):
             o.revolucion(ralo(o, [(0.0030, 0), (0.0030, 0.0050), (0.0066, 0.0060), (0.0070, 0.0085), (0.0058, 0.0110), (0, 0.0112)], 3), "laton", 8)
+            for i in range(14 if o.fino else 0):                   # moleteado: para apretar con los dedos mojados
+                a = 2 * PI * i / 14
+                with o.en(0.0069 * math.cos(a), 0.0069 * math.sin(a), 0.0062, rz=math.degrees(a)):
+                    o.caja(0.0008, 0.0011, 0.0036, "laton")
     with o.en(0, -0.002, 0.215, rx=-82):
         o.revolucion(ralo(o, [(0, -0.0080), (0.070, -0.0072), (0.088, -0.0050), (0.0945, -0.0010), (0.0960, 0.0035), (0.0945, 0.0072), (0.0915, 0.0078), (0.0900, 0.0062)], 1, 3, 6), "laton", 21, suave=70); o.revolucion(ralo(o, [(0.0902, 0.0062), (0.060, 0.0050), (0.030, 0.0043), (0, 0.0041)], 1, 2), "espejo", 21, suave=180)
 
@@ -167,10 +184,10 @@ def _frasco_tapa(o, r, h, dentro):
     dentro(o)
     o.revolucion(ralo(o, [(0, 0.0010), (r * 0.84, 0.0010), (r * 0.94, 0), (r, 0.0045), (r, h - 0.0045), (r * 0.965, h - 0.0010), (r * 0.93, h), (r * 0.915, h - 0.0020)], 1, 5) + ([(r * 0.925, 0.0085), (r * 0.85, 0.0060), (0, 0.0058)] if o.fino else []), "cristal", 14)
     with o.en(0, 0, h):
-        o.revolucion(ralo(o, [(r * 0.90, -0.004), (r * 1.03, 0.0002), (r * 1.045, 0.0022), (r * 1.03, 0.0048), (r * 0.94, 0.0068), (r * 0.40, 0.0112), (r * 0.12, 0.0130), (0.0040, 0.0150), (0.0038, 0.0175), (0.0068, 0.0200), (0.0078, 0.0235), (0.0064, 0.0270), (0, 0.0285)], 0, 2, 6, 7, 11), "laton", 12, suave=60)
+        o.revolucion(ralo(o, [(r * 0.90, -0.004), (r * 1.03, 0.0002), (r * 1.045, 0.0022), (r * 1.03, 0.0048), (r * 0.90, 0.0076), (r * 0.52, 0.0108), (r * 0.16, 0.0128), (0.0040, 0.0150), (0.0038, 0.0175), (0.0068, 0.0200), (0.0078, 0.0235), (0.0064, 0.0270), (0, 0.0285)], 0, 2, 5, 7), "laton", 14, suave=62)
 
 
-@objeto("frasco_algodon", "Frasco con bolitas de algodón", "lavabo", medidas=(0.092, 0.092, 0.13), donde="lavabo, tocador", max_tris=1300, v=2)
+@objeto("frasco_algodon", "Frasco con bolitas de algodón", "lavabo", medidas=(0.092, 0.092, 0.13), donde="lavabo, tocador", max_tris=1300, v=3)
 def frasco_algodon(o):
     def d(o):
         for i in range(12):
@@ -181,7 +198,7 @@ def frasco_algodon(o):
     _frasco_tapa(o, 0.044, 0.100, d)
 
 
-@objeto("frasco_cotonetes", "Frasco con cotonetes", "lavabo", medidas=(0.077, 0.077, 0.125), donde="lavabo, tocador", max_tris=860, v=2)
+@objeto("frasco_cotonetes", "Frasco con cotonetes", "lavabo", medidas=(0.077, 0.077, 0.125), donde="lavabo, tocador", max_tris=860, v=3)
 def frasco_cotonetes(o):
     def d(o):
         for i in range(17):
@@ -193,17 +210,22 @@ def frasco_cotonetes(o):
     _frasco_tapa(o, 0.036, 0.095, d)
 
 
-@objeto("kit_afeitar", "Brocha y rastrillo en su base", "lavabo", medidas=(0.10, 0.075, 0.155), donde="lavabo", max_tris=1020, v=2)
+@objeto("kit_afeitar", "Brocha y rastrillo en su base", "lavabo", medidas=(0.10, 0.075, 0.155), donde="lavabo", max_tris=1020, v=3)
 def kit_afeitar(o):
     losa(o, 0.10, 0.075, 0.012, "madera_obj", "nogal", re=0.030, canto=0.0035, n=4)
     with o.en(-0.026, 0, 0.0118):                                  # brocha de tejón: mango torneado y pelo en bulbo
         o.revolucion([(0.0118, 0), (0.0136, 0.0016), (0.0140, 0.0045), (0.0122, 0.0085), (0.0090, 0.0180), (0.0088, 0.0240), (0.0115, 0.0340), (0.0134, 0.0430), (0.0130, 0.0500), (0.0112, 0.0530)], "madera_obj", 12, "ebano", suave=70)
         o.revolucion([(0.0116, 0.0526), (0.0122, 0.0535), (0.0122, 0.0560), (0.0112, 0.0570)], "acero_pulido", 12)
-        o.revolucion([(0.0110, 0.0565), (0.0155, 0.0720), (0.0192, 0.0880), (0.0186, 0.0985), (0.0130, 0.1055), (0, 0.1085)], "mate", 14, ["#cdbb98", "#a08c70", "#6a5a48", "#e9dfcc", "#f6efe2", "#f6efe2"], suave=180)
-        if o.fino:
-            for i in range(40):
-                a, r = i * 2.4, 0.0165 * math.sqrt((i + 0.5) / 40)
-                o.tubo([(r * 0.95 * math.cos(a), r * 0.95 * math.sin(a), 0.1085 - 0.010 * (r / 0.0165) ** 2.2 - 0.003), (r * 1.04 * math.cos(a), r * 1.04 * math.sin(a), 0.1112 - 0.010 * (r / 0.0165) ** 2.2)], [0.0007, 0.0002], "mate", 3, "#fbf6ec", tapas=False)
+        Q = [(0.0110, 0.0565, "#cdbb98"), (0.0155, 0.0720, "#a08c70"), (0.0192, 0.0880, "#6a5a48"), (0.0186, 0.0985, "#e9dfcc"), (0.0130, 0.1055, "#f6efe2"), (0, 0.1085, "#f6efe2")]
+        if not o.fino:
+            o.revolucion([q[:2] for q in Q], "mate", 14, [q[2] for q in Q], suave=180)
+        else:                                                      # pelo por pelo: surcos finos que abren hacia la punta, y arriba matas disparejas, no una bola lisa
+            Q = [(0.0110, 0.0565, "#cdbb98"), (0.0132, 0.0640, "#c2ad88"), (0.0156, 0.0720, "#a08c70"), (0.0178, 0.0800, "#7a6852"), (0.0190, 0.0870, "#5c4d3e"), (0.0193, 0.0910, "#a89a84"), (0.0187, 0.0965, "#ece3d0"), (0.0168, 0.1010, "#f6efe2"), (0.0130, 0.1046, "#f6efe2"), (0.0080, 0.1068, "#f6efe2"), (0.0036, 0.1079, "#f6efe2")]; n = 88; P, C = [], []
+            for k, (r, z, c) in enumerate(Q):
+                for i in range(n):
+                    a = 2 * PI * i / n; h = math.sin(i * 12.9898 + (k // 4) * 3.1) * (0.35 + 0.65 * k / 10) * (0.35 if k > 8 else 1); r_ = r * (1 - 0.016 * (i % 2) * min(1, k / 3)); P.append((r_ * math.cos(a), r_ * math.sin(a), z + 0.0007 * h)); C.append(mezcla(c, "#3a2e24", (0.13 * (i % 2) + 0.05 * abs(h)) * (0.4 if k > 8 else 1)))
+            u = len(P) - n; P.append((0, 0, 0.1082)); C.append("#f6efe2")
+            o.malla(np.array(P), np.vstack([_malla_rejilla(len(Q), n, True), [(u + n, u + i, u + (i + 1) % n) for i in range(n)]]), "mate", np.array([color(c) for c in C]), 180)
     with o.en(0.026, 0, 0.0118):                                   # rastrillo de una hoja, parado en su cuna
         o.tubo(curva([(0, -0.001, 0), (0, 0, 0.040), (0, 0, 0.085), (0, 0.006, 0.112), (0, 0.013, 0.126)], 2), [0.0050, 0.0062, 0.0064, 0.0058, 0.0050, 0.0044, 0.0040, 0.0040, 0.0036], "madera_obj", 7, "ebano")
         o.tubo([(0, 0.0095, 0.119), (0, 0.0135, 0.1265)], 0.0046, "acero_pulido", 8)
@@ -216,10 +238,10 @@ def kit_afeitar(o):
                     o.caja(0.0012, 0.0024, 0.0020, "acero_pulido")
 
 
-@objeto("peine_cepillo", "Cepillo y peine de madera", "lavabo", medidas=(0.15, 0.23, 0.034), donde="lavabo, tocador", max_tris=670, v=2)
+@objeto("peine_cepillo", "Cepillo y peine de madera", "lavabo", medidas=(0.15, 0.23, 0.034), donde="lavabo, tocador", max_tris=670, v=3)
 def peine_cepillo(o):
     """Cepillo de paleta con su cojín y cerdas de madera con bolita; peine ancho de olivo con los dientes afilados."""
-    n = 24 if o.fino else 14
+    n = 48 if o.fino else 14
     with o.en(-0.035, 0, 0, rz=8):
         def anillo_(k, z, dz=0.0):                                 # contorno: pala ovalada que se adelgaza en mango
             P = []
@@ -267,7 +289,7 @@ def perfumes(o):
                 o.esfera(0.0125, "brillo", 12, 7, "#f1ebdc")
 
 
-@objeto("neceser", "Neceser de lona", "lavabo", medidas=(0.240, 0.115, 0.13), donde="lavabo, repisa", max_tris=760, v=2)
+@objeto("neceser", "Neceser de lona", "lavabo", medidas=(0.240, 0.115, 0.13), donde="lavabo, repisa", max_tris=760, v=3)
 def neceser(o):
     """Bolsa de fondo plano que cierra arriba en pico, con su cierre de latón, jalador de cuero, correa y base de piel."""
     m, k = (20, 13) if o.fino else (14, 8); A, C = [], []
@@ -292,6 +314,14 @@ def neceser(o):
     if o.fino:
         for s in (-1, 1):
             pespunte(o, [p + [0, s * 0.0050, -0.0030] for p in cz], "#d9c79e", paso=0.0055)
+            e = [np.array(p) * [1, 1.004, 1] for p in aro(s * 0.1070)]; pespunte(o, [*e, e[0]], "#d9c79e", paso=0.0055)      # la costura que une cada cabecera
+            o.tubo(np.array(aro(s * 0.1168)) + [0, 0, 0.0004], 0.0017, "textil", 4, "#17364a", cerrado=True)
+        en = lambda x, z: aro_y(x, z)
+        def aro_y(x, z):                                           # el punto de la lona del frente a esa altura
+            f = [p for p in aro(x) if p[1] > 0]; f.sort(key=lambda p: p[2]); return (x, float(np.interp(z, [p[2] for p in f], [p[1] for p in f])) + 0.0012, z)
+        P = [en(x, z) for z in np.linspace(0.066, 0.092, 5) for x in np.linspace(-0.026, 0.026, 7)]; o.malla(np.array(P), _malla_rejilla(5, 7)[:, [0, 2, 1]], "cuero", CUERO, 60)      # parche de piel con el volcán
+        q = rect_redondo(0.047, 0.021, 0.003, 2); pespunte(o, [tuple(np.array(en(a, 0.079 + b)) + [0, 0.0006, 0]) for a, b in [*q, q[0]]], "#e6cf9a", r=0.0005, paso=0.0042, mat="cuero")
+        bordado(o, lambda x, z: tuple(np.array(en(x, 0.079 + z)) + [0, 0.0006, 0]), 0.0085, "#e6cf9a")
 
 
 # ── Toallas ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -309,9 +339,9 @@ def pila_rizo(o, w, l, piezas, c, h=0.058, cenefa=None, capas=4, nx=2):
 
 
 T_ = "lavabo, repisa, banco"
-objeto("toalla_bano_pila", "Toallas de baño dobladas", "toallas", medidas=(0.36, 0.28, 0.235), donde="toallero, repisa, banco", max_tris=2280, v=2)(lambda o: pila_rizo(o, 0.36, 0.28, 4, BLANCA, 0.0583, (ORO, 0.007)))
-objeto("toalla_manos_par", "Toallas de manos dobladas", "toallas", medidas=(0.23, 0.17, 0.10), donde=T_, max_tris=1050, v=2)(lambda o: pila_rizo(o, 0.23, 0.17, 2, BLANCA, 0.0495, (ORO, 0.006)))
-objeto("toalla_facial_pila", "Toallitas faciales", "toallas", medidas=(0.14, 0.14, 0.085), donde=T_, max_tris=600, v=2)(lambda o: pila_rizo(o, 0.14, 0.14, 4, (BLANCA, ARENA), 0.0212, None, capas=2, nx=1))
+objeto("toalla_bano_pila", "Toallas de baño dobladas", "toallas", medidas=(0.36, 0.28, 0.235), donde="toallero, repisa, banco", max_tris=2280, v=3)(lambda o: pila_rizo(o, 0.36, 0.28, 4, BLANCA, 0.0583, (ORO, 0.007)))
+objeto("toalla_manos_par", "Toallas de manos dobladas", "toallas", medidas=(0.23, 0.17, 0.10), donde=T_, max_tris=1050, v=3)(lambda o: pila_rizo(o, 0.23, 0.17, 2, BLANCA, 0.0495, (ORO, 0.006)))
+objeto("toalla_facial_pila", "Toallitas faciales", "toallas", medidas=(0.14, 0.14, 0.085), donde=T_, max_tris=600, v=3)(lambda o: pila_rizo(o, 0.14, 0.14, 4, (BLANCA, ARENA), 0.0212, None, capas=2, nx=1))
 
 
 @objeto("toallitas_rollo", "Toallitas enrolladas en su charola", "toallas", medidas=(0.27, 0.16, 0.10), donde="lavabo", max_tris=1840, v=2)
@@ -431,7 +461,7 @@ def esponja_mar(o):
     o.malla(P.reshape(-1, 3), np.concatenate([np.stack([p, r_, q], -1).reshape(-1, 3), np.stack([p, t, r_], -1).reshape(-1, 3)]), "rizo", C.reshape(-1, 3), 180)
 
 
-@objeto("cepillo_espalda", "Cepillo de espalda", "regadera", medidas=(0.07, 0.42, 0.054), donde="regadera, tina", max_tris=520, v=2)
+@objeto("cepillo_espalda", "Cepillo de espalda", "regadera", medidas=(0.07, 0.42, 0.054), donde="regadera, tina", max_tris=520, v=3)
 def cepillo_espalda(o):
     with o.en(0, 0, 0.026):                                        # pala y mango de una pieza, con su curva
         Y = [(-0.210, 0.0055, 0.0045), (-0.204, 0.0095, 0.0070), (-0.170, 0.0125, 0.0088), (-0.080, 0.0098, 0.0078), (0.010, 0.0092, 0.0075), (0.055, 0.0150, 0.0080), (0.090, 0.0290, 0.0088), (0.135, 0.0345, 0.0090), (0.180, 0.0300, 0.0085), (0.203, 0.0170, 0.0070), (0.210, 0.0060, 0.0045)]
@@ -453,23 +483,36 @@ def jalador_vidrio(o):
     o.tubo(curva([(0, 0.020, 0.044), (0, 0.021, 0.10), (0, 0.022, 0.170), (0, 0.020, 0.195), (0, 0.010, 0.2045), (0, 0.001, 0.200), (0, -0.0015, 0.190)], 3 if o.fino else 2), 0.0072, "acero_cepillado", 7)
 
 
-@objeto("sales_bano", "Frasco de sales con cucharita", "tina", medidas=(0.10, 0.095, 0.15), donde="puente de la tina, banquito", max_tris=780, v=2)
+@objeto("sales_bano", "Frasco de sales con cucharita", "tina", medidas=(0.10, 0.095, 0.15), donde="puente de la tina, banquito", max_tris=780, v=3)
 def sales_bano(o):
     n, m = (30, 9) if o.fino else (16, 4)                          # las sales: monte de granos, con capas de lavanda
 
     def sal(u, v):
-        a = 2 * PI * u; r = 0.0405 * (1 - v) ** 0.8; j = 0.0016 * math.sin(a * 13 + v * 31) + 0.0012 * math.sin(a * 7 - v * 19)
+        a = 2 * PI * u; r = 0.0436 * (1 - v) ** 0.8; j = (0.0011 * math.sin(round(a * 13) * 2.7 + v * 31) + 0.0009 * math.sin(round(a * 7) * 1.9 - v * 47)) * min(1, (1 - v) * 3)
         return (r * math.cos(a), r * math.sin(a), 0.074 + 0.010 * v + (j if v > 0 else 0) + 0.004 * math.cos(a + 1) * (1 - v))
-    o.revolucion([(0.034, 0.0065), (0.0405, 0.0110), (0.0405, 0.0280), (0.0405, 0.0285), (0.0405, 0.0480), (0.0405, 0.0485), (0.0405, 0.0785)], "comida", 12, ["#d6cbe6", "#d6cbe6", "#cdbfdf", "#f2edf6", "#efe9f4", "#c3b2d8", "#d9cde8"])
+    o.revolucion([(0.036, 0.0050), (0.0436, 0.0095), (0.0438, 0.0280), (0.0438, 0.0285), (0.0438, 0.0480), (0.0438, 0.0485), (0.0436, 0.0765)], "comida", 15, ["#d6cbe6", "#d6cbe6", "#cdbfdf", "#f2edf6", "#efe9f4", "#c3b2d8", "#d9cde8"])
     o.rejilla(sal, n, m, "comida", "#efe8f4")
+    if o.fino:                                                     # cristales sueltos encima, y contra el vidrio donde se juntan las capas
+        g = np.random.default_rng(12)
+        for i in range(90):
+            a, v = i * 2.39996, (g.random() * 0.92) if i < 55 else 0.0; x, y, z = sal(a / (2 * PI) % 1, v); z = z if i < 55 else (0.0283, 0.0483)[i % 2] + g.uniform(-0.0012, 0.0012); d = g.uniform(0.0011, 0.0021); k = 1.0 if i < 55 else 1.004
+            with o.en(x * k, y * k, z, rz=g.uniform(0, 90), rx=g.uniform(-40, 40)):
+                o.caja(d, d * 0.8, d * 0.7, "comida", ("#ffffff", "#fbf8ff", "#ece4f5", "#d9cbea")[i % 4])
     o.revolucion(ralo(o, [(0, 0.001), (0.038, 0.001), (0.042, 0), (0.0455, 0.0035), (0.0462, 0.0100), (0.0462, 0.0940), (0.0440, 0.1035), (0.0392, 0.1110), (0.0380, 0.1160), (0.0380, 0.1210), (0.0405, 0.1222), (0.0400, 0.1245), (0.0375, 0.1245)], 1, 3, 9, 11), "cristal", 15, suave=60); etiqueta(o, "et_sales", 0.0464, 0.020, 0.085, ang=90)
     with o.en(0, 0, 0.1185):
-        o.revolucion([(0.0350, 0), (0.0372, 0.0060), (0.0385, 0.0255), (0.0365, 0.0285), (0, 0.0290)], "mate", 12, "corcho", suave=45)
+        o.revolucion([(0.0350, 0), (0.0372, 0.0060), (0.0385, 0.0255), (0.0365, 0.0285), (0, 0.0290)], "mate", 15, "corcho", suave=45)
+        if o.fino:                                                 # poros del corcho
+            for i in range(46):
+                a = i * 2.39996
+                if i % 2:
+                    r = 0.034 * math.sqrt((i + 0.5) / 46); o.tubo([(r * math.cos(a), r * math.sin(a), 0.02905), ((r + 0.0022) * math.cos(a + 0.05), (r + 0.0022) * math.sin(a + 0.05), 0.02905)], [0.0006, 0.0003], "mate", 3, "#a57a48", tapas=False, aplasta=0.3)
+                else:
+                    z = 0.008 + 0.016 * ((i * 0.618) % 1); r = 0.0374 + 0.0011 * z / 0.026; o.tubo([(r * math.cos(a), r * math.sin(a), z), (r * math.cos(a + 0.07), r * math.sin(a + 0.07), z + 0.0004)], [0.0007, 0.0003], "mate", 3, "#a57a48", tapas=False, aplasta=0.5)
     p = [(0.0420, -0.026, 0.118), (0.0490, -0.014, 0.080), (0.0510, -0.002, 0.030)]                     # cucharita amarrada al cuello
     o.tubo(p, [0.0026, 0.0030, 0.0026], "madera_obj", 6, "olivo", aplasta=0.75)
     with o.en(0.0530, 0.0012, 0.0200, rz=-84, rx=78):
         o.esfera(0.0118, "madera_obj", 10, 6, "olivo", sy=1.25, sz=0.42)
-    o.tubo([(0.0405 * math.cos(q) * 1.02, 0.0405 * math.sin(q) * 1.02, 0.1135) for q in np.linspace(0, 2 * PI, 15)[:-1]], 0.0013, "madera_obj", 3, CUERO, cerrado=True) if o.fino else None
+    o.tubo([(0.0398 * math.cos(q), 0.0398 * math.sin(q), 0.1135 + 0.0006 * math.sin(q * 3)) for q in np.linspace(0, 2 * PI, 37)[:-1]], 0.0013, "madera_obj", 3, CUERO, cerrado=True) if o.fino else None
 
 
 @objeto("puente_tina", "Puente de teca para la tina", "tina", medidas=(0.90, 0.22, 0.045), donde="atravesado sobre la tina", max_tris=700, v=2)
@@ -494,7 +537,7 @@ def puente_tina(o):
                     o.cilindro(0.0042, 0.0004, "madera_obj", 8, mezcla("teca", "#5a3418", 0.45))
 
 
-@objeto("atril_libro", "Atril con libro abierto", "tina", medidas=(0.29, 0.13, 0.170), donde="puente de la tina", max_tris=300, v=2)
+@objeto("atril_libro", "Atril con libro abierto", "tina", medidas=(0.29, 0.13, 0.170), donde="puente de la tina", max_tris=300, v=3)
 def atril_libro(o):
     """Libro abierto de verdad: las hojas arquean desde el lomo y se ve el canto; descansa en un atril de varilla y repisa."""
     u0, v0, u1, v1 = ATLAS.uv("paginas"); m = 20 if o.fino else 12
@@ -518,7 +561,7 @@ def atril_libro(o):
             for s in (-1, 1):
                 x = s * 0.1385; P = [cu(x, 0.003), cu(x, 0.151), (x + s * 0.0014, 0.0016, 0.151), (x + s * 0.0014, 0.0016, 0.003)]; o.malla(P, [(0, 1, 2), (0, 2, 3)] if s < 0 else [(0, 2, 1), (0, 3, 2)], "papel", "#e4d9bd", 180)
             if o.fino:                                             # una hoja a medio pasar
-                o.rejilla(lambda u, v: (0.004 + 0.104 * u, 0.0150 + 0.034 * math.sin(u * 2.3) * (1 - 0.35 * u), 0.004 + 0.146 * v), 10, 2, "papel", "#f6f0e1")
+                w_ = u1 - u0; o.rejilla(lambda q, v: (0.126 - 0.122 * q, 0.0150 + 0.022 * math.sin((1 - q) * 2.5) * (0.70 + 0.30 * q) + 0.0035 * (1 - q) * math.sin(v * 2.6), 0.004 + 0.146 * v), 12, 3, IMP, uv=(u0 + w_ * 0.045, v0, u0 + w_ * 0.485, v1))
     for s in (-1, 1):
         o.tubo([(s * 0.070, -0.022, 0.118), (s * 0.082, -0.062, 0.004)], 0.0042, "madera_obj", 7, "teca")
     o.tubo([(-0.081, -0.058, 0.014), (0.081, -0.058, 0.014)], 0.0034, "madera_obj", 6, "teca")
@@ -600,7 +643,7 @@ def escobilla_bano(o):
             anillo(o, 0.0094, 0.0005, "loza", "#8a6a34", n=16, lados=3, z=z)
 
 
-@objeto("bote_pedal", "Bote de baño de latón", "sanitario", medidas=(0.21, 0.245, 0.292), donde="junto al sanitario o lavabo", max_tris=720, v=2)
+@objeto("bote_pedal", "Bote de baño de latón", "sanitario", medidas=(0.21, 0.245, 0.292), donde="junto al sanitario o lavabo", max_tris=720, v=3)
 def bote_pedal(o):
     o.revolucion([(0.0985, 0), (0.1015, 0.0020), (0.1015, 0.0150), (0.0995, 0.0165)], "laton", 21, suave=45); o.revolucion([(0.0995, 0.0165), (0.1010, 0.0180), (0.1010, 0.2400), (0.0990, 0.2430)], "satinado", 21, "#e9e1d0", suave=45)
     with o.en(0, 0, 0.243):
@@ -613,6 +656,11 @@ def bote_pedal(o):
             for i in range(4):
                 with o.en(0, 0.002 + i * 0.0038, 0.0054):
                     o.caja(0.032, 0.0012, 0.0007, "laton")
+    if o.fino:                                                     # la bolsa asoma bajo la tapa; sello de latón al frente y la unión de la lámina atrás
+        o.tubo([(0.1012 * math.cos(q), 0.1012 * math.sin(q), 0.2415 - 0.0030 * abs(math.sin(q * 11)) - 0.0015 * math.sin(q * 5)) for q in np.linspace(0, 2 * PI, 91)[:-1]], 0.0013, "papel", 3, "#fbfaf6", cerrado=True)
+        with o.en(0, 0.1008, 0.170, rx=-90):
+            o.revolucion([(0.0130, 0), (0.0126, 0.0011), (0.0112, 0.0008), (0, 0.0009)], "laton", 24, suave=40); o.malla([(-0.0066, 0.0040, 0.0013), (-0.0015, -0.0052, 0.0013), (0.0015, -0.0052, 0.0013), (0.0066, 0.0040, 0.0013)], [(0, 1, 2), (0, 2, 3)], "satinado", "#6a4c22", 180)
+        o.tubo([(0, -0.1012, 0.020), (0, -0.1012, 0.228)], 0.0007, "satinado", 3, "#cfc6b4", tapas=False)
 
 
 @objeto("telefono_bano", "Teléfono de muro del baño", "sanitario", medidas=(0.075, 0.068, 0.215), donde="muro junto al sanitario, a 0.75 m", max_tris=510, v=2)
@@ -651,7 +699,7 @@ def revistero_fibra(o):
                 o.caja(0.0014, 0.0056, 0.272, "papel", ("#1f7f86", "#d8573a", "#c9a24a")[i])
 
 
-@objeto("bascula", "Báscula de vidrio", "sanitario", medidas=(0.30, 0.30, 0.028), donde="piso del baño", max_tris=820, v=2)
+@objeto("bascula", "Báscula de vidrio", "sanitario", medidas=(0.30, 0.30, 0.028), donde="piso del baño", max_tris=820, v=3)
 def bascula(o):
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -663,17 +711,24 @@ def bascula(o):
         losa(o, 0.30, 0.30, 0.0092, "satinado", "#f3f2ec", re=0.032, canto=0.0022, n=5, nc=2)
     with o.en(0, 0.100, 0.0261):
         o.extrusion(rect_redondo(0.090, 0.040, 0.008, 3), 0.0005, "vidrio_oscuro")
+        for i, x in enumerate((-0.021, 0.000, 0.024)):             # en ceros, lista para subirse
+            hoja(o, "n0", 0.0195, 0.0270, z=0.0007, x=x, rz=180)
+        with o.en(-0.0118 + 0.0240, -0.0098 + 0.0196, 0.0006):
+            o.caja(0.0022, 0.0022, 0.0002, "satinado", "#e6c98c")
     for s in (-1, 1):                                              # pisadas de acero con filos finos
         for k, a in enumerate((0.062, 0.050) if o.fino else (0.060,)):
             with o.en(s * 0.075, -0.022, 0.0261 + 0.0003 * k):
                 o.extrusion(rect_redondo(a, 0.150 - 0.012 * k, a * 0.48, 5), 0.0004, "acero_cepillado")
 
 
-@objeto("gancho_doble", "Gancho doble de latón", "sanitario", medidas=(0.079, 0.073, 0.054), donde="muro del baño, a 1.75 m", max_tris=640, v=2)
+@objeto("gancho_doble", "Gancho doble de latón", "sanitario", medidas=(0.079, 0.073, 0.054), donde="muro del baño, a 1.75 m", max_tris=640, v=3)
 def gancho_doble(o):
     with o.en(0, 0, 0.055 - 0.018, rx=-90):
         o.revolucion([(0.0240, 0), (0.0246, 0.0018), (0.0236, 0.0044), (0.0185, 0.0062), (0.0120, 0.0076), (0.0078, 0.0110), (0, 0.0118)], "laton", 14, suave=60)
     for s in (-1, 1):
-        o.tubo(curva([(0, 0.006, 0.038), (s * 0.008, 0.024, 0.026), (s * 0.018, 0.042, 0.013), (s * 0.028, 0.056, 0.014), (s * 0.0325, 0.062, 0.030), (s * 0.0335, 0.064, 0.050)], 3 if o.fino else 2), 0.0046, "laton", 6, tapas=False)
+        o.tubo(curva([(0, 0.006, 0.038), (s * 0.008, 0.024, 0.026), (s * 0.018, 0.042, 0.013), (s * 0.028, 0.056, 0.014), (s * 0.0325, 0.062, 0.030), (s * 0.0335, 0.064, 0.050)], 5 if o.fino else 2), 0.0046, "laton", 7, tapas=False)
         with o.en(s * 0.0335, 0.0642, 0.046):
             o.esfera(0.0078, "laton", 8, 5)
+        if o.fino:                                                 # tornillos de la placa, con su ranura, y el anillo donde nace cada brazo
+            with o.en(s * 0.0172, 0.0060, 0.037, rx=-90, rz=0):
+                o.revolucion([(0.0030, 0), (0.0026, 0.0010), (0, 0.0013)], "laton", 10); o.caja(0.0042, 0.0006, 0.0014, "mate", "#5e431c")

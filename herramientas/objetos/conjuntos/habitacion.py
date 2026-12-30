@@ -115,19 +115,19 @@ def cama_ropa(c, var):
     c.pon("sabana_vuelta", 0, -0.385, 0.652)
     with c.en(0.0, 0.70, 0.667, rz=0 if var != "C" else -2):
         c.pon(m, 0, 0, 0)
-    for s in (-1, 1):
-        c.pon("almohada_king", s * 0.495, -0.865, 0.590, rx=-15 - (s > 0), rz=s * 1.5 + 0.6)
-        c.pon("almohada_std", s * 0.485 + 0.006, -0.690, 0.605, rx=-24 + s * 1.2, rz=s * -2 + 1.1)
+    for s in (-1, 1):                                               # la cabecera queda en −Y: con rx positivo se recuestan hacia ella, cada una en la de atrás, sin encimarse
+        c.pon("almohada_king", s * 0.495, -0.822, 0.557, rx=14.5 + 0.5 * s, rz=s * 1.5 + 0.6)
+        c.pon("almohada_std", s * 0.485 + 0.006, -0.537, 0.575, rx=24 - s * 0.6, rz=s * -2 + 1.1)
     if var in "AC":
-        c.pon(coj, 0.0, -0.545, 0.645, rx=-30, rz=3)
+        c.pon(coj, 0.0, -0.335, 0.655, rx=28, rz=3)
     else:
-        c.pon(coj, -0.235, -0.550, 0.645, rx=-28, rz=8); c.pon(coj, 0.245, -0.545, 0.645, rx=-31, rz=-4)
-    c.pon(lum, 0.0, -0.395, 0.662, rx=-34) if lum != "rulo_lino" else c.pon(lum, 0, -0.36, 0.665)
+        c.pon(coj, -0.262, -0.335, 0.655, rx=27, rz=7); c.pon(coj, 0.268, -0.330, 0.655, rx=29, rz=-5)
+    c.pon(lum, 0.0, -0.135, 0.662, rx=32) if lum != "rulo_lino" else c.pon(lum, 0, -0.175, 0.667)
 
 
 @conjunto("cama_detalle", "Lo que deja el equipo sobre la cama", variantes="ABCDEF", radio=11, donde="tercio de abajo de la cama")
 def cama_detalle(c, var):
-    z = 0.662
+    z = {"A": 0.677, "B": 0.666, "C": 0.675, "D": 0.677, "E": 0.673, "F": 0.677}[var]      # lo más alto que llega la pluma en ese lugar, con cualquiera de las cuatro ropas
     if var == "A":                                                 # desayuno en la cama
         c.pon("charola_cama", 0.38, 0.20, z - 0.004, rz=180 - 4)
         with c.en(0.38, 0.20, z + 0.211, rz=180 - 4):
@@ -140,12 +140,12 @@ def cama_detalle(c, var):
         for s in (-1, 1):
             c.pon("toalla_bano_pila", s * 0.42, 0.18, z, s=0.86, rz=180); c.pon("flor_hibisco", s * 0.42, 0.18, z + 0.198, rz=40)
     elif var == "D":                                               # alguien se quedó leyendo
-        c.pon("novela_boca_abajo", -0.42, 0.16, z, rz=24); c.pon("lentes_lectura", -0.16, 0.30, z, rz=60); c.pon("control_tele", 0.36, 0.05, z, rz=-20)
+        c.pon("novela_boca_abajo", -0.42, 0.16, z, rz=24); c.pon("lentes_lectura", -0.16, 0.30, z - 0.014, rz=60); c.pon("control_tele", 0.36, 0.05, z, rz=-20)
     elif var == "E":
-        c.pon("bolsa_playa", 0.50, 0.22, z, rz=-20); c.pon("sombrero_palma", 0.02, 0.20, z, rz=10); c.pon("lentes_sol", -0.30, 0.32, z, rz=20)
+        c.pon("bolsa_playa", 0.50, 0.22, z, rz=-20); c.pon("sombrero_palma", 0.02, 0.20, z + 0.004, rz=10); c.pon("lentes_sol", -0.30, 0.32, z - 0.011, rz=20)
     else:
-        c.pon("toalla_bano_rollo", 0.0, 0.26, z); c.pon("toalla_bano_rollo", 0.0, 0.12, z); c.pon("flor_plumeria", 0.05, 0.19, z + 0.118); c.pon("rama_hoja", -0.05, 0.20, z + 0.112, rz=60)
-        c.pon("chocolates_almohada", 0.32, 0.26, z)
+        c.pon("toalla_bano_rollo", 0.0, 0.26, z - 0.006); c.pon("toalla_bano_rollo", 0.0, 0.12, z); c.pon("flor_plumeria", 0.05, 0.19, z + 0.118); c.pon("rama_hoja", -0.05, 0.20, z + 0.112, rz=60)
+        c.pon("chocolates_almohada", 0.32, 0.26, z - 0.008)
 
 
 # ── Burós ───────────────────────────────────────────────────────────────────────────────────────────────────
