@@ -234,6 +234,14 @@ def lineal(c): c = np.clip(np.asarray(c, float), 0, 1); return np.where(c <= 0.0
 def _dobla(x): x = np.mod(x, 2.0); return np.where(x > 1, 2 - x, x)               # la textura se repite en espejo: sin costuras
 
 
+def filo(P, T, N, NF, c=0.30):
+    """Una orilla delgada (tortilla, pan, lámina) no puede compartir brillo con la cara: donde el triángulo no va con su esquina, la esquina se parte."""
+    nf = NF / np.maximum(np.linalg.norm(NF, axis=1, keepdims=True), 1e-12); mal = np.einsum("tkj,tj->tk", N[T], nf) < c
+    if not mal.any(): return P, T, N
+    t, k = np.nonzero(mal); T = T.copy(); v = T[t, k]; clave, ind, inv = np.unique(np.c_[v, np.round(nf[t] * 2).astype(int)], axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); suma = np.zeros((len(clave), 3)); np.add.at(suma, inv, nf[t] * np.linalg.norm(NF[t], axis=1, keepdims=True) + 1e-15); T[t, k] = len(P) + inv
+    return np.concatenate([P, P[v[ind]]]), T, np.concatenate([N, suma / np.maximum(np.linalg.norm(suma, axis=1, keepdims=True), 1e-12)])
+
+
 class Piel:
     """celda: nombre en atlas.py · uv: 'arriba' (se proyecta desde arriba, una sola vez, centrada), 'caja' (se repite en espejo cada `m` metros, por el lado
     que mejor le quede) o una función (P, N) → (n, 2) de 0 a 1 · tinte: color que multiplica, o función (P, N) → (n, 3) en sRGB · jugo: 0 seco a 1 mojado, o función."""
@@ -278,7 +286,7 @@ class Plato:
         g = (lambda P: f(P) - det(P)) if det else f
         if not quita:
             P, T = malla_de(f, caja_, paso, det, amp); T = afloja(P, T, tris, error=error); P, T = limpia(P, T); N = gradiente(g, P, paso * 0.7); NF = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
-            return self._mete(*fuera.viste(P, T, N, NF))
+            P, T, N = filo(P, T, N, NF); return self._mete(*fuera.viste(P, T, N, NF))
         q = une(*quita); q2 = (lambda P: q(P) - det_corte(P)) if det_corte else q; h = lambda P: np.maximum(f(P), -q2(P)); P, T = malla_de(h, caja_, paso, (lambda P: np.where(f(P) > -q2(P), det(P), 0)) if det else None, amp)
         if not len(T): return self
         a, b = g(P), -q2(P); orilla = (np.abs(a) < paso * 0.95) & (np.abs(b) < paso * 0.95)          # la arista del corte, bien marcada
@@ -288,13 +296,15 @@ class Plato:
         T = afloja(P, T, tris, np.stack([(g(P) > -q2(P)) * 1.0], 1), [0.6], error=error); P, T = limpia(P, T); c = P[T].mean(1); ext = g(c) > -q2(c)
         for m, piel, w, sg in ((ext, fuera, g, 1), (~ext, dentro or fuera, q2, -1)):
             if not m.any(): continue
-            Pm, Tm = limpia(P, T[m]); N = gradiente(w, Pm, paso * 0.7) * sg; NF = np.cross(Pm[Tm[:, 1]] - Pm[Tm[:, 0]], Pm[Tm[:, 2]] - Pm[Tm[:, 0]]); self._mete(*piel.viste(Pm, Tm, N, NF))
+            Pm, Tm = limpia(P, T[m]); N = gradiente(w, Pm, paso * 0.7) * sg; NF = np.cross(Pm[Tm[:, 1]] - Pm[Tm[:, 0]], Pm[Tm[:, 2]] - Pm[Tm[:, 0]]); Pm, Tm, N = filo(Pm, Tm, N, NF); self._mete(*piel.viste(Pm, Tm, N, NF))
         return self
 
     def hoja(self, fn, nu, nv, piel, uv=None, doble=True, grosor=0.0, quita=None):
         """Lámina fn(u, v) → (x, y, z), con u, v de 0 a 1 en rejilla. La celda se estira de orilla a orilla. quita = volúmenes que ya no están."""
         U, V = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing="ij"); P = np.stack(np.broadcast_arrays(*fn(U, V)), -1).reshape(-1, 3).astype(float); i, j = np.meshgrid(np.arange(nu), np.arange(nv), indexing="ij"); a = (i * (nv + 1) + j).ravel(); b = a + nv + 1
-        T = np.concatenate([np.stack([a, b, b + 1], 1), np.stack([a, b + 1, a + 1], 1)]); N = normales(P, T); q = np.stack([U.ravel(), V.ravel()], 1) if uv is None else uv(U.ravel(), V.ravel())
+        T = np.concatenate([np.stack([a, b, b + 1], 1), np.stack([a, b + 1, a + 1], 1)]); ar = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); grosor = abs(grosor)
+        if (ar[:, 2].sum() < 0) if abs(ar[:, 2].sum()) > .15 * np.linalg.norm(ar, axis=1).sum() else np.einsum("ij,ij->", ar, P[T].mean(1) - P.mean(0)) < 0: T = T[:, ::-1]      # la cara buena mira hacia arriba (o hacia afuera, si es un tubo)
+        N = normales(P, T); q = np.stack([U.ravel(), V.ravel()], 1) if uv is None else uv(U.ravel(), V.ravel())
         if quita: c = P[T].mean(1).astype(F); T = T[une(*quita)(c) > 0]
         if not len(T): return self
         _, _, _, _, C, J = piel.con(uv=lambda P, N: q).viste(P, T, N, None); x, y, l = CELDAS[piel.celda][:3]; uv_ = (np.array([x, y]) + MARGEN + np.clip(q, 0, 1) * (l - 2 * MARGEN)) / LADO; u = np.unique(T); re = np.zeros(len(P), int); re[u] = np.arange(len(u)); T = re[T]
@@ -323,13 +333,14 @@ class Plato:
         if piel is None: return self._mete(P, T, N, np.zeros((len(P), 2)), np.ones((len(P), 3)), np.zeros(len(P)), mat)
         pl = piel if uv is None else piel.con(uv=lambda P_, N_: uv(uv0)); NF = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); r = pl.viste(P, T, N, NF); return self._mete(*r, mat)
 
-    def tira(self, pts, r, piel, lados=7, aplana=1.0, m=0.03, punta=True, torcido=0.0):
+    def tira(self, pts, r, piel, lados=7, aplana=1.0, m=0.03, punta=True, torcido=0.0, uv=None):
         """Tubo a lo largo de una curva (r por punto): fideos, tallos, patas. aplana < 1 lo hace cinta."""
         c = np.asarray(pts, float); n = len(c); r = np.broadcast_to(np.asarray(r, float), n); t = np.gradient(c, axis=0); t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-12); b = np.zeros_like(t); ref = np.array([0, 0, 1.0]) if abs(t[0][2]) < 0.9 else np.array([1.0, 0, 0]); b[0] = np.cross(t[0], ref); b[0] /= np.linalg.norm(b[0])
         for i in range(1, n): b[i] = b[i - 1] - (b[i - 1] @ t[i]) * t[i]; b[i] /= max(np.linalg.norm(b[i]), 1e-12)
         w = np.cross(b, t); A = np.linspace(0, 2 * PI, lados + 1); G = np.linspace(0, torcido, n)[:, None]; B, W = b * np.cos(G) + w * np.sin(G), w * np.cos(G) - b * np.sin(G); ca, sa = np.cos(A), np.sin(A) * aplana
         P = (c[:, None] + (B[:, None] * ca[None, :, None] + W[:, None] * sa[None, :, None]) * r[:, None, None]).reshape(-1, 3); N = (B[:, None] * (ca * aplana)[None, :, None] + W[:, None] * np.sin(A)[None, :, None]).reshape(-1, 3); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12); k = lados + 1
         i, j = np.meshgrid(np.arange(n - 1), np.arange(lados), indexing="ij"); a = (i * k + j).ravel(); d = a + k; T = np.concatenate([np.stack([a, a + 1, d + 1], 1), np.stack([a, d + 1, d], 1)]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; q = np.stack([np.repeat(s / m, k), np.tile(A / (2 * PI) * max(2 * PI * r.mean() / m, 0.12), n)], 1)
+        if uv is not None: q = uv(np.repeat(s / s[-1], k), np.tile(A / (2 * PI), n))                     # uv(avance 0–1, vuelta 0–1): camarones, espárragos
         if punta:
             for i0, sg in ((0, -1), (n - 1, 1)):
                 P = np.concatenate([P, [c[i0] + t[i0] * sg * r[i0] * 0.5]]); N = np.concatenate([N, [t[i0] * sg]]); q = np.concatenate([q, [[s[i0] / m, 0.05]]]); v = len(P) - 1; a = i0 * k + np.arange(lados); T = np.concatenate([T, np.stack([np.full(lados, v), a + 1, a] if sg < 0 else [np.full(lados, v), a, a + 1], 1)])
@@ -343,6 +354,17 @@ class Plato:
             N = (q["N"] / e) @ R.T; N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
             self.partes.append({**q, "P": (q["P"] * e) @ R.T + np.array([x, y, z], float), "N": N, "T": q["T"][:, ::-1] if esp else q["T"], "C": q["C"] * (lineal(rgb(tinte)) if tinte is not None else 1.0)})
         return self
+
+    def muerde(self, quita):
+        """Lo que quedó dentro de una mordida ya no está: hierbas, granos y adornos sueltos (lo grueso se muerde en `solido`)."""
+        if not quita: return self
+        f, sal = une(*quita), []
+        for q in self.partes:
+            d = f(q["P"][q["T"]].mean(1).astype(F)); chico = np.ptp(q["P"], 0).max() < 0.02
+            if chico and (d < 0).mean() > 0.4: continue
+            if not chico and (d < 0).any(): q = {**q, "T": q["T"][d >= 0]}
+            if len(q["T"]): sal.append(q)
+        self.partes = sal; return self
 
     def tris(self): return sum(len(q["T"]) for q in self.partes)
 
@@ -365,8 +387,8 @@ class Plato:
             for k in range(0, rayos, 8):
                 h = H[k:k + 8]; D = (t[:, None] * h[None, :, :1] + b[:, None] * h[None, :, 1:2] + N[:, None] * h[None, :, 2:]).reshape(-1, 3); O = np.repeat(P + N * 0.0005, len(h), 0)
                 d = es.run((O * K).astype(F), D.astype(F), np.full(len(O), alcance * K, F), query="DISTANCE"); d = np.where(d >= 1e30, alcance, d / K); s += np.clip(1 - d / alcance, 0, 1).reshape(len(P), -1).sum(1)
-            ao = np.clip(1 - s / rayos * 1.25 * fuerza, 0, 1) * .84 + .16; c = q["C"]
-            q["C"] = c * np.stack([ao ** 0.86, ao ** 1.0, ao ** 1.08], 1)                                      # la sombra entre comida es tibia: rebota su propio color
+            ao = np.clip(1 - s / rayos * 1.25 * fuerza, 0, 1) * .76 + .24; c = q["C"]
+            q["C"] = c * np.stack([ao ** 0.70, ao ** 0.94, ao ** 1.15], 1)                                      # la sombra entre comida es tibia: rebota su propio color
         return self
 
     def arreglos(self, mats=("platillo",)):

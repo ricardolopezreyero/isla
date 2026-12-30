@@ -4,7 +4,7 @@
 #   python3 herramientas/platillos/atlas.py            escribe web/mundo/tex/comida/comida.webp (color), comida_n.webp (relieve en rojo y verde, aspereza en azul)
 #                                                      y web/mundo/js/materiales/comida_tabla.js (qué tanto deja pasar la luz cada celda y cuáles son metal)
 #   python3 herramientas/platillos/atlas.py --ver x.png   además, una hoja para revisarlas
-# Para celular: node herramientas/platillos/ktx2.mjs
+# Para celular: node herramientas/materiales/ktx2.mjs
 # Agregar una celda: una función con @celda(nombre, lado, luz=…). Devuelve color (n, n, 3) de 0 a 1, altura en pixeles y aspereza de 0 a 1.
 import math
 import pathlib
@@ -113,7 +113,7 @@ def res(n):                                                                # res
 
 
 @celda("pato", 128, 0.5)
-def pato(n): x, y = xy(n); fib = vetas(n, 101, 20, 8, 0.03); b = y + (nubes(n, 5, 103, 3) - 0.5) * 0.08; c = pinta(b, (0, "#7a4638"), (0.10, "#b06a62"), (0.3, "#bf5a5e"), (0.6, "#b84f55"), (0.76, "#c88278"), (0.82, "#f0dcc0"), (0.93, "#e8c48c"), (1, "#7a3a18")) * (0.9 + 0.2 * fib[..., None]); return c, fib * 3, np.full((n, n), 0.30)
+def pato(n): x, y = xy(n); fib = vetas(n, 101, 20, 8, 0.03); b = y + (nubes(n, 5, 103, 3) - 0.5) * 0.08; c = pinta(b, (0, "#7a4638"), (0.10, "#b57565"), (0.3, "#c96a5c"), (0.6, "#c25f54"), (0.76, "#cf9078"), (0.82, "#f0dcc0"), (0.93, "#e8c48c"), (1, "#7a3a18")) * (0.9 + 0.2 * fib[..., None]); return c, fib * 3, np.full((n, n), 0.30)
 
 
 @celda("adobada", 256, 0.35)
@@ -172,7 +172,7 @@ def pulpo(n):                                                              # pul
 
 @celda("piel_pez", 256, 0.35)
 def piel_pez(n):                                                           # piel de pescado dorada a la talla: escama fina, adobo y tostado
-    x, y = xy(n); j = np.floor(y * 34); e = np.hypot(((x * 30 + (j % 2) * .5) % 1) - .5, ((y * 34) % 1) - .2); m = nubes(n, 4, 221); f = nubes(n, 22, 223, 3); t = 0.45 + 0.7 * (m - .5) + 0.3 * (f - .5) - 0.2 * suave(.35, .7, e); c = pinta(t, (0, "#4c1c0c"), (0.3, "#96401a"), (0.55, "#c96c2a"), (0.8, "#e29c4e"), (1, "#f0c888")); c = mez(c, hx("#200e08"), suave(.62, .76, nubes(n, 6, 225)) * .75); return c, (1 - e) * 4 + f * 3, 0.36 + 0.12 * f
+    x, y = xy(n); j = np.floor(y * 34); e = np.hypot(((x * 30 + (j % 2) * .5) % 1) - .5, ((y * 34) % 1) - .2); m = nubes(n, 4, 221); f = nubes(n, 22, 223, 3); t = 0.45 + 0.7 * (m - .5) + 0.3 * (f - .5) - 0.2 * suave(.35, .7, e); c = pinta(t, (0, "#8a4a24"), (0.3, "#c98444"), (0.55, "#e8b070"), (0.8, "#f6d09c"), (1, "#fde8c4")); c = mez(c, hx("#2a140a"), suave(.64, .80, nubes(n, 6, 225)) * .62); return c, (1 - e) * 4 + f * 3, 0.36 + 0.12 * f
 
 
 @celda("concha", 128, 0.05)
@@ -281,11 +281,11 @@ def pepino(n):                                                             # reb
 
 @celda("citrico", 256, 0.95)
 def citrico(n):                                                            # rebanada de limón: cáscara, blanco y gajos con pulpa; se tiñe para naranja o amarillo
-    x, y = xy(n); u, v = x * 2 - 1, y * 2 - 1; r = np.hypot(u, v); a = np.arctan2(v, u); k = 10; s = np.abs(((a / (2 * math.pi) * k) % 1) - .5) * 2; an = np.floor(a / (2 * math.pi) * k); pul = vetas(n, 401, 20, 20); rr = nubes(n, 26, 403, 3); g = suave(.0, .12 / np.maximum(r, .12), 1 - s) * suave(.84, .80, r) * suave(.05, .10, r); fib = .5 + .5 * np.sin(a * 90 + rr * 7 + an * 2) * suave(0, .6, r); c = pinta(.35 + .45 * fib + .25 * (rr - .5), (0, "#93b53a"), (.5, "#bdd662"), (1, "#e2efa0")); c = mez(np.broadcast_to(hx("#f6f7e2"), c.shape), c, g); c = mez(c, pinta(rr, (0, "#3f7a1a"), (1, "#6ba52c")), suave(.91, .96, r)); return c, g * (3 + fib * 4), 0.20 + .25 * (1 - g)
+    x, y = xy(n); u, v = x * 2 - 1, y * 2 - 1; r = np.hypot(u, v); a = np.arctan2(v, u); k = 10; s = np.abs(((a / (2 * math.pi) * k) % 1) - .5) * 2; an = np.floor(a / (2 * math.pi) * k); pul = vetas(n, 401, 20, 20); rr = nubes(n, 26, 403, 3); g = suave(.0, .12 / np.maximum(r, .12), 1 - s) * suave(.84, .80, r) * suave(.05, .10, r); fib = .5 + .5 * np.sin(a * 90 + rr * 7 + an * 2) * suave(0, .6, r); c = pinta(.35 + .45 * fib + .25 * (rr - .5), (0, "#c9c493"), (.5, "#e9e6bd"), (1, "#fffde2")); c = mez(np.broadcast_to(hx("#fffffa"), c.shape), c, g); c = mez(c, pinta(rr, (0, "#86907a"), (1, "#c8d0b0")), suave(.91, .96, r)); return c, g * (3 + fib * 4), 0.20 + .25 * (1 - g)
 
 
 @celda("cascara", 128, 0.4)
-def cascara(n): d, e, q = granos(n, 22, 411); f = nubes(n, 6, 413); c = pinta(.5 + .5 * (f - .5) + .25 * (d - .4), (0, "#3f7d18"), (.5, "#62a028"), (1, "#8cc040")); return c, -suave(.3, 0, d) * 4, np.full((n, n), 0.30)
+def cascara(n): d, e, q = granos(n, 22, 411); f = nubes(n, 6, 413); c = pinta(.5 + .5 * (f - .5) + .25 * (d - .4), (0, "#bcbcb0"), (.5, "#dcdcd0"), (1, "#f8f8ee")); return c, -suave(.3, 0, d) * 4, np.full((n, n), 0.30)
 
 
 @celda("aguacate", 256, 0.7)
@@ -295,7 +295,7 @@ def aguacate(n):                                                           # agu
 
 @celda("hierba", 256, 0.8)
 def hierba(n):                                                             # hoja fina (perejil, cilantro, albahaca): v a lo largo, nervio al centro
-    x, y = xy(n); f = nubes(n, 24, 431, 3); c0 = np.abs(x - .5); l = 0.5 + 0.5 * np.cos((y * 1.0 - c0 * 1.1) * 2 * math.pi * 6); ne = 1 - suave(.008, .022, c0); ve = suave(.86, .99, l) * suave(.02, .06, c0); c = pinta(.5 + .5 * (f - .5) + .2 * (y - .5), (0, "#235c14"), (.5, "#3f8a24"), (1, "#74b640")); c = mez(c, hx("#b4d878"), np.maximum(ne * .8, ve * .45)); return c, -ve * 3 - ne * 4 + f * 3, np.full((n, n), 0.38)
+    x, y = xy(n); f = nubes(n, 24, 431, 3); c0 = np.abs(x - .5); l = 0.5 + 0.5 * np.cos((y * 1.0 - c0 * 1.1) * 2 * math.pi * 6); ne = 1 - suave(.008, .022, c0); ve = suave(.86, .99, l) * suave(.02, .06, c0); c = pinta(.5 + .5 * (f - .5) + .2 * (y - .5), (0, "#357a1e"), (.5, "#58a532"), (1, "#8fcb52")); c = mez(c, hx("#cfe89a"), np.maximum(ne * .8, ve * .40)); return c, -ve * 3 - ne * 4 + f * 3, np.full((n, n), 0.38)
 
 
 @celda("nopal", 128, 0.6)
@@ -339,7 +339,7 @@ def hongo(n): x, y = xy(n); f = nubes(n, 14, 521, 3); l = .5 + .5 * np.sin(x * 9
 
 
 # ══ Salsas, quesos, dulces ════════════════════════════════════════════════════════════════════════════════
-@celda("salsa_roja", 256, 0.6)
+@celda("salsa_roja", 256, 0.30)
 def salsa_roja(n):                                                         # salsa de molcajete: trocitos, semillas, aceite
     x, y = xy(n); d, e, q = granos(n, 15, 531, x + (nubes(n, 14, 532, 3) - .5) * .12, y + (nubes(n, 14, 534, 3) - .5) * .12); f = nubes(n, 28, 533, 3); m = nubes(n, 5, 535); t = .45 + .16 * (q - .5) * suave(0, .3, e) + .35 * (nubes(n, 12, 536, 3) - .5) + .3 * (f - .5) + .4 * (m - .5); c = pinta(t, (0, "#5e0f06"), (.35, "#a32410"), (.6, "#c63c18"), (1, "#e9742e")); s, _ = puntos(n, 34, 537, 1.4, 2.8); c = mez(c, hx("#f3d080"), s * .85); p, _ = puntos(n, 24, 539, 1, 2.4); c = mez(c, hx("#22100a"), p * .7); return c, (1 - d) * 5 + s * 4 + f * 2, 0.24 + .12 * f
 
@@ -349,7 +349,7 @@ def salsa_verde(n): x, y = xy(n); d, e, q = granos(n, 16, 541, x + (nubes(n, 14,
 
 
 @celda("mole", 256, 0.25)
-def mole(n): f = nubes(n, 26, 551, 3); m = nubes(n, 3, 553); c = pinta(.45 + .5 * (m - .5) + .2 * (f - .5), (0, "#1e0a05"), (.5, "#451a0c"), (1, "#7a3a1c")); return c, m * 5 + f * .8, 0.13 + .07 * f
+def mole(n): f = nubes(n, 26, 551, 3); m = nubes(n, 3, 553); c = pinta(.45 + .5 * (m - .5) + .2 * (f - .5), (0, "#1e0a05"), (.5, "#451a0c"), (1, "#7a3a1c")); return c, m * 5 + f * .8, 0.20 + .08 * f
 
 
 @celda("crema", 256, 0.8)
@@ -360,9 +360,9 @@ def crema(n): f = nubes(n, 20, 561, 3); m = nubes(n, 3, 563); c = pinta(.6 + .5 
 def lisa(n): f = nubes(n, 8, 571, 3); m = nubes(n, 3, 573); c = np.repeat((.90 + .16 * (m - .5) + .05 * (f - .5))[..., None], 3, 2); return np.clip(c, 0, 1), m * 3, 0.14 + .06 * f          # cátsup, mostaza, yema, miel: todo el color lo pone el tinte
 
 
-@celda("caldo", 256, 0.6)
+@celda("caldo", 256, 0.18)
 def caldo(n):                                                              # caldo: gotas de grasa que hacen lentes; se tiñe
-    m = nubes(n, 4, 581); c = np.repeat((.66 + .28 * (m - .5))[..., None], 3, 2); g, q = puntos(n, 95, 583, 2, 13); g2, _ = puntos(n, 140, 585, 1, 3.5); b = np.maximum(g, g2 * .8); an = np.clip(b * (1 - b) * 4, 0, 1); c = c * (1 + .34 * b[..., None]) + an[..., None] * np.array([.16, .10, .02]); return np.clip(c, 0, 1), b * 3 + m, 0.10 + .04 * m
+    m = nubes(n, 4, 581); c = np.repeat((.78 + .24 * (m - .5))[..., None], 3, 2); g, q = puntos(n, 95, 583, 2, 13); g2, _ = puntos(n, 140, 585, 1, 3.5); b = np.maximum(g, g2 * .8); an = np.clip(b * (1 - b) * 4, 0, 1); c = c * (1 + .22 * b[..., None]) + an[..., None] * np.array([.16, .10, .02]); return np.clip(c, 0, 1), b * 3 + m, 0.10 + .04 * m
 
 
 @celda("queso", 256, 0.75)
@@ -411,7 +411,7 @@ def esmalte(n): f = nubes(n, 4, 681, 3); return np.repeat((.965 + .03 * (f - .5)
 
 @celda("gres", 256, 0.05)
 def gres(n):                                                               # gres mate de taller: pecas y barniz disparejo; se tiñe
-    f = nubes(n, 30, 691, 3); m = nubes(n, 4, 693); p, _ = puntos(n, 200, 695, .6, 1.8); c = np.repeat((.80 + .22 * (m - .5) + .10 * (f - .5))[..., None], 3, 2); return np.clip(mez(c, np.array([.28, .22, .18]), p * .55), 0, 1), f * 1.5 + m * 1.5, 0.42 + .12 * m
+    f = nubes(n, 30, 691, 3); m = nubes(n, 4, 693); p, _ = puntos(n, 200, 695, .6, 1.8); c = np.repeat((.93 + .12 * (m - .5) + .06 * (f - .5))[..., None], 3, 2); return np.clip(mez(c, np.array([.40, .32, .26]), p * .45), 0, 1), f * 1.5 + m * 1.5, 0.42 + .12 * m
 
 
 @celda("talavera", 256, 0.05)
@@ -421,7 +421,7 @@ def talavera(n):                                                           # ori
     c = mez(c, am, s(np.abs(y - .085) - .014)); c = mez(c, az, s(np.abs(y - .85) - .008)); cx, cy = .5, .47; r, t = np.hypot((x - cx), (y - cy)), np.arctan2(y - cy, x - cx); c = mez(c, az, s(r - (.17 + .055 * np.cos(8 * t)))); c = mez(c, hx("#5f86d0"), s(r - (.115 + .035 * np.cos(8 * t)))); c = mez(c, am, s(r - .062)); c = mez(c, na, s(r - .030))
     for sx in (-1, 1):
         for k, (dx, dy, an) in enumerate(((.27, -.10, .5), (.27, .12, -.5), (.40, .0, 0))): u, v = (x - cx) * sx - dx, y - cy - dy; p, q = u * math.cos(an) + v * math.sin(an), -u * math.sin(an) + v * math.cos(an); c = mez(c, ve if k < 2 else na, s(np.hypot(p / .085, q / .034) * .034 - .034)); c = mez(c, az, s(np.abs(np.hypot(p / .085, q / .034) * .034 - .036) - .003))
-    return c * (0.96 + .08 * f[..., None]), f * .8, 0.16 + .05 * f
+    return c * (0.96 + .08 * f[..., None]), f * .8, 0.34 + .05 * f
 
 
 @celda("madera", 256, 0.05)

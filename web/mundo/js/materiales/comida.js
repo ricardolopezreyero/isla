@@ -25,11 +25,11 @@ export function platillo() {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = celdaC.g;')
       .replace('#include <normal_fragment_maps>', `{ vec3 nC = vec3( ( datoC.xy * 2.0 - 1.0 ) * mix( 1.0, 0.45, jugo ) * ( 1.0 - lejosC ), 1.0 ); nC.z = sqrt( max( 0.05, 1.0 - dot( nC.xy, nC.xy ) ) ); normal = normalize( tbn * nC ); }`)
       .replace('#include <opaque_fragment>', `{ float aC = max( vColor.r, max( vColor.g, vColor.b ) ), cC = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );
-        outgoingLight -= ( reflectedLight.indirectSpecular ) * ( 1.0 - smoothstep( 0.02, 0.45, aC ) ) * ( 1.0 - celdaC.g );
+        outgoingLight -= ( reflectedLight.indirectSpecular ) * max( 1.0 - smoothstep( 0.02, 0.45, aC ), 0.6 * jugo ) * ( 1.0 - celdaC.g );
         vec3 luzC = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / max( diffuseColor.rgb, vec3( 0.03 ) ); float lC = min( dot( luzC, vec3( 0.333 ) ), 4.0 );
         outgoingLight += diffuseColor.rgb * mix( vec3( 1.0 ), diffuseColor.rgb / max( 0.05, max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) ), 0.7 ) * lC * celdaC.r * ( 0.16 + 0.55 * cC ); }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'platillo1';
+  m.customProgramCacheKey = () => 'platillo2';
   return m;
 }

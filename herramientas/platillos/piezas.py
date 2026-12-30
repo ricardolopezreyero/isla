@@ -31,12 +31,12 @@ LOZAS = {"crema": ("gres", "#f3ebdd"), "negra": ("gres", "#3a3634"), "arena": ("
 def plato(r=0.14, loza="crema", tipo="coupe", sy=1.0, seg=60):
     """Plato con espesor y pie. tipo: coupe (sin ala), ala (con ala ancha), hondo, talavera. Devuelve (Plato, altura del fondo)."""
     ce, ti = LOZAS.get(loza, LOZAS["crema"]); p = Plato(); pie = r * 0.58; mano = lambda A: 0.004 * np.sin(A * 2 + 1) + 0.003 * np.sin(A * 3 + .4) if ce != "esmalte" else 0 * A
-    if tipo == "coupe": f, pf = 0.0075, [(0.0, 0.002), (pie - .004, .002), (pie - .002, 0), (pie, 0), (pie + .003, .003), (r * .86, .0075), (r - .001, .0175), (r, .0192), (r - .0012, .0202), (r - .0035, .0196), (r * .90, .0125), (r * .80, .0085), (r * .6, .0075), (0, .0075)]
-    elif tipo == "ala": f, pf = 0.007, [(0.0, 0.002), (pie - .004, .002), (pie - .002, 0), (pie, 0), (pie + .002, .003), (r * .70, .009), (r - .002, .0185), (r, .0198), (r - .001, .0208), (r - .003, .0206), (r * .76, .0165), (r * .72, .0145), (r * .67, .0085), (r * .60, .007), (0, .007)]
-    else: f, pf = 0.010, [(0.0, 0.002), (pie * .7 - .004, .002), (pie * .7 - .002, 0), (pie * .7, 0), (pie * .7 + .002, .004), (r * .72, .014), (r * .92, .034), (r - .001, .049), (r, .052), (r - .0015, .0535), (r - .0036, .0525), (r * .90, .038), (r * .72, .019), (r * .5, .0115), (0, .010)]
+    if tipo == "coupe": f, pf = 0.0075, [(pie - .002, 0), (pie, 0), (pie + .003, .003), (r * .86, .0075), (r - .001, .0175), (r, .0192), (r - .0012, .0202), (r - .0035, .0196), (r * .90, .0125), (r * .80, .0085), (r * .6, .0075), (0, .0075)]
+    elif tipo == "ala": f, pf = 0.007, [(pie - .002, 0), (pie, 0), (pie + .002, .003), (r * .70, .009), (r - .002, .0185), (r, .0198), (r - .001, .0208), (r - .003, .0206), (r * .76, .0165), (r * .72, .0145), (r * .67, .0085), (r * .60, .007), (0, .007)]
+    else: f, pf = 0.010, [(pie * .7 - .002, 0), (pie * .7, 0), (pie * .7 + .002, .004), (r * .72, .014), (r * .92, .034), (r - .001, .049), (r, .052), (r - .0015, .0535), (r - .0036, .0525), (r * .90, .038), (r * .72, .019), (r * .5, .0115), (0, .010)]
     if loza == "talavera":
         def uv(q): return np.stack([np.abs((q[:, 0] * 10 % 1) * 2 - 1) if False else q[:, 0] * 10 % 1, q[:, 1]], 1)
-        n = 8 if tipo == "ala" else len(pf); lis = Piel("esmalte", m=.3, tinte="#f4efdf"); p.torno(pf[:9], lis, seg, sy=sy); a = Piel("talavera"); u = lambda q: np.stack([q[:, 0], q[:, 1]], 1); G = 10; k = seg // G
+        n = 8 if tipo == "ala" else len(pf); lis = Piel("esmalte", m=.3, tinte="#f4efdf"); p.torno(pf[:7], lis, seg, sy=sy); a = Piel("talavera"); u = lambda q: np.stack([q[:, 0], q[:, 1]], 1); G = 10; k = seg // G
         for i in range(G): p.hoja(lambda U, V, i=i: ((lambda A, R, Z: (R * np.cos(A), R * np.sin(A) * sy, Z))((i + U) / G * 2 * PI, np.interp(1 - V, np.linspace(0, 1, 5), [r - .003, r * .88, r * .80, r * .74, r * .70]), np.interp(1 - V, np.linspace(0, 1, 5), [.0206, .0187, .0174, .0160, .0120]))), 8, 6, a, doble=False)
         p.torno([(r * .70, .0120), (r * .67, .0085), (r * .60, .007), (0, .007)], lis, seg, sy=sy); return p, .007
     p.torno(pf, Piel(ce, "arriba", m=r * 2.02, tinte=ti), seg, sy=sy, onda=mano, suave=50); return p, f
@@ -46,7 +46,7 @@ def plato(r=0.14, loza="crema", tipo="coupe", sy=1.0, seg=60):
 def cuenco(r=0.075, h=0.055, loza="crema", seg=56, ala=0.0):
     """Tazón. Devuelve (Plato, función altura → radio de adentro)."""
     ce, ti = LOZAS.get(loza, LOZAS["crema"]); t = np.linspace(0, 1, 7); fuera = [(r * (.42 + .58 * math.sin(a * PI / 2) ** .8), h * (.10 + .90 * a ** 1.5)) for a in t]; e = .0032; den = [(max(x - e, 0), z + e * (1 - a) * .9) for (x, z), a in zip(fuera, t)]
-    pf = [(0, .003), (r * .38, .003), (r * .40, 0), (r * .44, 0), (r * .44, h * .07)] + fuera + [(r - e * .4, h + .0012)] + den[::-1] + [(0, den[0][1])]; p = Plato().torno(pf, Piel(ce, m=.26, tinte=ti), seg, onda=lambda A: .005 * np.sin(A * 2 + 1), suave=55); zs, rs = [z for _, z in den], [x for x, _ in den]; return p, lambda z: float(np.interp(z, zs, rs))
+    pf = [(r * .40, 0), (r * .44, 0), (r * .44, h * .07)] + fuera + [(r - e * .4, h + .0012)] + den[::-1] + [(0, den[0][1])]; p = Plato().torno(pf, Piel(ce, m=.26, tinte=ti), seg, onda=lambda A: .005 * np.sin(A * 2 + 1), suave=55); zs, rs = [z for _, z in den], [x for x, _ in den]; return p, lambda z: float(np.interp(z, zs, rs))
 
 
 @guarda
@@ -56,17 +56,17 @@ def salsero(loza="negra", r=0.026, h=0.02): return cuenco(r, h, loza, 28)
 @guarda
 def tabla(a=0.34, b=0.20, h=0.016, mango=True):
     f = caja(a, b, h, .006); q = (lambda P: np.maximum(funde(.02, f, en(caja(.10, .045, h, .006), a / 2 + .035))(P), -(np.hypot(P[..., 0] - a / 2 - .062, P[..., 1]) - .009))) if mango else f
-    return Plato().solido(q, ([-a / 2, -b / 2, 0], [a / 2 + .09, b / 2, h]), .003, Piel("madera", m=.16), 900, error=.004), h
+    return Plato().solido(q, ([-a / 2, -b / 2, 0], [a / 2 + .09, b / 2, h]), .003, Piel("madera", lambda P, N: np.stack([.5 + (P[:, 0] - .03 + N[:, 0] * (h - P[:, 2])) / (a + .24), .5 + (P[:, 1] + N[:, 1] * (h - P[:, 2])) / (b * 1.24)], 1)), 900, error=.004), h
 
 
 @guarda
-def pizarra(a=0.30, b=0.16): return Plato().solido(caja(a, b, .008, .0015), ([-a / 2, -b / 2, 0], [a / 2, b / 2, .008]), .002, Piel("hierro", m=.1, tinte="#d8dade"), 300, det=lambda P: .0007 * nubes(P, 120, 3), amp=.001, error=.004), .008
+def pizarra(a=0.30, b=0.16): return Plato().solido(caja(a, b, .008, .0015), ([-a / 2, -b / 2, 0], [a / 2, b / 2, .008]), .002, Piel("hierro", m=.34, tinte="#e4e6ec"), 300, det=lambda P: .0007 * nubes(P, 120, 3) * (np.abs(P[..., 0]) > a / 2 - .004), amp=.001, error=.004), .008
 
 
 @guarda
 def sarten(r=0.095, h=0.034):
     """Sartencito de hierro con mango."""
-    p = Plato().torno([(0, .0), (r * .80, .0), (r * .84, .002), (r, h), (r + .0012, h + .001), (r - .003, h + .001), (r * .82, .006), (0, .0055)], Piel("hierro", m=.09), 52, suave=45); m = en(funde(.006, tubo([(0, 0, 0), (.04, 0, .004), (.10, 0, .008)], [.008, .0065, .010]), esfera(.001)), r - .004, 0, h - .008); q = lambda P: np.maximum(m(P), -(np.hypot(P[..., 0] - r - .093, P[..., 1]) - .0045))
+    p = Plato().torno([(0, .0), (r * .80, .0), (r * .84, .002), (r, h), (r + .0012, h + .001), (r - .003, h + .001), (r * .82, .006), (0, .0055)], Piel("hierro", "arriba", m=r * 2.5, tinte="#d8d8dc"), 52, suave=45); m = en(funde(.006, tubo([(0, 0, 0), (.04, 0, .004), (.10, 0, .008)], [.008, .0065, .010]), esfera(.001)), r - .004, 0, h - .008); q = lambda P: np.maximum(m(P), -(np.hypot(P[..., 0] - r - .093, P[..., 1]) - .0045))
     p.solido(q, ([r - .012, -.014, h - .02], [r + .112, .014, h + .012]), .0022, Piel("hierro", m=.09), 260); return p, .0055
 
 
@@ -86,7 +86,7 @@ def vasito(r=0.034, h=0.062):
 @guarda
 def cubierto(que="tenedor"):
     """Cubierto de acero cepillado, a lo largo de Y (el mango hacia −Y, 19 cm)."""
-    p = Plato(); ac = Piel("acero", uv=lambda P, N: np.stack([np.clip(.5 + P[:, 0] * 14, 0, 1), np.clip(.5 + P[:, 1] * 4, 0, 1)], 1), jugo=.55); L = .19
+    p = Plato(); ac = Piel("acero", uv=lambda P, N: np.stack([np.clip(.5 + P[:, 0] * 14, 0, 1), np.clip(.5 + P[:, 1] * 4, 0, 1)], 1), tinte="#d2d2d4", jugo=.5); L = .19
     def barra(anch, z, y0, y1, n, esp=.0011, k=8):
         def f(U, V): y = y0 + (y1 - y0) * V; a = 2 * PI * U; w = np.interp(V, np.linspace(0, 1, len(anch)), anch); return w * np.cos(a), y, np.interp(V, np.linspace(0, 1, len(z)), z) + esp * np.sin(a) * np.minimum(1, w / .0025)
         p.hoja(f, k, n, ac, doble=False)
@@ -98,6 +98,11 @@ def cubierto(que="tenedor"):
             barra([.0040, .0105, .0118, .0116], [.0040, .0022, .0018, .0020], .045, .068, 4)
             for x in (-.0098, -.0033, .0033, .0098): p.tira([(x, .066, .0020), (x, .078, .0024), (x * .97, .092, .0048), (x * .95, .102, .0082)], [.0019, .0018, .0015, .0007], ac, 6, .6)
     return p
+
+
+def cuchara_en(p, r, h, zb, giro=118, x=0, y=0, s=1.0):
+    """Cuchara recargada en un tazón vacío: la pala en el fondo y el mango sobre la orilla."""
+    ux, uy = -math.sin(rad(giro)), math.cos(rad(giro)); t = math.atan2(h - .006, r * 1.30); d = r * .16 - .068 * s * math.cos(t); return p.pon(cubierto("cuchara"), x + ux * d, y + uy * d, zb + .0165 + .068 * s * math.sin(t), giro, -math.degrees(t), 0, s)
 
 
 def cruzados(p, z, x=0.02, y=-0.01, giro=0, que=("tenedor", "cuchillo")):
@@ -128,6 +133,12 @@ def orilla(r, k=0, a=0.10, n=3):
     q = g(k); w = [(i + 2, q.normal(0, a / (i + 1.5)), q.random() * 6.28) for i in range(n + 2)]; return lambda A: r * (1 + sum(b * np.sin(m * A + c) for m, b, c in w))
 
 
+def chorreo(p, pts, r, piel):
+    """Lo que escurre por una orilla: nace ancho, se adelgaza y termina en gota."""
+    c = np.asarray(pts, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; t = np.linspace(0, s[-1], 9); q = np.stack([np.interp(t, s, c[:, i]) for i in range(3)], 1); q[1:-1] = (q[:-2] + 2 * q[1:-1] + q[2:]) / 4
+    return p.tira(q, r * np.array([1.15, .95, .78, .66, .60, .66, .86, 1.0, .62]), piel, 8, .8)
+
+
 def gotas(p, puntos, piel, z=0.0, h=.45):
     for i, (x, y, r) in enumerate(puntos): charco(p, orilla(r, i, .05), r * h, piel, z, x, y, 4, 14)
     return p
@@ -136,6 +147,11 @@ def gotas(p, puntos, piel, z=0.0, h=.45):
 def hilo(p, pts, r, piel, m=.03, lados=7, n=None):
     """Salsa en hilo (crema, mostaza, miel): curva suave por los puntos."""
     return p.tira(curva(pts, n or len(pts) * 5), r, piel, lados, .75, m)
+
+
+def hilo_sobre(p, xy, zf, r, piel, n=None, lados=6, alto=.45):
+    """Hilo de crema o salsa que cae sobre lo que haya: la altura la dice zf(x, y)."""
+    c = curva([(x, y, 0) for x, y in xy], n or len(xy) * 6); z = np.array([zf(x, y) for x, y, _ in c]); z = np.convolve(np.pad(z, 2, mode="edge"), [.12, .22, .32, .22, .12], "valid"); c[:, 2] = z + r * alto; R = r * (1 + .28 * np.sin(np.arange(len(c)) * 1.3)); R[0] *= .4; R[-1] *= .5; return p.tira(c, R, piel, lados, .72)
 
 
 def curva(pts, n):
@@ -179,15 +195,17 @@ def papa_frita(k=0, l=.066, a=.0085):
     return Plato().solido(f, ([-a, -a, -l / 2], [a, a, l / 2]), .0016, Piel("papa", uv=lambda P, N: np.stack([np.clip(.5 + np.where(np.abs(N[:, 0]) > np.abs(N[:, 1]), P[:, 1], P[:, 0]) / a * .9, 0, 1), np.abs(np.mod(P[:, 2] * 22 + k * .37, 2) - 1)], 1), tinte=lambda P, N: np.where((np.abs(np.abs(P[:, 2]) - l / 2) < .006)[:, None], rgb("#f0c07a"), rgb("#ffffff")), jugo=moja(.0, .5, 200, k)), 90, det=lambda P: .0008 * nubes(P, 260, 2, k), amp=.001, error=.02)
 
 
+LIMA = "#c6de74"
 @guarda
 def media_luna(que="limon", r=.022):
     """Gajo de limón: la cáscara curva y las dos caras con pulpa."""
-    ti = {"limon": ("#ffffff", "#ffffff"), "amarillo": ("#ffe84a", "#fff09a"), "naranja": ("#ff9a2a", "#ffb84a")}[que]; f = cruza(elipsoide(r * 1.14, r, r), medio([0, 0, -1], 0)); c = cruza(f, medio([0, 1, 0], 0.0))
+    ti = {"limon": ("#5fa028", LIMA), "amarillo": ("#f7cf24", "#ffe874"), "naranja": ("#f58a1c", "#ffb04a")}[que]; f = cruza(elipsoide(r * 1.14, r, r), medio([0, 0, -1], 0)); c = cruza(f, medio([0, 1, 0], 0.0))
     p = Plato(); p.solido(elipsoide(r * 1.14, r, r), ([-r * 1.2, -r, -r], [r * 1.2, r, r]), .0014, Piel("cascara", m=.03, tinte=ti[0], jugo=.25), 420, dentro=Piel("citrico", uv=lambda P, N: np.stack([.5 + P[:, 0] / r / 2.28, np.where(np.abs(N[:, 1]) > np.abs(N[:, 2]), .5 + P[:, 2] / r / 2, .5 + P[:, 1] / r / 2)], 1), tinte=ti[1], jugo=.55), quita=[lambda P: -P[..., 2], lambda P: P[..., 1]], det=lambda P: .0003 * nubes(P, 900, 1), amp=.0004); return p
 
 
 @guarda
 def rodaja(celda="citrico", r=.022, h=.004, tinte="#ffffff", medio_=False, k=0):
+    if celda == "citrico" and tinte == "#ffffff": tinte = LIMA
     """Rebanada redonda (cítrico, jitomate, pepino, kiwi, trufa, betabel)."""
     p = Plato(); q = [lambda P: P[..., 1]] if medio_ else None
     p.solido(disco(r, h, min(h * .3, .0009), onda=lambda A: r * .02 * np.sin(A * 3 + k)), ([-r * 1.05, -r * 1.05, 0], [r * 1.05, r * 1.05, h]), max(h * .28, r / 18), Piel(celda, "arriba", m=r * 2.02, tinte=tinte, jugo=moja(.35, .9, 160, k)), 320 if r > .012 else 90, quita=q); return p
