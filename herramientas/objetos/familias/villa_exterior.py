@@ -157,11 +157,17 @@ def colchon_agua(o):
         q = u * n; e = abs(math.sin(PI * q)) ** 0.62; y = v * L; pun = min(1.0, min(y, L - y) / 0.075); fin = math.sqrt(max(0.0, 1 - (1 - pun) ** 2)); arr = 0.0026 * math.sin(y * 95 + int(q) * 2) * (1 - e) if o.fino else 0
         return ((u - 0.5) * W * (0.965 + 0.035 * fin), y - L / 2, H / 2 + arriba * (0.008 + (H / 2 - 0.008) * e * (0.10 + 0.90 * fin) + arr))
     k = [i / n for i in range(1, n)]; us = F.franjas(72 if o.fino else 18, k); vs = [0, 0.010, 0.043, 0.5, 0.957, 0.990, 1] if not o.fino else [0, 0.004, 0.012, 0.024, 0.043] + list(np.linspace(0.08, 0.92, 26)) + [0.957, 0.976, 0.988, 0.996, 1]
-    col = lambda u, v: "#6fa3a0" if int(u * n) % 2 else LINO
+    col = lambda u, v: "#6fa3a0" if int(u * n) % 2 and not (o.fino and v < 0.02) else LINO
     F.tela(o, lambda u, v: lado(u, v), us, vs, "brillo", col); F.tela(o, lambda u, v: lado(u, v, -1), F.franjas(36 if o.fino else 6, k), (0, 0.02, 0.5, 0.98, 1), "brillo", col, voltea=True)
     for e in (0, 1): F.tela(o, lambda u, v: (lado(e, u)[0], (u - 0.5) * L, H / 2 + (v - 0.5) * 0.017), (0, 0.5, 1), (0, 1), "brillo", LINO, voltea=e == 0)
+    if o.fino:                                                                          # la pestaña soldada de cada punta: ahí se juntan las dos caras
+        for s in (-1, 1):
+            with o.en(0, s * (L / 2 + 0.004), H / 2 - 0.0125): F.bloque(o, W * 0.972, 0.030, 0.0250, 0.006, "brillo", LINO, 0.0060, 2, fondo=True)
     with o.en(0, -0.745, H * 0.72):                                                     # cabecera
         def cab(u, v): x, y = 2 * u - 1, 2 * v - 1; e = ((1 - abs(x) ** 5) * (1 - abs(y) ** 2.6)) ** 0.45 * (0.86 + 0.14 * abs(math.cos(PI * u * 4))); return (x * 0.32, y * 0.125, 0.115 * e)
+        if o.fino:                                                                      # costura soldada alrededor y válvula con tapón
+            F.hilo(o, [(x, y, 0.0015) for x, y in rect_redondo(0.642, 0.252, 0.030, 5)], 0.0040, "brillo", 5, LINO, 1, cerrado=True, aplasta=0.5)
+            with o.en(0.20, -0.108, 0.058, rx=68): F.torno(o, [(0.0135, -0.006), (0.0135, 0.0010), (0.0090, 0.0016), (0.0070, 0.0022), (0.0070, 0.0100), (0.0082, 0.0104), (0.0082, 0.0140), (0.0064, 0.0156), (0, 0.0158)], "brillo", 16, "#e9e5da")
         F.tela(o, cab, np.linspace(0, 1, 45 if o.fino else 9), np.linspace(0, 1, 21 if o.fino else 6), "brillo", LINO)
 
 
@@ -212,6 +218,10 @@ def aletas_buceo(o):
             zp = lambda u, v: (B(v) * math.cos(PI * u) * 1.05, -0.125 + 0.215 * v, 0.004 + H(v) * math.sin(PI * u) ** 0.62)
             F.tela(o, zp, np.linspace(0, 1, 23 if o.fino else 8), np.linspace(0, 1, 17) if o.fino else (0, 0.55, 0.8, 1), "satinado", hule, voltea=False); F.tela(o, lambda u, v: (lambda p: (p[0] * 0.90, p[1] + 0.001, 0.005 + (p[2] - 0.004) * 0.92))(zp(u, v * 0.62)), np.linspace(0, 1, 13 if o.fino else 6), (0, 1), "satinado", "#17191a", voltea=True)
             o.tubo([zp(u, 0) for u in np.linspace(0, 1, 15 if o.fino else 6)], 0.0032, "satinado", 5 if o.fino else 3, hule); _suela(o, 0.040, 0.235, 0.0, 0.006, "satinado", hule, s)
+            if o.fino:                                                                  # la tira del talón, con su hebilla
+                F.tela(o, lambda u, v: (0.0395 * math.cos(PI * u) * (1 + 0.04 * v), -0.112 - 0.040 * math.sin(PI * u) ** 0.8, 0.0225 + 0.013 * v + 0.010 * math.sin(PI * u)), np.linspace(0, 1, 25), (0, 0.5, 1), "satinado", "#1d2022", voltea=True); F.tela(o, lambda u, v: (0.0375 * math.cos(PI * u) * (1 + 0.04 * v), -0.112 - 0.038 * math.sin(PI * u) ** 0.8, 0.0225 + 0.013 * v + 0.010 * math.sin(PI * u)), np.linspace(0, 1, 25), (0, 1), "satinado", "#141618")
+                for e in (-1, 1):
+                    with o.en(e * 0.0390, -0.112, 0.0295, ry=90 * e): F.bloque(o, 0.018, 0.022, 0.0052, 0.004, "satinado", "#5b8f95", 0.0014, 2, fondo=True)
 
 
 @alb("caja_snorkel", "Caja de teca con el equipo de snorkel", "terraza, rumbo al mar", 1700)
@@ -564,7 +574,12 @@ def _hielera_fina(o):
         _cuerpo(o, [(0.0178, 0.755 * H), (0.0186, 0.760 * H), (0.0180, 0.840 * H), (0.0178, 0.900 * H), (0.0196, 0.915 * H), (0.0198, 0.930 * H), (0.0180, 0.945 * H), (0.0192, 0.962 * H), (0.0188, 0.985 * H), (0.0120, 0.999 * H), (0, 1.004 * H)], "satinado", 18, "#cfa94e", 180)
         for k in range(4): a = k * PI / 2 + 0.4; o.tubo([(0.0204 * math.cos(a), 0.0204 * math.sin(a), 0.922 * H), (0.0200 * math.cos(a), 0.0200 * math.sin(a), 0.965 * H), (0.0130 * math.cos(a), 0.0130 * math.sin(a), 1.001 * H), (0.004 * math.cos(a), 0.004 * math.sin(a), 1.007 * H)], 0.0007, "plata", 4)
         with o.en(0, 0, 0.922 * H): F.aro(o, 0.0204, 0.0007, "plata", 22, 4)
-    with o.en(0, -0.106, 0.2, rx=8): o.colgada(0.16, 0.1, "textil", "blanco", pliegues=2, atras=0.03, nv=9)
+    pq = [(0, 0.0930, 0.172), (0.12, 0.0985, 0.194), (0.20, 0.1035, 0.2070), (0.26, 0.1088, 0.2092), (0.32, 0.1132, 0.2055), (0.40, 0.1120, 0.190), (1.0, 0.0985, 0.082)]      # la servilleta: monta el labio y cae pegada a la plata
+    def paño(u, v):
+        a = -PI / 2 + (u - 0.5) * 1.15 * (1 - 0.10 * max(0.0, v - 0.4)); r, z = (float(np.interp(v, [p[0] for p in pq], [p[k] for p in pq])) for k in (1, 2)); q = max(0.0, (v - 0.30) / 0.70)
+        r += 0.0022 + 0.0085 * q ** 0.7 * (0.5 + 0.5 * math.sin(u * 19 + 0.6 * math.sin(v * 5))) ** 1.6 + 0.0010 * math.sin(u * 47 + v * 9) * q
+        return (r * math.cos(a), r * math.sin(a), z - 0.020 * q * (0.5 + 0.5 * math.sin(u * 19)) - 0.022 * q * (1 - abs(2 * u - 1)))
+    F.tela(o, paño, np.linspace(0, 1, 40), sorted(set(list(np.linspace(0, 0.42, 11)) + list(np.linspace(0.42, 1, 10)) + [0.93, 0.95])), "textil", lambda u, v: "#8fa7ab" if 0.925 < v < 0.955 else "#f2eee4")
 
 
 @ter("champana_hielera", "Champaña en hielera de pie con dos copas", "borde del jacuzzi", 1400)

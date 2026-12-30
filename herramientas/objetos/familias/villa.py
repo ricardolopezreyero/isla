@@ -525,6 +525,7 @@ def caracola(o):
         rr = R + r * math.cos(b) * esp * labio * 0.86; h = 0.095 - 0.155 * k ** 0.9 + r * 1.25 * math.sin(b) * (1 + 0.5 * max(0.0, -math.sin(b)) * k)
         return (rr * math.cos(a) * 1.02, h, 0.058 + rr * math.sin(a) * 0.86)
     F.tela(o, f, np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1) ** 0.8, "satinado", lambda u, v: mezcla(mezcla("#efe0c8", "#d8a88a", (0.5 + 0.5 * math.sin(v * 95 + 3 * math.sin(u * 6.3))) * (0.62 + 0.38 * math.sin(u * 2 * PI * 13) if o.fino else 1)), "#eaa493", max(0.0, (v - 0.955) / 0.045)))
+    if o.fino: F.hilo(o, [(0, 0.070, 0.058), (0, 0.030, 0.058), (0.001, -0.012, 0.058), (0.005, -0.036, 0.057), (0.006, -0.050, 0.056), (0.006, -0.056, 0.056)], [0.0012, 0.0040, 0.0110, 0.0190, 0.0150, 0.0010], "satinado", 16, "#e6c4ac", 1)      # la columela: cierra el ombligo
     F.tela(o, lambda u, v: tuple(f(u, 1.0)[i] * (1 - 0.72 * v) + (0.013, -0.045, 0.05)[i] * 0.72 * v for i in range(3)), np.linspace(0, 1, nu + 1), np.linspace(0, 1, 3), "satinado", lambda u, v: mezcla("#f0b09c", "#b85f54", v))
 
 
@@ -669,7 +670,7 @@ COJINES = [
 
 def _cojin(o, k, w, h, g, c, vivo=None, mat="textil", bordado=None, flecos=None):
     """Cojín de la casa: el relleno es de villa_forma; aquí van su bordado, sus flecos y el cierre escondido."""
-    sup = F.cojin(o, w, h, g, c, vivo, mat, 0.010 if mat == "cuero" else 0.016 if h < 0.4 else 0.024, k, 9, 0.7 if mat == "rizo" else 1.0)
+    sup = F.cojin(o, w, h, g, c, vivo, mat, 0.010 if mat == "cuero" else 0.016 if h < 0.4 else 0.024, k, 9, 0.7 if mat == "rizo" else 0.55 if bordado and o.fino else 1.0)
     if bordado:
         for i in range(bordado[1]):
             b0 = (i - (bordado[1] - 1) / 2) * 0.42
@@ -681,7 +682,7 @@ def _cojin(o, k, w, h, g, c, vivo=None, mat="textil", bordado=None, flecos=None)
                     continue
                 for q in range(9):
                     t = (q - 4) / 4.5; e = 0.1 * (1 - abs(t)); x = a0 + 0.07 * t
-                    o.tubo([sup(x, b0 - e, 1, 0.0002), sup(x, b0, 1, 0.0016), sup(x, b0 + e, 1, 0.0002)] if abs(b0) < 0.5 else [sup(x, b0 + e * r, 1, 0.0022 + 0.0014 * (1 - abs(r))) for r in (-1, -0.5, 0, 0.5, 1)], 0.0011, mat, 3, mezcla(bordado[0], "#ffffff", 0.10 * (q % 2)), tapas=False)
+                    o.tubo([sup(x, b0 - e, 1, 0.0002), sup(x, b0, 1, 0.0016), sup(x, b0 + e, 1, 0.0002)] if abs(b0) < 0.5 else [sup(x, b0 + e * r, 1, (0.0050 if b0 < 0 and abs(a0) > 0.45 else 0.0022) + 0.0014 * (1 - abs(r))) for r in (-1, -0.5, 0, 0.5, 1)], 0.0011, mat, 3, mezcla(bordado[0], "#ffffff", 0.10 * (q % 2)), tapas=False)
     if flecos:
         m = 26 if o.fino else 9
         for s in (-1, 1):
@@ -1081,6 +1082,8 @@ def portarretratos(o):
                 with o.en(0, 0.004, 0, rx=90, rz=180):                                   # marco con bisel, marialuisa y foto hundida
                     a, b = 0.011, 0.0035
                     with o.en(0, h / 2, 0): F.apila(o, [(w - 0.004, h - 0.004, 0.0015, -0.006), (w, h, 0.002, -0.004), (w, h, 0.002, 0.0045), (w - 0.003, h - 0.003, 0.0012, 0.006), (w - 2 * a, h - 2 * a, 0.001, 0.0045), (w - 2 * a - 0.001, h - 2 * a - 0.001, 0.0008, 0.0015)], mat, m, 1, fondo=True, tapa=False)
+                    if o.fino:                                                          # respaldo forrado de terciopelo, con su filo de marco alrededor
+                        with o.en(0, h / 2, -0.0062, rx=180): F.bloque(o, w - 0.012, h - 0.012, 0.0010, 0.003, "textil", "#3a3632", 0.0004, 2, abajo=False)
                     with o.en(0, h / 2, 0.0016): o.lamina(w - 2 * a, h - 2 * a, "papel", "#efeae0")
                     with o.en(0, h / 2, 0.0022): o.lamina(w - 2 * a - 0.030, h - 2 * a - 0.032, IMP, uv=ATLAS.uv(c))
                 with o.en(0, -0.002, h * 0.62, rx=-28): 

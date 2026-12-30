@@ -694,7 +694,7 @@ def pisapapeles(o):
         _cuerpo(o, [(0.0040, 0.0140), (0.0170, 0.0180), (0.0195, 0.0250), (0.0165, 0.0340), (0.0090, 0.0400), (0, 0.0415)], "vidrio_color", 14, ["#d9ecee", "#8ac4cc", "#3f93a8", "#1f6a88", "#1f5f80", "#1a5574"], 180, 2)
         for i in range(8 if o.fino else 4):
             a = i * 2 * PI / (8 if o.fino else 4); x, y = math.cos(a), math.sin(a)
-            F.hilo(o, [(x * 0.013, y * 0.013, 0.019), (x * 0.011 + y * 0.003, y * 0.011 - x * 0.003, 0.012), (x * 0.015, y * 0.015, 0.006), (x * 0.012 - y * 0.004, y * 0.012 + x * 0.004, 0.0015)], [0.0014, 0.0011, 0.0009, 0.0004], "vidrio_color", 4, "#9ad0d6", 1)
+            F.hilo(o, ([(x * 0.0135, y * 0.0135, 0.0180)] if o.fino else []) + [(x * 0.013, y * 0.013, 0.019 if not o.fino else 0.0160), (x * 0.011 + y * 0.003, y * 0.011 - x * 0.003, 0.012), (x * 0.015, y * 0.015, 0.006), (x * 0.012 - y * 0.004, y * 0.012 + x * 0.004, 0.0015)], ([0.0005] if o.fino else []) + [0.0014, 0.0011, 0.0009, 0.0004], "vidrio_color", 4, "#9ad0d6", 1)
         for i in range(12 if o.fino else 4):
             with o.en(0.026 * math.cos(i * 2.4) * F.azar(i, 2), 0.026 * math.sin(i * 2.4) * F.azar(i, 2), 0.010 + 0.034 * F.azar(i)): o.esfera(0.0008 + 0.0011 * F.azar(i, 1), "vidrio_color", 5, 4, "#eef6f6", z=0)
 
