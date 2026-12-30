@@ -11,7 +11,7 @@
 // llamada de dibujo de más; lo que se usa se arma en ese momento, pasa por `estrena` y se esconde al alejarse, pero no olvida cómo quedó.
 //   ?capa=usos,objetos,…   para probar sola          node herramientas/pruebas/usos.cjs   usa cada cosa una vez y la deshace
 import * as THREE from 'three';
-import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
+import { modelo as cargaGLB, tabla, respira } from '../nucleo/carga.js';
 import { anclasMundo, cuartoEn, aLocal } from '../nucleo/anclas.js';
 import { sorteo } from '../nucleo/sorteo.js';
 import { materialSuelto } from '../materiales/materiales.js';
@@ -123,16 +123,18 @@ export async function monta(mundo) {
   const general = mundo.interacciones, porSitio = new Map(); let fichas = null;
   const esAsiento = it => it.texto === 'Sentarse' || it.texto === 'Recostarse';
   /** Pasa a la rejilla los asientos que estén en la lista general. También sirve si una capa se vuelve a montar y los ofrece otra vez: el del mismo lugar se cambia, no se repite. */
+  const vistos = new WeakSet(), alDia = () => { if (fichas !== (capas.gente?.asientos || VACIO)) { fichas = capas.gente?.asientos || VACIO; conFicha.clear(); for (const a of fichas) conFicha.set(llave(a.pos), a); } };
+  function pasa(it) {
+    if (vistos.has(it)) return; vistos.add(it); const ficha = conFicha.get(llave(it.pos));
+    ponSilla({ pos: it.pos, ficha, tipo: ficha?.tipo || (it.texto === 'Recostarse' ? 'camastro' : 'silla'), rumbo: ficha?.rumbo, radio: it.radio, antes: it });
+  }
   function recogeAsientos() {
-    if (fichas !== (capas.gente?.asientos || VACIO)) { fichas = capas.gente?.asientos || VACIO; conFicha.clear(); for (const a of fichas) conFicha.set(llave(a.pos), a); }
-    let n = 0;
-    for (let i = 0; i < general.length; i++) {
-      const it = general[i]; if (!esAsiento(it)) { general[n++] = it; continue; }
-      const ficha = conFicha.get(llave(it.pos));
-      ponSilla({ pos: it.pos, ficha, tipo: ficha?.tipo || (it.texto === 'Recostarse' ? 'camastro' : 'silla'), rumbo: ficha?.rumbo, radio: it.radio, antes: it });
-    }
+    alDia(); let n = 0;
+    for (let i = 0; i < general.length; i++) { const it = general[i]; if (esAsiento(it)) pasa(it); else general[n++] = it; }
     general.length = n;
   }
+  // La primera vez son casi trece mil: se pasan por partes para no detener la imagen; al final sólo falta quitarlos de la lista
+  alDia(); for (let i = 0, k = 0; i < general.length; i++) if (esAsiento(general[i])) { pasa(general[i]); if (++k % 1500 === 0) await respira(); }
   recogeAsientos();
   if (!capas.gente) for (const a of await anclasMundo('asiento')) ponSilla({ pos: a.pos, tipo: a.tipo || 'silla', rumbo: a.rumbo, radio: 1.5 });
   function ponSilla(s) {

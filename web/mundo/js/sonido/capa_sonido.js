@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
 import { pixeles } from '../nucleo/red.js';
+import { respira } from '../nucleo/carga.js';
 
 import { TAU, SR, lerp, lim, suave, azarDe, blanco, rosa, marron, TEX, lista, pide, textura } from './taller.js';
 
@@ -261,7 +262,7 @@ export async function monta(mundo) {
     else if (p.tipo === 'cabina_spa') A(0, 3, 0.3, 'fuente', 9, 0.3);
   }
   // Hojas que suenan con el viento y grillos de noche, repartidos por donde hay vegetación
-  for (let z = -media + 80, k = 0; z < media - 80; z += 46) for (let x = -media + 80; x < media - 80; x += 46, k++) {
+  for (let z = -media + 80, k = 0; z < media - 80; z += 46) { if (Math.round(z / 46) % 16 === 0) await respira(); for (let x = -media + 80; x < media - 80; x += 46, k++) {
     const qx = x + (dado(k, 1) - 0.5) * 30, qz = z + (dado(k, 2) - 0.5) * 30, h = suelo(qx, qz);
     if (h < 1.2) continue;
     const se = selva(qx, qz), ja = jardin(qx, qz), ar = arena(qx, qz), verde = Math.max(se, ja * 0.8, ar > 0.12 && ar < 0.9 && h > 1.7 ? 0.6 : 0);
@@ -269,11 +270,11 @@ export async function monta(mundo) {
     agrega({ pos: { x: qx, y: h + (se > 0.3 ? 7 : 8), z: qz }, tipo: 'hojas', radio: 60, vol: 0.45 + 0.5 * verde });
     if (dado(k, 3) < 0.8) agrega({ pos: { x: qx + 11, y: h + 0.3, z: qz - 9 }, tipo: 'grillos', radio: 42, vol: 0.5 + 0.5 * dado(k, 4), horario: 'noche' });
     if (dado(k, 5) < 0.35) agrega({ pos: { x: qx - 14, y: h + 2.5, z: qz + 12 }, tipo: 'grillos', radio: 50, vol: 0.4 + 0.4 * dado(k, 6), horario: 'noche' });
-  }
+  } }
   // La orilla (donde rompen las olas) y el borde del arrecife (donde rompe el mar abierto), ángulo por ángulo
   const NC = 720, costa = [];
   for (let k = 0; k < NC; k++) {
-    const th = k / NC * TAU, s = Math.sin(th), c = Math.cos(th);
+    if (k % 90 === 0) await respira(); const th = k / NC * TAU, s = Math.sin(th), c = Math.cos(th);
     let r = 2560, rf = 2560; for (; r > 300; r -= 4) { const h = altura(s * r, c * r); if (h > -7 && rf === 2560) rf = r; if (h > 0) break; }
     costa.push({ s, c, r, rf });
   }
