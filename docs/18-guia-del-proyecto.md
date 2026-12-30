@@ -52,6 +52,9 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | **Una cortina, una persiana o un ventanal corredizo** | `cortinaje`, `persiana`, `ventanal` y `mando` (la botonera) en `estudio/kit.py`; dónde van: la función del edificio en `estudio/arquitectura.py`; velocidad y palabras: `objetos/capa_vanos.js` | `$PY herramientas/estudio/fabrica.py <edificio>`, `node herramientas/pruebas/vanos.cjs` y, si cambió cómo se mueven, `vanos.cjs prueba` |
 | **Un mueble nuevo con cajones** | dale `clase` a sus `frentes` (o llama `guarda`) en `estudio/kit.py`, y un renglón a esa clase en `objetos/contenido_cajones.py` | `$PY herramientas/estudio/fabrica.py --cajones`, `cajones.py` (avisa cuál quedó sin contenido) y la prueba |
 | Lo que dice el aviso, cuánto se abre, los colores del forro | `CAJONES`, al final de `objetos/usos_tabla.js` | la misma prueba |
+| **Una bebida: su color, su vaso, su adorno, dónde y a qué hora se sirve** | su renglón en `data/bebidas.json` | `python3 herramientas/objetos/fabrica_objetos.py --familia bebidas` y `node herramientas/pruebas/bebidas.cjs` |
+| Cuántos sorbos o mordidas tiene algo, cuánto tarda, cuándo lo recogen | `CLASES`, arriba en `objetos/consumo.js` | `node herramientas/pruebas/bebidas.cjs` |
+| Quién atiende y qué se sirve en cada tipo de mesa | `ATIENDE` y `SITIOS`, arriba en `objetos/capa_bebidas.js` | la misma |
 | Volver a colgar los cuadros de un edificio | — | `python3 herramientas/arte/muros.py villa` |
 | Una escultura nueva | su función y su ficha en la sala que le toque, `arte/salas/` (las herramientas de modelar están en `arte/taller.py`; las 113 primeras, en `arte/esculturas.py`) | `python3 herramientas/arte/esculturas.py <id>` y luego `python3 herramientas/arte/reparto.py` |
 | Qué escultura va en qué lugar | `GUSTO`, `LEJOS` y `TEMAS` en `arte/reparto.py` | `python3 herramientas/arte/reparto.py` (respeta lo que ya estaba bien; `revisa` sólo comprueba) |
@@ -213,6 +216,30 @@ Si cambió algún letrero, `impreso_servicio.webp` se vuelve a prensar con `ktx2
 La Casa está a 14 m de la llegada: lo suyo lleva `tarde=True` y se baja ya adentro. En calidad baja sólo se dibuja lo `esencial` (toallas, almohadas, sombreros, sombrillas, aguas); lo demás del mostrador va en `servicio_mostrador_piel`.
 Regla de la casa: entre dos cosas de una repisa queda aire, cada repisa trae una sola familia de color y siempre hay 90 cm libres para pasar.
 
+### Una bebida nueva
+
+Copia en `data/bebidas.json` el renglón que más se le parezca y cámbiale lo que haga falta. No hay modelo que hacer: el vaso, el líquido, el hielo y los adornos se tornean en la web a partir del renglón, y de ahí salen el mundo, la carta y el catálogo.
+
+| Campo | Qué dice | Ejemplo |
+|---|---|---|
+| `vaso` | cuál de los de `VASOS` (`objetos/bebidas_vasos.js`); uno nuevo es su perfil en centímetros | `"huracan"` |
+| `capas` | colores del líquido, de abajo (0) a la boca (1): así se hace un degradado | `[[0,"#c4132b"],[1,"#f6a21c"]]` |
+| `opaco` · `turbio` | cuánto tapa lo de atrás · de transparente como vino (0) a lechoso (1) | `0.8` · `0.6` |
+| `burbujas` · `espuma` | cuántas (0 a 1) · «grosor en cm, color, de qué» (cerveza, fina, burbuja, lisa, arte_hoja, arte_corazon) | `"1.6 #fdfbf0 fina"` |
+| `hielo` | `cubos 5`, `bloque`, `esfera`, `collins`, `frappe`, `frappe copete`; o `granizado: true` | `"bloque"` |
+| `adornos` | lista de «qué, cuál, dónde»: los de `ADORNOS` (`objetos/bebidas_adornos.js`) | `["piña borde","sombrilla coral"]` |
+| `escarcha` · `popote` · `base` | sal, azucar, chile · papel, bambu, metal, negro · servilleta, portavasos, plato, tabla | `"sal"` |
+| `horas` · `zonas` | m, d, a, n · bar, playa, alberca, restaurante, villa, yate, cuarto, spa | `"dan"` |
+| `detalle` | sólo si lleva muchos adornos y pesa de más: 0.6 a 1 | `0.7` |
+
+Se ve en `/catalogo/?ver=<id>`, con un control para ir bajando el nivel (`&queda=0.4`). Cómo funciona lo demás:
+
+- **Los conjuntos sólo apartan el lugar** (`c.pon("mojito", …)`). `objetos/capa_bebidas.js` decide qué hay ahí según la zona y la hora: el mismo lugar da siempre lo mismo, y no cambia mientras alguien lo tenga enfrente.
+- **Todas se dibujan en dos llamadas** (`bebidas_lote.js`): el nivel, la inclinación y los sorbos van por copia en una imagen de datos, no en modelos distintos. A menos de 6 metros entra el modelo completo; más lejos, uno de unos 700 triángulos.
+- **Lo que trae la gente en la mano** también: `gente/utileria.js` le pregunta a esta capa y sólo dibuja su copa sencilla si está lejos.
+- **Servicio.** Al acabarse, va el mesero, bartender o mayordomo más cercano que ya esté por ahí; si hay una barra o un muro en medio, `gente/atajo.js` le busca por dónde pasar. No se crea gente. Si nadie puede llegar, el reloj hace lo mismo cuando volteas a otro lado.
+- **Otra capa quiere servir algo:** `mundo.capas.bebidas.sirve('limonada', matriz, 'jarra7')`; así lo hacen la cafetera y la jarra.
+
 ## 3. Probar valores en vivo: el panel
 
 `http://localhost:8765/mundo/?panel=1` abre un panel con la hora, la luz, los materiales y cada capa.
@@ -274,6 +301,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
 | ¿La comida se come, se acaba, se la llevan y traen otra? | `platillos.cjs` (no dibuja) |
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
+| ¿Las bebidas se toman, bajan, se acaban y alguien las recoge? | `bebidas.cjs` (`baja`, `media` o `alta`) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |

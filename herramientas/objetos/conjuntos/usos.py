@@ -91,11 +91,3 @@ def uso_hoja(c, var):
         c.lamina(0.142, 0.198, "impreso_villa", uv=(um, v0, u1, v1), nx=8, ny=1)
     with c.en(0.072, 0, 0.0010, ry=180):
         c.lamina(0.142, 0.198, "impreso_villa", uv=(u0, v0, um, v1), nx=8, ny=1)
-
-
-TRAGO = {"A": "cafe_servido", "B": "old_fashioned", "C": "margarita", "D": "copa_espumoso_servida", "E": "limonada", "F": "copa_agua_servida", "G": "espresso_servido"}
-
-
-@conjunto("uso_trago", "Lo que uno se sirve: café, whisky, margarita, espumoso, limonada o agua", variantes="ABCDEFG", radio=8, donde="junto a la cafetera, la licorera o la hielera")
-def uso_trago(c, var):
-    c.pon(TRAGO[var])

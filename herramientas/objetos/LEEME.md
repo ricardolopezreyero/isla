@@ -92,6 +92,13 @@ python3 herramientas/objetos/cajones.py                            # sólo acomo
 Sale un `.glb` por cosa en `web/mundo/modelos/objetos/cajones/`, sus etiquetas en `impreso_cajon.webp` y el acomodo en `modelos/objetos/cajones.json`.
 Los lee `web/mundo/js/objetos/cajones.js`.
 
+## Las bebidas: la familia `bebidas`
+
+No se modelan en Blender. Cada una es un renglón de `data/bebidas.json` y la web la tornea con su nivel, que baja sorbo a sorbo
+(cómo se escribe: [guía, «Una bebida nueva»](../../docs/18-guia-del-proyecto.md)). La fábrica las conoce como objetos **vivos** (`lib.objeto(..., vivo=True)`):
+se ponen en un conjunto como cualquier otro, `c.pon("mojito", x, y, z)`, y lo que queda en `usos.json` es su lugar, sin geometría. `medidas` y `tris` salen
+en cero en el catálogo. `--familia bebidas` copia la tabla a `web/mundo/datos/bebidas.json`. Las de antes están en `archivo/objetos/bebidas_v1.py`.
+
 ## Convenciones
 
 - **Metros.** Origen del objeto **en su base** (z = 0 es donde se apoya), **+Z arriba, frente hacia +Y**.
@@ -100,7 +107,7 @@ Los lee `web/mundo/js/objetos/cajones.js`.
 - `medidas=(ancho X, fondo Y, alto Z)` reales. Si se omite, la fábrica mide y lo anota (útil para platillos).
 - `sub` = sección del catálogo; `donde` = dónde va (una frase); `v` = versión: súbela al mejorar el objeto.
 - **Topes de triángulos** (`max_tris`): cubierto ≤ 130 · plato ≤ 150 · copa/vaso ≤ 220 · botella ≤ 250 ·
-  textil ≤ 400 · bebida servida ≤ 480 · platillo: tiene su propia fábrica (herramientas/platillos/) · mueble chico o aparato ≤ 800.
+  textil ≤ 400 · platillo: tiene su propia fábrica (herramientas/platillos/) · mueble chico o aparato ≤ 800.
   Un puesto completo ronda 1 000–1 500. La capa dibuja a lo más 250 000 a la vez.
 - Para repisas con decenas de piezas: `c.pon("botella_ron", x, y, z, ligero=True)` usa la versión de menos
   segmentos (≈ −40 % de triángulos en todo lo que sea revolución).

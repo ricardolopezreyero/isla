@@ -269,9 +269,8 @@ def centro_casual(c, var):
 
 
 # ── Barras ──────────────────────────────────────────────────────────────────────────────────────────────
-def _trago(c, id_, x=0.0, y=0.15, base="portavasos"):
-    c.pon(base, x, y, 0, rz=(x * 900) % 60)
-    c.pon(id_, x, y, 0.0035 if base == "portavasos" else 0.0016)
+def _trago(c, id_, x=0.0, y=0.15):
+    c.pon(id_, x, y, 0, rz=(x * 900) % 60)                      # la bebida trae su portavasos o su servilleta (data/bebidas.json)
 
 
 @conjunto("barra_puesto", "Puesto de barra", variantes="ABCDEFGHI", radio=22,
@@ -280,11 +279,11 @@ def barra_puesto(c, var):
     if var == "A":
         _trago(c, "old_fashioned"); c.pon("botanero", 0.17, 0.2, 0)
     elif var == "B":
-        _trago(c, "margarita", base="servilleta_coctel"); c.pon("carta", -0.22, 0.17, 0, rz=12, s=0.8)
+        _trago(c, "margarita"); c.pon("carta", -0.22, 0.17, 0, rz=12, s=0.8)
     elif var == "C":
         _trago(c, "cerveza_servida"); c.pon("plato_limones", 0.17, 0.2, 0)
     elif var == "D":
-        _trago(c, "martini", base="servilleta_coctel"); c.pon("botanero", -0.18, 0.2, 0)
+        _trago(c, "martini"); c.pon("botanero", -0.18, 0.2, 0)
     elif var == "E":                                           # quien cena en la barra
         c.pon("mantel_individual_cuero", 0, 0.17, 0)
         c.pon("carpaccio", 0.02, 0.17, 0.003, s=0.9)

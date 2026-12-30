@@ -10,7 +10,7 @@ const { abre } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero';
 (async () => {
   const cuales = process.argv[2]?.split(',') || null, solos = cuales?.[0] === 'cajones';
-  const { pagina, cierra, errores } = await abre({ consulta: 'solo=terreno,edificios,lejos,playa,luces,brisa,objetos,yo,sonido,usos&calidad=media&captura=1&hora=20', ancho: 320, alto: 180, tope: 600000 });
+  const { pagina, cierra, errores } = await abre({ consulta: 'solo=terreno,edificios,lejos,playa,luces,brisa,objetos,yo,sonido,bebidas,usos&calidad=media&captura=1&hora=20', ancho: 320, alto: 180, tope: 600000 });
   const r = solos ? null : await pagina.evaluate(async cuales => {
     const mira = () => mundo.camara.updateMatrixWorld(); mundo.renderer.render = mira; if (mundo.revelado) mundo.revelado.dibuja = mira; mundo.corre(false);
     const U = mundo.capas.usos, j = mundo.jugador, V = mundo.THREE.Vector3, ya = t => new Promise(r => setTimeout(r, t)), mal = [], n = U.cuenta(), dt = 1 / 30;
@@ -20,7 +20,7 @@ const _RLR = 'Ricardo López Reyero';
     const piezas = () => { let k = 0; mundo.montador.vivas.get('usos').grupo.traverseVisible(o => { if (o.isMesh || o.isPoints) k++; }); return k; };
     const VACIAS = piezas(), memoria = () => { const g = new Set(); mundo.montador.vivas.get('usos').grupo.traverse(o => { if (o.geometry) g.add(o.geometry); g.add(o); }); return g.size; }; if (VACIAS) mal.push(`sin usar nada ya hay ${VACIAS} piezas a la vista`);
     // Lo que tarda cada uso en acabar solo, con margen
-    const SOLO = { toma: 2.6, sirve: 2.6, contesta: 3.6, melodia: 3.9, sacude: 1.3, aprieta: 0.5, golpea: 1.3, hojea: 1, gira: 14, rueda: 14, voltea: 1.2, entrega: 2, prueba: 3.4, pica: 0.5, rocia: 1.2 };
+    const SOLO = { sirve: 2.6, contesta: 3.6, melodia: 3.9, sacude: 1.3, aprieta: 0.5, golpea: 1.3, hojea: 1, gira: 14, rueda: 14, voltea: 1.2, entrega: 2, prueba: 3.4, pica: 0.5, rocia: 1.2 };
     let hechos = 0, objetos = 0;
     for (const f of U.USOS) {
       if (cuales && !cuales.includes(f.id)) continue;
@@ -29,7 +29,7 @@ const _RLR = 'Ricardo López Reyero';
       if (!mundo.interacciones.includes(c.it) && t0) mal.push(`${f.id}: no sale el aviso`);
       const antes = c.uso, veces = U.usadas[f.id] || 0; await U.usa(c); const dura = (f.dura || 0.65) + (f.espera || 0) + 0.2; await pasa(Math.max(dura, SOLO[f.hace] || 0));
       if ((U.usadas[f.id] || 0) !== veces + 1) mal.push(`${f.id}: no respondió`);
-      const cambia = !['toma', 'contesta', 'melodia', 'sacude', 'aprieta', 'golpea', 'hojea', 'gira', 'rueda', 'entrega', 'prueba', 'pica', 'rocia'].includes(f.hace);
+      const cambia = !['sirve', 'contesta', 'melodia', 'sacude', 'aprieta', 'golpea', 'hojea', 'gira', 'rueda', 'entrega', 'prueba', 'pica', 'rocia'].includes(f.hace);
       if (cambia) {
         if (c.uso === antes) mal.push(`${f.id}: no cambió de estado`); if (c.k !== c.uso) mal.push(`${f.id}: la animación no llegó (${c.k.toFixed(2)})`);
         if (f.hace === 'riega') await pasa(1);

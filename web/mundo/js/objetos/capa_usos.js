@@ -36,9 +36,9 @@ export async function monta(mundo) {
   const U = {
     mundo, r, usa,
     grupo(c, libre = false) { const g = new THREE.Group(); g.name = 'uso:' + c.fila.id; g.matrixAutoUpdate = false; g.visible = false; if (!libre) g.matrix.copy(c.m); c.grupo = g; return g; },
-    mallas: (piezas, bebida = false) => piezas.map(({ geo, mat }) => { const m = new THREE.Mesh(geo, materialSuelto(mat)); m.receiveShadow = true; m.matrixAutoUpdate = false; if (bebida && mat === 'liquido') { geo.computeBoundingBox(); m.userData.bebida = true; m.userData.piso = geo.boundingBox.min.y; } return m; }),
+    mallas: (piezas) => piezas.map(({ geo, mat }) => { const m = new THREE.Mesh(geo, materialSuelto(mat)); m.receiveShadow = true; m.matrixAutoUpdate = false; return m; }),
     /** Un conjunto de la familia «usos» como grupo. Si tiene variantes, cada mueble saca siempre la misma. */
-    async conjunto(id, semilla, var_ = null, bebida = false) { const vs = objetos.indice[id].variantes, v = var_ || vs[r.en(semilla)() * vs.length | 0], g = new THREE.Group(); g.matrixAutoUpdate = false; for (const m of U.mallas(await conjuntoDe(`${id}.${v}`), bebida)) g.add(m); return g; },
+    async conjunto(id, semilla) { const vs = objetos.indice[id].variantes, v = vs[r.en(semilla)() * vs.length | 0], g = new THREE.Group(); g.matrixAutoUpdate = false; for (const m of U.mallas(await conjuntoDe(`${id}.${v}`))) g.add(m); return g; },
     aparta: (c, caja, mats) => objetos.aparta(c.ref, c.marca, c.lugar, caja, { mats }),
     async estrena(g) { await mundo.estrena(g); mundo.escena.add(g); },
     toca: (nombre, pos, vol = 0.6, tono = 1, espera = 0) => capas.sonido?.toca?.(nombre, pos, { vol, tono, espera }),
@@ -158,7 +158,7 @@ export async function monta(mundo) {
     c.tocada = true; c.lejos = false; usadas[f.id] = (usadas[f.id] || 0) + 1;
     if (que === 'quieto') return true;
     if (que !== 'mueve') { c.uso ^= 1; c.meta = c.uso; c.t0 = c.uso ? f.espera || 0 : 0; suenaBucle(c); }
-    const son = f.suena?.[que === 'mueve' ? 0 : c.uso ? 0 : 1]; if (son && !(o === obras.toma || (o === obras.sirve && !c.uso) || que === 'mueve' && o === obras.sirve)) U.toca(son, c.pos, 0.7, 1, o.retraso || 0);
+    const son = f.suena?.[que === 'mueve' ? 0 : c.uso ? 0 : 1]; if (son) U.toca(son, c.pos, 0.7, 1, o.retraso || 0);
     if (f.dice) c.dira = o.dice || 0.9;
     o.empieza?.(c); if (c.grupo) puestas.add(c);
     if (!vivas.includes(c)) vivas.push(c);
@@ -202,7 +202,7 @@ export async function monta(mundo) {
   }
 
   return {
-    USOS, ASIENTOS, cosas, sillas, usadas, usa, sienta, soplos, pideCajones,
+    USOS, ASIENTOS, cosas, sillas, usadas, usa, sienta, soplos, dice: U.dice, pideCajones,
     get cajones() { return cajones; },
     /** Lo usable a tu alrededor en este momento (para la ayuda, las pruebas y quien quiera señalarlo). */
     get cerca() { return cerca; },

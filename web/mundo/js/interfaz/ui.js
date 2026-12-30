@@ -238,7 +238,10 @@ export function montaUI(mundo) {
   const hojas = [mapa, carta];
   function abre(h) { creaMapas(); hojas.forEach(x => x.classList.toggle('oculto', x !== h)); document.exitPointerLock?.(); }
   function cierra() { hojas.forEach(x => x.classList.add('oculto')); }
-  hojas.forEach(h => { h.querySelector('.cierra').onclick = cierra; h.onclick = e => { if (e.target === h) cierra(); }; });
+  const conCierre = h => { h.querySelector('.cierra').onclick = cierra; h.onclick = e => { if (e.target === h) cierra(); }; };
+  hojas.forEach(conCierre);
+  /** Una capa abre su propia hoja (la carta de bebidas) o cierra la que haya: mundo.hoja(h) · mundo.hoja(null). */
+  mundo.hoja = h => { if (!h) return cierra(); if (!hojas.includes(h)) { hojas.push(h); conCierre(h); } if (!h.isConnected) raiz.append(h); abre(h); };
 
   boton('Mapa', 'M', () => mapa.classList.contains('oculto') ? abre(mapa) : cierra());
   boton('Hora', 'H', () => hora.classList.toggle('abierta'));

@@ -23,7 +23,7 @@ export const COSAS = {
   libro: { sujeta: 'mano', piezas: [caja(0.15, 0.21, 0.004, [0.075, 0, -0.010], [0, -0.16, 0], C.turquesa, MATE), caja(0.15, 0.21, 0.004, [-0.075, 0, -0.010], [0, 0.16, 0], C.turquesa, MATE), caja(0.138, 0.198, 0.012, [0.071, 0, 0.001], [0, -0.16, 0], C.papel, MATE), caja(0.138, 0.198, 0.014, [-0.071, 0, 0.001], [0, 0.16, 0], C.papel, MATE), ...[-1, 1].flatMap(l => [0.06, 0.03, 0, -0.03, -0.06].map(y => caja(0.10, 0.006, 0.0008, [l * 0.071, y, 0.0088], [0, -l * 0.16, 0], 0x8f8a80, MATE)))] },
   binoculares: { sujeta: 'derecha', piezas: [-1, 1].flatMap(l => [cil(0.024, 0.018, 0.10, [l * 0.034, 0, 0.03], [Math.PI / 2, 0, 0], C.negro, { r: 0.5 }), cil(0.022, 0.022, 0.003, [l * 0.034, 0, 0.081], [Math.PI / 2, 0, 0], 0x4a3a7a, { r: 0.05 })]).concat([caja(0.04, 0.018, 0.05, [0, 0.004, 0.02], null, C.negro, { r: 0.5 })]) },
   tabla: { sujeta: 'mano', piezas: [caja(0.21, 0.29, 0.005, [0, 0, 0], null, C.teca, SATIN), caja(0.19, 0.26, 0.002, [0, -0.008, 0.004], null, C.papel, MATE), caja(0.08, 0.02, 0.01, [0, 0.135, 0.006], null, C.plata, METAL), ...[0.07, 0.04, 0.01, -0.02, -0.05].map(y => caja(0.13, 0.005, 0.0008, [-0.01, y, 0.0056], null, 0x77736a, MATE))] },
-  charola: { sujeta: 'derecha', piezas: [torno([[0, 0], [0.175, 0], [0.185, 0.014], [0.180, 0.014], [0.172, 0.005], [0, 0.005]], [0, 0, 0], C.plata, METAL, 28), ...vasoCoctel(0.07, 0.05, 0.005, C.coral), ...vasoCoctel(-0.08, 0.03, 0.005, C.limon), ...vasoCoctel(0.0, -0.09, 0.005, C.ambar)] },
+  charola: { sujeta: 'derecha', piezas: [torno([[0, 0], [0.175, 0], [0.185, 0.014], [0.180, 0.014], [0.172, 0.005], [0, 0.005]], [0, 0, 0], C.plata, METAL, 28)] },       // los tragos que lleva encima los pone capa_bebidas.js
   botella: { sujeta: 'derecha', baja: 0.10, piezas: [torno([[0, 0], [0.037, 0], [0.038, 0.17], [0.030, 0.205], [0.013, 0.235], [0.013, 0.295], [0.015, 0.297], [0.015, 0.305], [0, 0.305]], [0, 0, 0], 0x17301f, { r: 0.12 }), cil(0.0388, 0.0388, 0.075, [0, 0.09, 0], null, C.crema, MATE, 18)] },
   trapo: { sujeta: 'mano', piezas: [caja(0.15, 0.13, 0.014, [0, 0.03, -0.028], [0.12, 0, 0.1], C.blanco, MATE), caja(0.13, 0.05, 0.010, [0.01, 0.10, -0.018], [0.5, 0, -0.15], C.turquesa, MATE)] },
   cuchillo: { sujeta: 'mano', piezas: [cil(0.011, 0.013, 0.11, [0, 0, 0], null, C.negro, SATIN, 8), caja(0.034, 0.18, 0.003, [0, 0.145, -0.008], null, C.plata, METAL)] },
@@ -137,10 +137,12 @@ export class Utileria {
     return { que, get visible() { return i >= 0; }, pon(p, q) { m.compose(p, q, _uno); u._mueve(i, m); return this; }, ve(si) { if (si && i < 0) { i = u._toma(que); u._mueve(i, m); } else if (!si && i >= 0) { u._deja(i); i = -1; } return this; } };
   }
 
+  // `sirve(o, qué, matriz, enBoca)` y `guarda(o)` los pone capa_bebidas.js: de cerca, la copa, el vaso, la taza y lo que va en la charola son bebidas de verdad.
+  // Si `sirve` dice que sí, aquí no se dibuja; de lejos, o sin esa capa, se ve la cosa sencilla de COSAS.
   /** Pone en la mano de `o` lo que pide su gesto de este cuadro (o se lo quita). Se llama ya con todos los huesos en su lugar. */
   lleva(o, visible = true) {
     const G = o.g, ob = visible ? G?.objeto : null, que = ob?.que || null;
-    if (o.trae !== que) { if (o.trae) this._deja(o.cosa); o.trae = que; o.cosa = que ? this._toma(que) : -1; }
+    if (o.trae !== que) { if (o.trae) { this._deja(o.cosa); this.guarda?.(o); } o.trae = que; o.cosa = que ? this._toma(que) : -1; o.ajena = false; }
     if (!que || o.cosa < 0) return;
     const c = this.cosas[que], h = o.huesos; o.obj.getWorldQuaternion(_q);
     if (ob.entre) {                                                                 // un palo largo: va de una mano a la otra
@@ -157,12 +159,13 @@ export class Utileria {
       else { const inc = (ob.inclina || 0) * Math.min(1, G.gesto.w + G.postura.w) - (G.enBoca || 0) * 0.95; if (inc) _q.multiply(_q2.setFromAxisAngle(X, inc)); _p.addScaledVector(_y.set(0, 1, 0).applyQuaternion(_q), -(c.baja || 0)); }
       if (ob.a) _p.y += ob.a.y;
     }
-    this._mueve(o.cosa, _m.compose(_p, _q, _uno));
+    _m.compose(_p, _q, _uno); const ajena = !!this.sirve?.(o, que, _m, G.enBoca || 0); if (ajena !== !!o.ajena) { o.ajena = ajena; this.macizo.setVisibleAt(o.cosa, !ajena && c.ga >= 0); this.vidrio.setVisibleAt(o.cosa, !ajena && c.gb >= 0); }
+    if (!ajena) this._mueve(o.cosa, _m);
   }
 }
 const _y2 = new THREE.Vector3(0, 1, 0), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 /** El hueco de la mano: entre los dedos y la palma. */
-function agarre(o, L, v) {
+export function agarre(o, L, v) {
   const m = o.huesos['mano_' + L], e = L === 'd' ? o.g.manoD : o.g.manoI; m.updateWorldMatrix(true, false); m.getWorldQuaternion(_qa).multiply(_qb.copy(e.base).invert());
   return v.setFromMatrixPosition(m.matrixWorld).addScaledVector(_y.set(0, 1, 0).applyQuaternion(_qa), 0.075).addScaledVector(_z.set(0, 0, 1).applyQuaternion(_qa), 0.028);
 }

@@ -7,6 +7,7 @@
 #   web/mundo/modelos/objetos/muestrario.<familia>.glb    todos los objetos sueltos (para las miniaturas del catálogo)
 #   web/mundo/modelos/objetos/impreso_<familia>.webp      atlas de etiquetas, menús y letreros de la familia
 #   web/mundo/datos/catalogo.json                         el catálogo (lo muestra web/catalogo/)
+#   web/mundo/datos/bebidas.json                          las bebidas, compactas (salen de data/bebidas.json; las dibuja la web)
 #
 #   <python> herramientas/objetos/fabrica_objetos.py                    → todo
 #   <python> herramientas/objetos/fabrica_objetos.py --familia mesa     → sólo esa familia (las demás no se tocan)
@@ -38,7 +39,7 @@ USOS = lib.SAL / "usos.json"
 MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales" / "materiales.js"
 NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación", "bano": "Baño", "exterior": "Alberca, playa, spa, marina y jardín",
                    "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte", "usos": "Lo que se abre, gira y se sirve",
-                   "cajon": "Lo que hay en los cajones", "yate": "Los yates", "puerta": "Herrajes de las puertas", "platillos": "La carta: comida"}
+                   "cajon": "Lo que hay en los cajones", "yate": "Los yates", "puerta": "Herrajes de las puertas", "platillos": "La carta: comida", "bebidas": "Bebidas"}
 
 
 def carga_modulos():
@@ -184,6 +185,10 @@ def main():
         if fam in atlas:
             ruta = atlas[fam].guarda()
             print(f"✓ {fam}: atlas de impresos {ruta.name} ({len(atlas[fam].celdas)} celdas, {ruta.stat().st_size / 1024:.0f} KB)")
+
+    if "bebidas" in pedir:
+        kb = importlib.import_module("familias.bebidas").escribe() / 1024
+        print(f"✓ bebidas: {sum(o['familia'] == 'bebidas' for o in lib.OBJETOS.values())} en web/mundo/datos/bebidas.json ({kb:.0f} KB)")
 
     # 2 · Conjuntos → un GLB por variante
     usos = {}                                 # objeto → conjuntos donde aparece
