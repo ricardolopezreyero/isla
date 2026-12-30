@@ -383,7 +383,7 @@ def tapiz_tejido(o):
     cor = (0.10, 0.17, 0.205, 0.34, 0.375, 0.47, 0.60, 0.635, 0.76, 0.80, 0.90); col = ("#ded4bf", "#c9ad7e", "#ded4bf", "#a9674a", "#ded4bf", "#8c9a86", "#ded4bf", "#33464f", "#ded4bf", "#a9674a", "#c9ad7e", "#ded4bf"); gordo = (1, 5, 8)
     cual = lambda v: sum(v > x for x in cor); nu = 58 if o.fino else 6
     def f(u, v):
-        e = abs(2 * u - 1); z = 1.226 - (0.86 + 0.15 * (1 - e)) * v; y = 0.034 + 0.007 * math.sin(u * 17 + 1) * v
+        e = math.sqrt((2 * u - 1) ** 2 + 0.018) - 0.06; z = 1.226 - (0.86 + 0.15 * (1 - e)) * v; y = 0.034 + 0.007 * math.sin(u * 17 + 1) * v
         if o.fino: k = cual(v); y += (0.0062 * abs(math.sin(u * PI * 34)) * abs(math.sin(v * PI * 74)) + 0.003) if k in gordo else 0.0016 * math.sin(u * PI * 29 * 2) * (1 if int(v * 88) % 2 else -1)
         return ((u - 0.5) * (0.96 + 0.008 * math.sin(v * 9)), y, z)
     F.tela(o, f, np.linspace(0, 1, nu + 1) if nu > 6 else [0, 0.25, 0.5, 0.75, 1], F.franjas(88 if o.fino else 3, cor), "textil", lambda u, v: mezcla(col[cual(v)], "#6a5a44", 0.12 * F.azar(int(u * 58), int(v * 88)) if o.fino else 0), voltea=True)
@@ -420,10 +420,11 @@ def escultura_ave(o):
     w = "#c4a374"; F.lomo(o, [(0, -0.176, 0.160, 0.003, 0.003), (0, -0.120, 0.186, 0.020, 0.011), (0, -0.055, 0.206, 0.038, 0.030), (0, 0.010, 0.222, 0.043, 0.041), (0, 0.062, 0.244, 0.030, 0.033), (0, 0.088, 0.282, 0.0155, 0.0170), (0, 0.082, 0.322, 0.0108, 0.0112), (0, 0.068, 0.360, 0.0092, 0.0096), (0, 0.074, 0.395, 0.0094, 0.0100), (0, 0.098, 0.414, 0.0112, 0.0112), (0, 0.122, 0.411, 0.0060, 0.0066)], "madera_obj", lambda u, v: mezcla(w, "#8a6238", 0.25 * max(0.0, math.sin(v * 70)) if o.fino else 0), 8, 1 if not o.fino else 2)
     F.hilo(o, [(0, 0.112, 0.413), (0, 0.150, 0.407), (0, 0.200, 0.396)], [0.0052, 0.0032, 0.0008], "madera_obj", 5, "#33261f", 1)
     for s in (-1, 1):                                                                   # alas recogidas, apenas en relieve
-        F.lomo(o, [(s * 0.030, 0.052, 0.236, 0.002, 0.004), (s * 0.0425, 0.010, 0.230, 0.0045, 0.026), (s * 0.0380, -0.055, 0.206, 0.0042, 0.022), (s * 0.0180, -0.130, 0.178, 0.0030, 0.009), (s * 0.006, -0.190, 0.158, 0.0012, 0.0015)], "madera_obj", mezcla(w, "#6a4426", 0.28), 6, 1 if not o.fino else 2)
+        ala = F.lomo(o, [(s * 0.030, 0.052, 0.236, 0.002, 0.004), (s * 0.0425, 0.010, 0.230, 0.0045, 0.026), (s * 0.0380, -0.055, 0.206, 0.0042, 0.022), (s * 0.0180, -0.130, 0.178, 0.0030, 0.009), (s * 0.006, -0.190, 0.158, 0.0012, 0.0015)], "madera_obj", mezcla(w, "#6a4426", 0.28), 6, 1 if not o.fino else 2)
         if o.fino:
             with o.en(s * 0.0100, 0.103, 0.417): o.esfera(0.0016, "madera_obj", 6, 5, "#1c1512", z=0)
-            for k in range(4): F.hilo(o, [(s * (0.0465 - 0.0015 * k), 0.000 - 0.020 * k, 0.246 - 0.008 * k), (s * (0.0440 - 0.003 * k), -0.040 - 0.020 * k, 0.222 - 0.005 * k), (s * (0.030 - 0.004 * k), -0.085 - 0.018 * k, 0.200 - 0.006 * k)], 0.0009, "madera_obj", 4, "#7a5434", 1)
+            u0 = 0.0 if s > 0 else 0.5                                                  # plumas grabadas: líneas que siguen la talla del ala
+            for k in range(7): d = (k - 3) * 0.052; F.hilo(o, [ala((u0 + d * (1 - 0.35 * t)) % 1.0, 0.16 + 0.05 * abs(k - 3) / 3 + (0.70 - 0.05 * abs(k - 3)) * t) for t in np.linspace(0, 1, 9)], 0.00055, "madera_obj", 4, "#6a4426", 1)
 
 
 @art("escultura_piedras", "Equilibrio de piedras de río", "baño, balcón y consola", 520)
@@ -445,6 +446,7 @@ def mascara_madera(o):
         boca = 0.012 * math.exp(-((x / 0.30) ** 2 + ((v - 0.245) / 0.052) ** 2)) + 0.007 * math.exp(-((x / 0.22) ** 2 + ((v - 0.09) / 0.05) ** 2))
         return (x * w, max(0.0, y + ceja + nariz - ojo + poma + boca) + sobre, 0.36 * v)
     m, n = (56, 72) if o.fino else (14, 15); us = [0.5 + 0.5 * math.sin((i / m - 0.5) * PI) * (0.62 + 0.38 * abs(2 * i / m - 1)) for i in range(m + 1)]
+    if o.fino: F.tela(o, lambda u, v: (lambda p: (p[0] * (1 - v), p[1] * (1 - v), p[2] + 0.004 * math.sin(v * PI / 2)))(f(u, 1.0)), us, (0, 0.3, 0.6, 1), "satinado", "#6b4028", voltea=True)
     def tono(u, v):
         x = 2 * u - 1; c = mezcla("#8a5a3a", "#6b4028", 0.5 + 0.22 * math.sin(x * 46 + 5 * math.sin(v * 5 + x)) + 0.20 * math.sin(x * 19 + 3 * math.sin(v * 7)) if o.fino else 0.5)       # la veta, a lo largo
         return mezcla(c, "#cdb88e", 0.55 + 0.25 * F.azar(int(u * 56), int(v * 72)) if 0.86 < v < 0.895 else 0.0)
@@ -453,10 +455,10 @@ def mascara_madera(o):
     for s in (-1, 1):                                                                   # ojos rasgados y párpados
         F.tela(o, lambda u, v, s=s: en(s * 0.40 + 0.20 * (2 * u - 1), 0.582 + 0.006 * (2 * u - 1) * s + (2 * v - 1) * 0.021 * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2))), np.linspace(0, 1, 15 if o.fino else 5), (0, 0.5, 1) if o.fino else (0, 1), "satinado", "#17110e", voltea=True)
         F.hilo(o, [en(s * (0.40 + 0.22 * q), 0.606 + 0.004 * q * s - 0.018 * q * q, 0.0006) for q in (-1, -0.5, 0, 0.5, 1)], 0.0021, "satinado", 4, "#5a3522", 1)
-        for k in range(3 if o.fino else 1): F.hilo(o, [en(s * (0.44 + 0.09 * k), 0.50 - 0.03 * k), en(s * (0.56 + 0.08 * k), 0.40 - 0.02 * k), en(s * (0.52 + 0.07 * k), 0.27)], 0.0013, "satinado", 4, "#a9674a", 1)
+        for k in range(3 if o.fino else 1): F.hilo(o, [en(s * (0.44 + 0.09 * k), 0.50 - 0.03 * k), en(s * (0.56 + 0.08 * k), 0.40 - 0.02 * k), en(s * (0.52 + 0.07 * k), 0.27)] if not o.fino else [en(s * (0.44 + 0.085 * k + 0.12 * math.sin(PI * q) + 0.05 * q), 0.485 - 0.025 * k - (0.205 - 0.025 * k) * q, 0.0002) for q in np.linspace(0, 1, 11)], 0.0013, "satinado", 4, "#a9674a", 1)
     F.tela(o, lambda u, v: en(0.24 * (2 * u - 1), 0.245 + 0.010 * (2 * u - 1) ** 2 + (2 * v - 1) * 0.011 * math.sqrt(max(0.0, 1 - (2 * u - 1) ** 2))), np.linspace(0, 1, 15 if o.fino else 5), (0, 1), "satinado", "#1f1410", voltea=True)
     for k in range(13 if o.fino else 5):                                                # rayos grabados en la frente
-        x = -0.72 + 1.44 * k / (12 if o.fino else 4); F.hilo(o, [en(x * 0.62, 0.745 - 0.05 * x * x), en(x * 0.85, 0.845)], 0.0014, "satinado", 4, "#33464f" if k % 2 else "#c9ad7e", 1)
+        x = -0.72 + 1.44 * k / (12 if o.fino else 4); F.hilo(o, [en(x * (0.62 + 0.23 * q), 0.745 - 0.05 * x * x + (0.10 + 0.05 * x * x) * q, 0.0002) for q in (np.linspace(0, 1, 7) if o.fino else (0, 1))], 0.0014, "satinado", 4, "#33464f" if k % 2 else "#c9ad7e", 1)
 
 
 @art("ficha_sala", "Ficha técnica de la obra", "junto a cada cuadro de la galería", 40, (0.12, 0.004, 0.08))

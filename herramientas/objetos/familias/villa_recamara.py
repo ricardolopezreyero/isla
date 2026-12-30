@@ -163,6 +163,8 @@ def relojes_caja(o):
 
 def _cojinete(o, w, l, h):
     """El cojincito donde descansa cada reloj."""
+    if o.fino:
+        F.apila(o, [(w * (0.80 + 0.20 * math.cos(q) ** 0.7), l * (0.66 + 0.34 * math.cos(q) ** 0.7), 0.010 + 0.005 * math.cos(q), h * (0.5 + 0.5 * math.sin(q))) for q in np.linspace(-1.35, 1.5, 11)], "terciopelo", "#ddd2bd", 3, suave=180); return
     F.apila(o, [(w * 0.92, l * 0.90, 0.010, 0), (w, l, 0.014, h * 0.30), (w * 0.99, l * 0.98, 0.014, h * 0.62), (w * 0.90, l * 0.84, 0.012, h * 0.90), (w * 0.72, l * 0.60, 0.010, h)], "terciopelo", "#ddd2bd", 2, suave=180)
 
 
@@ -182,18 +184,22 @@ def _prenda(o, x, largo, hombro, c, vuelo=0.0, mangas=0.0, mat="textil", grueso=
         h = min(1.0, v / 0.10); w = hombro / 2 * (0.17 + 0.83 * math.sin(h * PI / 2) ** 0.75)                                 # del cuello al hombro
         t = max(0.0, (v - 0.10) / 0.90); cint = -0.17 * math.exp(-((t - 0.26) / 0.13) ** 2) if vestido else -0.03 * math.sin(PI * t)
         w *= 1 + cint + vuelo * t ** 1.2; g = grueso / 2 * (0.42 + 0.58 * h) * (1 + (0.9 if vestido else 0.25) * t)
+        if vestido:                                                                     # tirantes, escote en V, cintura y falda con vuelo
+            h = min(1.0, v / 0.16); t = max(0.0, (v - 0.16) / 0.84); w = hombro / 2 * (0.62 + 0.16 * h) * (1 - 0.23 * math.exp(-((t - 0.20) / 0.11) ** 2) + vuelo * t ** 1.15); g = grueso / 2 * (0.55 + 0.45 * h) * (1 - 0.25 * math.exp(-((t - 0.20) / 0.11) ** 2) + 1.5 * t)
+            z0 = -0.058 - 0.020 * e - (0.125 if cx > 0 else 0.070) * max(0.0, 1 - (e / 0.66) ** 2) ** 0.8; q = math.sin(sy * PI * (6 if o.fino else 5) + k * 1.7 + v * 1.2); q = math.copysign(abs(q) ** 0.75, q)
+            return (math.copysign(abs(cx) ** 0.7, cx) * g + (0.0185 * max(0.0, t - 0.16) ** 0.75 * (q + 0.35 * math.sin(sy * 25 + k)) * min(1.0, 4 * abs(cx))), w * sy, z0 + (-0.215 - z0) * h - (largo - 0.215) * t + 0.014 * math.sin(sy * 5 + k) * t)
         n = 5 if vestido else 3; pl = (0.0125 if vestido else 0.0055) * t ** 0.8 * (math.sin(sy * PI * n + k * 1.7 + v * 1.5) + 0.4 * math.sin(sy * 23 + k))
         z = -0.050 - 0.052 * h ** 1.3 - (largo - 0.10) * t + (0.012 * math.sin(sy * 5 + k) * t if vestido else 0.010 * e * t ** 4)
         return (math.copysign(abs(cx) ** 0.7, cx) * g + pl * (1 if cx > 0 else 0.8), w * sy, z)
-    us = np.linspace(0, 1, 37 if o.fino else 11); vs = [0, 0.03, 0.06, 0.10] + list(np.linspace(0.14, 1, 11)) if o.fino else [0, 0.10, 0.34, 1] if vestido else [0, 0.05, 0.10, 1]
+    us = np.linspace(0, 1, (57 if vestido else 37) if o.fino else 11); vs = ([0, 0.05, 0.10, 0.16, 0.21, 0.27, 0.33, 0.39] + list(np.linspace(0.47, 1, 8)) if vestido else [0, 0.03, 0.06, 0.10] + list(np.linspace(0.14, 1, 11))) if o.fino else [0, 0.16, 0.33, 1] if vestido else [0, 0.05, 0.10, 1]
     with o.en(x, 0, 0):
         F.tela(o, f, us, vs, mat, lambda u, v: mezcla(c, sombra, (0.5 - 0.5 * math.sin(math.sin(2 * PI * u) * PI * (5 if vestido else 3) + k * 1.7 + v * 1.5 + 1.2)) * min(1, v * 1.6) * 0.7), voltea=True)
         if mangas:
             for s in (-1, 1):
                 def m(u, v, s=s):                                                       # manga vacía, aplastada, con sus quiebres en el codo
-                    a = 2 * PI * u; r = (0.044 - 0.016 * v) * (1 + 0.05 * math.sin(v * 21 + k)); y = s * (hombro * 0.455 + 0.020 * math.sin(PI * min(1, v * 1.1)) + r * 0.42 * math.cos(a)); q = 0.006 * math.sin(v * 17 + s + k) * math.sin(PI * v)
+                    a = 2 * PI * u; r = (0.044 - 0.016 * v) * (math.sqrt(max(0.0, 1 - max(0.0, 1 - v / 0.09) ** 2)) if o.fino else 1) * (1 + 0.05 * math.sin(v * 21 + k)); y = s * (hombro * 0.455 + 0.020 * math.sin(PI * min(1, v * 1.1)) + r * 0.42 * math.cos(a)); q = 0.006 * math.sin(v * 17 + s + k) * math.sin(PI * v)
                     return (0.46 * r * math.sin(a) * (1.5 if tipo == "saco" else 1.15) + q + 0.010 * v, y, -0.092 - 0.020 * math.cos(a) * s * s * (1 - v) * 0.5 - mangas * v)
-                F.tela(o, m, np.linspace(0, 1, 15 if o.fino else 6), np.linspace(0, 1, 13 if o.fino else 3), mat, lambda u, v: mezcla(c, sombra, 0.25 + 0.25 * math.sin(v * 17 + k)), voltea=s > 0)
+                F.tela(o, m, np.linspace(0, 1, 17 if o.fino else 6), [0, 0.008, 0.03, 0.06] + list(np.linspace(0.10, 1, 11)) if o.fino else np.linspace(0, 1, 3), mat, lambda u, v: mezcla(c, sombra, 0.25 + 0.25 * math.sin(v * 17 + k)), voltea=s < 0)
                 if o.fino: F.hilo(o, [m(q / 12, 0.955) for q in range(12)], 0.0011, mat, 4, sombra, 1, cerrado=True)
         fr = lambda y, v: (lambda p: (p[0] + 0.0012, p[1], p[2]))(f((math.asin(max(-1, min(1, y))) / (2 * PI)) % 1.0, v))         # un punto del frente (+X); y = −1…1 de lado a lado
         if tipo == "camisa":
@@ -203,7 +209,7 @@ def _prenda(o, x, largo, hombro, c, vuelo=0.0, mangas=0.0, mat="textil", grueso=
             for q in range(7 if o.fino else 0):
                 p = fr(0.012, 0.13 + q * 0.125)
                 with o.en(p[0] + 0.0002, p[1], p[2], ry=90): F.torno(o, [(0.0050, 0), (0.0050, 0.0011), (0, 0.0012)], mat, 6, "#f6f1e6")
-            if o.fino:
+            if o.fino and k > 2:                                                        # el pespunte y la bolsa, sólo en las que quedan a la vista
                 for e in (-0.028, 0.055): F.puntadas(o, [fr(e, q) for q in np.linspace(0.12, 0.97, 30)], "textil", sombra, 0.006, 0.014, 0.0008, 0.0, (1, 0, 0))
                 for a_, b_ in (((0.30, 0.20), (0.30, 0.34)), ((0.30, 0.34), (0.62, 0.34)), ((0.62, 0.34), (0.62, 0.20)), ((0.30, 0.20), (0.62, 0.20))): F.puntadas(o, [fr(a_[0] + (b_[0] - a_[0]) * q, a_[1] + (b_[1] - a_[1]) * q) for q in np.linspace(0, 1, 9)], "textil", sombra, 0.003, 0.005, 0.0009, 0.0002, (1, 0, 0))
         elif tipo == "saco":
@@ -312,19 +318,22 @@ def sandalias_dama(o):
             o.malla(np.array(P), np.array(T), "mimbre", "#bf9d68", 30)
             if o.fino:
                 for r in range(capas):
-                    for q in (0.5,): o.tubo([(s_ * _planta(t, W, L, pie)[0] * 1.015 + _planta(t, W, L, pie)[1], (t - 0.5) * L * 1.015, cu(t) * (r + q) / capas) for s_, t in ring], 0.0036, "mimbre", 4, ("#c7a672", "#b08c56")[r % 2], cerrado=True)
+                    for q in (0.5,): o.tubo([(s_ * _planta(t, W, L, pie)[0] * 1.015 + _planta(t, W, L, pie)[1], (t - 0.5) * L * 1.015, cu(t) * (r + q) / capas) for s_, t in ring], 0.0036, "mimbre", 3, ("#c7a672", "#b08c56")[r % 2], cerrado=True, liso_ya=True)
             _suela(o, W * 0.97, L * 0.98, 0.0, 0.0022, "cuero", "#d8c4a0", pie, cu)
             def emp(u, v, a, b, h):
                 t = a + (b - a) * v; w, cx = _planta(t, W * 1.01, L, pie); an = PI * u; return (w * math.cos(an) + cx, (t - 0.5) * L, cu(t) + h * math.sin(an) ** 0.7 * (1 - 0.55 * v ** 3))
             F.tela(o, lambda u, v: emp(u, v, 0.60, 0.985, 0.032), np.linspace(0, 1, 21 if o.fino else 7), np.linspace(0, 1, 13) if o.fino else [0, 0.5, 0.85, 1], "textil", lambda u, v: mezcla("#b56c52", "#000000", 0.12 * v), voltea=False)
             F.tela(o, lambda u, v: (lambda t, w, cx, an: (w * math.cos(an) + cx, (t - 0.5) * L, cu(t) + 0.040 * v))(*(lambda t: (t, *_planta(t, W * 1.01, L, pie), 0 if u < 0.5 else PI))(0.0008 + 0.20 * abs(2 * u - 1) ** 1.6)), np.linspace(0, 1, 21 if o.fino else 7), (0, 1), "textil", "#b56c52")
-            F.hilo(o, [(-0.026, -0.075, cu(0.18) + 0.036), (-0.030, -0.045, cu(0.3) + 0.052), (0.0, -0.022, cu(0.4) + 0.064), (0.030, -0.045, cu(0.3) + 0.052), (0.026, -0.075, cu(0.18) + 0.036)], 0.0052, "textil", 4, "#c98a70", 1, aplasta=0.3)
+            if o.fino:                                                                  # la tira que rodea el tobillo, con su hebilla
+                za = cu(0.1) + 0.036; F.hilo(o, [(0, -0.1205, za), (-0.022, -0.110, za), (-0.0315, -0.080, za + 0.002), (-0.0270, -0.045, za + 0.005), (0, -0.028, za + 0.007), (0.0270, -0.045, za + 0.005), (0.0315, -0.080, za + 0.002), (0.022, -0.110, za)], 0.0056, "textil", 8, "#c98a70", 1, cerrado=True, aplasta=0.3)
+                with o.en(pie * 0.0325, -0.072, za + 0.0026, ry=90): F.aro(o, 0.0058, 0.0009, "laton", 14, 4)
+            else: F.hilo(o, [(-0.026, -0.075, cu(0.18) + 0.036), (-0.030, -0.045, cu(0.3) + 0.052), (0.0, -0.022, cu(0.4) + 0.064), (0.030, -0.045, cu(0.3) + 0.052), (0.026, -0.075, cu(0.18) + 0.036)], 0.0052, "textil", 4, "#c98a70", 1, aplasta=0.3)
         with o.en(0.09 + s * 0.09, 0, 0, rz=3 * pie):                                   # sandalia plana de tiras
             _suela(o, 0.036, 0.25, 0.0, 0.0065, "cuero", "#6f4a30", pie); _suela(o, 0.0345, 0.244, 0.0065, 0.0022, "cuero", "#c39468", pie)
             cx = lambda t: _planta(t, 0.036, 0.25, pie)
             for a, b, h in ((0.80, 0.62, 0.026), (0.66, 0.78, 0.030), (0.48, 0.52, 0.044)):
                 (w0, c0), (w1, c1) = cx(a), cx(b)
-                F.hilo(o, [(-w0 + c0, (a - 0.5) * 0.25, 0.007), (-w0 * 0.80 + c0, (a - 0.5) * 0.25, 0.007 + h * 0.62), ((c0 + c1) / 2, ((a + b) / 2 - 0.5) * 0.25, 0.007 + h), (w1 * 0.80 + c1, (b - 0.5) * 0.25, 0.007 + h * 0.62), (w1 + c1, (b - 0.5) * 0.25, 0.007)], 0.0062, "cuero", 4, "#a9764c", 1, tapas=False, aplasta=0.22)
+                F.hilo(o, [(-w0 + c0, (a - 0.5) * 0.25, 0.007), (-w0 * 0.80 + c0, (a - 0.5) * 0.25, 0.007 + h * 0.62), ((c0 + c1) / 2, ((a + b) / 2 - 0.5) * 0.25, 0.007 + h), (w1 * 0.80 + c1, (b - 0.5) * 0.25, 0.007 + h * 0.62), (w1 + c1, (b - 0.5) * 0.25, 0.007)], 0.0062, "cuero", 9 if o.fino else 4, "#a9764c", 1, tapas=False, aplasta=0.22)
             with o.en(cx(0.5)[1], 0.0, 0.0505): F.torno(o, [(0.0062, 0), (0.0062, 0.0014), (0.0045, 0.0020), (0, 0.0020)], "laton", 8)
 
 
@@ -341,7 +350,10 @@ def sombrereras(o):
                     o.malla(np.array(P), np.array([q for i in range(10) for a in [2 * i] for q in ((a, a + 3, a + 1), (a, a + 2, a + 3))]), "seda", "#b08a5e", 30)
             with o.en(0, 0, h + 0.0222, rz=45):
                 for s in (-1, 1):
-                    F.tela(o, lambda u, v, s=s: (s * 0.052 * math.sin(PI * u) ** 0.8, 0.018 * math.cos(PI * u) * 0.3 + (v - 0.5) * 0.020 * (0.5 + math.sin(PI * u)), 0.003 + 0.024 * u * (1.15 - u) * 2.2), np.linspace(0, 1, 13 if o.fino else 5), (0, 1), "seda", "#b08a5e")
+                    if o.fino:
+                        lz = lambda u, v, s=s: (s * 0.056 * math.sin(PI * u) ** 0.85, (v - 0.5) * 0.020 * (0.45 + 0.75 * math.sin(PI * u)) + 0.010 * s * math.sin(PI * u), 0.0125 + 0.0125 * math.sin(2 * PI * u) + 0.002 * math.sin(v * 6))
+                        for al in (False, True): F.tela(o, lz, np.linspace(0, 1, 25), np.linspace(0, 1, 5), "seda", "#b08a5e" if al else mezcla("#b08a5e", "#000000", 0.18), voltea=al)
+                    else: F.tela(o, lambda u, v, s=s: (s * 0.052 * math.sin(PI * u) ** 0.8, 0.018 * math.cos(PI * u) * 0.3 + (v - 0.5) * 0.020 * (0.5 + math.sin(PI * u)), 0.003 + 0.024 * u * (1.15 - u) * 2.2), np.linspace(0, 1, 13 if o.fino else 5), (0, 1), "seda", "#b08a5e")
                     F.tela(o, lambda u, v, s=s: (s * (0.006 + 0.062 * u), (v - 0.5) * 0.019 - 0.030 * u, 0.004 * (1 - u) + 0.0012 + 0.005 * math.sin(u * 7) * u), np.linspace(0, 1, 9 if o.fino else 3), (0, 1), "seda", mezcla("#b08a5e", "#000000", 0.08))
                 with o.en(0, 0, 0.0005): o.esfera(0.0095, "seda", 7, 5, "#b08a5e", sz=0.8)
 
@@ -357,7 +369,7 @@ def bolso_mano(o):
     us = np.linspace(0, 1, 65 if o.fino else 17); vs = [0, 0.02, 0.06] + list(np.linspace(0.12, 1, 14)) if o.fino else [0, 0.05, 1]
     F.tela(o, lambda u, v: (lambda p: (p[0] * (0.965 if v == 0 else 1), p[1] * (0.93 if v == 0 else 1), p[2] - (0.004 if v == 0 else 0)))(f(u, v)), us, vs, "cuero", lambda u, v: mezcla(c, osc, 0.45 * max(0, 1 - v * 9) + 0.10 * v))
     F.tela(o, lambda u, v: (lambda p: (p[0] * (1 - 0.98 * v), p[1] * (1 - 0.98 * v), p[2] - 0.010 * v))(f(u, 1.0)), us, (0, 0.5, 1) if o.fino else (0, 1), "cuero", lambda u, v: mezcla(c, "#1a100a", 0.75 * v))
-    F.tela(o, lambda u, v: (lambda x, t: (x, (0.022 - 0.045 * (1 - min(1, t * 4)) if t < 0.25 else 0.0245 + (f(0.25, 1.0 - 0.60 * (t - 0.25) / 0.75)[1] - 0.0205) * 1.0 + 0.0), (H + 0.0095 if t < 0.25 else H + 0.0095 - (0.118 * (t - 0.25) / 0.75) * (1 - 0.30 * abs(x / 0.098) ** 2.5))))((2 * u - 1) * (0.100 + 0.010 * v), v), np.linspace(0, 1, 25 if o.fino else 7), np.linspace(0, 1, 17 if o.fino else 6), "cuero", mezcla(c, "#ffffff", 0.05), voltea=True)      # la solapa
+    F.tela(o, lambda u, v: (lambda x, t: (x * 0.80, (0.022 - 0.045 * (1 - min(1, t * 4)) if t < 0.25 else 0.0245 + (f(0.25, 1.0 - 0.60 * (t - 0.25) / 0.75)[1] - 0.0205) * 1.0 + 0.0), (H + 0.0095 if t < 0.25 else H + 0.0095 - (0.118 * (t - 0.25) / 0.75) * (1 - 0.30 * abs(x / 0.098) ** 2.5))))((2 * u - 1) * (0.100 + 0.010 * v), v), np.linspace(0, 1, 25 if o.fino else 7), np.linspace(0, 1, 17 if o.fino else 6), "cuero", mezcla(c, "#ffffff", 0.05), voltea=True)      # la solapa
     with o.en(0, 0.0565, 0.100, rx=-90):                                                # broche de media vuelta
         F.bloque(o, 0.030, 0.022, 0.0028, 0.005, "laton", None, 0.0009, 2)
         with o.en(0, 0, 0.0026): F.torno(o, [(0.0046, 0), (0.0046, 0.004), (0, 0.0045)], "laton", 8) if o.fino else None
@@ -513,7 +525,7 @@ def palomitas(o):
             o.malla(np.array([(x, y - 0.0012, z) for x, y, z in P]), T[:, [0, 2, 1]], "papel", "#f1ebdd", 0)
     n = 36 if o.fino else 14
     for i in range(n):                                                                  # cada una reventó a su modo: tres o cuatro lóbulos y su cascarita
-        a, r = i * 2.39996, 0.056 * math.sqrt((i + 0.4) / n); z = h - 0.008 + 0.034 * (1 - (r / 0.060) ** 2); c = mezcla("#f1e4bd", "#fbf6e6", F.azar(i))
+        a, r = i * 2.39996, 0.048 * math.sqrt((i + 0.4) / n); z = h - 0.008 + 0.034 * (1 - (r / 0.056) ** 2); c = mezcla("#f1e4bd", "#fbf6e6", F.azar(i))
         with o.en(r * math.cos(a), r * math.sin(a), z, rz=i * 71, rx=60 * (F.azar(i, 1) - 0.5)):
             if not o.fino:
                 o.esfera(0.0135 + 0.003 * F.azar(i, 2), "comida", 5, 3, c, sz=0.8, z=0); continue
@@ -534,13 +546,21 @@ def proyector(o):
         _cuerpo(o, [(0.056, 0), (0.058, 0.014), (0.055, 0.018), (0.050, 0.018), (0.050, 0.040), (0.048, 0.044), (0.0445, 0.044), (0.0425, 0.036), (0.0385, 0.026)], "satinado", 22, "#3a3a3e")
         with o.en(0, 0, 0.022): F.aro(o, 0.0512, 0.0016, "laton", 22, 4)
         with o.en(0, 0, 0.024): F.torno(o, [(0.0390, 0), (0.024, 0.0048), (0, 0.0066)], "vidrio_oscuro", 18, suave=180)
-        with o.en(0, 0, 0.0312): F.torno(o, [(0.014, -0.0004), (0, 0.0006)], "luz_pantalla", 13, "#cfe0ff")
+        with o.en(0, 0, 0.0312): F.torno(o, [(0.014 if not o.fino else 0.0045, -0.0004), (0, 0.0006)], "luz_pantalla", 13, "#cfe0ff" if not o.fino else "#5a6a9a")
     for i in range(12 if o.fino else 6):
         with o.en(0.055 + i * (0.0105 if o.fino else 0.021), 0.1803, 0.040): o.caja(0.0055 if o.fino else 0.011, 0.0008, 0.050, "satinado", "#0c0c0e")
     with o.en(0.15, 0.10, 0.1301):
         for i in range(3):
             with o.en(-i * 0.026, 0, 0): F.torno(o, [(0.0078, 0), (0.0074, 0.0010), (0, 0.0013)], "satinado", 9, "#4a4a4e")
     with o.en(0.118, 0.1806, 0.100): o.caja(0.036, 0.0006, 0.005, "laton")
+    if o.fino:
+        o.tubo([(x, y, 0.1015) for x, y in rect_redondo(0.4175, 0.3575, 0.047, 7)], 0.0010, "satinado", 4, "#0c0c0e", cerrado=True)      # la junta de la tapa
+        with o.en(0.02, 0.166, 0.112, rx=-90): F.torno(o, [(0.0046, 0.013), (0.0046, 0.0162), (0, 0.0168)], "vidrio_oscuro", 10)
+        for i in range(14):                                                             # rejillas de los costados
+            for s in (-1, 1):
+                with o.en(s * 0.2101, -0.090 + i * 0.0135, 0.046): o.caja(0.0006, 0.0060, 0.042, "satinado", "#0c0c0e")
+        for i, (w, h) in enumerate(((0.016, 0.006), (0.016, 0.006), (0.010, 0.010), (0.020, 0.013))):      # conexiones atrás
+            with o.en(-0.06 + i * 0.036, -0.1802, 0.056): o.caja(w, 0.0008, h, "satinado", "#0a0a0c")
 
 
 @hor("cobija_cine", "Cobija doblada y cojín para la función", "butacas del cine", 620)
@@ -595,6 +615,8 @@ def lampara_banquero(o):
     us, vs = np.linspace(0, 1, m + 1), np.linspace(0, 1, 2 * n + 1)
     F.tela(o, lambda u, v: concha(u, v), us, vs, "brillo", lambda u, v: mezcla("#1f5a40", "#2f7a58", math.sin(PI * u)), voltea=False)
     F.tela(o, lambda u, v: concha(u, v, 0.0030), us, vs, "brillo", "#e9e6da", voltea=True)
+    if o.fino:                                                                          # las puntas se cierran, redondas
+        for v in (0, 1): F.tela(o, lambda u, q, v=v: (lambda p: (p[0] + (0.0035 if v else -0.0035) * math.sin(q * PI / 2), p[1] * (1 - q), 0.336 + (p[2] - 0.336) * (1 - q)))(concha(u, v)), us, (0, 0.35, 0.7, 1), "brillo", "#1f5a40", voltea=not v)
     F.hilo(o, [concha(0, v, 0.0015) for v in vs[1:-1]], 0.0021, "brillo", 4, "#1b4f38", 1); F.hilo(o, [concha(1, v, 0.0015) for v in vs[1:-1]], 0.0021, "brillo", 4, "#1b4f38", 1)
     for s in (-1, 1):
         with o.en(s * 0.127, 0, 0.336, ry=90 * s): F.torno(o, [(0.0050, 0), (0.0110, 0.0020), (0.0115, 0.0060), (0.0080, 0.0100), (0, 0.0110)], "laton", 9)
@@ -677,7 +699,8 @@ def telefono_mesa(o):
     for s in (-1, 1):
         with o.en(s * 0.0925, 0.020, 0.090, ry=-4 * s): F.torno(o, [(0, 0.0015), (0.0130, 0), (0.0215, 0.0020), (0.0235, 0.0070), (0.0215, 0.0140), (0.0140, 0.0195), (0.0100, 0.0210)], "brillo", 15, c)
     m = 26 if o.fino else 7                                                             # cordón trenzado que sale por atrás y vuelve a la bocina
-    F.hilo(o, [(-0.093, 0.020, 0.088), (-0.108, 0.024, 0.045), (-0.124, 0.045, 0.006), (-0.110, 0.084, 0.0035), (-0.070, 0.112, 0.0035), (-0.030, 0.106, 0.012)], 0.0024, "textil", 4 if not o.fino else 6, "#4a3a2c", 1)
+    if o.fino: F.rizo(o, [(-0.093, 0.022, 0.090), (-0.112, 0.026, 0.050), (-0.126, 0.045, 0.0075), (-0.112, 0.084, 0.0050), (-0.074, 0.112, 0.0050), (-0.030, 0.104, 0.012)], 0.0038, 0.0012, "textil", "#4a3a2c", 44)
+    else: F.hilo(o, [(-0.093, 0.020, 0.088), (-0.108, 0.024, 0.045), (-0.124, 0.045, 0.006), (-0.110, 0.084, 0.0035), (-0.070, 0.112, 0.0035), (-0.030, 0.106, 0.012)], 0.0024, "textil", 4 if not o.fino else 6, "#4a3a2c", 1)
 
 
 @hor("maqueta_villa", "Maqueta de la villa en madera y acrílico", "oficina y galería", 1100)

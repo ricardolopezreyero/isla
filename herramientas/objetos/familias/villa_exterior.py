@@ -43,7 +43,9 @@ def bloqueador(o):
         if o.fino:
             for i in range(26):
                 with o.en(0.0146 * math.cos(i * 2 * PI / 26), 0.0146 * math.sin(i * 2 * PI / 26), 0.1255, rz=i * 360 / 26): o.caja(0.0007, 0.0012, 0.019, "satinado", LINO)
-        with o.en(0, 0.0163, 0.056, rx=90, rz=180): o.lamina(0.041, 0.048, IMP, uv=ATLAS.uv("marca_sol"))
+        if o.fino: F.costilla(o, [(math.copysign(min(abs(s), 0.013) + 0.01475 * math.sin(max(0.0, abs(s) - 0.013) / 0.01475), -s), 0.0015 + 0.01475 * math.cos(max(0.0, abs(s) - 0.013) / 0.01475)) for s in np.linspace(-0.0205, 0.0205, 19)], (0.032, 0.080), ATLAS.uv("marca_sol"), IMP)
+        else:
+            with o.en(0, 0.0163, 0.056, rx=90, rz=180): o.lamina(0.041, 0.048, IMP, uv=ATLAS.uv("marca_sol"))
     with o.en(0.042, 0.010, 0):                                                         # frasco de vidrio con aceite, etiqueta y tapón de olivo
         _cuerpo(o, [(0.0200, 0), (0.0235, 0.0015), (0.0245, 0.005), (0.0245, 0.088), (0.0215, 0.098), (0.0125, 0.107), (0.0105, 0.112), (0.0105, 0.121), (0.0125, 0.1225), (0.0125, 0.126)], "vidrio_color", 14, "#e2c795")
         _cuerpo(o, [(0.0205, 0.004), (0.0218, 0.007), (0.0218, 0.080), (0, 0.0802)], "liquido", 13, "#c9963e")
@@ -110,23 +112,25 @@ def sandalias_playa(o):
 def bolsa_playa(o):
     """Bolsa de palma tejida, con franja teñida, asas de piel remachadas, la toalla enrollada y el sombrero asomando."""
     c, t = "#cdb27c", "#a9674a"; n = 0.62
-    f = lambda u, v, d=0.0: (lambda a, w: ((0.168 + 0.050 * v + 0.004 * w - d) * math.copysign(abs(math.cos(a)) ** n, math.cos(a)), (0.086 + 0.026 * v - 0.016 * v * v * (abs(math.sin(a)) > 0.6) - d) * math.copysign(abs(math.sin(a)) ** (n * 1.1), math.sin(a)), 0.004 + 0.316 * v + 0.010 * math.cos(2 * a) * v ** 3))(2 * PI * u, math.sin(4 * PI * u + 1) * v)
+    f = lambda u, v, d=0.0: (lambda a, w: ((0.168 + 0.050 * v + 0.004 * w - d) * math.copysign(abs(math.cos(a)) ** n, math.cos(a)), (0.086 + 0.026 * v - 0.016 * v * v * min(1, max(0, abs(math.sin(a)) - 0.30) / 0.45) - d) * math.copysign(abs(math.sin(a)) ** (n * 1.1), math.sin(a)), 0.004 + 0.316 * v + 0.010 * math.cos(2 * a) * v ** 3))(2 * PI * u, math.sin(4 * PI * u + 1) * v)
     if o.fino:
         F.tela(o, lambda u, v: (lambda p, q: (p[0] * q, p[1] * q, p[2]))(f(u, v), 1 + 0.011 * (1 if (int(u * 88) + int(v * 26)) % 2 else -1) * abs(math.sin(v * 26 * PI)) * abs(math.sin(u * 88 * PI))), np.linspace(0, 1, 177), F.franjas(52, (0.36, 0.40, 0.56, 0.60)), "mimbre", lambda u, v: mezcla(t if 0.40 < v < 0.56 else c, "#6a4a26", 0.22 * F.azar(int(u * 88), int(v * 26))))
     else: F.tela(o, f, np.linspace(0, 1, 17), [0, 0.40, 0.40, 0.56, 0.56, 1], "mimbre", lambda u, v: t if 0.40 < v < 0.56 else c)
     F.tela(o, lambda u, v: f(u, v, 0.006), np.linspace(0, 1, 41 if o.fino else 13), (0.45, 1), "mimbre", mezcla(c, "#3a2a16", 0.45), voltea=True)
-    with o.en(0, 0, 0.004): o.lamina(0.30, 0.15, "mimbre", mezcla(c, "#3a2a16", 0.3))
+    if o.fino: F.tela(o, lambda u, v: (lambda p: (p[0] * (1 - v), p[1] * (1 - v), 0.005))(f(u, 0, 0.002)), np.linspace(0, 1, 41), (0, 1), "mimbre", mezcla(c, "#3a2a16", 0.3))
+    else:
+        with o.en(0, 0, 0.004): o.lamina(0.27, 0.13, "mimbre", mezcla(c, "#3a2a16", 0.3))
     o.tubo([f(u, 1.0, 0.003) for u in np.linspace(0, 1, 49 if o.fino else 17)[:-1]], 0.0058, "mimbre", 5 if o.fino else 3, mezcla(c, "#6a4a26", 0.3), cerrado=True)
     for s in (-1, 1):
-        F.hilo(o, [(-0.105, s * 0.098, 0.235), (-0.102, s * 0.104, 0.320), (-0.080, s * (0.100 + 0.02 * s), 0.430), (0, s * (0.094 + 0.045 * s), 0.485), (0.080, s * (0.100 + 0.02 * s), 0.430), (0.102, s * 0.104, 0.320), (0.105, s * 0.098, 0.235)], 0.0098, "cuero", 5 if not o.fino else 6, "#75492c", 1, aplasta=0.50)
+        F.hilo(o, [(-0.105, s * 0.102, 0.235), (-0.102, s * 0.111, 0.318), (-0.080, s * (0.106 + 0.02 * s), 0.430), (0, s * (0.094 + 0.045 * s), 0.485), (0.080, s * (0.106 + 0.02 * s), 0.430), (0.102, s * 0.111, 0.318), (0.105, s * 0.102, 0.235)], 0.0098, "cuero", 5 if not o.fino else 6, "#75492c", 1, aplasta=0.50)
         for x in (-0.105, 0.105):
             for z in (0.245, 0.285) if o.fino else ():
                 with o.en(x, s * 0.105, z, rx=-90 * s): F.torno(o, [(0.0042, 0), (0.0036, 0.0022), (0, 0.0028)], "cuero", 8, "#c8a35a")
     with o.en(-0.045, -0.018, 0.225, rz=6, ry=-4): F.rollo(o, 0.062, 0.29, "rizo", LINO, 2.1, 8, 3)
-    with o.en(0.062, 0.030, 0.300, rx=-74, rz=-6, ry=8):                                  # sombrero de palma, metido de canto
+    with o.en(0.034, 0.026, 0.318, rx=-78, rz=-5, ry=6):                                  # sombrero de palma, metido de canto
         cc = "#dccba4"; z = lambda q, a: 0.010 * math.sin(2 * a + 0.6) * q; K = 40 if o.fino else 16
-        F.tela(o, lambda u, v: ((0.074 + 0.082 * v) * math.cos(2 * PI * u), (0.074 + 0.082 * v) * math.sin(2 * PI * u), z(v, 2 * PI * u)), np.linspace(0, 1, K + 1), (0, 0.5, 1) if o.fino else (0, 1), "mimbre", cc)
-        F.tela(o, lambda u, v: ((0.074 + 0.082 * v) * math.cos(2 * PI * u), (0.074 + 0.082 * v) * math.sin(2 * PI * u), z(v, 2 * PI * u) - 0.0022), np.linspace(0, 1, K + 1), (0, 1), "mimbre", mezcla(cc, "#000000", 0.08), voltea=True)
+        F.tela(o, lambda u, v: ((0.074 + 0.082 * v) * math.cos(2 * PI * u), (0.074 + 0.082 * v) * math.sin(2 * PI * u), z(v, 2 * PI * u)), np.linspace(0, 1, K + 1), (0, 0.5, 1) if o.fino else (0, 1), "mimbre", cc, voltea=True)
+        F.tela(o, lambda u, v: ((0.074 + 0.082 * v) * math.cos(2 * PI * u), (0.074 + 0.082 * v) * math.sin(2 * PI * u), z(v, 2 * PI * u) - 0.0022), np.linspace(0, 1, K + 1), (0, 1), "mimbre", mezcla(cc, "#000000", 0.08))
         _cuerpo(o, [(0.075, 0), (0.071, 0.050), (0.060, 0.074), (0.030, 0.080), (0, 0.074)], "mimbre", 16, cc); _cuerpo(o, [(0.0765, 0.001), (0.0745, 0.024)], "mimbre", 16, MARINO)
 
 
@@ -139,7 +143,9 @@ def flotador_dona(o):
         return ((R + q * math.cos(b)) * math.cos(a), (R + q * math.cos(b)) * math.sin(a), r + q * math.sin(b))
     F.tela(o, f, F.franjas(120 if o.fino else 24, [i / 12 for i in range(1, 12)]), np.linspace(0, 1, 27 if o.fino else 9), "brillo", lambda u, v: col(u))
     if o.fino:
-        o.tubo([((R - r - 0.001) * math.cos(a), (R - r - 0.001) * math.sin(a), r) for a in [2 * PI * i / 90 for i in range(90)]], 0.0022, "brillo", 4, LINO, cerrado=True)
+        o.tubo([((R + r + 0.004 + 0.010 * math.sin(a * 4) ** 2) * math.cos(a), (R + r + 0.004 + 0.010 * math.sin(a * 4) ** 2) * math.sin(a), r - 0.030 * math.sin(a * 4) ** 2) for a in [2 * PI * i / 96 for i in range(96)]], 0.0042, "brillo", 5, "#e6d6b4", cerrado=True)
+        for k in range(8):                                                              # el cordón va por afuera, sujeto con ocho parches
+            with o.en(rz=k * 45), o.en(R + r - 0.0012, 0, r, ry=90): F.bloque(o, 0.040, 0.026, 0.0030, 0.010, "brillo", LINO, 0.0014, 2); F.hilo(o, [(0, -0.010, 0.001), (0, -0.007, 0.0085), (0, 0.007, 0.0085), (0, 0.010, 0.001)], 0.0024, "brillo", 5, LINO, 1)
         with o.en(0.0, -(R + 0.028), 2 * r - 0.0035, rx=14): F.torno(o, [(0.017, 0), (0.0165, 0.0015), (0.0100, 0.0022), (0.0095, 0.0110), (0.0070, 0.0125), (0, 0.0130)], "brillo", 12, LINO)
 
 
@@ -163,7 +169,7 @@ def colchon_agua(o):
 def pelota_playa(o):
     R = 0.18; col = (LINO, CORAL, LINO, "#6fa3a0", LINO, "#d2ac5c"); f = lambda u, v: (R * math.sin(PI * v) * math.cos(2 * PI * u), R * math.sin(PI * v) * math.sin(2 * PI * u), R - R * math.cos(PI * v))
     F.tela(o, f, F.franjas(72 if o.fino else 12, [i / 6 for i in range(1, 6)]), np.linspace(0, 1, 33 if o.fino else 11), "brillo", lambda u, v: LINO if v > 0.93 or v < 0.07 else col[int(u * 6) % 6])
-    with o.en(0, 0, 2 * R - 0.0045): F.torno(o, [(0.040, -0.0012), (0.036, 0.0008), (0.012, 0.0040), (0.0095, 0.0045), (0, 0.0045)], "brillo", 14, MARINO)
+    with o.en(0, 0, 2 * R - 0.0033): F.torno(o, [(0.040, -0.0012), (0.036, 0.0008), (0.012, 0.0040), (0.0095, 0.0045), (0, 0.0045)], "brillo", 14, MARINO)
     if o.fino:
         for i in range(6): o.tubo([tuple(np.array(f(i / 6, v)) * (1.002, 1.002, 1)) for v in np.linspace(0.07, 0.93, 26)], 0.0011, "brillo", 4, "#d9d0be")
 
@@ -178,7 +184,7 @@ def visor_snorkel(o):
     o.malla(np.array(P), np.array(T), "satinado", np.array([mezcla(c, c, 0) for _, _, c in pasos for _ in range(n)]), 50); o.extrusion(cont(0.87, n), 0.041, "satinado", gris)
     for s in (-1, 1):
         ct = [(s * (0.0375 + x), y + 0.003 - 0.010 * max(0.0, -x / 0.03) * (y < 0) * (y / -0.03)) for x, y in rect_redondo(0.062, 0.062, 0.022, 7 if o.fino else 2)][::s]
-        with o.en(0, 0, 0.0405): o.extrusion(ct, 0.0022, "brillo", "#8fb3b0")
+        with o.en(0, 0, 0.0405): o.extrusion(ct, 0.0022, "brillo", "#34545a")
         with o.en(s * 0.086, 0, 0.018): F.bloque(o, 0.012, 0.024, 0.012, 0.003, "satinado", "#5b8080", 0.0025, 2, fondo=True)
     F.lomo(o, [(0, -0.0145, 0.045, 0.0060, 0.003), (0, -0.028, 0.046, 0.0125, 0.011), (0, -0.041, 0.038, 0.0135, 0.012), (0, -0.046, 0.026, 0.0100, 0.004)], "satinado", gris, 7, 2 if o.fino else 1)
     F.hilo(o, [(-0.089, 0, 0.024), (-0.104, -0.012, 0.018), (-0.088, -0.070, 0.0085), (0, -0.098, 0.0085), (0.088, -0.070, 0.0085), (0.104, -0.012, 0.018), (0.089, 0, 0.024)], 0.0082, "satinado", 4, gris, 1, tapas=False, aplasta=0.24)
@@ -222,7 +228,7 @@ def caja_snorkel(o):
     for s in (-1, 1):
         F.hilo(o, [(s * 0.372, -0.060, 0.215), (s * 0.388, -0.052, 0.200), (s * 0.394, 0, 0.165), (s * 0.388, 0.052, 0.200), (s * 0.372, 0.060, 0.215)], 0.0062, "textil", 5, "#d8c9a6", 1)
     with o.en(0.03, -0.02, 0.150, rx=57, rz=4): o.pon("villa_aletas_buceo", 0, 0, 0, s=0.92, ligero=True)
-    with o.en(0.20, -0.04, 0.185, rx=22, rz=20): o.pon("villa_visor_snorkel", 0, 0, 0, ligero=True)
+    with o.en(-0.015, -0.035, 0.232, rz=96, ry=-7): o.pon("villa_visor_snorkel", 0, 0, 0, ligero=True)
     if o.fino:
         for x in (-0.33, 0.33):
             for k in range(3):
@@ -280,6 +286,10 @@ def jabonera_exterior(o):
             F.hilo(o, [(0, 0.004, 0.1735), (0, 0.022, 0.1745), (0, 0.036, 0.1720), (0, 0.040, 0.1640)], [0.0045, 0.0042, 0.0036, 0.0030], "laton", 5, n=1)
             g2 = lambda u, v: (0.0336 * math.cos(2 * PI * u), 0.0336 * math.sin(2 * PI * u), v); F.tela(o, g2, np.linspace(0.14, 0.36, 11 if o.fino else 4), (0.050, 0.086), "papel", "#efe9dc")
             for z, dz, a in ((0.072, 0.0032, 0.055), (0.063, 0.0014, 0.075), (0.058, 0.0014, 0.045)) if o.fino else ((0.068, 0.0032, 0.06),): F.tela(o, lambda u, v: tuple(np.array(g2(u, v)) * (1.006, 1.006, 1)), np.linspace(0.25 - a, 0.25 + a, 7 if o.fino else 3), (z, z + dz), "papel", "#5a4634")
+    if o.fino:                                                                          # barandal de latón que cierra la repisa
+        o.tubo([(-0.146, 0.105, 0.044), (-0.146, 0.012, 0.044), (-0.140, 0.005, 0.044), (-0.130, 0.004, 0.044), (0.130, 0.004, 0.044), (0.140, 0.005, 0.044), (0.146, 0.012, 0.044), (0.146, 0.105, 0.044)], 0.0026, "laton", 5)
+        for x in (-0.13, 0.13):
+            with o.en(x, 0.004, 0.054): o.esfera(0.0062, "laton", 9, 6, z=0.002)
     with o.en(0.080, 0.06, 0.0042, rz=8):                                               # jabón en su plato de teca
         F.apila(o, [(0.082, 0.056, 0.008, 0), (0.090, 0.064, 0.010, 0.006), (0.090, 0.064, 0.010, 0.010)], "madera_obj", "teca", 2)
         with o.en(0, 0, 0.0102): F.apila(o, [(0.056, 0.036, 0.012, 0), (0.070, 0.047, 0.016, 0.006), (0.072, 0.049, 0.017, 0.013), (0.068, 0.045, 0.016, 0.021), (0.052, 0.031, 0.012, 0.0255), (0.028, 0.014, 0.006, 0.0258)], "cera", "#cfd6bd", 3, suave=180)
@@ -301,6 +311,10 @@ def juego_asador(o):
                 for s in (-1, 1):
                     F.hilo(o, [(0, 0, -0.024), (s * 0.010, 0, -0.045), (s * 0.017, 0, -0.160), (s * 0.019, 0, -0.300), (s * 0.010, 0, -0.395), (s * 0.006, 0, -0.432)], [0.0060, 0.0080, 0.0080, 0.0068, 0.0085, 0.0100], "acero_pulido", 5, n=1, aplasta=0.28)
                     F.hilo(o, [(s * 0.0155, 0, -0.060), (s * 0.0185, 0, -0.110), (s * 0.0195, 0, -0.165)], [0.0070, 0.0088, 0.0070], "madera_obj", 6, "nogal", 1, aplasta=0.45)
+                    if o.fino:                                                          # punta ancha, acanalada y con ondas para agarrar
+                        F.lomo(o, [(s * 0.0150, 0, -0.372, 0.0085, 0.0014), (s * 0.0105, 0, -0.398, 0.0140, 0.0016), (s * 0.0072, 0, -0.424, 0.0155, 0.0016), (s * 0.0058, 0, -0.436, 0.0120, 0.0012)], "acero_pulido", None, 7, 2, lado=(0, 1, 0))
+                        for q in range(5):
+                            with o.en(s * 0.0052, -0.0112 + q * 0.0056, -0.4365): o.esfera(0.0029, "acero_pulido", 6, 5, z=0)
             elif i == 1:                                                                # espátula de hoja ancha con ranuras
                 F.hilo(o, [(0, 0, -0.155), (0, 0.006, -0.230), (0, 0.004, -0.315)], [0.0048, 0.0040, 0.0060], "acero_pulido", 5, n=1, aplasta=0.6)
                 with o.en(0, 0.004, -0.305, rx=-90): 
@@ -376,8 +390,8 @@ def _romero(o, largo, k=0):
     F.hilo(o, [(0, 0, 0.003), (0.003, largo * 0.5, 0.007), (-0.002, largo, 0.004)], 0.0012, "madera_obj", 3, "#6a5238", 1, tapas=False); n = 34 if o.fino else 7; P, T, C = [], [], []
     for i in range(n):
         t = (i + 0.5) / n; a = i * 2.4 + k; L = 0.017 * (1 - 0.45 * t) * (1 if o.fino else 1.5); b = np.array([0.003 * math.sin(PI * t), largo * t, 0.005]); d = np.array([math.cos(a) * 0.8, 0.62, abs(math.sin(a)) * 0.55]); d /= np.linalg.norm(d); s = np.cross(d, (0, 0, 1)); s /= np.linalg.norm(s); w = 0.0011 if o.fino else 0.0028
-        j = len(P); P += [b - s * w, b + s * w, b + d * L + (0, 0, -0.002)]; T += [(j, j + 1, j + 2), (j, j + 2, j + 1)]
-    o.malla(np.array(P), np.array(T), "comida", mezcla("#55704e", "#7d9468", F.azar(k)), 180)
+        j = len(P); P += [b - s * w, b + s * w, b + d * L + (0, 0, -0.002)]; T += [(j, j + 1, j + 2)]
+    for T in (np.array(T), np.array(T)[:, [0, 2, 1]]): o.malla(np.array(P), T, "comida", mezcla("#7d9a70", "#a3b88a", F.azar(k)) if o.fino else mezcla("#55704e", "#7d9468", F.azar(k)), 180)
 
 
 @asa("charola_carnes", "Tabla con cortes crudos y romero", "barra del asador", 820)
@@ -420,7 +434,7 @@ def saco_carbon(o):
         return (x - math.copysign(0.020 * t * (1 - t) * 2, x) * (abs(math.sin(a)) < 0.4), y + math.copysign(k, y), 0.002 + 0.424 * v)
     us, vs = (np.linspace(0, 1, 73), np.linspace(0, 1, 34)) if o.fino else ([0, 0.04, 0.10, 0.18, 0.25, 0.32, 0.40, 0.46, 0.5, 0.54, 0.60, 0.75, 0.90, 0.96, 1], [0, 0.05, 0.35, 0.62, 0.84, 1])
     F.tela(o, f, us, vs, "papel", lambda u, v: mezcla(c, "#7a6040", 0.14 * F.azar(int(u * 24), int(v * 11)) if o.fino else 0), suave=30 if o.fino else 55)
-    F.calca(o, f, 0.375, 0.125, 0.16, 0.60, IMP, ATLAS.uv("et_carbon"), 4, 3, 0.0022, voltea=True)
+    F.calca(o, f, 0.375, 0.125, 0.16, 0.60, IMP, ATLAS.uv("et_carbon"), 4, 3, -0.0022, voltea=True)
     with o.en(0, 0.0045, 0.402): F.bloque(o, 0.312, 0.012, 0.046, 0.003, "papel", "#9f8258", 0.003, 1, fondo=True)
     if o.fino:
         for z in (0.418, 0.436): F.puntadas(o, [(-0.150, 0.0108, z), (0.150, 0.0108, z)], "papel", "#ece2cb", 0.0065, 0.0100, 0.0016, 0, (0, 1, 0))
@@ -430,7 +444,7 @@ def saco_carbon(o):
 @asa("lena_apilada", "Leña apilada", "junto al fuego y al asador", 760)
 def lena_apilada(o):
     """Rajas de encino: unas redondas con su corteza, otras partidas al medio o en cuartos; en la testa se ven los anillos y las grietas."""
-    k = 0; m = 18 if o.fino else 6
+    k = 0; m = 26 if o.fino else 6
     for g in range(4):
         for i in range(6 - g):
             r = 0.050 + 0.005 * math.sin(k * 2.7); tipo = (0, 1, 0, 2, 0, 1, 0)[k % 7]; gi = 2.1 * k; L = 0.34 + 0.02 * math.sin(k * 1.9)
@@ -438,7 +452,7 @@ def lena_apilada(o):
             def ring(k=k, r=r, tipo=tipo, gi=gi):
                 P = []
                 for j in range(m):
-                    a = 2 * PI * j / m; q = r * (1 + 0.055 * math.sin(3 * a + k) + 0.035 * math.sin(5 * a + k * 2) + (0.030 * (j % 2) if o.fino else 0)); x, y = q * math.cos(a), q * math.sin(a)
+                    a = 2 * PI * j / m; q = r * (1 + 0.055 * math.sin(3 * a + k) + 0.035 * math.sin(5 * a + k * 2) + (0.075 * (F.azar(j, k) - 0.35) if o.fino else 0)); x, y = q * math.cos(a), q * math.sin(a)
                     if tipo == 1: y = min(y, 0.014 + 0.004 * math.sin(k + j))
                     if tipo == 2: y = min(y, 0.010); x = min(x, 0.012)
                     P.append((x, y))
@@ -446,11 +460,11 @@ def lena_apilada(o):
             R = ring(); ca = ("#5c4634", "#6b5340", "#4d3b2d")[k % 3]; plano = [abs(math.hypot(x, y) - r) > 0.008 for x, y in R]
             with o.en(cx, 0.008 * math.sin(k * 3.1), cz, rx=90, rz=0):
                 with o.en(0, 0, -L / 2, rz=math.degrees(0.35 * math.sin(gi))):
-                    zs = np.linspace(0, L, 7) if o.fino else (0, L); P = [(x * (1 + (0.025 * math.sin(z * 40 + j * 2) if o.fino else 0)), y * (1 + (0.025 * math.sin(z * 33 + j) if o.fino else 0)), z) for z in zs for j, (x, y) in enumerate(R)]
-                    C = np.array([mezcla("#c09a68" if plano[j] else ca, "#2c2018", 0.35 * F.azar(j, int(z * 100) + k) if o.fino else 0.1 * (j % 2)) for z in zs for j in range(m)]); T = [t for q in range(len(zs) - 1) for j in range(m) for n in [(j + 1) % m] for t in ((q * m + j, q * m + n, (q + 1) * m + n), (q * m + j, (q + 1) * m + n, (q + 1) * m + j))]; o.malla(np.array(P), np.array(T), "madera_obj", C, 45)
+                    zs = np.linspace(0, L, 10) if o.fino else (0, L); rug = [[0 if plano[j] or not o.fino else 0.085 * (F.azar(j + 3 * (iz // 3), iz + k) - 0.5) for j in range(m)] for iz in range(len(zs))]; P = [(x * (1 + rug[iz][j] + (0.012 * math.sin(z * 40 + k) if o.fino else 0)), y * (1 + rug[iz][j] * (not plano[j]) + (0.012 * math.sin(z * 33 + k) if o.fino else 0)), z) for iz, z in enumerate(zs) for j, (x, y) in enumerate(R)]
+                    C = np.array([mezcla("#c09a68" if plano[j] else ca, "#2c2018", (0.16 * F.azar(j, k) if plano[j] else min(0.75, max(0.0, 0.32 - 6.0 * rug[iz][j] + 0.2 * F.azar(j, iz)))) if o.fino else 0.1 * (j % 2)) for iz, z in enumerate(zs) for j in range(m)]); T = [t for q in range(len(zs) - 1) for j in range(m) for n in [(j + 1) % m] for t in ((q * m + j, q * m + n, (q + 1) * m + n), (q * m + j, (q + 1) * m + n, (q + 1) * m + j))]; o.malla(np.array(P), np.array(T), "madera_obj", C, 45)
                     cx2, cy2 = np.mean(R, axis=0)
                     for z, s in ((0, -1), (L, 1)):                                      # la testa
-                        an = (1.0, 0.93, 0.92, 0.66, 0.64, 0.38, 0.36) if o.fino else (1.0,); col = ("#4a3828", "#4a3828", "#cba877", "#b8925e", "#cfad7c", "#b8925e", "#c9a470") if o.fino else ("#c3a071",)
+                        an = (1.0, 0.92, 0.90, 0.62, 0.34) if o.fino else (1.0,); col = ("#4a3828", "#4a3828", "#cba877", "#b8925e", "#cfad7c") if o.fino else ("#c3a071",)
                         Q = [(cx2 + (x - cx2) * e, cy2 + (y - cy2) * e, z) for e in an for x, y in R] + [(cx2, cy2, z)]; C2 = np.array([mezcla(c, c, 0) for c in col for _ in range(m)] + [mezcla("#a8804e", "#a8804e", 0)]); w = (len(an) - 1) * m
                         T2 = [t for q in range(len(an) - 1) for j in range(m) for n in [(j + 1) % m] for t in ((q * m + j, q * m + n, (q + 1) * m + n), (q * m + j, (q + 1) * m + n, (q + 1) * m + j))] + [(w + j, w + (j + 1) % m, len(Q) - 1) for j in range(m)]; T2 = np.array(T2); o.malla(np.array(Q), T2 if s > 0 else T2[:, [0, 2, 1]], "madera_obj", C2, 0)
             k += 1
@@ -518,7 +532,7 @@ def farol_mimbre(o):
     if o.fino:
         for z0, k in ((0.018, 5), (0.150, 4), (0.284, 5)):                              # tejido apretado en los tres aros
             for j in range(k):
-                z = z0 + j * 0.0062; m = n * 2; o.tubo([((r(z) + 0.0036 * (1 if (i // 2 + j) % 2 else -1)) * math.cos(2 * PI * (i + 0.5) / m), (r(z) + 0.0036 * (1 if (i // 2 + j) % 2 else -1)) * math.sin(2 * PI * (i + 0.5) / m), z) for i in range(m)], 0.0031, "mimbre", 3, ("#a9854e", "#8f6c3e")[j % 2], cerrado=True)
+                z = z0 + j * 0.0062; m = n * 2; o.tubo([((r(z) + 0.0036 * (1 if (i // 2 + j) % 2 else -1)) * math.cos(2 * PI * (i + 0.5) / m), (r(z) + 0.0036 * (1 if (i // 2 + j) % 2 else -1)) * math.sin(2 * PI * (i + 0.5) / m), z) for i in range(m)], 0.0031, "mimbre", 3, ("#a9854e", "#8f6c3e")[j % 2], cerrado=True, liso_ya=True)
     else:
         for z, h in ((0.018, 0.026), (0.150, 0.022), (0.284, 0.026)): F.torno(o, [(r(z) + 0.0055, z), (r(z + h) + 0.0055, z + h)], "mimbre", 12, "#9c7946"); F.tela(o, lambda u, v: ((r(z) - 0.004) * math.cos(-2 * PI * u), (r(z) - 0.004) * math.sin(-2 * PI * u), z + h * v), np.linspace(0, 1, 11), (0, 1), "mimbre", "#6a4c2a")
     with o.en(0, 0, 0.015): F.torno(o, [(0.040, 0), (0.0415, 0.002), (0.0415, 0.103), (0.0390, 0.107), (0.0300, 0.1035), (0.0120, 0.1010), (0, 0.1005)] if o.fino else [(0.0415, 0), (0.0415, 0.106), (0.0300, 0.1035), (0, 0.1005)], "cera", 12 if o.fino else 9, "#efe5cf")
@@ -527,7 +541,33 @@ def farol_mimbre(o):
     F.hilo(o, [(-0.128, 0, 0.290), (-0.127, 0, 0.330), (-0.092, 0, 0.405), (0, 0, 0.436), (0.092, 0, 0.405), (0.127, 0, 0.330), (0.128, 0, 0.290)], [0.0062, 0.0068, 0.0076, 0.0080, 0.0076, 0.0068, 0.0062], "cuero", 5, "#75492c", 1, aplasta=0.7)
 
 
+def _hielera_fina(o):
+    """La cubitera de cerca: plata con cordones y asas de anillo, hielo de verdad, y la botella con su etiqueta, su alambre y su papel de estaño."""
+    from familias.mesa import ATLAS as AM, IMP as IM
+    _cuerpo(o, [(0.066, 0), (0.0775, 0.0015), (0.0815, 0.0065), (0.0800, 0.0110), (0.0822, 0.0180), (0.1035, 0.1860), (0.1050, 0.1940), (0.1090, 0.1990), (0.1105, 0.2030), (0.1085, 0.2060), (0.1045, 0.2045), (0.1005, 0.1960), (0.0985, 0.1700)], "plata", 26)
+    for z, r in ((0.0300, 0.0838), (0.0345, 0.0844), (0.1560, 0.0998), (0.1605, 0.1004)):
+        with o.en(0, 0, z): F.aro(o, r, 0.0011, "plata", 30, 5)
+    o.revolucion([(0.1, 0.176), (0.05, 0.180), (0, 0.178)], "satinado", 12, "#e6f1f4")
+    for i in range(24):
+        a, q = i * 2.39996, 0.080 * math.sqrt((i + 2.5) / 26.5)
+        with o.en(q * math.cos(a), q * math.sin(a), 0.176 + 0.010 * F.azar(i), rz=i * 61, rx=30 * (F.azar(i, 1) - 0.5), ry=30 * (F.azar(i, 2) - 0.5)): F.bloque(o, 0.025, 0.025, 0.022, 0.005, "cristal", None, 0.0040, 2, fondo=True)
+    for s in (-1, 1):
+        with o.en(s * 0.1010, 0, 0.1660, ry=90 * s): F.torno(o, [(0.0120, 0), (0.0110, 0.0030), (0.0060, 0.0052), (0, 0.0056)], "plata", 12)
+        o.tubo([(s * (0.1075 + 0.0125 * math.sin(a / 2) ** 2), 0.0210 * math.sin(a), 0.1460 + 0.0210 * math.cos(a)) for a in [2 * PI * i / 26 for i in range(26)]], 0.0028, "plata", 6, cerrado=True)
+    with o.en(0.012, 0, 0.085, rx=-13, rz=20):                                          # la botella
+        R, H = 0.045, 0.308; pf = [(0.80 * R, 0), (R, 0.016 * H), (R, 0.36 * H), (0.955 * R, 0.46 * H), (0.82 * R, 0.55 * H), (0.61 * R, 0.645 * H), (0.45 * R, 0.74 * H), (0.375 * R, 0.83 * H), (0.36 * R, 0.90 * H)]
+        pr, _ = F.liso(pf, 6, 80); zs, rs = pr[:, 1], pr[:, 0]; f = lambda u, v, d=0.0: (lambda z: ((float(np.interp(z, zs, rs)) + d) * math.cos(2 * PI * u), (float(np.interp(z, zs, rs)) + d) * math.sin(2 * PI * u), z))(v * H)
+        _cuerpo(o, pf, "vidrio_color", 22, "#23381f", 180)
+        F.calca(o, f, 0.06, 0.44, 0.335, 0.500, IM, AM.uv("et_espumoso"), 6, 3, 0.0005)
+        F.tela(o, lambda u, v: f(u, v, 0.0006), np.linspace(0.10, 0.40, 13), np.linspace(0.690, 0.735, 3), "satinado", "#d8b45c")
+        _cuerpo(o, [(0.0178, 0.755 * H), (0.0186, 0.760 * H), (0.0180, 0.840 * H), (0.0178, 0.900 * H), (0.0196, 0.915 * H), (0.0198, 0.930 * H), (0.0180, 0.945 * H), (0.0192, 0.962 * H), (0.0188, 0.985 * H), (0.0120, 0.999 * H), (0, 1.004 * H)], "satinado", 18, "#cfa94e", 180)
+        for k in range(4): a = k * PI / 2 + 0.4; o.tubo([(0.0204 * math.cos(a), 0.0204 * math.sin(a), 0.922 * H), (0.0200 * math.cos(a), 0.0200 * math.sin(a), 0.965 * H), (0.0130 * math.cos(a), 0.0130 * math.sin(a), 1.001 * H), (0.004 * math.cos(a), 0.004 * math.sin(a), 1.007 * H)], 0.0007, "plata", 4)
+        with o.en(0, 0, 0.922 * H): F.aro(o, 0.0204, 0.0007, "plata", 22, 4)
+    with o.en(0, -0.106, 0.2, rx=8): o.colgada(0.16, 0.1, "textil", "blanco", pliegues=2, atras=0.03, nv=9)
+
+
 @ter("champana_hielera", "Champaña en hielera de pie con dos copas", "borde del jacuzzi", 1400)
 def champana_hielera(o):
-    o.pon("cubitera", 0, 0, 0)
+    if o.fino: _hielera_fina(o)
+    else: o.pon("cubitera", 0, 0, 0)
     o.pon("copa_espumoso_servida", 0.2, 0.05, 0); o.pon("copa_espumoso_servida", 0.2, -0.06, 0)

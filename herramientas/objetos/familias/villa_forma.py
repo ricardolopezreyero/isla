@@ -22,8 +22,14 @@ def azar(k, n=0):
 
 
 def sobria(o):
-    """La versión de lejos no gasta caras en lo delgado: un tornillo con cuatro lados, un alambre con tres. La fina no se toca."""
-    if o.fino: return
+    """La versión de lejos no gasta caras en lo delgado: un tornillo con cuatro lados, un alambre con tres. La fina, al revés: donde un tubo
+    da la vuelta poco a poco (un asa, un aro) se le agregan anillos hasta que la vuelta se ve de verdad redonda."""
+    if o.fino:
+        tubo = o.tubo
+        def doblado(c, r, mat, seg=6, color_=None, tapas=True, cerrado=False, liso_ya=False, **k):
+            if not liso_ya and 3 <= len(c) <= 40: c, r = terso(c, r, cerrado); g = float(np.max(r)); k0 = aligera(np.vstack([c, c[:1]]) if cerrado else c, max(0.00012, g * 0.035)); k0 = k0[:-1] if cerrado else k0; c = c[k0]; r = r if np.isscalar(r) else r[k0]
+            tubo(c, r, mat, seg, color_, tapas, cerrado, **k)
+        o.tubo = doblado; return
     cil, tub, esf = o.cilindro, o.tubo, o.esfera
     o.cilindro = lambda r, h, mat, seg=12, *a, **k: cil(r, h, mat, min(seg, 4 if r < 0.007 else 5 if r < 0.013 else 6 if r < 0.022 else 8 if r < 0.036 else 10 if r < 0.06 else seg), *a, **{q: v for q, v in k.items() if q != "bisel" or r > 0.06})
     o.tubo = lambda c, r, mat, seg=6, *a, **k: tub(c, r, mat, min(seg, 3 if np.max(r) < 0.0055 else 4 if np.max(r) < 0.0105 else 5 if np.max(r) < 0.018 else 6), *a, **k)
@@ -87,6 +93,40 @@ def liso(pf, n, quiebre=42.0, colores=None):
     return np.array(sal), (cs if C is not None else None)
 
 
+def terso(pts, r, cerrado=False, quiebre=52.0, paso=11.0):
+    """El mismo camino en 3D con sus vueltas suaves redondeadas: pasa por todos los puntos, respeta las esquinas de más de `quiebre` grados
+    y mete un anillo cada `paso` grados. Los tramos rectos no gastan nada."""
+    p = np.asarray(pts, dtype=float); m = len(p); R = np.broadcast_to(np.asarray(r, dtype=float), (m,)); N = m if cerrado else m - 1
+    d = np.roll(p, -1, axis=0) - p; L = np.maximum(np.linalg.norm(d, axis=1), 1e-12); u = d / L[:, None]; sale, llega = u.copy(), u.copy(); cq = math.cos(math.radians(quiebre))
+    for k in range(0 if cerrado else 1, m if cerrado else m - 1):
+        a = (k - 1) % m
+        if u[a] @ u[k] > cq:
+            t = u[a] / L[a] + u[k] / L[k]; llega[a] = sale[k] = t / np.linalg.norm(t)
+    P, Q = [p[0]], [R[0]]
+    for k in range(N):
+        b = (k + 1) % m; g = sum(math.degrees(math.acos(min(1.0, max(-1.0, float(w @ u[k]))))) for w in (sale[k], llega[k])); n = max(1, min(8, math.ceil(g / paso - 0.2)))
+        for i in range(1, n + 1):
+            q = i / n; q2, q3 = q * q, q * q * q
+            P.append((2 * q3 - 3 * q2 + 1) * p[k] + (q3 - 2 * q2 + q) * L[k] * sale[k] + (3 * q2 - 2 * q3) * p[b] + (q3 - q2) * L[k] * llega[k]); Q.append(R[k] * (1 - q) + R[b] * q)
+    if cerrado: P, Q = P[:-1], Q[:-1]
+    return np.array(P), (r if np.isscalar(r) else np.array(Q))
+
+
+def rizo(o, pts, R, r, mat, c, vueltas, lados=8):
+    """Cordón enroscado como resorte alrededor de una curva (el del teléfono)."""
+    p = np.array(curva(pts, 14)); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); n = int(vueltas * lados); q = np.linspace(0, s[-1], n + 1); C = np.stack([np.interp(q, s, p[:, k]) for k in range(3)], 1)
+    t = np.gradient(C, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; a = np.cross(t, (0.31, 0.17, 0.93)); a /= np.linalg.norm(a, axis=1)[:, None]; b = np.cross(t, a); g = 2 * PI * np.arange(n + 1) / lados; e = np.minimum(1, np.minimum(q, s[-1] - q) / (3 * R))
+    o.tubo(C + (a * np.cos(g)[:, None] + b * np.sin(g)[:, None]) * (R * e)[:, None], r, mat, 3, c, liso_ya=True)
+
+
+def costilla(o, cont, zs, uv, mat, c=None, suave=180.0):
+    """Etiqueta o banda que sigue un contorno: `cont` = [(x, y), …] de izquierda a derecha visto de frente; `zs` = alturas de abajo hacia arriba."""
+    p = np.asarray(cont, dtype=float); s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); s /= s[-1]; m, z0, z1 = len(p), zs[0], zs[-1]
+    U = None if uv is None else np.array([(uv[0] + (uv[2] - uv[0]) * a, uv[3] + (uv[1] - uv[3]) * (z - z0) / (z1 - z0)) for z in zs for a in s])
+    T = np.array([t for j in range(len(zs) - 1) for i in range(m - 1) for q in [j * m + i] for t in ((q, q + 1, q + m + 1), (q, q + m + 1, q + m))])
+    o.malla(np.array([(x, y, z) for z in zs for x, y in p]), T, mat, c, suave, U)
+
+
 def aligera(pf, tol):
     """Cuáles puntos hacen falta para que la línea no se aparte más de `tol` (Douglas-Peucker). Sirve para perfiles y para caminos."""
     p = np.asarray(pf, dtype=float); queda, pila = {0, len(p) - 1}, [(0, len(p) - 1)]
@@ -106,13 +146,14 @@ def torno(o, perfil, mat, seg=16, c=None, n=1, quiebre=42.0, suave=50.0, **k):
     por_punto = isinstance(c, (list, tuple)) and len(c) == len(perfil) and not (len(c) == 3 and np.isscalar(c[0]) and not isinstance(c[0], str))
     R = max(r for r, _ in perfil)                                                       # lo chico no necesita tantos lados como lo grande
     seg = min(seg, (12 if o.fino else 6) if R < 0.02 else (14 if o.fino else 8) if R < 0.035 else 10 if R < 0.06 and not o.fino else 14 if R < 0.12 and not o.fino else seg if o.fino else 18)
+    if o.fino and R > 0.0055: seg = max(seg, 12)
     if not o.fino:
         k0 = aligera(perfil, 0.058 * max(r for r, _ in perfil))
         if por_punto: c = [c[i] for i in k0]
         perfil = [perfil[i] for i in k0]
-    pf, cs = liso(perfil, n * 3 if o.fino else n, quiebre, c if por_punto else None)
+    pf, cs = liso(perfil, n * 4 if o.fino else n, max(quiebre, 58.0) if o.fino else quiebre, c if por_punto else None)
     if o.fino:                                                                          # de cerca, sólo los renglones que doblan la curva
-        k0 = aligera(pf, 0.0045 * max(r for r, _ in pf)) if not por_punto else range(len(pf)); pf = [pf[i] for i in k0]
+        k0 = aligera(pf, max(0.00012, 0.003 * max(r for r, _ in pf))) if not por_punto else range(len(pf)); pf = [pf[i] for i in k0]
     o.revolucion(pf, mat, seg, cs if por_punto else c, suave=suave, **k)
 
 
@@ -169,22 +210,24 @@ def bloque(o, w, l, h, r, mat, c=None, canto=0.002, n=3, abajo=True, fondo=False
 # ── Hilos, aros y costuras ──────────────────────────────────────────────────────────────────────────────────
 def hilo(o, pts, r, mat, seg=5, c=None, n=2, cerrado=False, **k):
     """Tubo por una curva lisa. `r` puede traer un radio por punto de control."""
-    n = n * 3 if o.fino else n
+    n = n * 5 if o.fino else n
     p = curva(pts, n, cerrado)
     if not np.isscalar(r):
         r = np.interp(np.linspace(0, len(pts) - 1, len(p)), range(len(pts)), r)
     if not cerrado:                                                                     # los tramos derechos no gastan anillos
-        R = np.broadcast_to(np.asarray(r, dtype=float), (len(p),)); g = float(R.max()); k0 = aligera(np.column_stack([np.asarray(p, dtype=float), R]), g * (0.07 if o.fino else 0.65))
+        R = np.broadcast_to(np.asarray(r, dtype=float), (len(p),)); g = float(R.max()); k0 = aligera(np.column_stack([np.asarray(p, dtype=float), R]), max(0.00016, g * 0.03) if o.fino else g * 0.65)
         p = [p[i] for i in k0]; r = r if np.isscalar(r) else [float(R[i]) for i in k0]
+    elif o.fino and len(p) > 8:
+        p = np.asarray(p, dtype=float); R = np.broadcast_to(np.asarray(r, dtype=float), (len(p),)); k0 = aligera(np.vstack([p, p[:1]]), max(0.00016, float(R.max()) * 0.03))[:-1]; p = p[k0]; r = r if np.isscalar(r) else R[k0]
     if not o.fino: seg = 3 if float(np.max(r)) < 0.0055 else min(seg, 4) if float(np.max(r)) < 0.0105 else min(seg, 5)                                 # un alambre, de lejos, con tres caras basta
-    o.tubo(p, r, mat, seg, c, cerrado=cerrado, **k)
+    o.tubo(p, r, mat, seg, c, cerrado=cerrado, **(dict(k, liso_ya=True) if o.fino else k))
 
 
 def aro(o, R, r, mat, n=16, seg=4, c=None, sy=1.0, de_pie=False, **k):
     """Anillo de radio R y grueso r, centrado en el origen; acostado, o parado viendo a Y."""
     n = cuantos(o, n); seg = seg if o.fino else 3
     p = [(R * math.cos(a), sy * R * math.sin(a)) for a in [2 * PI * i / n for i in range(n)]]
-    o.tubo([(x, 0, y) if de_pie else (x, y, 0) for x, y in p], r, mat, seg, c, cerrado=True, **k)
+    o.tubo([(x, 0, y) if de_pie else (x, y, 0) for x, y in p], r, mat, seg, c, cerrado=True, **(dict(k, liso_ya=True) if o.fino else k))
 
 
 def puntadas(o, camino, mat, c, largo=0.0035, paso=0.006, ancho=0.0008, alza=0.0003, arriba=(0, 0, 1)):
@@ -226,11 +269,11 @@ def cojin(o, w, h, g, c, vivo=None, mat="textil", golpe=0.022, k=0, n=9, suelto=
         x = a * w / 2 * (1 - 0.045 * (1 - b * b) * abs(a)); z = b * h / 2 * (1 - 0.045 * (1 - a * a) * abs(b))
         bb = b + 0.13 * (1 - b * b); q = max(0.0, (1 - a * a) * (1 - bb * bb)); e = q ** 0.46
         gol = golpe * math.exp(-(a / 0.38) ** 2) * max(0.0, (b + 0.35) / 1.35) ** 3
-        y = g / 2 * e - gol * 0.55 * q ** 0.25
+        y = g / 2 * e - gol * 0.55 * q ** 0.25; firme = min(1.0, max(0.0, y) / 0.045) ** 1.6      # junto a la costura no hay de dónde arrugar
         for i, (ca, cb) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):             # la tela jala desde los picos
             da, db = (a - ca) * w, (b - cb) * h; d = math.hypot(da, db) / min(w, h)
-            y += suelto * 0.0095 * math.sin(math.atan2(abs(db), abs(da)) * 10 + k * 1.9 + i * 2.3) * math.exp(-((d - 0.42) / 0.24) ** 2) * min(1.0, q * 6)
-        y += suelto * 0.0035 * math.sin(a * 5.3 + b * 3.1 + k) * min(1.0, q * 3)
+            y += suelto * 0.0095 * firme * math.sin(math.atan2(abs(db), abs(da)) * 10 + k * 1.9 + i * 2.3) * math.exp(-((d - 0.42) / 0.24) ** 2) * min(1.0, q * 6)
+        y += suelto * 0.0035 * firme * math.sin(a * 5.3 + b * 3.1 + k) * min(1.0, q * 3)
         return (x, lado * (max(y, 0.0) + sobre), h / 2 + z - gol)
     q = lambda t: math.sin((2 * t - 1) * PI / 2)
     m = cuantos(o, n, 2.7); s = [q(i / m) for i in range(m + 1)]; m2 = max(5, m // 2 if o.fino else m - 3); s2 = [q(i / m2) for i in range(m2 + 1)]
@@ -282,7 +325,7 @@ def rollo(o, r, largo, mat, c, vueltas=2.2, seg=8, k=0):
         a = 2 * PI * vueltas * (i / n - 1) - 0.9; q = g * 0.42 + (r - g * 0.92) * i / n
         G.append((q * math.cos(a), q * math.sin(a)))
     P = np.array(G); tg = np.gradient(P, axis=0); tg /= np.linalg.norm(tg, axis=1)[:, None]; nor = np.stack([tg[:, 1], -tg[:, 0]], 1)
-    xs = [-1, -0.94, 0.94, 1] if not o.fino else [-1, -0.985, -0.95, -0.9, -0.5, 0, 0.5, 0.9, 0.95, 0.985, 1]; m = len(xs)
+    xs = [-1, -0.94, 0.94, 1] if not o.fino else [-1, -0.985, -0.95, 0, 0.95, 0.985, 1]; m = len(xs)
     def punto(j, i, lado):
         e = abs(xs[j]); p = P[i] + nor[i] * lado * g * 0.47 * (0.62 if e >= 1 else 0.9 if e > 0.97 else 1.0)
         return (xs[j] * largo / 2 * (1 + 0.012 * math.sin(i * 0.9 + k)), p[0], max(p[1], -r * 0.93) + r * 0.93)

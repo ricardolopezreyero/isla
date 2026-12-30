@@ -445,17 +445,23 @@ def cuenco_llaves(o):
 @rec("paraguero", "Paragüero de latón con tres paraguas", "junto a la puerta principal", 760)
 def paraguero(o):
     _cuerpo(o, [(0.108, 0), (0.114, 0.004), (0.115, 0.02), (0.112, 0.2), (0.119, 0.5), (0.1225, 0.508), (0.1195, 0.514), (0.115, 0.508), (0.108, 0.2), (0.108, 0.03), (0, 0.03)], "laton", 18)
-    for i, (c, g) in enumerate((("#2b3f47", 8), ("#bfae90", -9), ("#1c1c1e", 5))):
-        with o.en(0.05 * math.cos(i * 2.1), 0.05 * math.sin(i * 2.1), 0.03, rx=g, ry=g * 0.6, rz=i * 100):
+    for i, c in enumerate(("#2b3f47", "#bfae90", "#1c1c1e")):                          # se recargan en el labio, cruzados, sin tocarse
+        a0 = i * 2 * PI / 3 + 0.4; p, q = (0.066 * math.cos(a0), 0.066 * math.sin(a0)), (0.074 * math.cos(a0 + 1.45), 0.074 * math.sin(a0 + 1.45)); dx, dy = q[0] - p[0], q[1] - p[1]
+        with o.en(*p, 0.032, rz=math.degrees(math.atan2(dy, dx)) - 90, rx=-math.degrees(math.atan2(math.hypot(dx, dy), 0.48))), o.en(rz=(200, 95, 330)[i]):
             def plegado(u, v, k=i):                                                     # la tela enrollada en su varilla: nervaduras que giran al subir
                 a = 2 * PI * u; q = v
                 r = 0.005 + 0.022 * math.sin(PI * min(1, 0.08 + q * 0.86)) ** 0.7 * (1 + 0.13 * math.cos(8 * a + 5 * q + k)) if o.fino else 0.005 + 0.022 * math.sin(PI * min(1, 0.08 + q * 0.86)) ** 0.7
                 return (r * math.cos(a), r * math.sin(a), 0.05 + 0.6 * q)
             F.tela(o, plegado, np.linspace(0, 1, 33 if o.fino else 8), np.linspace(0, 1, 13 if o.fino else 5), "textil", lambda u, v, c=c: mezcla(c, "#000000", 0.0 if not o.fino else 0.14 * (0.5 - 0.5 * math.cos(16 * PI * u + 5 * v))))
             o.cilindro(0.003, 0.06, "acero_pulido", 5)
-            with o.en(0, 0, 0.44): F.aro(o, 0.0275, 0.0022, "textil", 8, 3, mezcla(c, "#ffffff", 0.12))
+            with o.en(0, 0, 0.44): F.aro(o, 0.0265, 0.0022, "textil", 8, 3, mezcla(c, "#ffffff", 0.12))
+            if o.fino:
+                with o.en(0, 0.0275, 0.44, rx=-90): F.torno(o, [(0.0046, 0), (0.0042, 0.0016), (0, 0.0021)], "acero_pulido", 8)
             F.hilo(o, [(0, 0, 0.64), (0, 0, 0.78), (0, 0.008, 0.812), (0, 0.033, 0.83), (0, 0.06, 0.815), (0, 0.067, 0.785)], [0.007, 0.0085, 0.009, 0.009, 0.009, 0.0085], "madera_obj", 6, "nogal", 1)
             with o.en(0, 0, 0.655): o.cilindro(0.0105, 0.022, "laton", 8, bisel=0.001)
+            if o.fino:                                                                  # las puntas de las varillas asoman bajo el puño
+                for k in range(8):
+                    a = k * PI / 4 + 0.3; o.tubo([(0.0135 * math.cos(a), 0.0135 * math.sin(a), 0.628), (0.0125 * math.cos(a), 0.0125 * math.sin(a), 0.652)], 0.0012, "acero_pulido", 4)
 
 
 @rec("perchero_pie", "Perchero de pie de nogal", "junto a la entrada", 460, (0.437, 0.48, 1.75))
@@ -467,6 +473,8 @@ def perchero_pie(o):
     if o.fino:
         for z in (0.055, 1.40, 1.62):
             with o.en(0, 0, z): F.aro(o, 0.0172 if z > 1 else 0.0225, 0.0016, "madera_obj", 12, 4, "#3a2618")
+        for i in range(6):                                                              # cada gancho remata en una bola torneada
+            with o.en(0, 0, 1.44 + 0.13 * (i % 2), rz=i * 60), o.en(0, 0.2415, 0.0935): F.torno(o, [(0.0072, -0.006), (0.0128, 0.001), (0.0140, 0.008), (0.0110, 0.0165), (0.0050, 0.0205), (0, 0.0212)], "madera_obj", 12, "nogal", 2, suave=180)
 
 
 def _sombrero(o, ala, copa, alto, c, cinta, onda=0.0, pellizco=0.0):
@@ -506,16 +514,17 @@ def sombrero_playa(o):
 @rec("caracola", "Caracola rosada", "mesa del recibidor, repisas y baño", 420, None)
 def caracola(o):
     """Caracol de verdad: un tubo que gira en espiral, crece al bajar y abre su labio rosado. Está acostado, con la punta hacia +Y."""
-    vueltas, nu, nv = 4.2, (18 if o.fino else 7), (120 if o.fino else 27)
+    vueltas, nu, nv = 4.2, (34 if o.fino else 7), (124 if o.fino else 27)
     def eje(v):
         a = 2 * PI * vueltas * v; k = math.exp(1.9 * (v - 1)); return a, k
     def f(u, v):
         a, k = eje(v); R, r = 0.034 * k, 0.040 * k; b = 2 * PI * u
         esp = 1 + (0.26 if o.fino else 0.2) * max(0.0, math.cos(b - 0.9)) ** 5 * (0.5 + 0.5 * math.cos(a * 4.0)) * min(1, k * 1.4)      # las puntas del hombro
         labio = 1 + 0.75 * max(0.0, (v - 0.93) / 0.07) ** 1.5 * max(0.0, math.cos(b)) if v > 0.93 else 1.0
+        esp *= 1 + (0.016 * math.sin(b * 13) + 0.007 * math.sin(a * 24)) * min(1, k * 2) * (v < 0.985) if o.fino else 1
         rr = R + r * math.cos(b) * esp * labio * 0.86; h = 0.095 - 0.155 * k ** 0.9 + r * 1.25 * math.sin(b) * (1 + 0.5 * max(0.0, -math.sin(b)) * k)
         return (rr * math.cos(a) * 1.02, h, 0.058 + rr * math.sin(a) * 0.86)
-    F.tela(o, f, np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1) ** 0.8, "satinado", lambda u, v: mezcla(mezcla("#efe0c8", "#d8a88a", 0.5 + 0.5 * math.sin(v * 95 + 3 * math.sin(u * 6.3))), "#eaa493", max(0.0, (v - 0.955) / 0.045)))
+    F.tela(o, f, np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1) ** 0.8, "satinado", lambda u, v: mezcla(mezcla("#efe0c8", "#d8a88a", (0.5 + 0.5 * math.sin(v * 95 + 3 * math.sin(u * 6.3))) * (0.62 + 0.38 * math.sin(u * 2 * PI * 13) if o.fino else 1)), "#eaa493", max(0.0, (v - 0.955) / 0.045)))
     F.tela(o, lambda u, v: tuple(f(u, 1.0)[i] * (1 - 0.72 * v) + (0.013, -0.045, 0.05)[i] * 0.72 * v for i in range(3)), np.linspace(0, 1, nu + 1), np.linspace(0, 1, 3), "satinado", lambda u, v: mezcla("#f0b09c", "#b85f54", v))
 
 
@@ -586,7 +595,7 @@ def arreglo_orquideas(o):
 @rec("campanilla", "Campanilla de latón para el mayordomo", "recibidor, burós y mesas", 260, (0.07, 0.07, 0.14))
 def campanilla(o):
     _cuerpo(o, [(0.030, 0.003), (0.0345, 0), (0.035, 0.0025), (0.029, 0.012), (0.0235, 0.026), (0.021, 0.040), (0.016, 0.050), (0.006, 0.055), (0.005, 0.058)], "laton", 16)
-    _cuerpo(o, [(0.0045, 0.055), (0.008, 0.060), (0.0065, 0.068), (0.0092, 0.088), (0.0072, 0.108), (0.0060, 0.116), (0.0098, 0.128), (0.0070, 0.138), (0, 0.14)], "madera_obj", 9, "ebano")
+    _cuerpo(o, [(0.0045, 0.055), (0.008, 0.060), (0.0065, 0.068), (0.0092, 0.088), (0.0072, 0.108), (0.0060, 0.116), (0.0098, 0.128), (0.0070, 0.138), (0, 0.14)] if not o.fino else [(0.0048, 0.055), (0.0078, 0.0575), (0.0084, 0.0605), (0.0074, 0.0640), (0.0064, 0.0690), (0.0070, 0.0760), (0.0084, 0.0840), (0.0092, 0.0920), (0.0088, 0.1000), (0.0076, 0.1080), (0.0064, 0.1140), (0.0066, 0.1185), (0.0084, 0.1235), (0.0099, 0.1285), (0.0096, 0.1335), (0.0074, 0.1378), (0.0036, 0.1397), (0, 0.14)], "madera_obj", 13 if o.fino else 9, "ebano", 180)
     if o.fino:
         for z, r in ((0.0085, 0.0312), (0.0105, 0.0300)):
             with o.en(0, 0, z): F.aro(o, r, 0.0006, "laton", 18, 4)
@@ -617,7 +626,7 @@ def maletas_viaje(o):
             with o.en(0, 0.09, 0.004, rx=90):                                           # acostada en la base: la cara grande ve a +Y y a −Y
                 with o.en(0, (h - 0.004) / 2, 0): F.apila(o, [(w - 0.03, h - 0.034, 0.03, 0), (w - 0.008, h - 0.012, 0.04, 0.005), (w, h - 0.004, 0.045, 0.02), (w, h - 0.004, 0.045, 0.16), (w - 0.008, h - 0.012, 0.04, 0.175), (w - 0.03, h - 0.034, 0.03, 0.18)], "cuero", c, 2, fondo=True)
                 for z in (0.0885, 0.0915) if o.fino else ():                             # el cierre a media maleta
-                    F.hilo(o, [(x, (h - 0.004) / 2 + y, z) for x, y in rect_redondo(w + 0.001, h - 0.003, 0.045, 5)], 0.0014, "cuero", 4, "#3a2a1c", 1, cerrado=True)
+                    o.tubo([(x, (h - 0.004) / 2 + y, z) for x, y in rect_redondo(w + 0.0005, h - 0.0035, 0.045, 9)], 0.0013, "laton" if z < 0.09 else "cuero", 4, None if z < 0.09 else "#3a2a1c", cerrado=True)
             for s in (-0.3, 0.3):                                                       # cinchos con su hebilla
                 L, T = h / 2, 0.0935
                 P = [(s * w, sy * (T - e), L + sz * (L - e2)) for sy, sz, e, e2 in ((1, -1, 0.028, -0.0015), (1, -1, -0.0015, 0.028), (1, 1, -0.0015, 0.028), (1, 1, 0.028, -0.0015), (-1, 1, 0.028, -0.0015), (-1, 1, -0.0015, 0.028), (-1, -1, -0.0015, 0.028), (-1, -1, 0.028, -0.0015))]
@@ -766,7 +775,15 @@ def libro_abierto(o):
 def revistas(o):
     for i, (c, g, f) in enumerate((("jardin", 14, "#5d7452"), ("arte", 0, "#d9a45e"), ("viaje", -14, "#2a2a2c"))):
         with o.en(0.03 * (i - 1), 0, i * 0.0052, rz=g):
-            if o.fino: F.libro(o, 0.21, 0.275, 0.0048, f, "#efe6d2", (IMP, ATLAS.uv("tapa_" + c)))
+            if o.fino:                                                                  # hojas de papel couché, lomo con grapas y la portada que ya no cierra
+                for k in range(5): 
+                    with o.en(0.0006 * math.sin(k * 2.3), 0.0005 * math.cos(k * 3.1), 0.0002 + k * 0.00082): o.caja(0.2085 - 0.0004 * k, 0.2735, 0.0007, "papel", ("#f3efe5", "#e3ddd0")[k % 2])
+                u0, v0, u1, v1 = ATLAS.uv("tapa_" + c); nu, nv = 14, 12; G = [(p / nu, q / nv) for q in range(nv + 1) for p in range(nu + 1)]
+                alza = lambda u, v: 0.0045 + (0.0085 + 0.004 * i) * max(0.0, u - 0.35) ** 2.2 * (0.35 + 0.65 * (1 - v)) + 0.0010 * math.exp(-((u - 0.035) / 0.03) ** 2)
+                V = np.array([(-0.105 + 0.21 * u, -0.1375 + 0.275 * v, alza(u, v)) for u, v in G]); T = np.array([t for q in range(nv) for p in range(nu) for a in [q * (nu + 1) + p] for t in ((a, a + 1, a + nu + 2), (a, a + nu + 2, a + nu + 1))])
+                o.malla(V, T, IMP, None, 180, np.array([(u0 + (u1 - u0) * u, v1 + (v0 - v1) * v) for u, v in G])); o.malla(V - (0, 0, 0.0003), T[:, [0, 2, 1]], "papel", "#f6f2e8", 180)
+                F.tela(o, lambda u, v: (-0.105 - 0.0023 * math.sin(PI * v), -0.1375 + 0.275 * u, 0.0002 + 0.0045 * v), (0, 1), np.linspace(0, 1, 7), "papel", f, voltea=True)
+                for y in (-0.07, 0.07): o.tubo([(-0.1076, y - 0.006, 0.0024), (-0.1076, y + 0.006, 0.0024)], 0.0004, "papel", 4, "#a8a59c")
             else: o.caja(0.21, 0.275, 0.0045, "papel", "#efe6d2"); _impresa(o, 0.21, 0.275, "tapa_" + c, 0.0048)
 
 
@@ -818,6 +835,13 @@ def cerillos(o):
     for s in (-1, 1):
         with o.en(0, s * 0.03008, 0.0035): o.caja(0.1, 0.0003, 0.012, "mate", "#4a3428")   # la lija
     if o.fino:
+        with o.en(0.0115, 0, 0.0016):                                                   # la gaveta de cartón, abierta un dedo
+            for x, y, w, l, h in ((0, 0, 0.108, 0.054, 0.0008), (0.0536, 0, 0.0009, 0.054, 0.0152), (0, 0.0266, 0.108, 0.0009, 0.0152), (0, -0.0266, 0.108, 0.0009, 0.0152)):
+                with o.en(x, y, 0): o.caja(w, l, h, "papel", "#e9e0cc")
+            for i in range(16):
+                with o.en(-0.002 + 0.002 * F.azar(i), -0.0232 + (i % 8) * 0.0064, 0.0012 + 0.0042 * (i // 8) + 0.0062, rz=1.6 * (F.azar(i, 1) - 0.5)):
+                    o.caja(0.098, 0.0023, 0.0023, "mate", ("#dcc090", "#d2b27e")[i % 2])
+                    with o.en(0.0492, 0, 0.0012): o.esfera(0.0023, "mate", 7, 5, ("#8a3026", "#7c2a22")[i % 2], sx=1.6, z=0)
         for i in range(3):
             with o.en(0.012 + i * 0.006, -0.04 - i * 0.004, 0.0012, rz=84 + i * 7):
                 o.caja(0.0023, 0.09, 0.0023, "mate", "#dcc090")
@@ -835,6 +859,11 @@ def control_tele(o):
     if o.fino:
         with o.en(0, -0.062, 0.0095): F.bloque(o, 0.010, 0.0016, 0.0002, 0.0007, "satinado", "#c9c6c0", 0.00008, 1)
         with o.en(0, 0.0742, 0.0096): o.cilindro(0.0008, 0.0002, "satinado", 6, "#7a7a7c")
+        def seña(x, y, *trazos):                                                        # cada botón con su símbolo impreso
+            for q in trazos: o.tubo([(x + a, y + b, 0.01052) for a, b in q], 0.00022, "satinado", 4, "#efece4")
+        seña(0, 0.020, [(0.0017 * math.sin(q), 0.0017 * math.cos(q)) for q in np.linspace(0.75, 2 * PI - 0.75, 12)], [(0, 0.0004), (0, 0.0021)])
+        for x, y, t in ((-0.0085, 0.003, "+"), (-0.0085, -0.014, "-"), (0.0085, 0.003, "^"), (0.0085, -0.014, "v"), (-0.0085, -0.031, "<"), (0.0085, -0.031, "o")):
+            e = 0.0016; seña(x, y, *{"+": ([(-e, 0), (e, 0)], [(0, -e), (0, e)]), "-": ([(-e, 0), (e, 0)],), "^": ([(-e, -e / 2), (0, e / 2), (e, -e / 2)],), "v": ([(-e, e / 2), (0, -e / 2), (e, e / 2)],), "<": ([(e / 2, e), (-e / 2, 0), (e / 2, -e)],), "o": ([(-e, -e), (-e, e * 0.2), (0, e), (e, e * 0.2), (e, -e), (-e, -e)],)}[t])
 
 
 @sala("bocina_portatil", "Bocina portátil de tela con asa de cuero", "mesas, azotea y alberca", 420, (0.2, 0.09, 0.15))
@@ -924,14 +953,18 @@ def coral_blanco(o):
     F.bloque(o, 0.1, 0.1, 0.028, 0.004, "piedra_obj", "#4c4c4c", 0.002, 1)
     def rama(p, d, r, L, nivel, k):                                                     # cada rama se tuerce, se adelgaza y se abre en dos
         q = [p]
-        for i in range(3):
-            d = (d[0] + 0.22 * (F.azar(k, i) - 0.5), d[1] + 0.22 * (F.azar(k, i + 5) - 0.5), d[2] + 0.12); m = math.sqrt(sum(x * x for x in d)); d = tuple(x / m for x in d)
+        n = 3; tu = 0.5 if o.fino else 0.22
+        for i in range(n):
+            d = (d[0] + tu * (F.azar(k, i) - 0.5), d[1] + tu * (F.azar(k, i + 5) - 0.5), d[2] + 0.12); m = math.sqrt(sum(x * x for x in d)); d = tuple(x / m for x in d)
             p = tuple(p[j] + d[j] * L / 3 for j in range(3)); q.append(p)
         fin = nivel == 0
-        F.hilo(o, q, [r, r * 0.93, r * 0.86, r * (0.62 if fin else 0.8)], "satinado", 4 if nivel < 2 else 5, "#ece7dc", 1)
-        if fin:
-            with o.en(*q[-1]): o.esfera(r * 0.8, "satinado", 6, 4, "#f6f2ea", z=0) if o.fino else None
-            return
+        if o.fino:                                                                      # nudosa y con sus muñones; la punta, roma y más clara
+            C = curva(q, 5); m = len(C); b = lambda t: r * (1 - (0.34 if fin else 0.20) * t) * (1 + 0.10 * math.sin(t * 13 + k) + 0.06 * math.sin(t * 29 + k * 2)) * (math.sqrt(max(0.02, 1 - max(0.0, (t - 0.86) / 0.14) ** 2)) if fin else 1)
+            o.tubo(C, [b(i / (m - 1)) for i in range(m)], "satinado", 5, lambda P: np.stack([mezcla("#e4ddcf", "#f7f3ea", min(1.0, max(0.0, (p[2] - 0.05) / 0.13)) + 0.0) for p in P]), liso_ya=True)
+            for i in range(2):
+                a = 2.4 * i + k; p = C[int(m * (0.28 + 0.27 * i)) % m]; e = np.array([math.cos(a), math.sin(a), 0.55]) / 1.14; o.tubo([tuple(np.array(p) + e * r * s) for s in (0.4, 1.5, 2.1, 2.3)], [r * 0.55, r * 0.50, r * 0.36, r * 0.10], "satinado", 4, "#f1ece1", liso_ya=True)
+        else: F.hilo(o, q, [r, r * 0.93, r * 0.86, r * (0.62 if fin else 0.8)], "satinado", 4 if nivel < 2 else 5, "#ece7dc", 1)
+        if fin: return
         a = 2 * PI * F.azar(k, 9); ab = 0.62
         for s in (-1, 1): rama(q[-1], (d[0] + s * ab * math.cos(a), d[1] + s * ab * math.sin(a), d[2]), r * 0.78, L * 0.80, nivel - 1, k * 2 + (s > 0) + 7)
     for i in range(5):
@@ -1090,7 +1123,7 @@ def tableta_casa(o):
 def lentes_lectura(o):
     """Armazón de carey, recargado en sus patas dobladas: aros de forma, puente, bisagras de latón y cristales con brillo."""
     carey = lambda P: np.stack([mezcla("#4a2c1a", "#9a6234", max(0.0, math.sin(p[0] * 420 + p[2] * 260)) * 0.7) for p in P])
-    m = 26 if o.fino else 12
+    m = 52 if o.fino else 12
     for s in (-1, 1):
         aro = []
         for i in range(m):                                                              # más ancho arriba, como un pantos
