@@ -167,6 +167,10 @@ export const GESTOS = {
   toma_nota:     { i: { en: 'ombligo', a: [-0.03, 0.10, 0.24], codo: [1, -0.6, 0], dedos: [-0.8, 0.1, 0.6], palma: AR }, d: { en: 'ombligo', a: [0.02, 0.17, 0.27], codo: [0.9, -0.8, 0], dedos: [-0.7, -0.3, 0.6], palma: [-0.3, -0.8, -0.2], onda: [[0, 0.02, 2.2], [2, 0.012, 3.1]] }, cabeza: [0, 0.34, 0], objeto: { que: 'tabla', en: 'ombligo', a: [0.02, 0.17, 0.30], giro: [-1.05, 0, 0] } },
   charola:       { d: { en: 'libre', a: [0.12, 0.02, 0.18], codo: [0.6, -1, 0], dedos: [0.2, 0.1, -1], palma: AR }, i: { en: 'cadera', a: [-0.10, 0.08, -0.14], codo: [1, 0, -0.6], dedos: [-1, -0.4, 0], palma: [0, 0, -1] }, objeto: { que: 'charola', mano: 'd', a: [0, 0.005, 0] } },
   sirve:         { dura: 4.4, d: { en: 'libre', a: [-0.05, -0.12, 0.44], codo: [0.9, -0.4, 0], dedos: [-0.6, 0.1, 0.8], palma: [-0.7, -0.4, -0.3] }, i: { en: 'cadera', a: [-0.10, 0.08, -0.14], codo: [1, 0, -0.6], dedos: [-1, -0.4, 0], palma: [0, 0, -1] }, tronco: [0, 0.20, 0], cabeza: [0, 0.24, 0], objeto: { que: 'botella', mano: 'd', inclina: 1.35 } },
+  // El servicio, siempre con la charola en la derecha (postura «charola»): con la izquierda levanta el vaso de o.g.punto, limpia y pone el otro. Los tiempos los lee capa_bebidas.js
+  levanta_vaso:  { dura: 2.5, tipo: 'juego', i: { pasos: [[0, 'cadera', 0.02, 0.06, 0.12], [0.7, 'hacia', 0, 0, 0.68], [1.0, 'hacia', 0, 0, 0.68], [1.7, 'libre', -0.30, -0.02, 0.32], [2.1, 'libre', -0.30, -0.04, 0.30], [2.5, 'cadera', 0.02, 0.06, 0.14]], codo: [1, -0.5, 0], dedos: [-0.35, 0, 1], palma: [-1, 0, 0] }, tronco: [0, 0.26, 0], cabeza: [0, 0.26, 0] },
+  limpia_mesa:   { dura: 2.3, tipo: 'juego', i: { pasos: [[0, 'cadera', 0.02, 0.06, 0.12], [0.45, 'hacia', 0, 0, 0.66], [2.3, 'hacia', 0, 0, 0.66]], codo: [1, -0.3, 0], dedos: [-0.3, -0.1, 1], palma: [0, -1, 0], onda: [[0, 0.10, 0.9], [2, 0.05, 1.8]] }, tronco: [0, 0.28, 0], cabeza: [0, 0.26, 0] },
+  pone_vaso:     { dura: 2.3, tipo: 'juego', i: { pasos: [[0, 'cadera', 0.02, 0.06, 0.14], [0.5, 'libre', -0.30, -0.02, 0.30], [0.8, 'libre', -0.30, 0.0, 0.32], [1.5, 'hacia', 0, 0, 0.68], [1.8, 'hacia', 0, 0, 0.68], [2.3, 'cadera', 0.02, 0.06, 0.14]], codo: [1, -0.5, 0], dedos: [-0.35, 0, 1], palma: [-1, 0, 0] }, tronco: [0, 0.24, 0], cabeza: [0, 0.24, 0] },
   regadera:      { d: { en: 'libre', a: [0.02, -0.38, 0.32], codo: [0.6, -0.4, -0.8], dedos: [0, -0.4, 1], palma: DEN, onda: [[0, 0.12, 0.28]] }, tronco: [0, 0.16, 0], troncoOnda: [[0, 0.16, 0.28]], cabeza: [0, 0.34, 0], objeto: { que: 'regadera', mano: 'd', inclina: 0.45, agua: true } },
   poda:          { ambas: { en: 'pecho', a: [0.05, -0.14, 0.34], codo: [1, -0.4, 0], dedos: [-0.4, 0, 1], palma: DEN, onda: [[0, 0.035, 1.5], [1, 0.05, 0.21]] }, tronco: [0, 0.18, 0], cabeza: [0, 0.18, 0], objeto: { que: 'tijeras', en: 'pecho', a: [0, -0.14, 0.44], giro: [0, 0, 0] } },
   barre:         { d: { en: 'pecho', a: [-0.02, 0.02, 0.22], codo: [1, -0.6, 0], dedos: [-0.9, 0.1, 0.4], palma: AB, onda: [[0, 0.05, 0.6]] }, i: { en: 'ombligo', a: [-0.02, 0.0, 0.26], codo: [1, -0.6, 0], dedos: [-0.9, 0.1, 0.4], palma: AR, onda: [[0, 0.16, 0.6, 3.14]] }, tronco: [0, 0.16, 0], troncoOnda: [[0, 0.12, 0.6]], cabeza: [0, 0.28, 0], objeto: { que: 'escoba', entre: ['d', 'i'] } },
@@ -329,14 +333,16 @@ const _w3 = new THREE.Vector3();
 const suma = (v, a, s, e) => v.addScaledVector(_ex, a.x * s * e).addScaledVector(_ey, a.y * e).addScaledVector(_ez, a.z * e);
 const rumbo = (v, a, s) => v.set(0, 0, 0).addScaledVector(_ex, a.x * s).addScaledVector(_ey, a.y).addScaledVector(_ez, a.z);
 
+/** Con el brazo hacia o.g.punto, hasta donde alcance. */
+const alPunto = (o, brazo, largo, v) => { enMundo(brazo, v); const d = _w2.subVectors(o.g.punto, v).length(); return v.addScaledVector(_w2, Math.min(largo, d) / Math.max(d, 1e-3)); };
 let enBoca = 0;      // qué tanto está la mano en la boca (para inclinar la copa)
 function mueveBrazo(o, c, b, s, w) {
   const L = s > 0 ? 'd' : 'i', h = o.huesos, e = o.obj.scale.y, P = b.pasos, t = c.t; let i = 0;
   while (i < P.length - 1 && t >= P[i + 1].t) i++;
   const p = P[i], n = P[i + 1];
   suma(ancla(o, c, p.en, s, _meta), p.a, s, e); let boca = p.en === 'boca' ? 1 : 0;
-  if (p.en === 'hacia') { _meta.copy(enMundo(h['brazo_' + L], _w2)); _w3.subVectors(o.g.punto, _meta).normalize(); if (_w3.dot(_ez) < 0.05) _w3.addScaledVector(_ez, 0.6).normalize(); _meta.addScaledVector(_w3, p.a.z * e); }
-  if (n) { const k = suave((t - p.t) / (n.t - p.t)); suma(ancla(o, c, n.en, s, _m2), n.a, s, e); _meta.lerp(_m2, k); boca += ((n.en === 'boca' ? 1 : 0) - boca) * k; }
+  if (p.en === 'hacia') { _meta.copy(enMundo(h['brazo_' + L], _w2)); _w3.subVectors(o.g.punto, _meta).normalize(); if (_w3.dot(_ez) < 0.05) _w3.addScaledVector(_ez, 0.6).normalize(); _meta.addScaledVector(_w3, Math.min(p.a.z * e, _w2.distanceTo(o.g.punto))); }
+  if (n) { const k = suave((t - p.t) / (n.t - p.t)); if (n.en === 'hacia') alPunto(o, h['brazo_' + L], n.a.z * e, _m2); else suma(ancla(o, c, n.en, s, _m2), n.a, s, e); _meta.lerp(_m2, k); boca += ((n.en === 'boca' ? 1 : 0) - boca) * k; }
   if (b.onda) _meta.addScaledVector(_ex, ondea(b.onda, 0, t) * s).addScaledVector(_ey, ondea(b.onda, 1, t)).addScaledVector(_ez, ondea(b.onda, 2, t));
   if (b.dedos) {                                                                 // lo que llega a su lugar es el centro de la mano, no la muñeca
     if (b.dedos === 'hacia') _de.copy(_w3); else if (b.dedos === 'su') { if (c.otro?.obj) _de.subVectors(c.otro.obj.position, o.obj.position).setY(0).normalize(); else _de.copy(_ez); } else rumbo(_de, b.dedos, s).normalize();

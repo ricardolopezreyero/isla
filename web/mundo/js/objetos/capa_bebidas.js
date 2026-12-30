@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { tabla } from '../nucleo/carga.js';
 import { sorteo } from '../nucleo/sorteo.js';
 import { haz, suelta as sueltaGesto, haciendo } from '../gente/gestos.js';
+import { agarre } from '../gente/utileria.js';
 import { creaAtajo } from '../gente/atajo.js';
 import { creaCartaBebidas } from '../interfaz/carta_bebidas.js';
 import { LoteBebidas } from './bebidas_lote.js';
@@ -219,8 +220,14 @@ export async function monta(mundo) {
   const llego = T => { const d = Math.hypot(T.o.pos.x - T.s.pos.x, T.o.pos.z - T.s.pos.z); return (d < 0.66 && !T.pts) || (d < 1.3 && (T.fallas > 0 || T.atorado > 0.25)); };
   const mira = (T, p) => { T.o.giro = Math.atan2(p.x - T.o.pos.x, p.z - T.o.pos.z); T.o.anda = false; T.o.giro0 = T.o.giro; };
   function sobreCharola(T) { lote.mueve(T.h, _m2.makeTranslation(0.02, 0.006, 0.02).premultiply(T.charola)); horizontal(T.h, _m2); }
-  /** El vaso entre la mesa y la charola: `u` 0 en la mesa, 1 en la charola. */
-  function entre(T, u) { T.s.m.decompose(_p, _q, _s); _v.set(0.02, 0.006, 0.02).applyMatrix4(T.charola); _p.lerp(_v, u); _p.y += Math.sin(Math.PI * u) * 0.10; lote.mueve(T.h, _m2.compose(_p, _q, _s)); lote.ladea(T.h, 0, 0, u > 0.02 ? 1 : 0); }
+  /** En qué segundo va el gesto con el que lo levanta o lo pone (si no lo tiene cerca nadie, corre el del mandado). */
+  const vaEn = (T, nombre) => { const c = T.o.g?.gesto; return c?.g?.nombre === nombre && !c.sigue ? c.t : c?.sigue?.nombre === nombre ? 0 : T.t; };
+  /** El vaso entre la mesa y la charola, llevado por la mano izquierda: `u` 0 en la mesa → 1 en la mano; `v` 0 en la mano → 1 en la charola. */
+  function entre(T, u, v) {
+    T.s.m.decompose(_p, _q, _s); _v.set(0.02, 0.006, 0.02).applyMatrix4(T.charola);
+    if (T.o.g && T.o.huesos && T.o.obj?.visible !== false) { agarre(T.o, 'i', _w); _w.y -= altoDe(T.s) * 0.75; } else { _w.copy(_p).lerp(_v, 0.5); _w.y += 0.1; }
+    _p.lerp(_w, u).lerp(_v, v); lote.mueve(T.h, _m2.compose(_p, _q, _s)); lote.ladea(T.h, 0, 0, u > 0.02 ? 1 : 0);
+  }
   function tira(T) { if (!T.h) return; if (T.s.h === T.h) quita(T.s); else lote.quita(T.h); T.h = null; T.puesto = false; }          // si aún era el de la mesa, el sitio se entera y lo vuelve a poner
   function suelta(T) {                                                  // se acabó el mandado: cada quien a lo suyo y el reloj vuelve a mandar
     const { o, s } = T; tira(T); if (s.tarea === T) { s.tarea = null; s.ofrece = null; if (s.c.quien === o) consumos.recoge(s.c, null); } o.mandado = null;
@@ -234,20 +241,20 @@ export async function monta(mundo) {
     if (T.h && T.puesto) sobreCharola(T);
     if (T.fallas > 7 || T.total > 80) { if (T.fase !== 'casa') { if (T.fase === 'va') s.noLlega = (s.noLlega || []).concat(o.k); tira(T); if (s.tarea === T) { s.tarea = null; s.ofrece = null; consumos.recoge(c, null); } pasa(T, 'casa'); T.total = 40; } else if (!o.visible || !seVe(o.pos) || T.total > 110) { suelta(T); return false; } }
     switch (T.fase) {
-      case 'va': case 'lleva': if (recorre(T, 1, dt) || llego(T)) { mira(T, s.pos); pasa(T, T.fase === 'va' ? 'levanta' : 'pone'); haz(o, 'sirve'); } break;
+      case 'va': case 'lleva': if (recorre(T, 1, dt) || llego(T)) { mira(T, s.pos); pasa(T, T.fase === 'va' ? 'levanta' : 'pone'); _w.copy(s.pos); _w.y += altoDe(s) * 0.8; haz(o, 'charola'); haz(o, T.fase === 'levanta' ? 'levanta_vaso' : 'pone_vaso', { punto: _w, espejo: false }); } break;
       case 'levanta':
-        if (!T.dejo && T.t > 0.9) { T.dejo = true; if (s.h && !s.mia) { T.h = s.h; if (!s.base && de.get(s.que).base) alza(s); } else { suelta(T); return false; } }
-        if (T.h && !T.puesto) { entre(T, tramo(T.t, 0.9, 1.7)); if (T.t > 1.7) { T.puesto = true; const otro = c.otro; consumos.retira(c); consumos.recoge(c, o); if (otro !== undefined) pendientes.add(s); toca('hielos', s.pos, 0.2); } }
-        if (T.t > 2.6 && T.t - dt <= 2.6) haz(o, 'limpia_barra', { dura: 2.2 });
-        if (T.t > 5) { if (c.otro !== undefined || s.gente) { if (c.otro === undefined) consumos.pide(c, sigueCon(s)); consumos.recoge(c, o); pasa(T, 'regresa'); } else if (jugador.pos.distanceToSquared(s.pos) < 36) { pasa(T, 'ofrece'); s.ofrece = T; T.o.giro0 = T.o.giro = Math.atan2(jugador.pos.x - o.pos.x, jugador.pos.z - o.pos.z); haz(o, 'asiente_poco'); dice(['«¿Le traigo otro?»', '«¿Le preparo otro igual?»', '«¿Se le antoja otro?»']); } else pasa(T, 'casa'); }
+        if (!T.dejo && vaEn(T, 'levanta_vaso') > 0.75) { T.dejo = true; if (s.h && !s.mia) { T.h = s.h; if (!s.base && de.get(s.que).base) alza(s); } else { suelta(T); return false; } }
+        if (T.h && !T.puesto) { const g = vaEn(T, 'levanta_vaso'); entre(T, tramo(g, 0.75, 1.0), tramo(g, 1.7, 2.05)); if (g > 2.05) { T.puesto = true; const otro = c.otro; consumos.retira(c); consumos.recoge(c, o); if (otro !== undefined) pendientes.add(s); toca('hielos', s.pos, 0.2); } }
+        if (T.t > 2.9 && T.t - dt <= 2.9) { _w.copy(s.pos); _w.y += 0.03; haz(o, 'limpia_mesa', { punto: _w, espejo: false }); }
+        if (T.t > 5.3) { if (c.otro !== undefined || s.gente) { if (c.otro === undefined) consumos.pide(c, sigueCon(s)); consumos.recoge(c, o); pasa(T, 'regresa'); } else if (jugador.pos.distanceToSquared(s.pos) < 36) { pasa(T, 'ofrece'); s.ofrece = T; T.o.giro0 = T.o.giro = Math.atan2(jugador.pos.x - o.pos.x, jugador.pos.z - o.pos.z); haz(o, 'asiente_poco'); dice(['«¿Le traigo otro?»', '«¿Le preparo otro igual?»', '«¿Se le antoja otro?»']); } else pasa(T, 'casa'); }
         break;
       case 'ofrece': if (c.otro !== undefined) { s.ofrece = null; consumos.recoge(c, o); pasa(T, 'regresa'); } else if (T.t > 9) { s.ofrece = null; consumos.recoge(c, null); s.tarea = null; pendientes.delete(s); pasa(T, 'casa'); } break;
       case 'regresa': if (recorre(T, -1, dt) || T.t > 14) { o.anda = false; if (T.h) { lote.quita(T.h); T.h = null; T.puesto = false; } pasa(T, 'prepara'); } break;
       case 'prepara': if (T.t > 2.4) { s.que = c.otro || s.que; T.h = lote.pon(s.que, T.charola); T.puesto = true; acerca(T); pasa(T, 'lleva'); } break;
       case 'pone':
-        if (T.h && T.t > 0.9) { T.puesto = false; entre(T, 1 - tramo(T.t, 0.9, 1.8)); }
-        if (!T.dejo && T.t > 1.8) { T.dejo = true; if (T.h) { lote.quita(T.h); T.h = null; } s.tarea = null; consumos.repone(c, c.otro); if (!s.gente) dice(['«Que lo disfrute».', '«Aquí tiene. Con permiso».', '«Recién hecho».']); }
-        if (T.t > 3) { haz(o, 'reverencia'); pasa(T, 'casa'); } break;
+        { const g = vaEn(T, 'pone_vaso'); if (T.h && g > 0.5) { T.puesto = false; entre(T, 1 - tramo(g, 1.5, 1.8), 1 - tramo(g, 0.5, 0.8)); }
+        if (!T.dejo && g > 1.82) { T.dejo = true; if (T.h) { lote.quita(T.h); T.h = null; } s.tarea = null; consumos.repone(c, c.otro); if (!s.gente) dice(['«Que lo disfrute».', '«Aquí tiene. Con permiso».', '«Recién hecho».']); } }
+        if (T.t > 3.2) { haz(o, 'reverencia'); pasa(T, 'casa'); } break;
       case 'casa': if (recorre(T, -1, dt)) { suelta(T); return false; } break;
     }
     return true;

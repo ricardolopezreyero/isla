@@ -165,7 +165,7 @@ export class Utileria {
 }
 const _y2 = new THREE.Vector3(0, 1, 0), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion();
 /** El hueco de la mano: entre los dedos y la palma. */
-function agarre(o, L, v) {
+export function agarre(o, L, v) {
   const m = o.huesos['mano_' + L], e = L === 'd' ? o.g.manoD : o.g.manoI; m.updateWorldMatrix(true, false); m.getWorldQuaternion(_qa).multiply(_qb.copy(e.base).invert());
   return v.setFromMatrixPosition(m.matrixWorld).addScaledVector(_y.set(0, 1, 0).applyQuaternion(_qa), 0.075).addScaledVector(_z.set(0, 0, 1).applyQuaternion(_qa), 0.028);
 }
