@@ -65,6 +65,7 @@ def escena(nombre, idx, objs):
 
 
 def curador(nombre, idx, objs):
+    armarios = [(a["x"], a["y"]) for a in idx[nombre].get("anclas", {}).get("conjunto", []) if a["id"].startswith("servicio_armario")]
     P = escena(nombre, idx, objs); quien, V, F, n = [], [], [], 0; nombres = []
     for m, v, f in P:
         if m in FALSO or m in VIEJO or "agua" in m: continue
@@ -89,6 +90,7 @@ def curador(nombre, idx, objs):
         dt, pr = rayo(o - nn * 0.0 + nn * 0.05, -nn, 0.3); ok &= (dt < 0.075)     # el muro está ahí mismo (sin hueco ni otra cosa encima)
         p = o + nn * 0.45; te, _ = rayo(p, (0, 0, 1)); ok &= te < 7.5                                  # bajo techo
         q2 = o + nn * 0.85 + np.float32([0, 0, 0.02]); alto, _ = rayo(q2, (0, 0, -1)); ok &= (alto > 0.02) & (alto < 7) & (o[:, 2] - alto > -0.35)     # altura sobre lo que hay a 85 cm del muro
+        for x, y in armarios: ok &= np.hypot(o[:, 0] - x, o[:, 1] - y) > 1.75                         # el respaldo de un armario del servicio no es muro
         k = np.nonzero(ok)[0]
         if len(k) < 60: continue
         # ¿Es adentro? En 7 rumbos hacia el cuarto casi todo debe topar con algo antes de 16 m (en un pórtico o terraza no)
@@ -114,7 +116,7 @@ def curador(nombre, idx, objs):
             ped.append((q, cand[i])); w = cand[i][1]; paredes[cand[i][0]][0][:, max(0, w - 11):w + 12] = 0
     grupos = []
     for k, (lib, piso, marco) in enumerate(paredes):
-        s = acomoda(lib, piso, nombre, marco, r); porg = {}
+        s = acomoda_sala(lib, piso, nombre, marco, r); porg = {}
         for x in s: porg.setdefault(x[6] % 1000 if x[6] < 100 else x[6] if x[6] < 200 else 200, []).append(x)
         grupos += [np.array(v) for v in porg.values()]
     # De más grande a más chico, con aire entre grupos y un tope por edificio (y de 3 grupos por cuarto en el hotel)
@@ -149,7 +151,7 @@ def rect_max(lib):
     return best
 
 
-def acomoda(lib, piso, nombre, marco, r):
+def acomoda_sala(lib, piso, nombre, marco, r):
     nn, u, o0, u0, z0 = marco; sal = []; lib = lib.copy(); H, W = lib.shape
     for _ in range(14):
         # La franja que se mira: de 0.75 a 3.6 m sobre el piso de ese tramo
