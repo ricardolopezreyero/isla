@@ -441,6 +441,9 @@ def _cuchillo(o, L, ancho, mango_frac=0.42, punta="redonda", mat=ACERO, mango_ma
     if not o.fino:
         _hoja_filo(o, [h for i, h in enumerate(hoja) if i not in (1, len(hoja) - 2)], z, mat)
         return
+    if punta == "redonda":                                     # de cerca la punta cierra en un cuarto de óvalo, sin escalón
+        yp = ym + lh * 0.80
+        hoja = hoja[:3] + [(yp + (y1 - yp) * math.sin(q), w * (0.92 - 0.36 * max(0.0, math.sin(q) - 0.9) / 0.1), w * (0.42 - 1.31 * math.cos(q)), 0.0014 - 0.0007 * q / (PI / 2)) for q in (math.radians(g) for g in (0, 22, 42, 58, 70, 80, 90))]
     _hoja_filo(o, hoja, z, mat)
     if sierra:                                                 # la sierra fina del último tramo: una tira de dientes montada en el filo
         H = np.array(hoja)
@@ -574,7 +577,7 @@ def _esmalte(c, orilla, R, desde, fuerza=0.6):
 
 def _plato(o, d, alto, ala=0.22, pie=0.56, mat="porcelana", seg=16, color_=None, pozo=0.004, filo=None, aro=None):
     """Plato torneado: aro del pie, vuelo por debajo, labio redondo, ala que baja y pozo apenas hondo. `ala` = fracción del radio que ocupa el ala.
-    `filo` pinta el labio; `aro` = un hilo de ese metal sobre el ala, que sólo se alcanza a ver de cerca."""
+    `filo` pinta el labio; `aro` = un hilo de ese color pintado sobre el ala (platino mate: un espejo tan delgado parpadea al caminar)."""
     R = d / 2
     ri, rp, g = R * (1 - ala), R * pie, min(0.0045, 0.0028 + d * 0.005)
     n = lados(o, max(12, round(seg * 1.1)), 26 + round(d * 40))
@@ -591,8 +594,8 @@ def _plato(o, d, alto, ala=0.22, pie=0.56, mat="porcelana", seg=16, color_=None,
     if filo:                                                  # filo de color en el labio (oro, azul talavera): pintado, monta el canto
         o.revolucion([(R + 0.0002, alto - g * 0.45), (R + 0.0001, alto - 0.0002), (R - 0.0022, alto + 0.0002), (R - 0.0052, alto - 0.0002 - 0.0052 * (alto - hombro) / (R - ri))][0 if o.fino else 1:], "brillo", n, filo)
     if aro and o.fino:
-        ra, za = R - 0.0062, alto - 0.0062 * (alto - hombro) / (R - ri) * 0.86
-        o.revolucion([(ra + 0.0007, za + 0.00005), (ra, za + 0.00042), (ra - 0.0007, za - 0.00005)], aro, n, suave=180)
+        ra, za = R - 0.0066, alto - 0.0066 * (alto - hombro) / (R - ri) * 0.86
+        o.revolucion([(ra + 0.0009, za + 0.00005), (ra, za + 0.00042), (ra - 0.0009, za - 0.00005)], "loza", n, aro, suave=180)       # la porcelana no toma color: el hilo va en loza, que el puesto ya trae
 
 
 def _cuenco(o, d, alto, mat="porcelana", seg=14, color_=None, pie=0.42, grosor=0.004, panza=0.0, dentro=None):
@@ -633,7 +636,7 @@ def plato_base_laton(o):
 
 @objeto("plato_llano", "Plato llano", "vajilla", medidas=(0.27, 0.27, 0.022), donde="al centro del puesto", max_tris=110, v=2)
 def plato_llano(o):
-    _plato(o, 0.27, 0.022, aro=ACERO)
+    _plato(o, 0.27, 0.022, aro="#a39e92")
 
 
 @objeto("plato_hondo", "Plato hondo de pasta", "vajilla", medidas=(0.235, 0.235, 0.042), donde="para sopas, pastas y arroces", max_tris=150, v=2)
@@ -643,7 +646,7 @@ def plato_hondo(o):
 
 @objeto("plato_pan", "Plato de pan", "vajilla", medidas=(0.16, 0.16, 0.016), donde="arriba a la izquierda del puesto", max_tris=80, v=2)
 def plato_pan(o):
-    _plato(o, 0.16, 0.016, seg=12, aro=ACERO)
+    _plato(o, 0.16, 0.016, seg=12)
 
 
 @objeto("plato_postre", "Plato de postre", "vajilla", medidas=(0.21, 0.21, 0.018), donde="para postres y entradas", max_tris=90, v=2)
@@ -1057,13 +1060,13 @@ def servilleta_usada(o):
     def f(u, v):
         x, y = (u - 0.5) * 2, (v - 0.5) * 2
         a, d = math.atan2(y + 0.12, x - 0.16), min(1.0, math.hypot(x - 0.16, y + 0.12) / 1.25)
-        r = 0.5 + 0.5 * math.sin(5 * a + 1.7 * math.sin(2 * a + 0.5) + 1.6 * d)
+        r = 0.5 + 0.5 * math.sin(5 * a + 1.7 * math.sin(2 * a + 0.5) + 1.6 * d) * (min(1.0, d / 0.38) ** 1.4 if o.fino else 1.0)     # en el pellizco los pliegues se juntan, no se pican
         orilla = (1 - max(abs(x), abs(y)) ** 5)
-        z = 0.0026 + 0.030 * math.exp(-(d / 0.42) ** 2) * (0.55 + 0.45 * r) + 0.021 * r ** 2 * min(1.0, 3 * d) * (1 - d) ** 0.8 + 0.004 * r * orilla
+        z = 0.0026 + 0.030 * math.exp(-(d / 0.42) ** 2) * (0.55 + 0.45 * r) + 0.021 * r ** 2 * min(1.0, 3 * d) * (1.25 * (1 - d) ** 1.5 if o.fino else (1 - d) ** 0.8) + 0.004 * r * orilla
         enc = 0.086 + 0.014 * math.sin(2 * a + 0.4)
         return (x * enc + 0.006 * math.sin(3 * y + 1), y * enc * 0.92 + 0.007 * math.sin(2.6 * x), z)
     if o.fino:
-        tela(o, f, 26, 24, 0.0016, "textil", "hueso")
+        tela(o, f, 34, 32, 0.0012, "textil", "hueso")
     else:
         o.rejilla(f, 9, 8, "textil", "hueso", suave=120)
 

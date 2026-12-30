@@ -398,10 +398,12 @@ def tortillero(o):
     for i in range(5 if o.fino else 3):                        # las tortillas, apiladas y calientitas
         with o.en(0.002 * math.sin(i * 2.1), 0.002 * math.cos(i * 1.7), 0.044 + i * 0.0034 * (1 if o.fino else 1.7), rz=i * 57):
             _tortilla(o, 0.078, i)
-    nu, nv = (56, 9) if o.fino else (16, 3)                    # la servilleta: forra el canasto y sus picos caen por fuera
+    nu, nv = (56, 13) if o.fino else (16, 3)                   # la servilleta: forra el canasto y sus picos caen por fuera
 
     def f(u, v):
         a = 2 * PI * u
+        if o.fino:                                             # hileras juntas en cada orilla del bordado: la raya sale nítida
+            v = (0.0, 0.16, 0.32, 0.45, 0.56, 0.66, 0.745, 0.752, 0.815, 0.822, 0.895, 0.902, 0.930, 1.0)[int(round(v * 13))]
         pico = 0.5 + 0.5 * math.cos(4 * a + 0.5)
         t = v * (0.62 + 0.38 * pico)
         on = 0.0028 * math.sin(15 * a + 3 * v)
@@ -412,7 +414,7 @@ def tortillero(o):
         g = 0.0905 + 0.0190 * math.sin(min(1.0, q * 2.2) * PI / 2) + on * (1 + q)
         return (g * math.cos(a), g * math.sin(a), 0.067 + 0.0045 * math.sin(min(1.0, q * 2.2) * PI) - 0.046 * q ** 1.3)
     ct, cb = lib.color("blanco"), lib.color("coral" if o.fino else mezcla("blanco", "coral", 0.35))     # de lejos el bordado se funde con la tela
-    o.rejilla(f, nu, nv, "textil", lambda P: np.array([cb if (k // (nu + 1)) == nv - 1 or (o.fino and k // (nu + 1) == nv - 3 and k % 2) else ct for k in range(len(P))]), suave=180, voltea=False)
+    o.rejilla(f, nu, nv, "textil", lambda P: np.array([cb if k // (nu + 1) in ((7, 8, 11, 12) if o.fino else (nv - 1,)) else ct for k in range(len(P))]), suave=180, voltea=False)
 
 
 def _tortilla(o, r, sem=0, mat="comida"):
@@ -516,12 +518,12 @@ def rollo_cubiertos(o):
         a = 2 * PI * u * 1.12 - 0.4
         y = -0.105 + 0.165 * v + 0.010 * (u - 0.5)
         r = 0.0195 + 0.0018 * (u * 1.12) + 0.0012 * math.sin(3 * a + 5 * v) + 0.0016 * (abs(2 * v - 1) ** 3)
-        return (r * 1.16 * math.cos(a), y, 0.0190 + r * 0.92 * math.sin(a))
+        return (r * 1.16 * math.cos(a), y, 0.0214 + r * 0.92 * math.sin(a))
     o.rejilla(f, nu, nv, "textil", "hueso", suave=120)
-    o.pon("tenedor_mesa", -0.007, 0.014, 0.013, rz=2)
-    o.pon("cuchillo_mesa", 0.008, 0.0, 0.015, rz=-2)
-    with o.en(0, -0.03, 0.0192, rx=90), o.en(s=(1.16, 0.95, 1.0)):
-        o.revolucion([(0.0216, -0.013), (0.0224, -0.012), (0.0224, 0.012), (0.0216, 0.013)], "papel", lados(o, 12, 34), "turquesa")
+    o.pon("tenedor_mesa", -0.006, 0.014, 0.0119, rz=2)
+    o.pon("cuchillo_mesa", 0.007, 0.0, 0.0236, rz=-2)          # el cuchillo descansa sobre el tenedor
+    with o.en(0, -0.03, 0.0222, rx=90), o.en(s=(1.16, 0.95, 1.0)):
+        o.revolucion([(0.0229, -0.013), (0.0236, -0.012), (0.0236, 0.012), (0.0229, 0.013)], "papel", lados(o, 12, 34), "turquesa")
 
 
 @objeto("pizarra_especiales", "Pizarra de especiales del día", "servicio", medidas=(0.56, 0.52, 1.0), donde="entrada del restaurante y bar de playa", max_tris=140, v=2)
@@ -832,7 +834,10 @@ def maquina_espresso(o):
             with o.en(x, -0.186, 0.352, rx=90):
                 torno(o, [(0.0060, 0, 1), (0.0060, 0.010), (0.0210, 0.014), (0.0215, 0.026), (0.0180, 0.031), (0, 0.032)], "negro", 9, 28)
         with o.en(0, -0.1855, 0.352, rx=90):                     # carátula: pantalla y dos manómetros
-            o.lamina(0.150, 0.046, "luz_pantalla", "#f0b860")
+            o.lamina(0.150, 0.046, "luz_pantalla", "#5a3c18")
+            for x, y, w, h in ((-0.046, 0.004, 0.030, 0.018), (0.004, 0.004, 0.030, 0.018), (0.052, 0.004, 0.022, 0.018), (0.0, -0.014, 0.124, 0.0022)) if o.fino else ():
+                with o.en(x, y, 0.0006):                       # dos grupos, la caldera y su barra de temperatura
+                    o.lamina(w, h, "luz_pantalla", "#f0b860")
             for x in (-0.165, 0.165):
                 with o.en(x, 0, 0):
                     torno(o, [(0.0270, 0, 1), (0.0270, 0.006), (0.0235, 0.008, 1), (0.0230, 0.005, 1)], "acero_pulido", 12, 36)
@@ -1232,9 +1237,13 @@ def especiero(o):
             h = 0.056 + 0.010 * math.sin(i * 2.3)
 
             def grano(P, N, i=i):
-                return arenilla(0.5, i)(P + np.column_stack([0 * P[:, 0], 0 * P[:, 0], (P[:, 2] > h * 0.9) * 0.0018 * np.sin(P[:, 0] * 120 + i)]), N)
+                return arenilla(0.16, i)(P + np.column_stack([0 * P[:, 0], 0 * P[:, 0], (P[:, 2] > h * 0.9) * 0.0018 * np.sin(P[:, 0] * 120 + i)]), N)
             with retoca(o, "comida", grano if o.fino else None):
-                o.revolucion([(0.0365, 0.0062)] + [(0.0368, 0.0062 + (h - 0.0062) * q) for q in (0.25, 0.5, 0.75, 1.0)] + [(0.024, h + 0.0014), (0.012, h + 0.002), (0, h + 0.002)] if o.fino else [(0.0365, 0.006), (0.0368, h), (0, h + 0.002)], "comida", lados(o, 10, 30), lambda P, c=c, i=i: np.array([mezcla(c, "#f0e0b0" if i in (1, 4) else "#1a0c06", 0.16 + 0.14 * math.sin(p[2] * 260 + p[0] * 90) * math.sin(p[1] * 110 + i)) for p in P]))
+                o.revolucion([(0.0365, 0.0062)] + [(0.0368, 0.0062 + (h - 0.0062) * q) for q in (0.25, 0.5, 0.75, 1.0)] + [(0.024, h + 0.0014), (0.012, h + 0.002), (0, h + 0.002)] if o.fino else [(0.0365, 0.006), (0.0368, h), (0, h + 0.002)], "comida", lados(o, 10, 30), lambda P, c=c, i=i: np.array([mezcla(c, "#f0e0b0" if i in (1, 4) else "#1a0c06", 0.16 + 0.07 * math.sin(p[2] * 330 + i)) for p in P]))        # capas de molienda, como se fue llenando
+            for k in range(26 if o.fino else 0):               # encima quedan las hojuelas y semillas más gruesas
+                q, a = 0.031 * math.sqrt((k + 0.5) / 26), k * 2.4 + i
+                with o.en(q * math.cos(a), q * math.sin(a), h + 0.0012, rz=k * 71, rx=24 * math.sin(k * 1.9), ry=20 * math.sin(k * 2.7)):
+                    o.caja(0.0042 + 0.0018 * math.sin(k * 3.1), 0.0030, 0.0012, "comida", mezcla(c, "#f0e0b0" if k % 3 else "#1a0c06", 0.10 + 0.05 * (k % 4)))
             torno(o, [(0.0300, 0.094, 1), (0.0345, 0.1035), (0.0355, 0.1060), (0.0352, 0.1230), (0.0325, 0.1280, 1), (0, 0.1285)], "madera_obj", 10, 30, "corcho", normal=0.0017)
 
 

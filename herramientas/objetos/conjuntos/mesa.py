@@ -200,8 +200,8 @@ def puesto_servido_casual(c, var):
     c.pon("mantel_individual", 0, 0, 0)
     c.pon(plato, 0, 0, 0.004)
     _mano(c, var, "rollo_cubiertos", -0.2, 0.0, 0, rz=4, giro=5, corre=0.004)
-    c.pon("portavasos", 0.17, 0.16, 0)
-    c.pon(bebida, 0.17, 0.16, 0.0035)
+    c.pon("portavasos", 0.175, 0.17, 0)
+    c.pon(bebida, 0.175, 0.17, 0.0035)
 
 
 @conjunto("centro_servido", "Centro de mesa servida", variantes="ABCD", radio=30, esencial=True,
@@ -246,7 +246,7 @@ def centro_servido_dos(c, var):
 def centro_cuenta(c, var):
     if var == "A":
         c.pon("vela_fanal", 0, 0, 0)
-        c.pon("portacuentas", 0.16, 0.0, 0, rz=-80)
+        c.pon("portacuentas", 0.19, 0.0, 0, rz=-80)
         c.pon("mentas", 0.04, 0.13, 0)
         c.pon("terminal_cobro", 0.06, -0.15, 0, rz=-60)
         c.pon("botella_agua_mesa", -0.13, 0.05, 0)
@@ -343,7 +343,7 @@ def barra_estacion(c, var):
     elif var == "C":                                           # licuados, jugos y hielo
         c.pon("licuadora", -0.4, -0.02, 0, rz=180)
         c.pon("frutero_citricos", -0.08, -0.04, 0)
-        c.pon("exprimidor", 0.02, 0.17, 0, rz=80)
+        c.pon("exprimidor", 0.05, 0.185, 0, rz=-96)
         c.pon("hielera", 0.42, 0.02, 0)
         c.pon("popotero", 0.24, -0.15, 0)
         c.pon("botella_ron", 0.2, 0.1, 0, rz=160); c.pon("botella_tequila_reposado", 0.3, 0.17, 0, rz=200)
@@ -414,21 +414,21 @@ def estacion_meseros(c, var):
     if var == "A":
         for i in range(3):
             c.pon("rollo_cubiertos", -0.12 + i * 0.06, 0.05 + 0.006 * (i % 2), 0, rz=(2, -3, 5)[i])
-        c.pon("jarra_agua", 0.15, -0.1, 0, rz=30)
-        c.pon("botella_agua_mesa", 0.05, -0.14, 0); c.pon("botella_vino_tinto", -0.05, -0.15, 0, rz=170)
+        c.pon("jarra_agua", 0.12, -0.16, 0, rz=60)
+        c.pon("botella_agua_mesa", -0.01, -0.165, 0); c.pon("botella_vino_tinto", -0.105, -0.17, 0, rz=170)
         c.pon("charola_redonda", 0.28, 0.1, 0)
         c.pon("copa_agua", 0.22, 0.12, 0.007, ligero=True); c.pon("copa_agua", 0.33, 0.14, 0.007, ligero=True); c.pon("copa_tinto", 0.29, 0.03, 0.007, ligero=True)
         c.pon("pantalla_pos", 0.56, -0.08, 0, rz=-12)
         c.pon("terminal_cobro", 0.58, 0.16, 0, rz=-70)
     else:
         c.pon("cafetera", -0.1, -0.1, 0, rz=20); c.pon("tetera", -0.1, 0.02, 0, rz=200, s=0.9)
-        c.pon("charola_plata", 0.22, 0.04, 0)
+        c.pon("charola_plata", 0.27, 0.04, 0)
         for i in range(4):
-            c.pon("taza_cafe", 0.1 + (i % 2) * 0.12, -0.02 + (i // 2) * 0.11, 0.008, rz=40 * i, ligero=True)
-        c.pon("azucarera", 0.36, 0.0, 0.008); c.pon("cremera", 0.36, 0.1, 0.008)
-        c.pon("decantador", 0.6, -0.08, 0)
-        c.pon("carta", -0.08, 0.14, 0, rz=6); c.pon("carta", -0.075, 0.145, 0.007, rz=-3)
-        c.pon("mentas", 0.56, 0.15, 0)
+            c.pon("taza_cafe", 0.15 + (i % 2) * 0.12, -0.02 + (i // 2) * 0.11, 0.008, rz=40 * i, ligero=True)
+        c.pon("azucarera", 0.41, 0.0, 0.008); c.pon("cremera", 0.41, 0.1, 0.008)
+        c.pon("decantador", 0.64, -0.145, 0)
+        c.pon("carta", 0.635, 0.105, 0, rz=3, s=0.85); c.pon("carta", 0.638, 0.108, 0.0087, rz=-2, s=0.85)
+        c.pon("mentas", -0.09, 0.15, 0)
 
 
 @conjunto("cocina_trompo", "Cocina a la vista: trompo de pastor", radio=30,
@@ -444,10 +444,10 @@ def cocina_trompo(c, var):
 @conjunto("cocina_fuegos", "Cocina a la vista: fuegos", radio=30, donde="barra caliente; mismo marco que cocina_trompo")
 def cocina_fuegos(c, var):
     c.pon("parrilla_fuegos", -0.1, 0, 0)
-    c.pon("sarten", -0.29, 0.14, 0.05, rz=140)
-    c.pon("olla", 0.09, -0.14, 0.05)
-    c.pon("cacerola_cobre", 0.09, 0.14, 0.05, rz=-60)
-    c.pon("sarten_hierro", -0.29, -0.14, 0.05, rz=200)
+    c.pon("sarten", -0.29, 0.14, 0.0655, rz=-80)           # todo asienta sobre el hierro de la rejilla, no adentro
+    c.pon("olla", 0.09, -0.14, 0.0655)
+    c.pon("cacerola_cobre", 0.09, 0.14, 0.0655, rz=62)          # los mangos, hacia afuera y sin estorbarse
+    c.pon("sarten_hierro", -0.29, -0.14, 0.0695, rz=-58)
     c.pon("pinzas_cocina", 0.42, 0.18, 0, rz=20)
     c.pon("cucharon", 0.5, 0.0, 0, rz=-10)
     c.pon("trapo_cocina", 0.55, -0.22, 0, rz=8)
@@ -472,13 +472,13 @@ def cocina_comal(c, var):
 
 @conjunto("cocina_prep", "Cocina a la vista: mesa de preparación", radio=30, donde="barra fría; mismo marco que cocina_trompo (los cuchillos van al muro de atrás)")
 def cocina_prep(c, var):
-    c.pon("tabla_cortar", -0.36, 0.1, 0)
+    c.pon("tabla_cortar", -0.325, 0.1, 0)
     c.pon("tazon_acero", 0.1, 0.14, 0)
     c.pon("batidor", 0.16, 0.14, 0.1, rx=40, rz=40)
     c.pon("canasta_verduras", 0.46, 0.06, 0, rz=10)
     c.pon("especiero", 0.2, -0.28, 0)
     c.pon("frutero_citricos", -0.3, -0.24, 0)
-    c.pon("trapo_cocina", -0.62, 0.28, 0, rz=-6)
+    c.pon("trapo_cocina", -0.642, 0.26, 0, rz=-2)
     c.pon("bloque_cuchillos", -0.3, -0.385, 0.2)
 
 
