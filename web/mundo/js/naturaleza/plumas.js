@@ -5,7 +5,7 @@
 // Forma: data/aves.json · plumaje: herramientas/fauna/aves.py · conducta: aves.js, pajaritos.js, colibries.js y buhos.js
 //   const v = await volario(mundo, cupo);  v.inicia();  v.pon('garza', …);  v.cierra();      // se vuelve a llenar en cada cuadro
 import * as THREE from 'three';
-import { tabla, textura } from '../nucleo/carga.js';
+import { tabla, textura, respira } from '../nucleo/carga.js';
 import { armaBuho } from './cuerpo_buho.js';
 
 const TAU = Math.PI * 2, lim = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -168,7 +168,7 @@ export async function volario(mundo, cupo) {
   const geos = [], esp = new Map(); let nv = 0, nk = 0;
   for (const e of D.especies) {
     const celda = [e.k % D.columnas, Math.floor(e.k / D.columnas), D.columnas, D.filas], ficha = { ...e, L: e.clase === 'buho' ? e.torso.at(-1)[0] * 1.6 : e.cuerpo.at(-1)[0] - e.cuerpo[0][0] + e.cola[0], alPie: e.clase === 'buho' ? 0 : altoDePatas(e), postura: postura(e) }; 
-    for (const [clave, fino, pie] of [['cerca', 1, false], ['lejos', 0, false], ...(e.pie ? [['pieCerca', 1, true], ['pieLejos', 0, true]] : [])]) { const g = arma(e, celda, fino, pie, D); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.12; geos.push([ficha, clave, g]); nv += g.attributes.position.count; nk += g.index.count; }
+    for (const [clave, fino, pie] of [['cerca', 1, false], ['lejos', 0, false], ...(e.pie ? [['pieCerca', 1, true], ['pieLejos', 0, true]] : [])]) { if (e.clase === 'buho' || clave === 'cerca') await respira(); const g = arma(e, celda, fino, pie, D); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.12; geos.push([ficha, clave, g]); nv += g.attributes.position.count; nk += g.index.count; }
     esp.set(e.id, ficha);
   }
   const lote = new THREE.BatchedMesh(cupo, nv, nk, material(uVuelo, mapa, uNoche)); Object.assign(lote, { name: 'aves', frustumCulled: false, sortObjects: false, castShadow: false, receiveShadow: !baja }); lote.raycast = () => {};

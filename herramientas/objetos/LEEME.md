@@ -60,11 +60,36 @@ Luego: `fabrica_objetos.py` y `herramientas/estudio/fabrica.py <modelo>` (ver «
 
 ## Lo que se abre, se prende y se sirve: la familia `usos`
 
-`conjuntos/usos.py` modela lo que sólo se ve cuando alguien usa algo: el cajón con sus cosas, la puerta del minibar, la regadera. No son
+`conjuntos/usos.py` modela lo que sólo se ve cuando alguien usa algo: la puerta de la caja fuerte, el disco que gira, la regadera. No son
 anclas de ningún edificio; las pone `web/mundo/js/objetos/capa_usos.js` según su tabla. Su marco es **el mismo del mueble u objeto** sobre el que se abren.
 
 La fábrica escribe además `modelos/objetos/usos.json`: la caja de cada objeto y en qué punto de cada conjunto quedó. Con eso el mundo sabe
 qué objeto tienes enfrente sin abrir los `.glb`. Se rehace solo en cada corrida; `--usos` escribe únicamente ese archivo.
+
+## Lo que hay en los cajones: la familia `cajon`
+
+Las cosas que se toman con la mano. Se ven a 25 cm, así que llevan más detalle que las de una mesa (tope: 4 100 triángulos) y cada una trae su ficha:
+
+```python
+# herramientas/objetos/familias/cajon_papel.py    se modela de frente a quien la mira: él está en −Y, y la cosa acostada como queda en el cajón
+@pieza("lupa", "la lupa", "Para la letra chiquita de los mapas viejos.", "escritorio", gracia="lupa")
+def lupa(o, dato):
+    ...
+    with parte(o, "tapa", (0, .03, .01), (1, 0, 0), -110):      # lo que se modele aquí adentro gira al tomarla
+        ...
+```
+
+Y su lugar es un renglón de `contenido_cajones.py` (arriba de ese archivo está explicado cómo se escribe). También se puede poner cualquier objeto del
+catálogo: basta nombrarlo, y darle artículo y frase en `DEL_CATALOGO`.
+
+```bash
+python3 herramientas/objetos/fabrica_objetos.py --familia cajon    # modela, acomoda, revisa y escribe todo
+node herramientas/materiales/ktx2.mjs                              # si cambió algo impreso: la versión de celular
+python3 herramientas/objetos/cajones.py                            # sólo acomoda y revisa (cambiar de lugar lo que ya existe)
+```
+
+Sale un `.glb` por cosa en `web/mundo/modelos/objetos/cajones/`, sus etiquetas en `impreso_cajon.webp` y el acomodo en `modelos/objetos/cajones.json`.
+Los lee `web/mundo/js/objetos/cajones.js`.
 
 ## Convenciones
 
@@ -83,6 +108,7 @@ qué objeto tienes enfrente sin abrir los `.glb`. Se rehace solo en cada corrida
 - `radio` = distancia a la que se deja de dibujar (cosas de cuarto 9–14 m; de mesa 26–30 m; repisas 30; piezas
   grandes hasta 40).
   `esencial=True` = también se dibuja en calidad baja (úsalo sólo para lo que más se ve).
+  `tarde=True` = se baja hasta que el visitante ya entró (para lo pesado que está cerca de la llegada: no alarga la entrada).
 - **Marco del conjunto**: decide qué es el origen y escríbelo en `donde=`. Los de mesa: `puesto_*` origen en el
   centro del plato, comensal en −Y, canto de la mesa en y = −0.215; `centro_*` origen al centro de la mesa;
   `barra_*` origen en el canto del cliente, +Y hacia el cantinero; `repisa_*` origen sobre la repisa, +Y al frente.
@@ -191,8 +217,8 @@ conjuntos sin tocar edificios: `mundo.capas.objetos.agrega([{ id, var, pos: Vect
 
 ## Qué hay hoy
 
-664 tipos de objeto en cinco familias: **mesa** (restaurante, bar y cocina, 225), **habitacion** (154), **bano** (46),
-**villa** (197: villas y Villa Horizonte) y **resort** (42: recepción, boutique, spa, alberca grande, playa, marina y las plantas de jardineras y macetas,
+825 tipos de objeto en seis familias: **mesa** (restaurante, bar y cocina, 225), **habitacion** (154), **bano** (46),
+**villa** (197: villas y Villa Horizonte), **servicio** (161: lo que un anfitrión entrega en la alberca y el restaurante) y **resort** (42: recepción, boutique, spa, alberca grande, playa, marina y las plantas de jardineras y macetas,
 que además reúsan lo de las otras familias). Una capa puede dejar los suyos en `conjuntos` (en lo que devuelve su
 `monta`) y `capa_objetos.js` los recoge: así lo hace `capa_playa.js`.
 

@@ -50,6 +50,11 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | **Cuánta agua cae, cuánto suena o cuánto vapor hay en cada nivel** | `NIVELES` en `edificios/capa_agua.js` | la misma |
 | La forma de regaderas, lavabos, tarjas y tinas · dónde van sus controles | `regadera()`, `ovalin()`, `tarja()`, `tina()` en `estudio/kit.py` | `$PY herramientas/estudio/fabrica.py <edificios>`, `luz.py` y la misma prueba |
 | **Agregar un apagador** | `apagador(P, x, y, z, …, zona='…')` de `estudio/kit.py`, en el edificio. Si es área común, su `zona` se agrega a su renglón de `gente/rutinas.js` | lo mismo |
+| **Qué hay en un cajón** (o de qué va forrado) | su renglón en `objetos/contenido_cajones.py` | `python3 herramientas/objetos/cajones.py` y `node herramientas/pruebas/usos.cjs cajones` |
+| Una cosa nueva para los cajones | su `@pieza` en `objetos/familias/cajon_*.py`, y nombrarla en el renglón del cajón | `python3 herramientas/objetos/fabrica_objetos.py --familia cajon` y la misma prueba. Si trae etiqueta impresa, además `node herramientas/materiales/ktx2.mjs` (la versión de celular) |
+| **Una puerta** (hoja, marco, bisagras, chapa) | hoja y medidas: `PUERTAS`, `puerta`, `portada` y `corrediza` en `estudio/kit.py`; herrajes: `objetos/familias/puerta.py` (tallas A–D) | `$PY herramientas/objetos/fabrica_objetos.py --familia puerta`, `$PY herramientas/estudio/fabrica.py` con los edificios que la llevan, `luz.py` y `node herramientas/pruebas/puertas.cjs` (revisa 5 bisagras, 5 pernos y contra; con `fotos <carpeta>` las retrata) |
+| **Un mueble nuevo con cajones** | dale `clase` a sus `frentes` (o llama `guarda`) en `estudio/kit.py`, y un renglón a esa clase en `objetos/contenido_cajones.py` | `$PY herramientas/estudio/fabrica.py --cajones`, `cajones.py` (avisa cuál quedó sin contenido) y la prueba |
+| Lo que dice el aviso, cuánto se abre, los colores del forro | `CAJONES`, al final de `objetos/usos_tabla.js` | la misma prueba |
 | Volver a colgar los cuadros de un edificio | — | `python3 herramientas/arte/muros.py villa` |
 | Una escultura nueva | su función y su ficha en la sala que le toque, `arte/salas/` (las herramientas de modelar están en `arte/taller.py`; las 113 primeras, en `arte/esculturas.py`) | `python3 herramientas/arte/esculturas.py <id>` y luego `python3 herramientas/arte/reparto.py` |
 | Qué escultura va en qué lugar | `GUSTO`, `LEJOS` y `TEMAS` en `arte/reparto.py` | `python3 herramientas/arte/reparto.py` (respeta lo que ya estaba bien; `revisa` sólo comprueba) |
@@ -68,6 +73,7 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | Un material en toda la isla | su receta en `materiales/materiales.js` | nada |
 | Sol, cielo, niebla y tono según la hora | `luz/cielo.js` | nada |
 | Las nubes: cuántas, altura, tamaño, velocidad, sombra y cuántas a cada hora | la tabla `NUBES` de `luz/nubes.js` (también se mueven en el panel) | fotos a 7, 13, 18 y 22 h |
+| Las estrellas y la Vía Láctea · cuántas por equipo | `luz/firmamento.js` · el renglón `estrellas` de `nucleo/ajustes.js` | fotos a las 22 h desde playa, mirador y mar |
 | La forma de las nubes · cuánto pesan por equipo | `luz/nubes_glsl.js` · el renglón `nubes` de `nucleo/ajustes.js` | `frio.cjs`, y comparar con `?nubes=0` |
 | Los interiores más claros o más oscuros | `HORNO.ajuste` en `luz/horneada.js` | nada |
 | El acabado de cámara (halo, grano, contraste) | `luz/revelado.js` y `luz/tono.js` | nada |
@@ -81,7 +87,10 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 
 - **Color y hora.** La bóveda guarda cuánta luz recibe cada nube, no su color; el color se pone en vivo según el sol, el cielo y la luna.
 - **Sombra y reflejo** salen de las mismas nubes, en dos imágenes chicas: una la leen los materiales y el mar (`sombraNube`), otra el mar (`conNubes`). No hay luces nuevas.
-- **La corona del volcán** es aparte: jirones sueltos que rodean la cima (columna «corona» de `NUBES.horas`) y se abren al acercarte.
+- **La corona del volcán** es aparte: jirones sueltos que rodean la cima (columna «corona» de `NUBES.horas`): pasan de lado con el viento, sólo a ratos, y siempre dejan ver el cráter.
+- **De noche el cielo se despeja** (pedido de Ricardo): las nubes se van tras el ocaso y regresan al amanecer; sólo quedan unas cuantas, bajas y lejanas, sobre el mar. Está en la misma tabla.
+- **Al abrir** se pinta primero una bóveda chica; la completa la releva en los primeros segundos, sin que se note.
+- **Las estrellas** del catálogo están en su lugar, color y brillo verdaderos; el polvo tenue que les da profundidad es sorteado y sigue a la Vía Láctea. Ninguna mide menos de un par de puntos de pantalla: si se hace más chica, hierve al girar.
 
 ### Naturaleza, gente y sonido
 
@@ -135,10 +144,38 @@ y se queda como lo dejaste durante toda la visita. Es un solo sistema: todo entr
 
 - **Agregar un uso es copiar un renglón** de `usos_tabla.js`: qué objeto, qué dice el aviso, qué obra lo mueve y qué suena. Todas las copias de ese objeto en la isla responden desde ese momento.
 - **No cuesta si nadie usa nada.** Cada cuarto de segundo se pregunta sólo por lo que hay a 3 metros. Al usar algo se saca esa copia de su lote, se arma su pieza suelta (pasa por `estrena`) y se esconde a los 15 metros sin olvidar cómo quedó.
-- **Un cajón o una puerta que venía pintado en el mueble** no se rehace: el material borra el frente dentro de una caja (`recortes`, en `materiales/mando.js`) y ahí aparece el cajón de verdad. Hay seis lugares a la vez; al alejarse se liberan.
 - **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco.
 - **Lámparas, velas y teles prendidas se recuerdan** (`objetos/usos_memoria.js`), igual que las llaves y los apagadores.
 - Si cambian las medidas de un mueble en `estudio/kit.py`, se cambian también en `objetos/conjuntos/usos.py` y en la `caja` de su renglón.
+
+### Los cajones y lo que guardan
+
+Todos los cajones y puertas de los muebles de la isla se abren (unos 19 mil frentes). Adentro hay cosas que se toman: vienen a la mano, se giran
+arrastrando (con el ratón, apretando; con el dedo, tal cual), se lee su ficha, hacen lo suyo con un clic o un toque, y al soltarlas (**E**, el botón
+o alejarte dos pasos) regresan solas a su lugar exacto. **No hay bolsa ni forma de llevárselas, a propósito.**
+
+- **Tres tablas y ninguna se escribe a mano dos veces.** El mueble dice dónde está cada frente (`modelos/cajones.json`, sale de `kit.py`); `contenido_cajones.py` dice qué guarda, un renglón por cajón; la fábrica lo acomoda y escribe `modelos/objetos/cajones.json`. Si un mueble cambia de medida, el cajón y su contenido se ajustan solos.
+- **El renglón**: `"buro_ella 1": ("vino", "bruma_lavanda crema_manos / novela:jardin|cartas antifaz_seda:champana")` = forro, fila del fondo / fila de enfrente. Con `|` se turnan las variantes, para que dos cuartos vecinos no sean iguales. Las divisiones se ponen solas. La fábrica avisa si algo no cabe, se repite en el mismo cuarto o queda vacío.
+- **Cerrados no cuestan nada.** El programa (`cajones.js`, `tesoro.js`) y las tablas bajan al acercarse a un edificio con cajones y cada cosa al abrir el primero que la tenga. Un cajón abierto son cuatro o cinco llamadas: todo lo de adentro sale junto con el material `tesoro` (`objetos/tesoro.js`), que lleva escrito en cada vértice si es seda, plata o piel. La cosa en la mano son una o dos más.
+- **El frente pintado** se borra con `recortes` (`materiales/mando.js`) mientras el de verdad está abierto. Hay seis abiertos a la vez: el séptimo cierra solo al más viejo.
+- **La gracia de cada cosa** (`gracia` y `parte` en su `@pieza`): la tapa abre, la brújula apunta al norte, el reloj da la hora de la isla, el perfume rocía, la lupa acerca. Las hace `enMano` en `objetos/cajones.js`.
+
+### El servicio: lo que un anfitrión te da
+
+La Casa de la Alberca, los armarios del club de playa y del spa, los baúles de las villas y los carros del restaurante son un mismo sistema.
+Pides algo, el anfitrión más cercano hace su gesto, la cosa llega a tu mano y la llevas contigo; se deja en el camastro, la hamaca o la silla de junto, se recoge o se devuelve.
+
+| Quiero… | Se toca |
+|---|---|
+| Un objeto nuevo en una repisa o en el mostrador | se modela en `objetos/familias/servicio.py` y se acomoda en `objetos/conjuntos/servicio.py`; `python3 herramientas/objetos/fabrica_objetos.py --familia servicio` |
+| Lo mismo para un carro, el atril o la mesa del chef | `familias/servicio_restaurante.py`, `familias/servicio_carros.py` y `conjuntos/servicio_restaurante.py` |
+| Mover la Casa, un armario, un baúl o un carro | `herramientas/estudio/servicio.py` (cómo son) y su edificio en `arquitectura.py` (dónde van); luego la fábrica de ese edificio y `mundo.py rehaz` |
+| Que se entregue algo más | un conjunto `servicio_mano_…` (cómo se ve en la mano), un renglón en `COSAS` de `web/mundo/js/objetos/usos_servicio.js` (dónde se puede dejar) y otro en `usos_tabla.js`, bloque «Servicio» |
+| Quién atiende y qué dice al recibirte | su `enPieza(…, { frase })` en `gente/capa_gente.js`; sale del equipo que ya existe, no se suma gente |
+
+Si cambió algún letrero, `impreso_servicio.webp` se vuelve a prensar con `ktx2.mjs`. Se prueba con `usos.cjs pedir_toalla,pedir_almohada,pedir_cobija`: pide, deja, recoge y devuelve.
+La Casa está a 14 m de la llegada: lo suyo lleva `tarde=True` y se baja ya adentro. En calidad baja sólo se dibuja lo `esencial` (toallas, almohadas, sombreros, sombrillas, aguas); lo demás del mostrador va en `servicio_mostrador_piel`.
+Regla de la casa: entre dos cosas de una repisa queda aire, cada repisa trae una sola familia de color y siempre hay 90 cm libres para pasar.
 
 ### Llaves, apagadores y servicio
 

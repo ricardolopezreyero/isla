@@ -34,11 +34,7 @@ export const USOS = [
   { id: 'ventilador', ancla: 'ventilador', hace: 'aspas', texto: ['Prender el ventilador', 'Apagar el ventilador'], suena: ['aspas', 'aspas'], radio: 1.9 },
 
   // ── Lo que se abre ──  (caja = lo que se borra del mueble pintado: el frente y su jaladera)
-  { id: 'cajon_buro', conjunto: ['buro_izq', 'buro_der'], hace: 'abre', texto: ['Abrir el cajón', 'Cerrar el cajón'], suena: ['cajon_abre', 'cajon_cierra'], en: [0, 0.24, -0.10], caja: [-0.2598, 0.205, -0.1755, 0.2598, 0.27, -0.0325], piezas: [{ que: 'uso_buro_hueco' }, { que: 'uso_buro_cajon', sale: 0.27 }] },
-  { id: 'cajon_juegos', conjunto: ['consola_tele'], salvo: ['suite', 'horizonte'], hace: 'abre', texto: ['Ver los juegos de mesa', 'Guardar los juegos'], suena: ['cajon_abre', 'cajon_cierra'], en: [0, 0.2, -0.22], caja: [-0.328, 0.165, -0.409, 0.328, 0.225, -0.035], piezas: [{ que: 'uso_consola_hueco' }, { que: 'uso_consola_cajon', sale: 0.25 }] },
-  { id: 'cajon_closet', conjunto: ['closet_vestido'], salvo: ['suite'], hace: 'abre', texto: ['Abrir el cajón del clóset', 'Cerrar el cajón del clóset'], suena: ['cajon_abre', 'cajon_cierra'], en: [0, 0.26, -0.11], caja: [-0.5385, 0.235, -0.2245, 0.5385, 0.29, -0.0085], piezas: [{ que: 'uso_closet_hueco' }, { que: 'uso_closet_cajon', sale: 0.30 }], dura: 0.9 },
-  { id: 'minibar', conjunto: ['minibar_cafe'], salvo: ['suite'], hace: 'abre', texto: ['Abrir el minibar', 'Cerrar el minibar'], suena: ['puerta_abre', 'puerta_cierra'], en: [-0.19, 0.24, -0.36], caja: [-0.4015, 0.212, -0.8345, 0.0215, 0.275, -0.0455], piezas: [{ que: 'uso_minibar_hueco' }, { que: 'uso_minibar_puerta', gira: 104, eje: [-0.402, 0.234] }], dura: 0.9 },
-  { id: 'refrigerador', conjunto: ['villa_cocina_prep'], hace: 'abre', texto: ['Abrir el refrigerador', 'Cerrar el refrigerador'], suena: ['puerta_abre', 'puerta_cierra'], en: [-1.59, 0.66, 0.9], radio: 1.9, caja: [-2.046, 0.585, 0.002, -1.134, 0.70, 1.676], piezas: [{ que: 'uso_refri_hueco' }, { que: 'uso_refri_izq', gira: 98, eje: [-2.046, 0.650] }, { que: 'uso_refri_der', gira: -98, eje: [-1.134, 0.650], tarda: 0.12 }], dura: 1.1 },
+  // Los cajones, puertas, minibares y refrigeradores van aparte, en CAJONES (al final de este archivo): los abre cajones.js
   { id: 'caja_fuerte', objeto: ['caja_fuerte'], hace: 'abre', texto: ['Abrir la caja fuerte', 'Cerrar la caja fuerte'], suena: ['caja_teclas', 'caja_cierra'], en: [0, 0.19, 0.12], quita: [-0.215, 0.150, 0.004, 0.215, 0.23, 0.232], espera: 0.95, piezas: [{ que: 'uso_caja_hueco' }, { que: 'uso_caja_puerta', gira: 105, eje: [-0.196, 0.184] }], dura: 0.8 },
   { id: 'cortinas', ancla: 'ventanal', hace: 'corre', texto: ['Cerrar las cortinas', 'Abrir las cortinas'], suena: ['cortina', 'cortina'], radio: 2.0, dura: 1.5 },
 
@@ -72,6 +68,25 @@ export const USOS = [
   { id: 'telefono', objeto: ['telefono_cuarto', 'villa_telefono_mesa'], hace: 'contesta', texto: ['Llamar a recepción'], suena: ['telefono'], auricular: { telefono_cuarto: [-0.115, -0.09, 0.052, 0.115, -0.018, 0.12], villa_telefono_mesa: [-0.13, -0.012, 0.088, 0.13, 0.055, 0.14] }, dice: ['Recepción: «Con gusto, le subimos más toallas».', 'Recepción: «El atardecer de hoy se ve mejor desde la azotea».', 'Recepción: «Le aparto mesa para la cena».', 'Recepción: «Mañana sale el snorkel a las ocho, ¿lo anoto?».', 'Recepción: «Que descanse. Aquí estamos toda la noche».'] },
   { id: 'secadora', objeto: ['secadora_pelo'], hace: 'humea', texto: ['Prender la secadora', 'Apagar la secadora'], suena: ['clic', 'clic'], bucle: { tipo: 'secadora', vol: 0.9, radio: 8 }, sale: 'aire', cada: 0.022, en: [0, 0.18, 0.14] },
   { id: 'planta', objeto: ['villa_planta_ficus', 'villa_planta_monstera', 'villa_planta_palma', 'villa_planta_sansevieria', 'sansevieria', 'palmita_maceta', 'platanillo_maceta', 'orquidea_maceta', 'agave_maceta'], hace: 'riega', texto: ['Regar la planta', null], suena: ['riego'], dura: 2.8 },
+  // ── Servicio ──  (obras de usos_servicio.js; da = qué se entrega: un renglón de su tabla COSAS; vars = los colores o modelos que va alternando)
+  { id: 'pedir_toalla', conjunto: ['servicio_mostrador_alberca', 'servicio_armario_playa', 'servicio_armario_spa', 'servicio_baul', 'servicio_banca_baul'], hace: 'entrega', da: 'toalla', texto: ['Pedir una toalla', 'Devolver la toalla'], suena: ['cojin'], en: { servicio_mostrador_alberca: [-1.56, -2.45, 0.22], servicio_armario_playa: [-0.92, 0.42, 0.75], servicio_armario_spa: [-0.92, 0.42, 0.75], servicio_baul: [-0.32, 0, 0.55], servicio_banca_baul: [-0.22, 0, 0.56] }, radio: 4.4, dice: ['«Toalla de algodón, recién doblada».', '«¿Se la llevo a su camastro?»', '«Aquí tiene. El agua está deliciosa».'] },
+  { id: 'pedir_almohada', conjunto: ['servicio_mostrador_alberca', 'servicio_armario_playa', 'servicio_armario_spa', 'servicio_baul'], hace: 'entrega', da: 'almohada', vars: 'ABC', texto: ['Pedir una almohadita', 'Devolver la almohadita'], suena: ['cojin'], en: { servicio_mostrador_alberca: [1.56, -2.45, 0.22], servicio_armario_playa: [0.92, 0.42, 0.75], servicio_armario_spa: [0.92, 0.42, 0.75], servicio_baul: [0.13, -0.08, 0.62] }, radio: 4.4, dice: ['«Para la hamaca, esta es la mejor».', '«Suavecita, de lino lavado».', '«¿Le acomodo otra?»'] },
+  { id: 'pedir_sombrero', conjunto: ['servicio_mostrador_alberca', 'servicio_armario_playa', 'servicio_banca_baul'], hace: 'entrega', da: 'sombrero', vars: 'ABC', texto: ['Pedir un sombrero', 'Devolver el sombrero'], suena: ['cojin'], en: { servicio_mostrador_alberca: [-2.70, -2.45, 0.30], servicio_armario_playa: [-0.92, 0.42, 1.28], servicio_banca_baul: [0.22, 0, 0.56] }, radio: 4.7, gesto: 'pase_usted', dice: ['«De palma tejida en la isla».', '«Le queda perfecto».', '«El sol de hoy está fuerte: buena idea».'] },
+  { id: 'pedir_sombrilla', conjunto: ['servicio_sombrillas'], hace: 'entrega', da: 'sombrilla', texto: ['Pedir una sombrilla', 'Devolver la sombrilla'], suena: ['cortina'], en: [0, 0.05, 0.92], radio: 2.4, gesto: 'pase_usted', dice: ['«Sombra a donde vaya».', '«De lino y bambú: no pesa nada».'] },
+  { id: 'agua_de_fruta', objeto: ['servicio_agua_pepino', 'servicio_agua_sandia'], hace: 'sirve', texto: ['Servirte agua con fruta', 'Tomarte el agua'], suena: ['llave_agua'], sirve: 'F', donde: [0, 0.15, 0], chorro: 0.10, dura: 1.4 },
+  { id: 'toalla_fria', objeto: ['servicio_toallas_hielo', 'servicio_toallitas_calientes'], hace: 'prueba', bocado: { servicio_toallas_hielo: ['toallita', 'A'], servicio_toallitas_calientes: ['toallita', 'B'] }, seca: true, largo: 3, texto: ['Refrescarte con una toallita'], suena: ['cojin'] },
+  { id: 'bruma', objeto: ['servicio_bruma_mineral'], hace: 'rocia', texto: ['Refrescarte con la bruma'], suena: ['riego'], radio: 1.5 },
+  { id: 'llamar_anfitrion', objeto: ['servicio_timbre_sol'], hace: 'pica', texto: ['Llamar al anfitrión'], suena: ['timbre'], dice: ['«Enseguida voy con usted».', '«¿Le llevo algo fresco?»', '«A sus órdenes».'] },
+  { id: 'paleta', objeto: ['servicio_paletas_hielo', 'servicio_fruta_hielo'], hace: 'prueba', bocado: ['bocado', 'A'], largo: 3.2, texto: ['Probar una paleta de mango'], suena: ['hielos'] },
+  { id: 'abrir_carta', objeto: ['servicio_porta_menu', 'servicio_menus_piel', 'servicio_libro_reservas'], hace: 'entrega', da: 'carta', texto: ['Pedir la carta', 'Devolver la carta'], suena: ['pagina'], gesto: 'pase_usted', radio: 2.2, dice: ['«La pesca de hoy llegó hace una hora».', '«Si me permite, el pulpo está extraordinario».', '«Tómese su tiempo».'] },
+  { id: 'pedir_cobija', conjunto: ['servicio_brisa', 'servicio_cobijas'], hace: 'entrega', da: 'cobija', texto: ['Pedir una cobija', 'Devolver la cobija'], suena: ['cojin'], en: { servicio_brisa: [-0.50, 0.08, 0.2], servicio_cobijas: [0, 0, 0.34] }, radio: 2.2, dice: ['«Para la brisa de la terraza».', '«Tejida a mano. Que la disfrute».'] },
+  { id: 'campana', objeto: ['servicio_campana_grande'], hace: 'levanta', texto: ['Levantar la campana', 'Bajar la campana'], suena: ['copa_mesa', 'copa_mesa'], dura: 0.9, dice: ['«Buen provecho».', '«Recién salido de la brasa».'] },
+  { id: 'samovar', objeto: ['servicio_samovar', 'servicio_tetera_hierro'], hace: 'sirve', texto: ['Servirte un té', 'Tomarte el té'], suena: ['servir'], sirve: 'A', donde: { servicio_samovar: [0, 0.19, 0], servicio_tetera_hierro: [0.17, 0.06, 0] }, chorro: 0.12, vapor: true, dura: 1.8 },
+  { id: 'probar_queso', objeto: ['servicio_queso_azul', 'servicio_queso_ceniza', 'servicio_queso_hoja'], juntas: true, hace: 'prueba', bocado: ['bocado', 'B'], texto: ['Probar un queso'], dice: ['«Con un poco de miel, por favor».', '«Es de leche de cabra, muy suave».'] },
+  { id: 'probar_dulce', objeto: ['servicio_macarons_torre', 'servicio_chocolates_caja', 'servicio_petits_piso'], hace: 'prueba', bocado: { servicio_macarons_torre: ['bocado', 'D'], servicio_chocolates_caja: ['bocado', 'C'], servicio_petits_piso: ['bocado', 'D'] }, texto: ['Probar un dulce'], dice: ['«Uno nunca es suficiente».', '«Los hacemos cada mañana».'] },
+  { id: 'probar_pan', objeto: ['servicio_pan_campo', 'servicio_pan_focaccia'], juntas: true, hace: 'prueba', bocado: ['bocado', 'E'], texto: ['Probar el pan'], dice: ['«Todavía está tibio».'] },
+  { id: 'lampara_carta', objeto: ['servicio_lampara_mesa_sin_cable', 'servicio_lampara_lectura', 'servicio_lampara_atril'], hace: 'luz', texto: ['Prender la lamparita', 'Apagar la lamparita'], suena: ['clic', 'clic'], alcance: 0.22, siempre: true, alumbra: 0.02, radio: 1.5 },
+
   { id: 'jacuzzi', conjunto: ['villa_jacuzzi'], hace: 'burbujea', texto: ['Prender el burbujeo', 'Apagar el burbujeo'], suena: ['encendido', 'apagado'], bucle: { tipo: 'jacuzzi', vol: 0.9, radio: 18 }, en: [0, 0, 0.06], radio: 2.4 },
 ];
 
@@ -80,4 +95,34 @@ export const ASIENTOS = {
   silla: { texto: 'Sentarte en la silla' }, sillon: { texto: 'Sentarte en el sillón' }, sofa: { texto: 'Sentarte en el sofá' }, banco: { texto: 'Sentarte en el banco' }, banca: { texto: 'Sentarte en la banca' },
   cojin: { texto: 'Sentarte en el cojín' }, tronco: { texto: 'Sentarte en el tronco' }, cama: { texto: 'Acostarte en la cama', acostado: true }, camastro: { texto: 'Recostarte en el camastro', acostado: true },
   balinesa: { texto: 'Recostarte en la cama balinesa', acostado: true }, hamaca: { texto: 'Mecerte en la hamaca', acostado: true, mece: 1 }, jacuzzi: { texto: 'Meterte al jacuzzi' },
+};
+
+// ── Cajones y puertas de los muebles ─────────────────────────────────────────────────────────────────────────
+// Aquí sólo van las palabras, el sonido, cuánto se abre y de qué está forrado cada uno. DÓNDE hay un cajón sale del mueble (herramientas/estudio/
+// kit.py) y QUÉ guarda, de herramientas/objetos/contenido_cajones.py: un cajón nuevo no toca este archivo. Los abre cajones.js.
+const PUERTA = ['puerta_mueble', 'puerta_mueble_c'], FRIO = ['puerta_abre', 'puerta_cierra'];
+export const CAJONES = {
+  // A cuántos metros del centro de cada edificio se empieza a buscar (y se bajan las dos tablas)
+  hasta: { ala: 48, villa: 34, horizonte: 115, suite: 30, lobby: 50, spa: 50, restaurante: 65, club_nautico: 45 },
+  cajon: { texto: ['Abrir el cajón', 'Cerrar el cajón'], suena: ['cajon_abre', 'cajon_cierra'], dura: 0.85 },
+  // Lo que tiene puerta, por mueble: gira = grados que abre; radio = a cuántos metros se ofrece
+  puertas: {
+    otra: { texto: ['Abrir la puerta', 'Cerrar la puerta'], suena: PUERTA, gira: 104, dura: 0.8 },
+    closet_puerta: { texto: ['Abrir el clóset', 'Cerrar el clóset'], suena: PUERTA, gira: 96, dura: 1.0 },
+    minibar: { texto: ['Abrir el minibar', 'Cerrar el minibar'], suena: FRIO, gira: 104, dura: 0.9 },
+    refrigerador: { texto: ['Abrir el refrigerador', 'Cerrar el refrigerador'], suena: FRIO, gira: 98, dura: 1.0, radio: 1.9 },
+    cocina_alta: { texto: ['Abrir la alacena', 'Cerrar la alacena'], suena: PUERTA, gira: 102, dura: 0.8 },
+    cocina_tarja: { texto: ['Abrir la alacena', 'Cerrar la alacena'], suena: PUERTA, gira: 104, dura: 0.8 },
+    estacion_meseros: { texto: ['Abrir la alacena', 'Cerrar la alacena'], suena: PUERTA, gira: 104, dura: 0.8 },
+    bar_salon: { texto: ['Abrir la cava del bar', 'Cerrar la cava del bar'], suena: PUERTA, gira: 104, dura: 0.8 },
+    vitrina: { texto: ['Abrir la vitrina', 'Cerrar la vitrina'], suena: FRIO, gira: 100, dura: 0.9 },
+    asador: { texto: ['Abrir el mueble del asador', 'Cerrar el mueble del asador'], suena: PUERTA, gira: 104, dura: 0.8 },
+  },
+  // De qué va forrado cada cajón (el nombre que lleva en contenido_cajones.py). tabique: divisiones de madera; madera: la caja; claro + luz: refrigerador
+  forros: {
+    noche: { tela: 'terciopelo', color: '#3a4a66' }, vino: { tela: 'terciopelo', color: '#6e3040' }, botella: { tela: 'terciopelo', color: '#2c5344' }, rosa: { tela: 'terciopelo', color: '#b48488' },
+    arena: { tela: 'lino_cama', color: '#cabda6' }, marfil: { tela: 'lino_cama', color: '#e4dccd' }, lino: { tela: 'lino_cama', color: '#d9d2c4' },
+    nogal: { tela: 'madera_obj', color: '#ab9474', tabique: '#8a6a4a', madera: '#b29c7e' }, teca: { tela: 'madera_obj', color: '#a98e6c', madera: '#a08463' },
+    frio: { tela: 'satinado', color: '#eef0f0', madera: '#eef0f0', dentro: '#e9ecec', claro: true, luz: true, vidrio: true, canto: true },
+  },
 };

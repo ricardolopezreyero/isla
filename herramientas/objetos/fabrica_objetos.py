@@ -37,7 +37,8 @@ INDICE = lib.SAL / "indice.json"
 USOS = lib.SAL / "usos.json"
 MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales" / "materiales.js"
 NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación", "bano": "Baño", "exterior": "Alberca, playa, spa, marina y jardín",
-                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte", "usos": "Lo que se abre, gira y se sirve", "yate": "Los yates"}
+                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte", "usos": "Lo que se abre, gira y se sirve",
+                   "cajon": "Lo que hay en los cajones", "yate": "Los yates", "puerta": "Herrajes de las puertas"}
 
 
 def carga_modulos():
@@ -167,6 +168,13 @@ def main():
                                materiales=sorted(arr), conjuntos=[], donde=reg["donde"], v=reg["v"])
             if id_ in solo:
                 print(f"   {id_}: {tris} tris · {dim[0] * 100:.1f} × {dim[1] * 100:.1f} × {dim[2] * 100:.1f} cm · {sorted(arr)}")
+        if fam == "cajon":                                    # estas cosas viven de una en una (cajones/<id>.glb) y las acomoda contenido_cajones.py
+            import cajones
+            cajones.hazlo(atlas, avisos); en = cajones.donde()
+            for id_, f in fichas.items():
+                if f["familia"] == "cajon":
+                    f["donde"] = en.get(id_, f["donde"])
+            continue
         if nodos:
             kb = lib.escribe_glb(lib.SAL / f"muestrario.{fam}.glb", nodos) / 1024
             print(f"✓ {fam}: {len(nodos)} objetos · muestrario {kb:.0f} KB")
@@ -183,7 +191,7 @@ def main():
     for id_, reg in lib.CONJUNTOS.items():
         if reg["familia"] not in pedir:
             continue
-        info = dict(familia=reg["familia"], nombre=reg["nombre"], variantes=reg["variantes"], radio=reg["radio"], esencial=reg["esencial"], tris={}, kb={}, mats=[], donde=reg["donde"])
+        info = dict(familia=reg["familia"], nombre=reg["nombre"], variantes=reg["variantes"], radio=reg["radio"], esencial=reg["esencial"], tris={}, kb={}, mats=[], donde=reg["donde"], **({"tarde": True} if reg["tarde"] else {}))
         for v in reg["variantes"]:
             try:
                 c = lib.construye_conjunto(id_, v)
@@ -217,8 +225,8 @@ def main():
         f["conjuntos"] = sorted(set(ajenos) | usos.get(id_, set()))
         objetos.append(f)
     for o in objetos:                         # usos nuevos de objetos de otras familias
-        if o["familia"] not in pedir and o["id"] in usos:
-            o["conjuntos"] = sorted(set(o["conjuntos"]) | usos[o["id"]])
+        if o["familia"] not in pedir:         # y fuera los conjuntos que ya no existen
+            o["conjuntos"] = sorted({c for c in o["conjuntos"] if c in indice} | usos.get(o["id"], set()))
     objetos.sort(key=lambda o: (o["familia"], o["sub"], o["id"]))
     fams = {}
     for o in objetos:
@@ -232,7 +240,7 @@ def main():
     for m in sorted(mats_usados):
         if not m.startswith("impreso_") and not re.search(rf"^\s*{re.escape(m)}:", recetas, re.M):
             avisos.append(f"material «{m}»: falta su receta en web/mundo/js/materiales/materiales.js")
-    sin_uso = [i for i, f in fichas.items() if not f["conjuntos"]]
+    sin_uso = [i for i, f in fichas.items() if not f["conjuntos"] and f["familia"] != "cajon"]
     if sin_uso:
         print(f"· {len(sin_uso)} objetos todavía no están en ningún conjunto: {' '.join(sin_uso[:40])}{' …' if len(sin_uso) > 40 else ''}")
     for av in avisos:

@@ -48,10 +48,13 @@ MATERIALES = {
     "negro": (False, "metal negro satinado (ya existía)"),
     "espejo": (False, "espejo (ya existía)"),
     "vidrio_oscuro": (False, "vidrio negro brillante (ya existía: pantallas apagadas)"),
+    "metal": (True, "metal pulido del color del vértice: oro, oro rosa, plata, bronce, pavonado (joyas, relojes, herrajes chicos)"),
     # textiles y pieles
     "textil": (True, "tela tejida mate: lino, algodón, manteles, servilletas, sábanas, uniformes"),
     "lino_cama": (True, "lino y algodón de ropa de cama: el tejido más las arrugas finas de la tela planchada a mano"),
     "rizo": (True, "algodón de toalla (rizo esponjoso): toallas, batas, tapetes de baño"),
+    "seda": (True, "seda o satén: tela lisa con brillo (mascadas, listones, corbatas, antifaces)"),
+    "terciopelo": (True, "terciopelo: forros de cajón, estuches y cojines de joya"),
     "cuero": (True, "cuero o piel con grano fino (portacuentas, carpetas, maletas, cinturones)"),
     "mimbre": (True, "fibra tejida: mimbre, palma, yute (paneras, tortilleros, canastas, sombreros)"),
     # madera, piedra, papel
@@ -410,6 +413,8 @@ class Obra:
         nv = len(pf)
         if self.ligero and arco_ is None:
             seg = max(6, int(round(seg * 0.62)))
+        elif FINO != 1.0 and arco_ is None:
+            seg = int(round(seg * FINO))
         d = np.diff(pf, axis=0)
         L = np.linalg.norm(d, axis=1)
         ns = np.stack([d[:, 1], -d[:, 0]], axis=1) / np.maximum(L, 1e-12)[:, None]      # normal (r, z) de cada tramo
@@ -871,16 +876,32 @@ def objeto(id_, nombre, sub="", medidas=None, donde="", max_tris=None, v=1, fami
     return deco
 
 
-def conjunto(id_, nombre, variantes="A", radio=35.0, esencial=False, donde="", familia=None):
+def conjunto(id_, nombre, variantes="A", radio=35.0, esencial=False, donde="", familia=None, tarde=False):
     """Registra un conjunto: un arreglo de objetos en un marco local, que la web coloca en cada ancla `conjunto`
     con ese id. La función recibe (obra, variante). `radio` = distancia (m) a la que se deja de dibujar;
-    `esencial` = se dibuja también en calidad baja."""
+    `esencial` = se dibuja también en calidad baja; `tarde` = se baja hasta que el visitante ya entró (para lo
+    pesado que está cerca de la llegada: así no alarga la entrada)."""
     def deco(f):
         if id_ in CONJUNTOS:
             raise KeyError(f"conjunto repetido: {id_}")
-        CONJUNTOS[id_] = dict(f=f, nombre=nombre, familia=familia or _familia_de(f), variantes=list(variantes), radio=radio, esencial=esencial, donde=donde)
+        CONJUNTOS[id_] = dict(f=f, nombre=nombre, familia=familia or _familia_de(f), variantes=list(variantes), radio=radio, esencial=esencial, tarde=tarde, donde=donde)
         return f
     return deco
+
+
+FINO = 1.0                                     # más de 1 = los redondos con más lados (sólo al exportar lo que se toma con la mano)
+
+
+def construye_fina(id_, por=2.0, tope=2600):
+    """La misma pieza del catálogo con los redondos más lisos: en la mano se ve a 25 cm, no a dos metros."""
+    global FINO, _cache
+    antes = _cache
+    FINO, _cache = por, {}
+    try:
+        o = construye(id_)
+    finally:
+        FINO, _cache = 1.0, antes
+    return o if o.tris() <= tope else construye(id_)
 
 
 def construye(id_, ligero=False):

@@ -6,6 +6,8 @@ cd "$(dirname "$0")/../.." || exit 1
 mal=0
 corre() { echo; echo "── $1"; shift; "$@" || { echo "✗ FALLÓ"; mal=$((mal + 1)); }; }
 corre "El plano no tiene choques" python3 herramientas/mundo.py revisa
+corre "Las puertas traen todos sus herrajes" node herramientas/pruebas/puertas.cjs
+corre "Los cajones y su tabla van parejos" python3 herramientas/objetos/cajones.py
 corre "De cualquier lugar se llega a cualquier otro" node herramientas/pruebas/paseos.cjs
 corre "Los yates se recorren enteros a pie" node herramientas/pruebas/yates.cjs
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs

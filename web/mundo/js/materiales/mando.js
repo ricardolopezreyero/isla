@@ -53,31 +53,32 @@ const OBEDECEN = { pantalla_lino: {}, pantalla_luz: {}, halo_lampara: {}, halo_f
 // ── Recortes ────────────────────────────────────────────────────────────────────────────────────────────
 // Los cajones y puertas de los muebles vienen pegados a la malla del edificio. Para abrir uno, su frente pintado se borra (sólo ése:
 // una caja en el mundo) y en su lugar se ponen el hueco y el cajón de verdad. Al cerrar se quita el recorte y vuelve el original.
-const CORTES = 6, uCorte = { value: Array.from({ length: CORTES }, () => new THREE.Matrix4()) }, uCortes = { value: 0 }, NINGUNO = { value: 0 }, deCortes = new Map();
-const SE_RECORTAN = new Set(['nogal', 'vidrio_oscuro', 'bronce', 'laton', 'teca']);
+const ABIERTOS = 6, CORTES = 8, uCorte = { value: Array.from({ length: CORTES }, () => new THREE.Matrix4()) }, uCortes = { value: 0 }, NINGUNO = { value: 0 }, uHondos = { value: new Array(CORTES).fill(1) }, SOMEROS = { value: new Array(CORTES).fill(1) }, deCortes = new Map();
+const SE_RECORTAN = new Set(['nogal', 'vidrio_oscuro', 'bronce', 'laton', 'teca', 'lambrin', 'negro', 'acero']);
 export const recortes = {
-  /** `matriz` = marco del mueble en el mundo; `caja` = [x0, y0, z0, x1, y1, z1] en ese marco (x derecha, y frente, z arriba). */
-  pon(clave, matriz, caja) {
+  /** `matriz` = marco del mueble en el mundo; `caja` = [x0, y0, z0, x1, y1, z1] en ese marco (x derecha, y frente, z arriba). `hondo` (m) =
+   *  lo que hay libre tras el frente: hasta ahí se borra también el bulto liso de teca que los muebles de villa llevan adentro para chocar. */
+  pon(clave, matriz, caja, hondo = 0) {
     if (deCortes.has(clave)) return;
     const [x0, y0, z0, x1, y1, z1] = caja, m = new THREE.Matrix4().makeScale((x1 - x0) / 2, (z1 - z0) / 2, (y1 - y0) / 2).setPosition((x0 + x1) / 2, (z0 + z1) / 2, -(y0 + y1) / 2).premultiply(matriz);
-    deCortes.set(clave, m.invert()); reparteCortes();
+    m.invert(); m.hondo = 1 + hondo * 2 / (y1 - y0); deCortes.set(clave, m); reparteCortes();
   },
   quita(clave) { if (deCortes.delete(clave)) reparteCortes(); },
   limpia() { deCortes.clear(); reparteCortes(); },
-  get cuantos() { return deCortes.size; }, CUPO: CORTES,
+  get cuantos() { return deCortes.size; }, CUPO: ABIERTOS,                  // los demás lugares son para los que se están cerrando
 };
-function reparteCortes() { let i = 0; for (const m of deCortes.values()) { if (i >= CORTES) break; uCorte.value[i++].copy(m); } uCortes.value = i; }
+function reparteCortes() { let i = 0; for (const m of deCortes.values()) { if (i >= CORTES) break; uHondos.value[i] = m.hondo; uCorte.value[i++].copy(m); } uCortes.value = i; }
 
 /** Enseña a un material a recortarse. `entero` = el mismo material para las piezas sueltas, que nunca se recortan. */
-export function recortable(m, entero = false) {
+export function recortable(m, entero = false, bulto = false) {
   const antes = m.onBeforeCompile, clave = m.customProgramCacheKey;
   m.onBeforeCompile = function (sh, r) {
     antes?.call(this, sh, r);
-    sh.uniforms.uCorte = uCorte; sh.uniforms.uCortes = entero ? NINGUNO : uCortes;
+    sh.uniforms.uCorte = uCorte; sh.uniforms.uCortes = entero ? NINGUNO : uCortes; sh.uniforms.uHondos = bulto ? uHondos : SOMEROS;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMando;').replace('#include <project_vertex>', VERTICE);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMando; uniform mat4 uCorte[ ${CORTES} ]; uniform int uCortes;`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vMando; uniform mat4 uCorte[ ${CORTES} ]; uniform int uCortes; uniform float uHondos[ ${CORTES} ];`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
-      for ( int i = 0; i < ${CORTES}; i ++ ) { if ( i >= uCortes ) break; vec3 qC = abs( ( uCorte[ i ] * vec4( vMando, 1.0 ) ).xyz ); if ( max( qC.x, max( qC.y, qC.z ) ) < 1.0 ) discard; }`);
+      for ( int i = 0; i < ${CORTES}; i ++ ) { if ( i >= uCortes ) break; vec3 qC = ( uCorte[ i ] * vec4( vMando, 1.0 ) ).xyz; if ( max( abs( qC.x ), abs( qC.y ) ) < 1.0 && qC.z > - 1.0 && qC.z < uHondos[ i ] ) discard; }`);
   };
   m.customProgramCacheKey = function () { return (clave ? clave.call(this) : '') + '|corte'; };
   return m;
@@ -86,7 +87,7 @@ export const seRecorta = nombre => SE_RECORTAN.has(nombre);
 
 /** Enseña a un material de la biblioteca a obedecer el mando (lo llama materiales.js al crearlo). */
 export function obedece(m, nombre) {
-  if (SE_RECORTAN.has(nombre)) return recortable(m);
+  if (SE_RECORTAN.has(nombre)) return recortable(m, false, nombre === 'teca');
   const como = OBEDECEN[nombre]; if (!como) return m;
   const antes = m.onBeforeCompile, clave = m.customProgramCacheKey, l = m.userData.luz, plena = m.emissive && l ? m.emissive.clone().multiplyScalar(l.noche) : null;
   m.onBeforeCompile = function (sh, r) {
