@@ -18,6 +18,7 @@ import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
 import { instalaSombraNubes } from './luz/nubes.js';
+import { instalaCopas } from './luz/luminarias.js';
 import { preparaCarga, estrena, texturasListas, abreTelon } from './nucleo/carga.js';
 import { Horneada } from './luz/horneada.js';
 import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
@@ -76,7 +77,7 @@ function colocaCaminante({ capas, jugador, camara }) {
 async function inicia() {
   avance('Leyendo el plano de la isla…', 0.05);
   await cargaDatos();
-  instalaTono(); if (calidad.nubes) instalaSombraNubes(); if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
+  instalaTono(); if (calidad.nubes) instalaSombraNubes(); if (!q.has('sintechos')) instalaTechos(); if (!q.has('sincopas')) instalaCopas();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const conRevelado = calidad.revelado && !q.has('sinrevelado'), renderer = creaRenderer(conRevelado), lienzo = renderer.domElement;
   const raiz = new THREE.Scene(), camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 60000);

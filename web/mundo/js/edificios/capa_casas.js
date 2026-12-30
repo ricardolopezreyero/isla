@@ -4,7 +4,7 @@
 // caminando: por una escalera de caracol en torno al tronco, por una pasarela colgante desde la ladera, por un
 // puente de cuerdas entre dos árboles o por una torre de escaleras en zigzag.
 // Todo se arma aquí con código (árbol anfitrión incluido) y se junta en UNA malla por material y por casa:
-//   árbol (corteza + follaje, un solo lienzo) · madera · palma · tela · gasa · linternas · piedra · fuego
+//   árbol (corteza + follaje, un solo lienzo) · madera · palma · tela · gasa · piedra · fuego
 // y, sólo de cerca, metal, cristal y agua. Para mover o cambiar una casa: la tabla CASAS.
 // Para otras capas: `asientos`, `sitios` (al pie de cada casa), `miradores` (de pie en la proa) y DESPEJES
 // (lo que la vegetación debe dejar libre: la casa y la ventana de su vista).
@@ -88,7 +88,7 @@ class Taller {
   constructor(casa, mundoM, h0, fino) {
     this.casa = casa; this.mundoM = mundoM; this.h0 = h0; this.fino = fino;
     this.cubos = {}; this.M = new THREE.Matrix4(); this.pila = []; this.giro = 0;
-    this.choque = []; this.asientos = []; this.brillos = []; this.charcos = []; this.luces = []; this.conjuntos = [];
+    this.choque = []; this.asientos = []; this.luminarias = []; this.luces = []; this.conjuntos = [];
     this.azar = azarDe(casa.semilla * 977 + 3); this.du = 0;
   }
   cubo(n) { return this.cubos[n] ??= new Cubo(); }
@@ -258,21 +258,13 @@ class Taller {
   asiento(x, y, z, giro, tipo) { this.asientos.push({ pos: this.pt(x, y, z), rumbo: (((this.casa.mira + this.giro + giro) % 360) + 360) % 360, tipo, grupo: this.casa.id }); }
   /** Un conjunto del catálogo de objetos (modelos/objetos): su frente queda hacia −Z del marco actual. */
   conj(id, x, y, z, giro = 0, v) { this.conjuntos.push({ id, var: v ?? 'ABCD'[(this.casa.semilla + this.conjuntos.length) % 4], pos: this.pt(x, y, z), rumbo: (((this.casa.mira + this.giro + giro) % 360) + 360) % 360 }); }
-  /** Resplandor de una linterna y, si se da `piso`, el charco de luz que deja ahí. */
-  brillo(x, y, z, tam = 1, piso, radio = 1.7, fuerza = 1) { this.brillos.push(this.pt(x, y, z), tam); if (piso !== undefined) this.charcos.push(this.pt(x, piso + 0.035, z), radio, fuerza); }
+  /** Una luminaria de la familia (luz/luminarias.js). (x, y, z) = su base; `piso`: qué suelo alumbra. La dibuja y la enciende capa_luminarias. */
+  lumbre(tipo, x, y, z, piso, fuerza = 1) { this.luminarias.push({ tipo, p: this.pt(x, y, z), piso: piso === undefined ? undefined : this.pt(x, piso, z).y, fuerza, giro: x * 2.4 + z }); }
 
-  /** Linterna de bastidor oscuro con vela; `cuelga` > 0: metros de cuerda hacia arriba. (x, y, z) = base de la linterna. */
+  /** Vela con capelo; `cuelga` > 0: metros de cuerda hacia arriba, y entonces es la copa cerrada, que sólo alumbra hacia abajo. (x, y, z) = su base. */
   linterna(x, y, z, o = {}) {
-    const a = o.tam ?? 0.2, h = a * 1.45, C = this.cubo('luz'), K = this._k(x, y + h / 2, z, 0, o.giro ?? 0.6, 0);
-    for (let k = 0; k < 4; k++) {                                  // cuatro cristales, cada uno con la vela entera
-      const an = k * Math.PI / 2, ca = Math.cos(an), sa = Math.sin(an), q = [];
-      for (const [f, g] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) q.push(this._emite(C, K, ca * a / 2 - sa * f * a / 2, g * h / 2, sa * a / 2 + ca * f * a / 2, ca, 0, sa, f > 0 ? 0 : 0.28, g > 0 ? 0 : 0.4, 1));
-      C.i.push(q[0], q[1], q[2], q[0], q[2], q[3]);
-    }
-    this.en(x, 0, z, -(o.giro ?? 0.6) / RAD, () => this.prisma('madera', [[-a * 0.56, -a * 0.56], [a * 0.56, -a * 0.56], [a * 0.56, a * 0.56], [-a * 0.56, a * 0.56]], y - 0.02, y, { col: HIERRO, sinLados: true }));
-    this.cil('madera', x, y + h + a * 0.2, z, 0.012, a * 0.8, a * 0.4, 4, { ry: (o.giro ?? 0.6) + Math.PI / 4, col: HIERRO });
-    if (o.cuelga) this.tubo('madera', V(x, y + h + a * 0.38, z), V(x, y + h + a * 0.38 + o.cuelga, z), 0.007, 0.007, 3, { col: CUERDA });
-    this.brillo(x, y + h * 0.5, z, o.fuerza ?? 1, o.piso, o.radio ?? 1.7);
+    if (o.cuelga) { this.tubo('madera', V(x, y + 0.30, z), V(x, y + (o.tam ?? 0.2) * 1.83 + o.cuelga, z), 0.007, 0.007, 3, { col: CUERDA }); this.lumbre('copa', x, y, z, o.piso, (o.fuerza ?? 1) * 0.6); }
+    else this.lumbre('capelo', x, y, z, o.piso, o.fuerza ?? 1);
   }
   /** Antorcha baja de jardín: vara, cazoleta y llama. */
   antorcha(x, z, alto = 1.15) {
@@ -280,7 +272,7 @@ class Taller {
     this.tubo('madera', V(x, y - 0.25, z), V(x, y + alto, z), 0.024, 0.02, 5, { col: NOGAL });
     this.cil('madera', x, y + alto + 0.05, z, 0.065, 0.035, 0.12, 7, { col: HIERRO });
     this.cruz('fuego', x, y + alto + 0.08, z, 0.2, 0.3);
-    this.brillo(x, y + alto + 0.2, z, 1.25, y, 2.4, 1.6);
+    this.lumbre('antorcha', x, y + alto + 0.08, z, y);
   }
 }
 
@@ -545,7 +537,7 @@ function brasero(T) {
   T.cil('piedra', 0, 0.02, 0, 0.52, 0.52, 0.04, 20, { tapa: 1 }); for (let k = 0; k < 3; k++) { const a = k * TAU / 3; T.tubo('madera', V(Math.cos(a) * 0.30, 0.03, Math.sin(a) * 0.30), V(Math.cos(a) * 0.22, 0.40, Math.sin(a) * 0.22), 0.016, 0.016, 5, { col: HIERRO }); }
   T.cil('madera', 0, 0.40, 0, 0.36, 0.17, 0.20, 20, { col: HIERRO }); T.cil('madera', 0, 0.45, 0, 0.31, 0.31, 0.01, 18, { col: [0.05, 0.045, 0.04], tapa: 1 }); T.cil('madera', 0, 0.505, 0, 0.385, 0.36, 0.02, 20, { col: HIERRO });
   for (let k = 0; k < 5; k++) { const a = k * TAU / 5 + 0.3; T.tubo('madera', V(Math.cos(a) * 0.25, 0.47, Math.sin(a) * 0.25), V(-Math.cos(a) * 0.04, 0.66, -Math.sin(a) * 0.04), 0.038, 0.030, 7, { col: k % 2 ? OSCURA : NOGAL }); }
-  T.cruz('fuego', 0, 0.48, 0, 0.42, 0.52, 3); T.brillo(0, 0.72, 0, 2.0, 0, 2.8, 1.7); T.chocaCil(0, 0, 0.42, 0, 1.0, 8);
+  T.cruz('fuego', 0, 0.48, 0, 0.42, 0.52, 3); T.lumbre('fogata', 0, 0, 0, 0, 0.6); T.chocaCil(0, 0, 0.42, 0, 1.0, 8);
 }
 /** Campanillas de bambú que cuelgan del alero. */
 function campanillas(T, x, y, z) {
@@ -880,7 +872,7 @@ function construye(T, c) {
   for (const s of [-1, 1]) {
     T.tubo('madera', V(s * px0, H - 0.1, pz0), V(s * px0, H + 2.15, pz0), 0.07, 0.055, 8, { col: TECA });
     T.viga('madera', V(s * (px0 - 0.08), H + 2.05, pz0 + 0.08), V(s * (px0 + 0.36), H + 2.05, pz0 - 0.36), 0.05, 0.05, { col: NOGAL });   // el farol cuelga hacia afuera: no estorba la vista
-    T.linterna(s * (px0 + 0.32), H + 1.55, pz0 - 0.32, { cuelga: 0.14 }); T.charcos.push(T.pt(s * (px0 - 0.5), H + 0.035, pz0 + 0.5), 1.6, 0.9);
+    T.linterna(s * (px0 + 0.32), H + 1.55, pz0 - 0.32, { cuelga: 0.14, piso: H });
     if (!(c.firma === 'red' && s === 1)) baranda(T, s * q0x, q0z, s * px0, pz0, H, { sinA: true, sinB: true });
   }
   baranda(T, -px0, pz0, px0, pz0, H, { sinA: true, sinB: true });
@@ -1028,37 +1020,6 @@ function construye(T, c) {
   return { H, pie, ult, ruta, mirador, rumboLlegada: llegada + 180 };
 }
 
-// ── Resplandor de las linternas y charcos de luz en el piso (una malla cada uno para las seis casas) ──
-function resplandor(brillos) {
-  const n = brillos.length / 2, pos = new Float32Array(n * 3), tam = new Float32Array(n), g = new THREE.BufferGeometry();
-  for (let i = 0; i < n; i++) { const p = brillos[i * 2]; pos.set([p.x, p.y, p.z], i * 3); tam[i] = brillos[i * 2 + 1]; }
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('tam', new THREE.BufferAttribute(tam, 1));
-  const m = new THREE.Points(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uF: { value: 0 }, uAlto: { value: 720 }, uT: { value: 0 } },
-    vertexShader: 'attribute float tam; uniform float uAlto, uT, uF; varying float vF; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; float fuego = step(1.22, tam); vF = mix(uF, 0.3 + 0.7 * uF, fuego) * (1.0 - fuego * 0.18 * sin(uT * 9.0 + position.x * 3.0) * sin(uT * 5.3 + position.z)); gl_PointSize = clamp(uAlto * 1.25 * tam / -mv.z, 2.0, 220.0); }',
-    fragmentShader: 'varying float vF; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.6); gl_FragColor = vec4(vec3(1.0, 0.6, 0.26) * a * vF, 1.0); }',
-  }));
-  m.frustumCulled = false; m.renderOrder = 4; m.name = 'casas:resplandor';
-  return m;
-}
-function charcosDeLuz(items) {
-  const n = items.length / 3, P = new Float32Array(n * 12), U = new Float32Array(n * 12), I = [];
-  for (let i = 0; i < n; i++) {
-    const p = items[i * 3], r = items[i * 3 + 1], f = items[i * 3 + 2];
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], k) => { P.set([p.x + a * r, p.y, p.z + b * r], i * 12 + k * 3); U.set([a, b, f], i * 12 + k * 3); });
-    I.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('dato', new THREE.BufferAttribute(U, 3)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uF: { value: 0 }, uT: { value: 0 } },
-    vertexShader: 'attribute vec3 dato; varying vec3 vD; void main(){ vD = dato; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform float uF, uT; varying vec3 vD; void main(){ float a = pow(max(0.0, 1.0 - length(vD.xy)), 2.2); float fuego = step(1.5, vD.z); float k = mix(uF, 0.12 + 0.88 * uF, fuego) * (1.0 + fuego * 0.12 * sin(uT * 8.0) * sin(uT * 5.1 + 1.3)); gl_FragColor = vec4(vec3(1.0, 0.52, 0.2) * a * k * min(vD.z, 1.4) * 0.5, 1.0); }',
-  }));
-  m.frustumCulled = false; m.renderOrder = 3; m.name = 'casas:charcos';
-  return m;
-}
-
 // ── La capa ─────────────────────────────────────────────────────────────────────────────────
 export async function monta(mundo) {
   const fino = mundo.calidad.nombre !== 'baja';
@@ -1066,14 +1027,14 @@ export async function monta(mundo) {
   const arb = materialArbol(await cargaFlora(mundo.calidad)); azulejos();
   const MAT = {
     arbol: arb.m, madera: clon('teca'), paja: clon('paja'), tela: clon('tela_blanca'), gasa: clon('gasa', { opacity: 0.34 }),
-    luz: material('linterna'), piedra: material('piedra_bola'), fuego: material('luz_fuego'),
+    piedra: material('piedra_bola'), fuego: material('luz_fuego'),
     metal: material('bronce'), vidrio: material('vidrio'), agua: material('agua_tina'),
   };
-  const RANGO = { arbol: 1e9, madera: 1400, paja: 1e9, tela: 250, gasa: 200, luz: 600, piedra: 140, fuego: 400, metal: 60, vidrio: 45, agua: 120 };   // hasta dónde se dibuja cada malla (m)
+  const RANGO = { arbol: 1e9, madera: 1400, paja: 1e9, tela: 250, gasa: 200, piedra: 140, fuego: 400, metal: 60, vidrio: 45, agua: 120 };   // hasta dónde se dibuja cada malla (m)
   const SOMBRA = /^(arbol|madera|paja)$/;
 
   const grupo = new THREE.Group(); grupo.name = 'casas';
-  const casas = [], asientos = [], conjuntos = [], sitios = [], miradores = [], brillos = [], charcos = [], rutas = {};
+  const casas = [], asientos = [], conjuntos = [], sitios = [], miradores = [], luminarias = [], rutas = {};
   let tris = 0;
   for (const c of CASAS) {
     const h0 = altura(c.e, c.n), g = new THREE.Group(); g.name = c.id;
@@ -1096,8 +1057,7 @@ export async function monta(mundo) {
     const aMundo = p => p.clone().applyMatrix4(g.matrixWorld);
     for (const q of T.conjuntos) conjuntos.push({ ...q, pos: aMundo(q.pos) });
     for (const a of T.asientos) asientos.push({ pos: aMundo(a.pos), rumbo: a.rumbo, tipo: a.tipo, grupo: a.grupo });
-    for (let i = 0; i < T.brillos.length; i += 2) brillos.push(aMundo(T.brillos[i]), T.brillos[i + 1]);
-    for (let i = 0; i < T.charcos.length; i += 3) charcos.push(aMundo(T.charcos[i]), T.charcos[i + 1], T.charcos[i + 2]);
+    for (const l of T.luminarias) { const p = aMundo(l.p); luminarias.push({ tipo: l.tipo, x: p.x, y: p.y, z: p.z, giro: l.giro, piso: l.piso === undefined ? undefined : l.piso + h0, fuerza: l.fuerza, zona: 'casa:' + c.id }); }
     for (const [p, f] of T.luces) mundo.capas.luces?.agrega?.(aMundo(p), f);
     const [se, sn] = aMapa(c, info.ult[0], info.ult[1]), [me, mn] = aMapa(c, info.mirador[0], info.mirador[1]);
     sitios.push({ id: c.id, nombre: c.nombre, e: +se.toFixed(1), n: +sn.toFixed(1), h: +altura(se, sn).toFixed(2), rumbo: (((c.mira + info.rumboLlegada) % 360) + 360) % 360 });
@@ -1107,29 +1067,24 @@ export async function monta(mundo) {
     casas.push({ c, g, mallas, centro: V(c.e, h0 + c.alto, -c.n) });
     grupo.add(g);
   }
-  const brillo = resplandor(brillos), charco = charcosDeLuz(charcos);
-  grupo.add(brillo, charco);
   mundo.escena.add(grupo);
 
   for (const a of asientos) {
     const rec = a.tipo === 'cama' || a.tipo === 'hamaca';
     mundo.interacciones.push({ pos: a.pos, radio: rec ? 1.5 : 1.3, texto: rec ? 'Recostarse' : 'Sentarse', accion: () => mundo.capas.yo?.sienta(a.pos, a.rumbo, rec ? 1 : 0) });
   }
-  console.info(`[casas] ${casas.length} casas del árbol · ${Math.round(tris / 1000)} mil triángulos · ${asientos.length} asientos (${asientos.filter(a => a.tipo === 'cama').length} plazas de cama) · ${brillos.length / 2} linternas`);
+  console.info(`[casas] ${casas.length} casas del árbol · ${Math.round(tris / 1000)} mil triángulos · ${asientos.length} asientos (${asientos.filter(a => a.tipo === 'cama').length} plazas de cama) · ${luminarias.length} luminarias`);
 
   let espera = 0;
   const _sv = new THREE.Vector3();
   return {
-    casas: CASAS, fichas: CASAS.map(c => ({ e: c.e, n: c.n, radio: 30, nombre: c.ficha[0], texto: c.ficha[1] })), asientos, conjuntos, sitios, miradores, rutas, despejes: DESPEJES, triangulos: tris,   // rutas: por dónde se sube a cada casa, del pie a la proa
+    casas: CASAS, fichas: CASAS.map(c => ({ e: c.e, n: c.n, radio: 30, nombre: c.ficha[0], texto: c.ficha[1] })), asientos, conjuntos, sitios, miradores, luminarias, rutas, despejes: DESPEJES, triangulos: tris,   // rutas: por dónde se sube a cada casa, del pie a la proa
     actualiza(dt, t) {
       const amb = mundo.amb, cam = mundo.camara.position;
       if (!mundo.capas.edificios) actualizaMateriales(amb, t);        // si se carga sola (pruebas), ella misma enciende sus linternas
       if (!mundo.capas.vegetacion) uViento.value = t;
       arb.U.uSolV.value.copy(amb.dirSol).transformDirection(mundo.camara.matrixWorldInverse);
       arb.U.uSolC.value.copy(amb.sol.color).multiplyScalar(amb.sol.intensity);
-      const k = amb.luces;
-      brillo.visible = k > 0.02; brillo.material.uniforms.uF.value = k * 0.5; brillo.material.uniforms.uT.value = t; brillo.material.uniforms.uAlto.value = mundo.renderer.domElement.height;
-      charco.visible = k > 0.02; charco.material.uniforms.uF.value = k; charco.material.uniforms.uT.value = t;
       espera -= dt;
       if (espera > 0) return;
       espera = 0.4;

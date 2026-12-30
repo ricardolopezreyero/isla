@@ -22,6 +22,7 @@ export const CAPAS = [
   { nombre: 'vegetacion', sombra: 'mece', afuera: true, texto: 'Sembrando palmeras, selva y jardines…', ruta: 'naturaleza/capa_vegetacion.js' },
   { nombre: 'pasto', sombra: 'no', afuera: true, texto: 'Sembrando el pasto, hoja por hoja…', ruta: 'naturaleza/capa_pasto.js' },
   { nombre: 'casas', sombra: 'fija', afuera: true, texto: 'Subiendo las casas del árbol…', ruta: 'edificios/capa_casas.js' },
+  { nombre: 'luminarias', sombra: 'no', afuera: true, texto: 'Encendiendo los faroles, uno por uno…', ruta: 'luz/capa_luminarias.js' },
   { nombre: 'objetos', sombra: 'no', texto: 'Poniendo las mesas y tendiendo las toallas…', ruta: 'objetos/capa_objetos.js' },
   { nombre: 'brisa', sombra: 'no', texto: 'Abriendo las celosías a la brisa…', ruta: 'edificios/capa_brisa.js' },
   { nombre: 'agua', sombra: 'no', texto: 'Abriendo las llaves del agua…', ruta: 'edificios/capa_agua.js' },

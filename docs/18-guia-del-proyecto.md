@@ -60,6 +60,7 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 |---|---|---|
 | Un material en toda la isla | su receta en `materiales/materiales.js` | nada |
 | Sol, cielo, niebla y tono según la hora | `luz/cielo.js` | nada |
+| **Poner una luz de afuera**, o cambiar cómo son los faroles, velas y antorchas | la lista `luminarias` de su capa, o `K.luminaria` en el edificio; la familia está en `luz/luminarias.js` ([cómo](19-cielo-oscuro.md)) | `node herramientas/pruebas/luces.cjs`: ninguna luz mira al cielo |
 | Las nubes: cuántas, altura, tamaño, velocidad, sombra y cuántas a cada hora | la tabla `NUBES` de `luz/nubes.js` (también se mueven en el panel) | fotos a 7, 13, 18 y 22 h |
 | La forma de las nubes · cuánto pesan por equipo | `luz/nubes_glsl.js` · el renglón `nubes` de `nucleo/ajustes.js` | `frio.cjs`, y comparar con `?nubes=0` |
 | Los interiores más claros o más oscuros | `HORNO.ajuste` en `luz/horneada.js` | nada |
@@ -180,6 +181,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se ve igual o mejor? | `ISLA_GPU=1 GENTE=0 node herramientas/pruebas/fotos.cjs <carpeta>` antes y después; `HORA=21` para la noche |
 | ¿Se movió algo que no debía? | `node herramientas/pruebas/vecindad.cjs` · `huella.cjs antes.json` y `huella.cjs despues.json antes.json` |
 | ¿Las mariposas, las aves y los búhos hacen lo suyo? (secciones, 15:33, noche) | `node herramientas/pruebas/fauna.cjs baja` |
+| ¿Alguna luz de afuera mira al cielo o no tiene tapa? | `luces.cjs` |
 | ¿Algo congela la imagen por entrar sin prepararse? | `frio.cjs alta` |
 | ¿Abre aunque el internet falle? | `red.cjs baja` |
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |

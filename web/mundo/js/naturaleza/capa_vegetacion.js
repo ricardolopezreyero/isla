@@ -55,25 +55,6 @@ class Obra {
 }
 
 
-/** Charcos de luz cálida en el piso (linternas, fogatas): una sola malla aditiva. items = [Vector3, radio, fuerza]… */
-function charcosDeLuz(items) {
-  const n = items.length / 3, P = new Float32Array(n * 12), U = new Float32Array(n * 12), I = [];
-  for (let i = 0; i < n; i++) {
-    const p = items[i * 3], r = items[i * 3 + 1], f = items[i * 3 + 2];
-    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], k) => { P.set([p.x + a * r, p.y, p.z + b * r], i * 12 + k * 3); U.set([a, b, f], i * 12 + k * 3); });
-    I.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('dato', new THREE.BufferAttribute(U, 3)); g.setIndex(I);
-  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, uniforms: { uF: { value: 0 }, uT: { value: 0 } },
-    vertexShader: 'attribute vec3 dato; varying vec3 vD; void main(){ vD = dato; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform float uF, uT; varying vec3 vD; void main(){ float a = pow(max(0.0, 1.0 - length(vD.xy)), 2.2); float fuego = step(1.5, vD.z); float k = mix(uF, 0.12 + 0.88 * uF, fuego) * (1.0 + fuego * 0.12 * sin(uT * 8.0) * sin(uT * 5.1 + 1.3)); gl_FragColor = vec4(vec3(1.0, 0.52, 0.2) * a * k * min(vD.z, 1.4) * 0.5, 1.0); }',
-  }));
-  m.frustumCulled = false; m.renderOrder = 3; m.name = 'charcos_de_luz';
-  return m;
-}
-
 export async function monta(mundo) {
   const [mk, sv, indice, escaneo] = await Promise.all([
     pixeles('./datos/mascaras.png'), pixeles('./datos/selva.png'),
@@ -230,15 +211,10 @@ export async function monta(mundo) {
   }
 
   // ── 0) Rincones para platicar: se eligen primero para que el jardín se acomode a su alrededor ──────────
-  const obra = new Obra(), asientos = [], linternas = [], rincones = [], plataformas = [], charcos = [];
+  const obra = new Obra(), asientos = [], luminarias = [], rincones = [], plataformas = [];
   let grupoAsiento = 0;
   const asiento = (x, y, z, giro, tipo = 'banco') => { asientos.push({ pos: obra.punto(x, y, z), rumbo: ((obra.mira + giro) % 360 + 360) % 360, grupo: grupoAsiento, tipo }); };
-  const linterna = (x, y, z) => {
-    obra.cil('negro', x, y + 0.015, z, 0.075, 0.085, 0.03, 8); obra.caja('luz_farol', x, y + 0.17, z, 0.13, 0.26, 0.13);
-    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) obra.caja('negro', x + a * 0.07, y + 0.17, z + b * 0.07, 0.014, 0.28, 0.014);
-    obra.cil('negro', x, y + 0.335, z, 0.02, 0.11, 0.06, 4, 0, Math.PI / 4);
-    linternas.push(obra.punto(x, y + 0.2, z)); charcos.push(obra.punto(x, 0.085, z), y > 0.2 ? 2.4 : 1.7, 1);
-  };
+  const linterna = (x, y, z, tipo = 'capelo') => { const p = obra.punto(x, y, z); luminarias.push({ tipo, x: p.x, y: p.y, z: p.z, giro: p.x * 3, piso: obra.punto(x, 0, z).y, zona: 'rincon:' + rincones.length }); };      // vela con capelo: la dibuja luz/capa_luminarias.js
   const mesita = (x, z, alto = 0.36, piedra = false) => { if (piedra) obra.cil('piedra_volcanica', x, alto / 2, z, 0.36, 0.4, alto, 9); else { obra.cil('teca', x, alto, z, 0.34, 0.34, 0.04, 18); obra.cil('negro', x, alto / 2, z, 0.03, 0.2, alto, 8); } };
   const sillon = (x, z, giro, cojin = 'tela_turquesa') => obra.con(x, z, giro, () => {
     obra.caja('teca', 0, 0.13, 0, 0.84, 0.07, 0.8);
@@ -296,7 +272,7 @@ export async function monta(mundo) {
       for (const a of [-1, 1]) { for (const b of [-1, 1]) obra.caja('teca', a * 2.1, 1.33, b * 1.6, 0.14, 2.55, 0.14); obra.caja('teca', 0, 2.63, a * 1.6, 4.7, 0.16, 0.1); }
       for (let k = 0; k < 9; k++) obra.caja('teca', -2.2 + k * 0.55, 2.76, 0, 0.07, 0.11, 3.7);
       sofa(0, 1.15, 0); sofa(0, -1.15, 180, 'tela_turquesa');
-      obra.caja('teca', 0, 0.3, 0, 1.0, 0.05, 0.55); obra.caja('negro', 0, 0.17, 0, 0.7, 0.24, 0.3); linterna(0, 0.325, 0); linterna(-2.0, 0.06, -1.5); linterna(2.0, 0.06, 1.5);
+      obra.caja('teca', 0, 0.3, 0, 1.0, 0.05, 0.55); obra.caja('negro', 0, 0.17, 0, 0.7, 0.24, 0.3); linterna(0, 0.325, 0); for (const a of [-1, 1]) linterna(a * 1.1, 2.5, 0, 'luna');
     },
     troncos(o) {                                     // rueda de troncos en un claro de la selva
       for (let k = 0; k < 4; k++) { const a = k * 90 + 45; obra.con(Math.sin(a * Math.PI / 180) * 1.5, -Math.cos(a * Math.PI / 180) * 1.5, a + 180, () => { obra.cil('madera_oscura', 0, 0.2, 0, 0.21, 0.23, 1.25, 9, 0, 0, Math.PI / 2); obra.caja('lino', 0, 0.43, 0, 0.7, 0.05, 0.34); asiento(0, 0.45, -0.02, 0, 'banco'); }); }
@@ -712,23 +688,10 @@ export async function monta(mundo) {
     enj.listo(1);
   }
 
-  // d) Rincones: muebles, losas que se pisan, y el resplandor de cada linterna
+  // d) Rincones: muebles y losas que se pisan
   const gR = new THREE.Group(); gR.name = 'rincones';
   for (const g of plataformas) mundo.colisiones.agrega(g);
   obra.mallas(gR);
-  let brillo = null;
-  if (linternas.length) {
-    const gp = new THREE.BufferGeometry();
-    gp.setAttribute('position', new THREE.Float32BufferAttribute(linternas.flatMap(p => [p.x, p.y, p.z]), 3));
-    brillo = new THREE.Points(gp, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uF: { value: 0 }, uAlto: { value: 720 } },
-      vertexShader: 'uniform float uAlto; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(uAlto * 1.5 / -mv.z, 2.0, 160.0); }',
-      fragmentShader: 'uniform float uF; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.6); gl_FragColor = vec4(vec3(1.0, 0.62, 0.28) * a * uF, 1.0); }',
-    }));
-    brillo.frustumCulled = false; brillo.renderOrder = 4;
-    gR.add(brillo);
-  }
-  const charco = charcos.length ? charcosDeLuz(charcos) : null; if (charco) gR.add(charco);
   mundo.escena.add(gR);
   for (const a of asientos) mundo.interacciones.push({ pos: a.pos, radio: 1.6, texto: a.tipo === 'hamaca' ? 'Recostarse' : 'Sentarse', accion: () => mundo.capas.yo?.sienta(a.pos, a.rumbo, a.tipo === 'hamaca' ? 1 : 0) });
 
@@ -760,7 +723,7 @@ export async function monta(mundo) {
   return {
     // Dónde crece qué: lo usa capa_pasto para sembrar hoja por hoja
     suelo: { arena, roca, jardin, selva, distCalle, despejado, enHuellas, huellasCerca: (e, n, r) => huellas.filter(h => (h.e - e) ** 2 + (h.n - n) ** 2 < (h.r + r + 4) ** 2) },
-    total: NP, cuenta, siembra: { x: PX, z: PZ, cual: PV }, asientos, rincones, huertos,
+    total: NP, cuenta, siembra: { x: PX, z: PZ, cual: PV }, asientos, rincones, luminarias, huertos,
     puntos: { flores, frutales, claros },
     get cerca() { return enj.vistas; }, enjambre: enj, desmonta: () => enj.desmonta(),
     actualiza(dt, t) {
@@ -768,8 +731,6 @@ export async function monta(mundo) {
       const amb = mundo.amb, cam = mundo.camara.position, U = F.mat.U;
       U.uSolV.value.copy(amb.dirSol).transformDirection(mundo.camara.matrixWorldInverse);
       U.uSolC.value.copy(amb.sol.color).multiplyScalar(amb.sol.intensity);
-      if (brillo) { const k = amb.luces; brillo.visible = k > 0.02; brillo.material.uniforms.uF.value = k * 0.85; brillo.material.uniforms.uAlto.value = mundo.renderer.domElement.height; }
-      if (charco) { charco.visible = amb.luces > 0.02; charco.material.uniforms.uF.value = amb.luces; }
       espera -= dt; U.uOjo.value.copy(cam);
       if (espera <= 0) {
         espera = 0.2;
