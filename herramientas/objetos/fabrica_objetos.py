@@ -225,8 +225,8 @@ def main():
         f["conjuntos"] = sorted(set(ajenos) | usos.get(id_, set()))
         objetos.append(f)
     for o in objetos:                         # usos nuevos de objetos de otras familias
-        if o["familia"] not in pedir and o["id"] in usos:
-            o["conjuntos"] = sorted(set(o["conjuntos"]) | usos[o["id"]])
+        if o["familia"] not in pedir:         # y fuera los conjuntos que ya no existen
+            o["conjuntos"] = sorted({c for c in o["conjuntos"] if c in indice} | usos.get(o["id"], set()))
     objetos.sort(key=lambda o: (o["familia"], o["sub"], o["id"]))
     fams = {}
     for o in objetos:

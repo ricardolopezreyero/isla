@@ -230,7 +230,7 @@ def servilletas_lino(o, d):
 def portavasos_piedra(o):
     for i in range(6):
         with o.en(.0010 * math.sin(i * 2), .0010 * math.cos(i * 3), i * .0074, rz=i * 23):
-            o.revolucion([(0, 0), (.0430, 0), (.0450, .0010), (.0450, .0056), (.0435, .0068), (0, .0068)], "brillo", 30, lambda P, k=i: np.clip(np.outer(.66 + .10 * np.sin(P[:, 0] * 120 + P[:, 1] * 60 + k) + .22 * np.exp(-((np.sin(P[:, 0] * 46 + P[:, 1] * 80 + k)) / .22) ** 2), [.80, 1.02, .96]), 0, 1)); o.revolucion([(.0452, .0020), (.0454, .0033), (.0452, .0046)], "metal", 30, M_ORO)
+            o.revolucion([(0, 0), (.0430, 0), (.0450, .0010), (.0450, .0056), (.0435, .0068), (0, .0068)], "brillo", 44, lambda P, k=i: np.clip(np.outer(.66 + .10 * np.sin(P[:, 0] * 120 + P[:, 1] * 60 + k) + .22 * np.exp(-((np.sin(P[:, 0] * 46 + P[:, 1] * 80 + k)) / .22) ** 2), [.80, 1.02, .96]), 0, 1)); o.revolucion([(.0452, .0020), (.0454, .0033), (.0452, .0046)], "metal", 30, M_ORO)
 
 
 @pieza("cerillos_largos", "los cerillos largos", "Para velas hondas y chimeneas tímidas. El tubo tiene el volcán, claro.", "cocina", mano="pie", acostada=True, gracia="prende", sonido="cerillo")
@@ -310,3 +310,39 @@ def molde_galletas(o):
             for k, inv in ((1.0, False), (.975, True)):
                 o.malla([(*(q * k), z) for z in (0, .021) for q in Q], [t for i in range(n) for t in ((i, (i + 1) % n, n + (i + 1) % n), (i, n + (i + 1) % n, n + i))], "metal", c, 30)
             o.tubo([(*q, .0210) for q in Q], .0009, "metal", 4, c, cerrado=True)
+
+
+def _mango_largo(o, r0, L, z, c, w=.0095):
+    """Mango de sartén: remachado al borde, sube un poco y termina en ojo para colgar."""
+    with o.en(0, 0, z - .0015):
+        o.extrusion([(-.010, -r0 - .020), (.010, -r0 - .020), (.022, -r0 + .004), (-.022, -r0 + .004)], .0030, "metal", c, bisel=.0008, fondo=True)
+    o.tubo([(0, -r0 - .012, z), (0, -r0 - L * .35, z + .012), (0, -r0 - L * .75, z + .024), (0, -r0 - L, z + .026)], [w * .75, w * .80, w, w * .92], "metal", 10, c, aplasta=.42)
+    o.tubo([(.0085 * math.cos(a), -r0 - L - .008 + .0085 * math.sin(a), z + .026) for a in [i * PI / 7 for i in range(14)]], .0024, "metal", 5, c, cerrado=True)
+    for s in (-1, 1):
+        with o.en(s * .012, -r0 + .001, z + .0012):
+            o.esfera(.0032, "metal", 8, 4, c)
+
+
+@pieza("sarten_vacia", "", "Colgada se ve bien; en la lumbre, mejor. No se lava: se consiente.", "cocina",
+       {"cobre": ("el sartén de cobre", ("metal", "#c97a52", "#e2ded2", M_ORO)), "hierro": ("el sartén de hierro negro", ("mate", "#1f2022", "#29292b", "#2a2a2d"))}, sonido="copa_mesa")
+def sarten_vacia(o, k):
+    m, fuera, dentro, mango = k; R = .112
+    o.revolucion([(0, 0), (R * .74, 0), (R * .80, .003), (R * .93, .026), (R, .042), (R * 1.01, .0435)], m, 48, fuera, suave=70)
+    o.revolucion([(R * 1.01, .0435), (R * .985, .0432), (R * .91, .027), (R * .775, .0052), (R * .72, .0032), (0, .0032)], "metal" if m == "metal" else m, 48, dentro, suave=70)
+    _mango_largo(o, R, .185, .036, mango)
+
+
+@pieza("cazuela_tapa", "", "Fuego bajito, tapa puesta y dejarla platicar sola toda la tarde.", "cocina",
+       {"cobre": ("la cazuela de cobre", ("metal", "#c97a52", M_ORO)), "esmalte": ("la cazuela esmaltada", ("brillo", "#1f6f74", M_ORO))}, sonido="copa_mesa")
+def cazuela_tapa(o, k):
+    m, c, asa = k; R = .108; H = .088
+    o.revolucion([(0, 0), (R * .90, 0), (R * .97, .004), (R, .014), (R, H - .006), (R * 1.025, H)], m, 44, c, suave=60)
+    o.revolucion([(R * 1.03, H + .0004), (R * 1.03, H + .0040), (R * .97, H + .0085), (R * .62, H + .0170), (R * .16, H + .0215), (0, H + .0218)], m, 44, c, suave=60)
+    o.tubo([(R * 1.028 * math.cos(a), R * 1.028 * math.sin(a), H + .0006) for a in [i * PI / 22 for i in range(44)]], .0012, "metal", 5, mezcla(c, "#ffffff", .45) if m == "brillo" else asa, cerrado=True)
+    with o.en(0, 0, H + .0212):
+        o.revolucion([(0, 0), (.0070, 0), (.0058, .007), (.0085, .012), (.0140, .0165), (.0140, .0195), (.0090, .0225), (0, .0230)], "metal", 24, asa)
+    for s in (-1, 1):
+        o.tubo(curva([(s * R * .98, -.030, H * .70), (s * (R + .020), -.026, H * .74), (s * (R + .028), 0, H * .75), (s * (R + .020), .026, H * .74), (s * R * .98, .030, H * .70)], 4), .0048, "metal", 9, asa)
+        for y in (-.030, .030):
+            with o.en(s * (R - .001), y, H * .70, ry=90 * s):
+                o.cilindro(.0085, .0030, "metal", 14, asa)

@@ -168,7 +168,7 @@ export function montaUI(mundo) {
   punto.setAttribute('aria-hidden', 'true'); punto.tabIndex = -1;
   raiz.append(punto, pide);
   let actual = null, esperaI = 0;
-  const _pp = new mundo.THREE.Vector3();
+  const _pp = new mundo.THREE.Vector3(), _pd = new mundo.THREE.Vector3();
   const usa = () => {
     const yo = mundo.capas.yo;
     if (yo?.sentado && !actual) { yo.levanta(); esperaI = 0; return; }
@@ -178,11 +178,12 @@ export function montaUI(mundo) {
   };
   pide.onclick = punto.onclick = e => { e.stopPropagation(); usa(); };
   const teclea = tactil ? '' : '<kbd>E</kbd>';
-  mundo.renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement && (actual || mundo.capas.yo?.sentado)) usa(); });
+  mundo.renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement && !jugador.desvia && (actual || mundo.capas.yo?.sentado)) usa(); });
   function buscaInteraccion() {
     const yo = jugador.mapa, r = yo.rumbo * Math.PI / 180, fx = Math.sin(r), fz = -Math.cos(r);
     let mejor = null, pm = 1e9;
     if (!jugador.libre) for (const it of mundo.interacciones) {
+      if (it.manda) { mejor = it; pm = 0; break; }                    // lo que se trae en la mano va primero: soltarlo
       const dx = it.pos.x - yo.e, dz = it.pos.z + yo.n, R = it.radio || 1.6;
       if (dx > R || dx < -R || dz > R || dz < -R || Math.abs(it.pos.y - yo.h) > 2.6) continue;
       const d = Math.hypot(dx, dz);
@@ -192,6 +193,10 @@ export function montaUI(mundo) {
         const lado = Math.abs(Math.atan2(dx * fz - dz * fx, dx * fx + dz * fz)) * Math.min(1, d / 0.5), alto = Math.abs(Math.atan2(it.pos.y - mundo.camara.position.y, Math.max(0.3, d)) - jugador.incl);
         const ang = Math.hypot(lado, alto * 0.55); if (ang > 0.62) continue;
         nota = 0.12 * d + ang * 1.25;
+        if (it.fino) {                                                // y las que están juntitas en un cajón, por el ángulo exacto
+          _pp.copy(it.pos).sub(mundo.camara.position).normalize(); const ex = Math.acos(Math.min(1, _pp.dot(mundo.camara.getWorldDirection(_pd)))); if (ex > 0.34) continue;
+          nota = 0.06 * d + ex * 1.25;
+        }
       } else {
         const frente = d < 0.6 ? 1 : (dx * fx + dz * fz) / d;
         if (frente < 0.15) continue;
@@ -201,7 +206,7 @@ export function montaUI(mundo) {
       if (nota < pm) { pm = nota; mejor = it; }
     }
     actual = mejor;
-    const sentado = mundo.capas.yo?.sentado && !(mejor?.punto && pm < 0.45);      // sentado también se puede prender la lámpara de junto si la miras
+    const sentado = mundo.capas.yo?.sentado && !(mejor?.punto && pm < 0.45) && !mejor?.manda;      // sentado también se puede prender la lámpara de junto si la miras
     if (sentado) actual = null;
     const txt = sentado ? 'Levantarte' : mejor ? (typeof mejor.texto === 'function' ? mejor.texto(mejor) : mejor.texto) : '';
     pide.classList.toggle('oculto', !txt);

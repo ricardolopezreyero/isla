@@ -42,6 +42,7 @@ export class Jugador {
     this.palanca = new THREE.Vector2();
     this.activo = false;
     this.pasos = 0;
+    this.desvia = null;                    // con algo en la mano (objetos/cajones.js): f(dx, dy, dedo) → true si el arrastre lo giró y no hay que voltear la cabeza
     this.guia = null;                      // de paseo: hacia dónde caminar solo
     this._mando = this._miro = -9;         // cuándo movió por última vez las teclas y la vista
     // Nado
@@ -90,7 +91,7 @@ export class Jugador {
     d.addEventListener('click', () => { if (!this.tactil && document.pointerLockElement !== d) d.requestPointerLock?.(); });
     document.addEventListener('pointerlockchange', () => { this.activo = document.pointerLockElement === d; this.alCapturar?.(this.activo); });
     addEventListener('mousemove', e => {
-      if (document.pointerLockElement !== d) return;
+      if (document.pointerLockElement !== d || this.desvia?.(e.movementX, e.movementY, false)) return;
       this._miro = this._reloj;
       this.rumbo += e.movementX * 0.0022;
       this.incl = THREE.MathUtils.clamp(this.incl - e.movementY * 0.0022, -1.45, 1.45);
@@ -106,7 +107,7 @@ export class Jugador {
       for (const t of e.changedTouches) {
         const q = toques.get(t.identifier); if (!q) continue;
         if (q.izq) this.palanca.set(THREE.MathUtils.clamp((t.clientX - q.x0) / 60, -1, 1), THREE.MathUtils.clamp((t.clientY - q.y0) / 60, -1, 1));
-        else { this._miro = this._reloj; this.rumbo += (t.clientX - q.x) * 0.005; this.incl = THREE.MathUtils.clamp(this.incl - (t.clientY - q.y) * 0.005, -1.45, 1.45); }
+        else if (!this.desvia?.(t.clientX - q.x, t.clientY - q.y, true)) { this._miro = this._reloj; this.rumbo += (t.clientX - q.x) * 0.005; this.incl = THREE.MathUtils.clamp(this.incl - (t.clientY - q.y) * 0.005, -1.45, 1.45); }
         q.x = t.clientX; q.y = t.clientY;
       }
       e.preventDefault();

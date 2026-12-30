@@ -25,7 +25,9 @@ for _k, _f, _t, _n, _s in (("marea", "#14304e", "#f2ead2", "palos", "MAREA · 20
        {"marea": ("el reloj de buzo", ("marea", M_PLATA, "#2a4a6a", "metal", "#f2ead2")), "clasico": ("el reloj de vestir", ("clasico", M_ORO, "#4a2412", "cuero", "#2a2420")), "noche": ("el reloj de media noche", ("noche", M_ROSA, "#1a1a1d", "cuero", "#e3b25a"))}, gracia="reloj", sonido="reloj")
 def reloj_pulsera(o, d):
     k, m, c, tipo, ag = d
-    o.mullido(.056, .062, .044, "terciopelo", "#efe6d6", r=.019, n=(4, 4, 4), infla=.002)
+    def cojin(u, v):                                                    # un rollito de terciopelo, con las puntas redondas
+        t = 2 * v - 1; f = max(0.0, 1 - abs(t) ** 3.2) ** .45; a = 2 * PI * u; return (.0300 * t, .0325 * f * math.sin(a), .0232 + .0232 * f * math.cos(a))
+    o.rejilla(cojin, 26, 12, "terciopelo", "#efe6d6")
     def correa(u, v, e):
         a = math.radians(24 + 312 * u); r1, r2 = .0355 + e, .0262 + e; w = .0105 + .0012 * abs(math.cos(a)); return ((v - .5) * 2 * w, r1 * math.sin(a), .0232 + r2 * math.cos(a))
     if tipo == "metal":
@@ -87,7 +89,7 @@ def _perlas(o, P, r, col="#f4ece0"):
     for i in range(n + 1):
         t = i / n * L[-1]; q = [np.interp(t, L, P[:, k]) for k in range(3)]; e = r * (.86 + .14 * math.sin(PI * i / n))
         with o.en(q[0], q[1], q[2] - e):
-            o.esfera(e, "brillo", 7, 4, mezcla(col, ("#f2d9cc", "#dfe6e4")[i % 2], .25))
+            o.esfera(e, "brillo", 9, 4, mezcla(col, ("#f2d9cc", "#dfe6e4")[i % 2], .25))
 
 
 @pieza("collar_perlas", "", "Perla por perla, con un nudo entre cada una: si se rompe, sólo se pierde una historia.", "vestidor", {"blancas": ("el collar de perlas", "#f5eee2"), "gris": ("el collar de perlas grises", "#8f959c")})

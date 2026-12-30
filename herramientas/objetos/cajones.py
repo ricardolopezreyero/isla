@@ -10,6 +10,7 @@
 import json
 import math
 import pathlib
+import re
 import sys
 
 import numpy as np
@@ -72,14 +73,35 @@ def _traduce_impresos(ob, atlas):
     return sal
 
 
+COMO = set(re.findall(r"(\w+): \[", (lib.RAIZ / "web/mundo/js/objetos/tesoro.js").read_text().split("const COMO")[1].split("const IMPRESO")[0]))   # los materiales que el cajón sabe vestir
+
+
+def _se_lee_de_cabeza(arr):
+    """¿Lo impreso que mira hacia arriba (una caja de cerillos, una guía) tiene su cabeza hacia +Y? Entonces en el cajón se voltea, para leerse."""
+    suma = 0.0
+    for m, (P, N, UV, C, I) in arr.items():
+        if m.startswith("impreso_"):
+            for t in I[N[I][:, :, 2].mean(axis=1) > .8]:
+                e, f, a, b = P[t[1]] - P[t[0]], P[t[2]] - P[t[0]], UV[t[1]] - UV[t[0]], UV[t[2]] - UV[t[0]]
+                det = e[0] * f[1] - e[1] * f[0]
+                if abs(det) > 1e-12:
+                    suma += (e[0] * b[1] - f[0] * a[1]) / det * abs(det)      # cuánto crece v (hacia abajo de la imagen) al avanzar en +Y
+    return suma < 0
+
+
 def exporta(ids, atlas, avisos):
     """Un GLB por cosa y su ficha. Devuelve {id: ficha}."""
     from familias.cajon import FICHAS
     CARPETA.mkdir(parents=True, exist_ok=True)
     fichas, peso = {}, 0
     for i in ids:
-        ob = lib.construye(i)
+        ob = lib.construye(i) if i in FICHAS else lib.construye_fina(i)
         arr = _traduce_impresos(ob, atlas)
+        if i not in FICHAS:
+            arr.pop("luz_vela", None)                         # guardadas, las velas van apagadas
+        for m in arr:
+            if not m.startswith("impreso_") and m not in COMO:
+                raise KeyError(f"{i}: el material «{m}» no está en COMO ni en VIDRIO (web/mundo/js/objetos/tesoro.js)")
         lo, hi = ob.caja_de()
         moviles = getattr(ob, "moviles", [])
         nodos = [(i, {m: r for m, a in arr.items() if (r := _recorta(a, [x["tramos"][m] for x in moviles if m in x["tramos"]]))})]
@@ -107,6 +129,8 @@ def exporta(ids, atlas, avisos):
             f["g"] = 180                                      # las de esta familia se modelan como las ve quien abre el cajón; las del catálogo, viendo al frente
         elif i in _FRASES:
             f["n"], f["t"] = _FRASES[i]
+            if _se_lee_de_cabeza(arr):
+                f["g"] = 180
         if "sale" in f:
             f["sale"] = _web(f["sale"])
         if ob.tris() > TOPE:
@@ -138,7 +162,7 @@ AIRE, LUZ = 0.008, 0.020                                      # lo menos entre d
 
 def _cosa(txt, v):
     """«reloj:a|b*2@90%80?» en la vuelta v → (id, copias, apiladas, giro, escala, opcional, cuelga)."""
-    import re
+
     t = txt.strip("^?"); cola = ""
     if "|" in t:
         if ":" in t.split("|")[0]:                            # reloj:a|b|c@90 → el giro vale para todas
@@ -373,6 +397,8 @@ def hazlo(atlas, avisos, modelos=True):
     if faltan:
         raise KeyError(f"contenido_cajones.py pide cosas que no existen: {', '.join(faltan)}")
     fichas = exporta(ids, atlas, avisos) if modelos else json.loads(SALIDA.read_text())["cosas"]
+    if (nuevas := [i for i in ids if i not in fichas]):
+        raise SystemExit(f"todavía sin modelo: {', '.join(nuevas)}. Corre python3 herramientas/objetos/fabrica_objetos.py --familia cajon")
     if modelos:
         ATLAS.guarda(); SALIDA.write_text(json.dumps(dict(cosas=fichas), ensure_ascii=False))
     d = contenido(fichas, avisos)
