@@ -20,7 +20,7 @@ const SOMBRERO = { camastro: [0.10, -0.42, 0.005, 0, 20], cama: [0.1, -0.45, 0.0
 const COBIJA = { silla: [0, 0.0, 0.004, 0, 2], sofa: [0, 0, 0.004, 0, 2], sillon: [0, 0, 0.004, 0, 2], camastro: [0, -0.68, 0.004, 0, 2], cama: [0, -0.6, 0.004, 0, 4], hamaca: [0, -0.6, 0.11, -28, 3] };
 /** Lo que se entrega. mano = [x, y, z, inclina°, gira°] frente a los ojos · deja = dónde se puede poner · el/la, para decirlo bien */
 export const COSAS = {
-  toalla: { que: 'toalla', la: 'la toalla', mano: [0.27, -0.33, -0.72, 26, -16], deja: TOALLA, pon: { camastro: 'Tender la toalla', cama: 'Tender la toalla' }, son: 'cojin' },
+  toalla: { que: 'toalla', la: 'la toalla', mano: [0.31, -0.41, -0.84, 24, -16], deja: TOALLA, pon: { camastro: 'Tender la toalla', cama: 'Tender la toalla' }, son: 'cojin' },
   almohada: { que: 'almohada', la: 'la almohadita', mano: [0.28, -0.35, -0.74, 34, -16], deja: COJIN, son: 'cojin' },
   sombrero: { que: 'sombrero', la: 'el sombrero', mano: [0.27, -0.33, -0.70, 30, -22], deja: SOMBRERO, son: 'cojin' },
   sombrilla: { que: 'sombrilla', la: 'la sombrilla', mano: [0.27, -0.42, -0.46, 0, 0], sobre: true, deja: null },
