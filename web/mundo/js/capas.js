@@ -26,6 +26,7 @@ export const CAPAS = [
   { nombre: 'objetos', sombra: 'no', texto: 'Poniendo las mesas y tendiendo las toallas…', ruta: 'objetos/capa_objetos.js' },
   { nombre: 'brisa', sombra: 'no', texto: 'Abriendo las celosías a la brisa…', ruta: 'edificios/capa_brisa.js' },
   { nombre: 'agua', sombra: 'no', texto: 'Abriendo las llaves del agua…', ruta: 'edificios/capa_agua.js' },
+  { nombre: 'botones', sombra: 'no', texto: 'Poniendo los apagadores…', ruta: 'objetos/capa_botones.js' },
   { nombre: 'lejos', sombra: 'fija', despues: true, texto: '', ruta: 'edificios/capa_lejos.js' },
   { nombre: 'gente', sombra: 'viva', despues: true, texto: 'Invitando a los huéspedes…', ruta: 'gente/capa_gente.js' },
   { nombre: 'fauna', sombra: 'viva', despues: true, texto: 'Soltando mariposas y pájaros…', ruta: 'naturaleza/capa_fauna.js' },
@@ -34,5 +35,6 @@ export const CAPAS = [
   { nombre: 'entre_ellos', sombra: 'no', despues: true, texto: '', ruta: 'gente/capa_entre_ellos.js' },
   { nombre: 'sonido', sombra: 'no', despues: true, texto: 'Afinando el sonido de la isla…', ruta: 'sonido/capa_sonido.js' },
   { nombre: 'usos', sombra: 'no', despues: true, texto: 'Dejando todo listo para usarse…', ruta: 'objetos/capa_usos.js' },
+  { nombre: 'vanos', sombra: 'no', despues: true, texto: '', ruta: 'objetos/capa_vanos.js' },
   { nombre: 'buceo', sombra: 'no', despues: true, texto: '', ruta: 'mar/capa_buceo.js' },
 ].map(c => ({ ...c, carga: () => lee(c.ruta) }));

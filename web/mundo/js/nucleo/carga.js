@@ -67,6 +67,9 @@ const subidas = new WeakSet();
 export async function estrena(objeto) {
   const { revelado, camara, raiz } = mundo, tx = new Set();
   await (revelado ? revelado.compila(objeto, camara, raiz) : tarjeta.compileAsync(objeto, camara, raiz)).catch(err => console.error('[estrena]', err));
+  // three vuelve a pedir el programa la primera vez que dibuja cada material, y en su nombre lleva cuántas luces hay prendidas: si ya no son las mismas
+  // que al compilar, hace otro igualito en pleno cuadro (hasta seis segundos). A los que no usan luces se les da por bueno el que ya tienen.
+  objeto.traverse(o => { for (const m of [o.material].flat()) if (m?.isShaderMaterial && !m.lights) { const f = tarjeta.properties.get(m); if (f.currentProgram) f.__version = m.version; } });
   await mundo.sombras?.adelanta(objeto)?.catch(err => console.error('[estrena] sombra', err));
   objeto.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k in m) { const t = m[k]; if (t?.isTexture && t.version > 0 && t.image && !t.isRenderTargetTexture && !subidas.has(t)) tx.add(t); } });
   for (const t of tx) { subidas.add(t); await enTurno(() => t.image?.width ? sube(t) : tarjeta.initTexture(t)); }

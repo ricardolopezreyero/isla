@@ -251,7 +251,7 @@ class Pieza:
         bmesh.ops.scale(self.bm, vec=(-1, 1, 1), verts=vs)
         bmesh.ops.reverse_faces(self.bm, faces=list({f for v in vs for f in v.link_faces}))
         dentro = None if grupo is None else set(vs)
-        for _, a, _, datos in self._anclas:                      # lo que tiene mano derecha e izquierda cambia de lado
+        for _, a, _, datos in self._anclas:                      # lo que tiene mano derecha e izquierda cambia de lado, una sola vez (regadera, lavabo, motor de la cortina)
             if "lado" in datos and (dentro is None or a in dentro):
                 datos["lado"] = -datos["lado"]
 
@@ -302,7 +302,7 @@ class Pieza:
         res = {}
         for clase, a, b, datos in self._anclas:
             d = b.co - a.co
-            fino = 4 if clase in ("regadera", "lavabo", "tina", "ventilador") else 2      # el agua se posa sobre el azulejo: al décimo de milímetro
+            fino = 4 if clase in ("regadera", "lavabo", "tina", "ventilador", "vano", "mando") or str(datos.get("id", "")).startswith("puerta_") else 2      # el agua se posa sobre el azulejo y la bisagra en su canto: al décimo de milímetro
             r = dict(x=round(a.co.x, fino), y=round(a.co.y, fino), z=round(a.co.z, fino))
             if clase != "luz":
                 r["rz"] = round(math.degrees(math.atan2(-d.x, d.y)), 1)

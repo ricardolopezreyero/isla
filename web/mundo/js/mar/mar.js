@@ -124,15 +124,14 @@ vec3 fondoMar(vec3 p, vec3 n, vec3 tx, vec3 nt, float d){
 `;
 
 // ── La superficie ───────────────────────────────────────────────────────────────────────────
+const SIN_ARRECIFE = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat); SIN_ARRECIFE.needsUpdate = true;      // una sola: si el mar se vuelve a montar, no se acumulan
 export class Mar {
   constructor(escena, amb) {
     const n = textura('./tex/agua_n.jpg', { color: false });
     n.wrapS = n.wrapT = THREE.RepeatWrapping;
     n.anisotropy = 8;
-    const sinArrecife = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1, THREE.RGBAFormat);
-    sinArrecife.needsUpdate = true;
     this.u = {
-      tAlt: { value: D.texAlturas }, tNor: { value: n }, tArr: { value: sinArrecife }, uLado: { value: 2 * D.meta.media + D.meta.paso },
+      tAlt: { value: D.texAlturas }, tNor: { value: n }, tArr: { value: SIN_ARRECIFE }, uLado: { value: 2 * D.meta.media + D.meta.paso },
       uT: { value: 0 }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color(1, 1, 1) },
       uCenit: { value: new THREE.Color(0.2, 0.4, 0.8) }, uHoriz: { value: new THREE.Color(0.7, 0.8, 0.9) },
       uLuz: { value: new THREE.Color(1, 1, 1) }, uNoche: { value: 0 }, ...SOMBRA_NUBES, ...REFLEJO_NUBES,
@@ -217,7 +216,7 @@ export class Mar {
           // Fresnel de mar rizado: a ras de agua el oleaje nunca refleja todo el cielo, así la laguna conserva su turquesa
           float F = 0.02 + 0.60 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
           vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.10; R = normalize(R);
-          vec3 refl = conNubes(cielo(R), normalize(reflect(-V, normalize(vec3(nn.x * 0.18, 1.0, nn.y * 0.18))) + vec3(0.0, 0.03, 0.0)), 0.28);       // las nubes se reflejan más quietas que el brillo: así no chispean
+          vec3 refl = nubesEnMar(cielo(R), V, nn, dist);
           float sol = pow(max(dot(R, uSol), 0.0), 520.0) * 26.0 + pow(max(dot(R, uSol), 0.0), 60.0) * 0.35;
           float claro = sombraNube(vW); refl += uColSol * sol * claro * claro * (1.0 - uNoche);
 
@@ -319,7 +318,7 @@ export class Submarino {
     this._v = new THREE.Vector3();
     this.colorAgua = new THREE.Color(0.05, 0.4, 0.5);
     this.densAgua = 0.024;
-    AGUA.tCaust.value = texturaCausticas(calidad.nombre === 'baja' ? 128 : 256);
+    AGUA.tCaust.value ||= texturaCausticas(calidad.nombre === 'baja' ? 128 : 256);
     // Si cambia la hora estando sumergido, cielo.js repone la niebla del aire: se guarda y se vuelve a poner la del agua
     amb.alCambiar.push(() => { this.aire.color.copy(this.niebla.color); this.aire.dens = this.niebla.density; if (this.dentro) this._nieblaAgua(); });
 
@@ -664,7 +663,7 @@ export class Submarino {
 
     const px = renderer.getPixelRatio() * renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camara.fov) / 2));
     // Fondo y velo
-    this.cupula.visible = dentro;
+    this.cupula.visible = dentro; { const q = a.nubes; if (q?.cima) q.cima.visible = !dentro && q.hay.corona > 0.02; }      // la corona del volcán se pinta al último: desde abajo del agua se veía a través del mar
     if (dentro) { this.cupula.position.copy(camara.position); this.uCup.uCol.value.copy(this.niebla.color); if (!this.mundo.revelado) this.uCup.uCol.value.convertLinearToSRGB(); this.uCup.uProf.value = -cy; }
     this.velo.visible = cy < 0.2;
     if (this.velo.visible) {

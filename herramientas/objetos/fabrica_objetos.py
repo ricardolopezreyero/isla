@@ -38,7 +38,7 @@ USOS = lib.SAL / "usos.json"
 MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales" / "materiales.js"
 NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación", "bano": "Baño", "exterior": "Alberca, playa, spa, marina y jardín",
                    "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte", "usos": "Lo que se abre, gira y se sirve",
-                   "cajon": "Lo que hay en los cajones", "yate": "Los yates"}
+                   "cajon": "Lo que hay en los cajones", "yate": "Los yates", "puerta": "Herrajes de las puertas"}
 
 
 def carga_modulos():
