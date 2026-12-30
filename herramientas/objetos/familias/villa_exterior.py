@@ -236,7 +236,12 @@ def caja_snorkel(o):
             with o.en(0, y, 0.012 + k * 0.097): F.bloque(o, 0.70, 0.020, 0.090, 0.003, "madera_obj", ("#b5824e", "teca", "#bb8a58")[k], 0.003, 1, fondo=True) if o.fino else o.caja(0.70, 0.020, 0.090, "madera_obj", "teca")
     with o.en(0, 0, 0.02): o.caja(0.7, 0.42, 0.012, "madera_obj", "#a9763f")
     for s in (-1, 1):
-        F.hilo(o, [(s * 0.372, -0.060, 0.215), (s * 0.388, -0.052, 0.200), (s * 0.394, 0, 0.165), (s * 0.388, 0.052, 0.200), (s * 0.372, 0.060, 0.215)], 0.0062, "textil", 5, "#d8c9a6", 1)
+        if o.fino:                                                                      # asa de cabo: cuelga en curva y se ve torcida, con su nudo de cada lado
+            cae = [(s * (0.374 + 0.020 * math.sin(PI * t)), 0.062 * math.cos(PI * t), 0.216 - 0.050 * math.sin(PI * t) ** 0.8) for t in np.linspace(0, 1, 25)]
+            for k in range(3): o.tubo([(x + 0.0030 * math.cos(i * 0.9 + k * 2.094), y, z + 0.0030 * math.sin(i * 0.9 + k * 2.094)) for i, (x, y, z) in enumerate(cae)], 0.0036, "textil", 5, ("#d8c9a6", "#cdbd98", "#e0d3b4")[k], suave=180)
+            for y in (-0.062, 0.062):
+                with o.en(s * 0.372, y, 0.2165): o.esfera(0.0095, "textil", 10, 6, "#d2c29c", z=0)
+        else: F.hilo(o, [(s * 0.372, -0.060, 0.215), (s * 0.388, -0.052, 0.200), (s * 0.394, 0, 0.165), (s * 0.388, 0.052, 0.200), (s * 0.372, 0.060, 0.215)], 0.0062, "textil", 5, "#d8c9a6", 1)
     with o.en(0.03, -0.02, 0.150, rx=57, rz=4): o.pon("villa_aletas_buceo", 0, 0, 0, s=0.92, ligero=True)
     with o.en(-0.015, -0.035, 0.232, rz=96, ry=-7): o.pon("villa_visor_snorkel", 0, 0, 0, ligero=True)
     if o.fino:
