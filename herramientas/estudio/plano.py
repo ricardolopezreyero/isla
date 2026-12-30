@@ -17,7 +17,7 @@ RAIZ = Path(__file__).resolve().parents[2]
 MUNDO = RAIZ / "data" / "mundo.json"
 SOBRE_EL_MAR = {"marina", "pista", "yate", "yate_b", "yate_c", "yate_insignia"}      # van sobre el agua: ni aplanan terreno ni apartan caminos
 CALADO = {"yate": (15.0, 4.2), "yate_b": (15.0, 4.2), "yate_c": (15.0, 4.2), "yate_insignia": (22.0, 4.8)}      # (medio largo, metros de agua): el fondo se draga bajo cada yate
-PROPIOS = {"id", "tipo", "e", "n", "h", "mira", "sube", "plano", "jardin"}      # lo demás de la línea viaja tal cual a la web
+PROPIOS = {"id", "tipo", "e", "n", "h", "mira", "sube", "plano", "jardin", "claro"}      # lo demás de la línea viaja tal cual a la web
 
 
 def lee():
@@ -133,7 +133,10 @@ def plano(T, m=None):
         if x["tipo"] in CALADO:
             T.draga(e, n, float(x["mira"]), *CALADO[x["tipo"]])
         if "plano" in t:
-            h = T.plataforma(e, n, t["plano"][0], t["plano"][1], h=h, jardin=t.get("jardin", 0.0))
+            h = T.plataforma(e, n, t["plano"][0], t["plano"][1], h=h, jardin=t.get("jardin", 0.0), claro=0 if "claro" in t else None)
+            a = math.radians(float(x["mira"]))
+            for dx, dy, r in t.get("claro", ()):                                  # la selva se abre sólo donde se dice, y no en un redondel grande
+                T.despeja(e + dx * math.cos(a) + dy * math.sin(a), n - dx * math.sin(a) + dy * math.cos(a), r)
         P.append(dict(id=x["id"], tipo=x["tipo"], e=e, n=n, h=float(h), mira=float(x["mira"]), **{k: v for k, v in x.items() if k not in PROPIOS}))
     por_id = {p["id"]: p for p in P}
     C = [dict(nombre=c["nombre"], pts=traza(T, c, por_id), ancho=float(c["ancho"]), luz=c.get("luz", True), **({"puente": c["puente"]} if "puente" in c else {})) for c in m["caminos"]]

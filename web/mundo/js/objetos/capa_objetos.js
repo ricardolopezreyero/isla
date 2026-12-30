@@ -22,9 +22,9 @@
 // Para USAR un objeto (capa_usos.js): `cercanos` dice qué conjuntos hay alrededor y `aparta` saca un solo objeto de su conjunto
 // —la campanilla de la mesa, el coco de la charola— para moverlo suelto, mientras lo demás se sigue dibujando en su lote.
 import * as THREE from 'three';
-import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
+import { modelo as cargaGLB, tabla, telonAbierto } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
-import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
+import { indiceModelos, modelosDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { matrizDe } from '../nucleo/modelos.js';
 import { material } from '../materiales/materiales.js';
 
@@ -45,13 +45,13 @@ class LoteUnido {
     if (nueva) {
       this.malla = new THREE.BatchedMesh(256, Math.max(8192, nv * 2), Math.max(24576, nk * 2), this.mat);
       Object.assign(this.malla, { name: 'objetos:' + this.nombre, frustumCulled: false, perObjectFrustumCulled: true, sortObjects: false, castShadow: false, receiveShadow: true });
-      this.malla.visible = false; this.escena.add(this.malla);
+      this.malla.visible = false;
     } else if (this.v + nv > this.malla._maxVertexCount || this.k + nk > this.malla._maxIndexCount) {
       this.malla.setGeometrySize(Math.max(this.malla._maxVertexCount * 2, this.v + nv), Math.max(this.malla._maxIndexCount * 2, this.k + nk));
     }
     this.v += nv; this.k += nk;
-    const gid = this.malla.addGeometry(geo);
-    if (nueva) { const m = this.malla; this.mundo.estrena(m).then(() => { m.visible = true; }); }   // ya con sus atributos: vacía, se prepararía otro programa y el bueno nacería en frío
+    const gid = this.malla.addGeometry(geo), m = this.malla;
+    if (nueva) { this.escena.add(m); this.mundo.estrena(m).then(() => { m.visible = true; }); }      // se estrena ya con su geometría: sin colores ni UV se prepararía otro programa
     return gid;
   }
   pon(gid, m) {
@@ -129,7 +129,8 @@ export async function monta(mundo) {
       let fuera = false, balcon = false;                        // ¿se ve desde fuera del cuarto? (puerta o terraza)
       if (q) { balcon = frenteEn(q, a) > q.y1 - 2.1; fuera = balcon || /^(placa|puerta|pasillo)_/.test(a.id); }
       const r = oculto ? 0 : info.radio * nivel.radio;
-      lista.push({ a, info, c, oculto, menudo: !!barco && !/^yate_(nombre|tapete|bienvenida)|salvavidas/.test(a.id), piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
+      const k = info.caja || [0, 0, 0, 0, 0, 0], ancho = Math.hypot(Math.max(-k[0], k[3]), Math.max(-k[1], k[4]));      // un patio de máquinas es un solo conjunto de varios metros
+      lista.push({ a, info, c, oculto, grande: ancho > 2.5 ? ancho : 0, menudo: !!barco && !/^yate_(nombre|tapete|bienvenida)|salvavidas/.test(a.id), piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
       if (!oculto) radio = Math.max(radio, Math.hypot(a.x, a.y) + r * 1.12); else alcance = Math.max(alcance, Math.hypot(a.x, a.y));
     }
     return { cuartos, lista, radio, barco, alcance: Math.max(radio, alcance) };
@@ -177,9 +178,11 @@ export async function monta(mundo) {
     }
   }
 
+  const LUEGO = { listo: false, partes: [] };
   function modelo(clave) {
     let mo = modelos.get(clave);
     if (!mo) {
+      if (clave.startsWith('red_') && !telonAbierto()) { sucio = true; return LUEGO; }     // tubos y máquinas no hacen esperar a nadie: se piden con el telón ya abierto
       mo = { listo: false, partes: [], usos: 0, visto: turno, verts: 0 };
       modelos.set(clave, mo);
       cargaGLB(`${RUTA}${clave}.glb`).then(gltf => {
@@ -224,7 +227,7 @@ export async function monta(mundo) {
 
   // ── Usar un objeto ─────────────────────────────────────────────────────────────────────────
   const _c = {};
-  const refDe = (par, i) => { let ref = (par.refs ??= new Map()).get(i); if (!ref) { const a = par.plantilla.lista[i].a; par.refs.set(i, ref = { clave: `${a.id}.${varianteDe(par, i)}`, id: `${par.k}.${i}`, par, i, m: matrizEn(par, a), oculto: par.plantilla.lista[i].oculto }); } return ref; };
+  const refDe = (par, i) => { let ref = (par.refs ??= new Map()).get(i); if (!ref) { const a = par.plantilla.lista[i].a; par.refs.set(i, ref = { clave: `${a.id}.${varianteDe(par, i)}`, id: `${par.k}.${i}`, par, i, m: matrizEn(par, a), oculto: par.plantilla.lista[i].oculto, grande: par.plantilla.lista[i].grande }); } return ref; };
   const refSuelta = it => it.ref ??= { clave: it.base, id: `s${it.pos.x.toFixed(1)}_${it.pos.y.toFixed(1)}_${it.pos.z.toFixed(1)}`, it, m: it.m };
   /** Recorre los conjuntos a menos de `radio` metros de `pos` (los de otro cuarto no cuentan): cada({ clave: «id.variante», id, m }).
    *  La referencia es estable durante toda la visita y sirve para `aparta`. */
@@ -236,7 +239,7 @@ export async function monta(mundo) {
       const aqui = cuartoEn(cuartos, l);
       for (let i = 0; i < lista.length; i++) {
         const t = lista[i], a = t.a, dx = a.x - l.x, dy = a.y - l.y, dz = a.z - l.z;
-        if (dx * dx + dy * dy > r2 || dz > 2.4 || dz < -2.2 || (t.c >= 0 && t.c !== aqui)) continue;
+        if (dx * dx + dy * dy > (t.grande ? (radio + t.grande) ** 2 : r2) || dz > 2.4 || dz < -2.2 || (t.c >= 0 && t.c !== aqui)) continue;
         cada(refDe(par, i));
       }
     }
@@ -374,14 +377,14 @@ export async function monta(mundo) {
   // Anclas de todos los edificios del plano
   try {
     const idx = await indiceModelos(), plantillas = new Map();
-    D.piezas.forEach((p, k) => {
-      const mo = modeloDe(p), anclas = idx[mo]?.anclas;
-      if (!anclas?.conjunto?.length) return;
+    D.piezas.forEach((p, k0) => { for (const [mo, k] of modelosDe(p, k0, idx)) {
+      const anclas = idx[mo]?.anclas;
+      if (!anclas?.conjunto?.length) continue;
       if (!plantillas.has(mo)) plantillas.set(mo, plantillaDe(anclas, /^yate/.test(mo) ? idx[mo].caja : null));
       const plantilla = plantillas.get(mo);
       parcelas.push({ p, k, plantilla, m: matrizDe(p.e, p.n, p.h, p.mira), vivos: new Map() });
       total += plantilla.lista.reduce((n, t) => n + !t.oculto, 0);
-    });
+    } });
   } catch (err) { console.error('[objetos] anclas', err); }
 
   // Lo que otras capas dejaron dicho (`conjuntos` en lo que devuelve su `monta`)

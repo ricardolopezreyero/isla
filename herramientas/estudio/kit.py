@@ -89,7 +89,7 @@ def contacto(P, x, y, z, rz=0.0, cable=None):
 
 
 def ventila(P, x, y, z, rz=0.0, ancho=0.9, alto=0.34, mat="teca", n=6):
-    """Celosía de tablillas inclinadas sobre una puerta: por ahí cruza la brisa y no hace falta aire acondicionado."""
+    """Celosía de tablillas inclinadas sobre una puerta: por ahí cruza la brisa; el aire central (docs/19) sólo la ayuda."""
     g = P.inicio()
     h = ancho / 2
     frente(P, -h, h, 0.003, z, z + alto, "negro")

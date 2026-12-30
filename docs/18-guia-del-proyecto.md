@@ -42,6 +42,8 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | Quiero… | Toco | Corro |
 |---|---|---|
 | Cambiar un edificio | su `def` en `estudio/arquitectura.py` | `$PY herramientas/estudio/fabrica.py villa` y `python3 herramientas/estudio/luz.py` |
+| **Una azotea** o un patio de máquinas ([plano completo](19-servicios-de-la-isla.md)) | `estudio/azoteas.py`: el diseño de cada techo | `$PY herramientas/estudio/fabrica.py servicio_villa` (no necesita `luz.py`) |
+| **Una máquina de servicio o un tubo:** dónde está y a qué se conecta | su `@red` en `estudio/servicios_redes.py` | `python3 herramientas/estudio/servicios.py`, la fábrica de objetos con `--familia maquinas`, y `node herramientas/pruebas/servicios.cjs` |
 | Cambiar un mueble | `estudio/kit.py` | lo mismo, con cada edificio que lo use |
 | Cambiar o agregar un objeto chico | `objetos/familias/` y `objetos/conjuntos/` ([guía](../herramientas/objetos/LEEME.md)) | `python3 herramientas/objetos/fabrica_objetos.py --familia mesa` |
 | **Que algo se pueda usar** (abrir, prender, servir, tocar) | un renglón de `objetos/usos_tabla.js` | `node herramientas/pruebas/usos.cjs <id>` |
@@ -101,6 +103,8 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Una hoja, fronda o flor nueva para las plantas | `herramientas/materiales/flora_hojas.py` | `python3 herramientas/materiales/flora_hojas.py` |
 | Cómo se dibujan las plantas (distancias, cambio de detalle) | `naturaleza/enjambre.js` y los radios en `capa_vegetacion.js` | `mide.cjs` y `capas.cjs baja vegetacion` |
 | Dónde crece cada cosa | `naturaleza/capa_vegetacion.js` (las listas por ambiente, en `MONTE`) | `vecindad.cjs` |
+| **Los frutales**: cuántos y en qué zona | un renglón de `frutales` en `data/mundo.json` (la suma es 594, 99 de cada tipo) | `python3 herramientas/mundo.py frutales` y `frutales.cjs` |
+| Los frutales: cuántas frutas, cuánto tardan en volver a salir, la forma de cada árbol y de cada fruta | `naturaleza/frutales.js` ([ficha](#los-frutales)) | `frutales.cjs` |
 | Una especie del mar (pez, raya, tortuga, coral, estrella…) | una fila en `mar/especies.js`; si es coral o animal de fondo, también su figura con el mismo nombre en `mar/corales.js` o `mar/invertebrados.js` | nada |
 | Dónde hay arrecife, arena o pasto marino, y los grandes cardúmenes | `mar/sitios.js` | `capas.cjs baja arrecife` |
 | El Jardín de Coral (especies de otros mares: filas con `mar` en `mar/especies.js`) | qué hay y cuánto: `PLANTEL` en `mar/coleccion.js`, con la figura ahí mismo · dónde y sus peces: `COLECCION` en `mar/sitios.js` | `capas.cjs baja arrecife` |
@@ -241,6 +245,21 @@ Se ve en `/catalogo/?ver=<id>`, con un control para ir bajando el nivel (`&queda
 - **Servicio.** Al acabarse, va el mesero, bartender o mayordomo más cercano que ya esté por ahí; si hay una barra o un muro en medio, `gente/atajo.js` le busca por dónde pasar. No se crea gente. Si nadie puede llegar, el reloj hace lo mismo cuando volteas a otro lado.
 - **Otra capa quiere servir algo:** `mundo.capas.bebidas.sirve('limonada', matriz, 'jarra7')`; así lo hacen la cafetera y la jarra.
 
+### Los frutales
+
+594 árboles, 99 de cada uno: limón, manzana verde, manzana roja, mandarina, toronja y aguacate. Cada árbol tiene **siempre 33 lugares** para fruta. Se arranca la que se mira; su lugar queda vacío con su rabito, a los **3 minutos con 33 segundos** exactos brota ahí mismo la nueva, y tarda **33 segundos** en crecer: flor, verde chiquita, y de su tamaño y color. Los tres números están una sola vez, arriba en `naturaleza/frutales.js`: `FRUTAS`, `ESPERA` y `CRECE`.
+
+| Quiero cambiar… | Está en |
+|---|---|
+| Cuántos árboles y en qué zona | `frutales` de `data/mundo.json`; luego `python3 herramientas/mundo.py frutales` |
+| Cómo se busca el lugar de cada uno (distancia a muros, caminos y otros troncos) | `naturaleza/huerta.js` |
+| La forma del árbol, y tamaño y silueta de cada fruta | `naturaleza/frutales.js` (`PORTE`, `TIPOS`) |
+| La piel, la flor, la mordida, los gajos y el hueso | `naturaleza/fruta_glsl.js` |
+| Qué dice el aviso, cuántas mordidas, qué tan lejos se ve cada detalle | arriba en `naturaleza/capa_frutales.js` (`COMER`, `BRAZO`, `CERCA`) |
+| Cómo suena arrancar, morder, pelar y partir | `sonido/toques.js` |
+
+El tiempo es de reloj de verdad: irse lejos o dormir la pestaña no lo detiene. Para probar sin esperar: `mundo.capas.frutales.reloj.adelanta(213)`. La isla sin frutales, para comparar: `?sinfrutales=1`. Lo que arranca un visitante **no lo ven los demás** todavía; quien lo conecte escucha `frutales.al('arrancar', f)` (árbol, fruta y hora) y aplica lo ajeno con `frutales.arranca(árbol, fruta, hora)`.
+
 ## 3. Probar valores en vivo: el panel
 
 `http://localhost:8765/mundo/?panel=1` abre un panel con la hora, la luz, los materiales y cada capa.
@@ -301,8 +320,11 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
 | ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
 | ¿La comida se come, se acaba, se la llevan y traen otra? | `platillos.cjs` (no dibuja) |
+| ¿Los objetos se ven finos de cerca y vuelven a lo normal al alejarse, sin pasarse del tope? | `finos.cjs alta` (`media`, `baja`; un número al final = cuántos lugares visita) |
+| ¿Los frutales cumplen? (594 árboles, 33 frutas, 3:33 y 33 segundos, en el mismo punto) | `frutales.cjs` (no dibuja) |
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
 | ¿Las bebidas se toman, bajan, se acaban y alguien las recoge? | `bebidas.cjs` (`baja`, `media` o `alta`) |
+| ¿Cada techo tiene lo suyo, cada tubo llega y se entra caminando a los cuartos de máquinas? | `servicios.cjs` (`servicios.cjs datos`: 1 segundo, sin abrir el mundo) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
@@ -342,6 +364,7 @@ Los navegadores guardan modelos y datos 10 minutos, y texturas y bibliotecas un 
 
 ```
 data/mundo.json            EL MUNDO: piezas, caminos y tamaños. Se edita a mano.
+data/servicios.json        máquinas y tubos de cada edificio. Lo escribe servicios.py; no se edita a mano.
 web/mundo/js/
   main.js · capas.js         arranque y lista de capas
   nucleo/                    contrato de capas, carga, lotes, choques, jugador, lugares, ajustes, sorteo
@@ -354,7 +377,7 @@ web/mundo/js/
 web/mundo/{datos,modelos,tex}   lo que producen las herramientas. No se edita a mano.
 herramientas/
   mundo.py                   mover, revisar y rehacer
-  estudio/                   isla, edificios, luz horneada, gente
+  estudio/                   isla, edificios, azoteas y servicios (azoteas.py, servicios*.py), luz horneada, gente
   objetos/ arte/ materiales/ fábricas de objetos, de arte y de texturas
   pruebas/                   todo lo de la sección 5
 archivo/                   lo anterior (Unreal). Se conserva, no se usa.
@@ -387,4 +410,5 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | Los cubiertos se hundían en el mantel | Las anclas de los conjuntos se guardaban al centímetro | `estudio/base.py`: las de conjunto van al milímetro |
 | A bordo se dibujaba la isla tres veces | Los espejos se elegían sólo por distancia y se encendían los de la cubierta de abajo | `luz/capa_espejos.js`: los de otro piso no cuentan; en los yates, sólo los del cuarto. Se ve con el desglose de llamadas por capa |
 | En celular, etiquetas y placas nuevas salían en blanco | El celular pide la versión `.ktx2` de cada `impreso_*.webp` y no se había hecho | Tras una familia de objetos con hoja `impreso_` nueva: `node herramientas/materiales/ktx2.mjs` |
+| Al cambiar un tubo, la máquina quedó en un lugar y su bulto en otro | Se rehízo la azotea sin rehacer el conjunto, o al revés | `servicios.py`, `fabrica_objetos.py --familia maquinas` y `fabrica.py servicio_…`, siempre los tres |
 | Un cuarto oscuro de día o brillante de noche | Modelo nuevo con luz vieja | `luz.py` después de `fabrica.py` |

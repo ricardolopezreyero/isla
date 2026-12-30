@@ -59,7 +59,7 @@ async function sube(t) {
   }
   if (t.generateMipmaps) { await respira(); pone(); gl.generateMipmap(gl.TEXTURE_2D); }
 }
-export const abreTelon = () => { abierto = true; };
+export const abreTelon = () => { abierto = true; }, telonAbierto = () => abierto;
 /** Espera a que estén en la gráfica las texturas ya pedidas, a lo más `tope` segundos (con internet lento se entra y van llegando). */
 export const texturasListas = tope => Promise.race([Promise.all([...imagenes.values()].map(f => f.llega)).then(() => new Promise(r => setTimeout(r, 0))).then(() => fila), new Promise(r => setTimeout(r, tope * 1000))]);
 
