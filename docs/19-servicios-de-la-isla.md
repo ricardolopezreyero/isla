@@ -131,6 +131,7 @@ Está al noreste, detrás de las casas del personal, con su propio camino. Una c
 | Cómo se ve una máquina | `herramientas/objetos/familias/maquinas.py` y `maquinas_electrico.py` | `fabrica_objetos.py --familia maquinas`; si cambió un letrero, también `node herramientas/materiales/ktx2.mjs` |
 | Ventiladores, zumbido, puertas que no dejan pasar | `web/mundo/js/edificios/capa_servicios.js` | — |
 | Bisagras (cinco por hoja), chapa de cinco pernos y cerradero | `hoja_celosia`, `cerradero` y `herraje_marco` en `herramientas/objetos/familias/maquinas_electrico.py`; dónde gira, `eje` en `usos_tabla.js` | `usos.cjs patio_maquinas,cuarto_maquinas` |
+| Dónde se abre la selva alrededor del patio | `claro` en `tipos.patio_servicio` de `data/mundo.json` (redondeles x, y, radio) | `python3 herramientas/mundo.py rehaz` |
 | Comprobar que todo conecta y se llega a pie | — | `node herramientas/pruebas/servicios.cjs` |
 
 Las redes quedan escritas en `data/servicios.json`: es lo que lee la prueba.
