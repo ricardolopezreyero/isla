@@ -15,7 +15,7 @@ import { modelo as cargaGLB, tabla, respira } from '../nucleo/carga.js';
 import { anclasMundo, cuartoEn, aLocal } from '../nucleo/anclas.js';
 import { sorteo } from '../nucleo/sorteo.js';
 import { materialSuelto } from '../materiales/materiales.js';
-import { mando, ventanas, recortes } from '../materiales/mando.js';
+import { mando, recortes } from '../materiales/mando.js';
 import { USOS, ASIENTOS, CAJONES } from './usos_tabla.js';
 import { creaObras } from './usos_obras.js';
 import { creaServicio } from './usos_servicio.js';
@@ -108,7 +108,7 @@ export async function monta(mundo) {
     }
     for (const c of ref.usos) sal.push(c);
   }
-  // Anclas que no son conjuntos: ventiladores, fuegos y los ventanales de los cuartos del hotel
+  // Anclas que no son conjuntos: ventiladores y fuegos (cortinas, persianas y ventanales: capa_vanos.js)
   const fijas = new Map();                                             // «cx,cz» → cosas
   const guarda = c => { const k = `${Math.floor(c.pos.x / CELDA)},${Math.floor(c.pos.z / CELDA)}`; if (!fijas.has(k)) fijas.set(k, []); fijas.get(k).push(c); };
   const deAncla = (tipo, i, pos, ancla) => { for (const f of porAncla.get(tipo) || VACIO) guarda(cosa(`${tipo}${i}`, { f, nombre: tipo, lugar: null, caja: [0, 0, 0, 0, 0, 0], escala: 1, marca: f.id, ancla }, null, new THREE.Matrix4().setPosition(pos), pos)); };
@@ -116,10 +116,6 @@ export async function monta(mundo) {
   (await anclasMundo('luz')).filter(a => a.tipo === 'fuego').forEach((a, i) => deAncla('fuego', i, new THREE.Vector3(a.pos.x, a.pos.y - 0.45, a.pos.z), { i }));
   (await lamparas()).forEach((a, i) => deAncla('lampara', i, a.pos.clone(), a));
   (capas.playa?.fogatas || VACIO).forEach((p, i) => deAncla('fuego', 'p' + i, p.clone(), { i }));
-  for (const a of await anclasMundo('cuarto')) if (/^[hp]\d/.test(a.zona || '')) {
-    const g = THREE.MathUtils.degToRad(a.rumbo), eje = new THREE.Vector3(Math.cos(g), 0, Math.sin(g)), adelante = new THREE.Vector3(Math.sin(g), 0, -Math.cos(g));
-    const pos = a.pos.clone().addScaledVector(adelante, 2.84); pos.y += 1.35; deAncla('ventanal', `${a.lugar}`, pos, { pos, eje, mitad: a.an - 0.13, izq: 0.60, der: 0.36 });
-  }
 
   // ── Asientos: ya se ofrecían (los ponen los edificios, la playa, el jardín…); aquí se les pone nombre, se respeta a quien ya está sentado
   //    y salen de la lista general, que así no se recorre entera a cada rato ──
@@ -205,7 +201,7 @@ export async function monta(mundo) {
       c.lejos = lejos; c.obra.asoma?.(c, !lejos && !!c.uso); if (lejos) { c.d.seVeia = c.grupo.visible; c.grupo.visible = false; } else { c.grupo.visible = c.d.seVeia ?? !!c.uso; if (c.obra.sigue?.(c) && !vivas.includes(c)) vivas.push(c); }
     }
     for (const c of cerca) if (c.uso && c.tocada && c.obra.sigue && !vivas.includes(c) && c.obra.sigue(c)) vivas.push(c);
-    mando.acomoda(cam); ventanas.acomoda(cam);
+    mando.acomoda(cam);
   }
 
   memoria.empieza();
@@ -227,7 +223,7 @@ export async function monta(mundo) {
     actualiza(dt, t) {
       if (tDicho > 0 && (tDicho -= dt) <= 0) dicho.classList.remove('ve');
       if ((espera -= dt) <= 0) { espera = 0.25; busca(); }
-      if (cambio) { cambio = false; mando.acomoda(mundo.camara.position); ventanas.acomoda(mundo.camara.position); }
+      if (cambio) { cambio = false; mando.acomoda(mundo.camara.position); }
       for (let i = vivas.length - 1; i >= 0; i--) {
         const c = vivas[i], o = c.obra;
         if (c.dira > 0 && (c.dira -= dt) <= 0) U.dice(c.fila.dice);
@@ -237,11 +233,11 @@ export async function monta(mundo) {
         if (c.k === c.meta && !(c.dira > 0) && !o.sigue?.(c)) { o.fin?.(c); vivas[i] = vivas[vivas.length - 1]; vivas.length--; }
       }
       cajones?.actualiza(dt, t); servicio.actualiza(dt);
-      mando.pulsa(); ventanas.pulsa();
+      mando.pulsa();
       if (soplos.vivos || soplos.malla.visible) soplos.actualiza(dt, mundo.renderer.domElement.height, 0.35 + 0.65 * (1 - (mundo.amb.noche ?? 0))); else soplos.t += dt;
     },
     desmonta() {
-      quitada = true; memoria.desmonta(); cajones?.desmonta(); servicio.desmonta(); mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
+      quitada = true; memoria.desmonta(); cajones?.desmonta(); servicio.desmonta(); mando.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
       for (let i = general.length - 1; i >= 0; i--) if (general[i].uso || general[i].silla || general[i].deCajon) general.splice(i, 1);
       for (const s of sillas) if (s.antes) general.push(s.antes);
       for (const l of glb.values()) l.then(x => x.forEach(p => p.geo.dispose())); for (const g of cajitas.values()) g.dispose(); negro?.dispose(); soplos.mat.dispose(); lente?.remove(); dicho?.remove();

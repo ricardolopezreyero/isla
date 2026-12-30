@@ -12,10 +12,13 @@
 import * as THREE from 'three';
 
 const _RLR = 'Ricardo López Reyero', VE = 11, CEL = 12, CUPO = 640, ALCANCE = 2.1, DEDO = 24, IMAN = 96, HUNDE = 0.16;
-export const ICONOS = { nada: -1, masAgua: 0, menosAgua: 1, calor: 2, frio: 3, foco: 4, suave: 5, arriba: 6, abajo: 7 };
+export const ICONOS = { nada: -1, masAgua: 0, menosAgua: 1, calor: 2, frio: 3, foco: 4, suave: 5, arriba: 6, abajo: 7,
+  // Letreros (cuatro veces más anchos que altos) y botones de los vanos (cuadrados, con su palabra): objetos/capa_vanos.js
+  cortinas: 8, velo: 9, persianas: 10, ventanal: 11, abrir: 12, cerrar: 13, subir: 14, bajar: 15 };
+const ATLAS = [1024, 640];
 
 function pintaIconos() {
-  const L = 128, cv = document.createElement('canvas'); cv.width = L * 8; cv.height = L; const g = cv.getContext('2d'); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
+  const L = 128, cv = document.createElement('canvas'); [cv.width, cv.height] = ATLAS; const g = cv.getContext('2d'); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = g.lineJoin = 'round';
   const en = (i, f) => { g.save(); g.translate(L * i + L / 2, L / 2); g.lineWidth = 9; f(); g.restore(); };
   const gota = (x, y, k) => { g.beginPath(); g.moveTo(x, y - 34 * k); g.bezierCurveTo(x + 10 * k, y - 14 * k, x + 24 * k, y + 2 * k, x + 24 * k, y + 14 * k); g.arc(x, y + 14 * k, 24 * k, 0, Math.PI); g.bezierCurveTo(x - 24 * k, y + 2 * k, x - 10 * k, y - 14 * k, x, y - 34 * k); g.fill(); };
   const punta = (y, s) => { g.beginPath(); g.moveTo(-22, y + 11 * s); g.lineTo(0, y - 11 * s); g.lineTo(22, y + 11 * s); g.stroke(); };
@@ -25,6 +28,11 @@ function pintaIconos() {
   en(4, () => { g.beginPath(); g.arc(0, 0, 17, 0, 6.3); g.fill(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; g.beginPath(); g.moveTo(Math.cos(a) * 29, Math.sin(a) * 29); g.lineTo(Math.cos(a) * 41, Math.sin(a) * 41); g.stroke(); } });
   en(5, () => { g.beginPath(); g.arc(-4, 0, 32, 0.9, 5.4); g.arc(12, -3, 25, 5.0, 1.25, true); g.closePath(); g.fill(); });
   en(6, () => punta(0, 1.5)); en(7, () => punta(0, -1.5));
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const letra = (s, x, y, alto, ancho) => { g.font = `600 ${alto}px "Avenir Next", Futura, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`; let w = 0; const aire = alto * 0.13; for (const c of s) w += g.measureText(c).width + aire; w -= aire; g.save(); g.translate(x, y); if (w > ancho) g.scale(ancho / w, 1); let q = -w / 2; for (const c of s) { const m = g.measureText(c).width; g.fillText(c, q + m / 2, 0); q += m + aire; } g.restore(); };
+  ['CORTINAS', 'VELO', 'PERSIANAS', 'VENTANAL'].forEach((s, i) => letra(s, 256 + 512 * (i % 2), 192 + 128 * (i >> 1), 78, 490));
+  const flecha = (x, y, a) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(-26, 34); g.lineTo(-26, -34); g.lineTo(32, 0); g.closePath(); g.fill(); g.restore(); };
+  [['ABRIR', [-54, Math.PI], [54, 0]], ['CERRAR', [-54, 0], [54, Math.PI]], ['SUBIR', [0, -Math.PI / 2]], ['BAJAR', [0, Math.PI / 2]]].forEach(([s, ...f], i) => { const x = 128 + 256 * i; for (const [dx, a] of f) flecha(x + dx, 474, a); if (i < 2) g.fillRect(x - 3, 432, 6, 84); letra(s, x, 582, 50, 226); });
   const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t;
 }
 
@@ -48,7 +56,10 @@ export async function monta(mundo) {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol; varying vec4 vMat; varying vec3 vCara; uniform sampler2D tIconos;')
       .replace('#include <color_fragment>', 'diffuseColor.rgb = vCol;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMat.y;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.x;')
       .replace('#include <emissivemap_fragment>', `totalEmissiveRadiance = vCol * vMat.z;
-        if ( vMat.w > - 0.5 && vCara.z > 0.9 ) { vec2 uI = vCara.xy * 0.62 + 0.5; if ( uI.x > 0.0 && uI.x < 1.0 && uI.y > 0.0 && uI.y < 1.0 ) { float iC = texture2D( tIconos, vec2( ( floor( vMat.w + 0.5 ) + uI.x ) / 8.0, uI.y ) ).a; diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.10, 0.09, 0.08 ), iC * step( 0.25, dot( vCol, vec3( 0.333 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.95 ), iC * step( dot( vCol, vec3( 0.333 ) ), 0.25 ) ); totalEmissiveRadiance += vec3( 0.95, 0.80, 0.60 ) * iC * ( 0.10 + vMat.z * 2.0 ) * step( dot( vCol, vec3( 0.333 ) ), 0.25 ); } }`);
+        if ( vMat.w > - 0.5 && vCara.z > 0.9 ) { float iN = floor( vMat.w + 0.5 ); vec2 uI = vCara.xy * 0.62 + 0.5, celda = vec2( iN / 8.0, 0.8 ), mide = vec2( 0.125, 0.2 );
+          if ( iN > 11.5 ) { uI = vCara.xy * 0.5 + 0.5; celda = vec2( ( iN - 12.0 ) * 0.25, 0.0 ); mide = vec2( 0.25, 0.4 ); }
+          else if ( iN > 7.5 ) { uI = vCara.xy * vec2( 0.125, 0.5 ) + 0.5; celda = vec2( mod( iN, 2.0 ) * 0.5, iN < 9.5 ? 0.6 : 0.4 ); mide = vec2( 0.5, 0.2 ); }
+          if ( uI.x > 0.0 && uI.x < 1.0 && uI.y > 0.0 && uI.y < 1.0 ) { float iC = texture2D( tIconos, celda + uI * mide ).a; totalEmissiveRadiance *= 1.0 - iC * step( 0.25, dot( vCol, vec3( 0.333 ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.10, 0.09, 0.08 ), iC * step( 0.25, dot( vCol, vec3( 0.333 ) ) ) ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.95 ), iC * step( dot( vCol, vec3( 0.333 ) ), 0.25 ) ); totalEmissiveRadiance += vec3( 0.95, 0.80, 0.60 ) * iC * ( 0.10 + vMat.z * 2.0 ) * step( dot( vCol, vec3( 0.333 ) ), 0.25 ); } }`);
   };
   mat.customProgramCacheKey = () => 'botones';
   const malla = new THREE.InstancedMesh(geo, mat, CUPO); malla.name = 'botones'; malla.count = 0; malla.frustumCulled = false; malla.receiveShadow = true; malla.castShadow = false; malla.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mundo.escena.add(malla);

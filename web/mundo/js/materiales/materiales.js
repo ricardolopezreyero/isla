@@ -4,7 +4,7 @@
 // Las UV de los modelos vienen en metros: `m` = cuántos metros cubre una repetición de la textura.
 import * as THREE from 'three';
 import { textura } from '../nucleo/carga.js';
-import { obedece, recortable, seRecorta, UNIFORMES, GLSL as MANDO, UNIFORMES_CORTINA, CORTINA_PARS, CORTINA_VERTICE } from './mando.js';
+import { obedece, recortable, seRecorta, UNIFORMES, GLSL as MANDO, corredizo } from './mando.js';
 
 const cache = new Map();
 const vivos = [];          // materiales que reaccionan a la hora (luces) o al tiempo (agua, fuego)
@@ -558,11 +558,11 @@ function suma(nombre, mapa, noche, tarde) {
 }
 const BRISA = { value: 0 };                                        // reloj de la brisa (lo mueve actualizaMateriales)
 /** Tela colgada: la brisa la mece de abajo (la V cuenta los metros desde el riel) y la luz de afuera la atraviesa; donde
- *  la onda queda de canto hay más tela y pasa menos. `corre` = se puede cerrar a mano (mando.js). `mece` = metros de vaivén por metro² de caída, `pasa` = translucidez. */
-function colgada(m, mece, pasa, capa, corre = false) {
+ *  la onda queda de canto hay más tela y pasa menos. `mece` = metros de vaivén por metro² de caída, `pasa` = translucidez. */
+function colgada(m, mece, pasa, capa, detras = false) {          // `detras`: cuelga tras otra tela, la brisa la lleva hacia el cristal y nunca atraviesa a la de adelante
   m.onBeforeCompile = sh => {
-    sh.uniforms.uBrisa = BRISA; if (corre) Object.assign(sh.uniforms, UNIFORMES_CORTINA);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBrisa;' + (corre ? CORTINA_PARS : '')).replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uBrisa = BRISA;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBrisa;').replace('#include <begin_vertex>', `#include <begin_vertex>
       { float cae = max( 0.0, uv.y - 1.0 ); vec3 pB = position;
       #ifdef USE_INSTANCING
         pB = ( instanceMatrix * vec4( position, 1.0 ) ).xyz;
@@ -572,8 +572,8 @@ function colgada(m, mece, pasa, capa, corre = false) {
       #endif
         float fB = pB.x * 0.9 + pB.z * 1.1, racha = 0.45 + 0.55 * sin( uBrisa * 0.31 + fB * 0.13 );
         float vB = 0.62 * sin( uBrisa * 0.95 + fB ) + 0.28 * sin( uBrisa * 1.9 + fB * 2.3 - cae * 1.4 ) + 0.10 * sin( uBrisa * 3.7 + fB * 5.0 - cae * 3.0 );
-        transformed.z += ${mece.toFixed(4)} * cae * cae * racha * ( vB + 0.35 );
-        transformed.x += ${(mece * 0.25).toFixed(4)} * cae * cae * racha * sin( uBrisa * 1.3 + fB * 1.7 - cae ); }${corre ? CORTINA_VERTICE : ''}`);
+        ${detras ? `float dB = ${mece.toFixed(4)} * cae * cae * racha * ( vB - 0.35 ); transformed.z += dB > 0.0 ? dB * 0.12 : dB;` : `transformed.z += ${mece.toFixed(4)} * cae * cae * racha * ( vB + 0.35 );`}
+        transformed.x += ${(mece * 0.25).toFixed(4)} * cae * cae * racha * sin( uBrisa * 1.3 + fB * 1.7 - cae ); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
       float canB = clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.12, 1.0 );
       ${capa ? `diffuseColor.a = 1.0 - pow( 1.0 - diffuseColor.a, 1.0 / canB );` : ''}
@@ -586,7 +586,7 @@ function colgada(m, mece, pasa, capa, corre = false) {
       #endif
       irradiancePasa += getHemisphereLightIrradiance( hemisphereLights[ 0 ], - geometryNormal ) * 0.32 * techoLuz;`);
   };
-  m.customProgramCacheKey = () => `colgada${mece}_${pasa}_${capa}_${corre}`;
+  m.customProgramCacheKey = () => `colgada${mece}_${pasa}_${capa}_${detras}`;
   return m;
 }
 
@@ -638,6 +638,7 @@ const RECETAS = {
   barro: () => S({ color: col(0.60, 0.34, 0.22), roughness: 0.85, map: t('estuco', () => tex('estuco.jpg', 3)) }),
   // Cristal y metal
   vidrio: () => { const m = S({ color: col(0.30, 0.42, 0.46), metalness: 1, roughness: 0.04, transparent: true, opacity: 0.55, depthWrite: false, envMapIntensity: 1.5, side: THREE.DoubleSide }); cristales.push(m); return m; },
+  vidrio_corre: () => { const m = corredizo(S({ color: col(0.30, 0.42, 0.46), metalness: 1, roughness: 0.04, transparent: true, opacity: 0.42, depthWrite: false, envMapIntensity: 1.5, side: THREE.DoubleSide }), 'vidrio_corre'); cristales.push(m); return m; },      // la hoja del ventanal (mando.js)
   vidrio_baranda: () => S({ color: col(0.70, 0.86, 0.88), metalness: 1, roughness: 0.04, transparent: true, opacity: 0.16, depthWrite: false, envMapIntensity: 2.0, side: THREE.DoubleSide }),
   vidrio_oscuro: () => S({ color: col(0.03, 0.05, 0.07), metalness: 0.9, roughness: 0.06, envMapIntensity: 2.2 }),
   espejo: () => S({ color: col(0.9, 0.92, 0.93), metalness: 1, roughness: 0.02, envMapIntensity: 2 }),
@@ -645,6 +646,7 @@ const RECETAS = {
   acero: () => S({ color: col(0.78, 0.79, 0.80), metalness: 1, roughness: 0.22 }),
   bronce: () => S({ color: col(0.70, 0.48, 0.24), metalness: 1, roughness: 0.32 }),
   bronce_oscuro: () => S({ color: col(0.17, 0.12, 0.08), metalness: 0.85, roughness: 0.42 }),
+  bronce_corre: () => corredizo(S({ color: col(0.36, 0.25, 0.14), metalness: 0.95, roughness: 0.36 }), 'bronce_corre'),      // herrajes que viajan: carritos, contrapesos y marco de las hojas
   laton: () => S({ color: col(0.86, 0.64, 0.30), metalness: 1, roughness: 0.26, side: THREE.DoubleSide }),
   casco: () => S({ color: col(0.94, 0.94, 0.93), roughness: 0.18, metalness: 0.1, envMapIntensity: 1.4 }),
   casco_azul: () => S({ color: col(0.03, 0.07, 0.16), roughness: 0.2, metalness: 0.2, envMapIntensity: 1.4 }),
@@ -684,11 +686,12 @@ const RECETAS = {
   cuero_negro: () => S({ color: col(0.05, 0.045, 0.045), roughness: 0.42, side: THREE.DoubleSide }),
   luz_cava: () => luz('luz_cava', col(0.42, 0.27, 0.16), col(1.0, 0.50, 0.20), 0.10, 0.42, { roughness: 0.7 }, 'int', 0.34),
   luz_brasa: () => { const tx = t('brasa', () => pinta(128, 0.4, brasa)); const m = luz('luz_brasa', col(0.25, 0.10, 0.05), col(1.0, 0.42, 0.12), 0.8, 1.1, { map: tx, emissiveMap: tx }); m.userData.parpadea = true; return m; },
-  velo: () => colgada(S({ color: col(0.98, 0.975, 0.96), roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.40, depthWrite: false, map: trama() }), 0.022, 1.15, true),
+  velo: () => corredizo(colgada(S({ color: col(0.98, 0.975, 0.96), roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.40, depthWrite: false, map: trama() }), 0.022, 1.15, true, true), 'velo'),
   foco: () => luz('foco', col(1, 1, 1), col(1.0, 0.80, 0.52), 0.35, 4.2, { map: t('foco', () => pinta(64, 1, foco, true, true)), emissiveMap: t('foco_luz', () => pinta(64, 1, focoLuz, true, true)), alphaTest: 0.5 }, 'int', 4.6),
   sombra_suave: () => new THREE.MeshBasicMaterial({ color: 0x120a05, map: t('sombra', () => pinta(64, 1, sombra)), transparent: true, opacity: 0.62, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
   capitone: () => S({ color: col(0.74, 0.66, 0.55), roughness: 0.95, map: t('capitone', () => pinta(256, 0.5, capitone)), bumpMap: t('capitone', () => pinta(256, 0.5, capitone)), bumpScale: 3 }),
-  cortina: () => colgada(luz('cortina', col(1.50, 1.42, 1.28), CALIDO, 0.0, 0.16, { roughness: 0.95, side: THREE.DoubleSide, ...mapas('lino', 0.34, 1.5) }, 'int', 0.22), 0.0018, 0.10, false, true),
+  cortina: () => corredizo(colgada(luz('cortina', col(1.50, 1.42, 1.28), CALIDO, 0.0, 0.16, { roughness: 0.95, side: THREE.DoubleSide, ...mapas('lino', 0.34, 1.5) }, 'int', 0.22), 0.0018, 0.10, false), 'cortina'),
+  persiana: () => corredizo(luz('persiana', col(0.90, 0.86, 0.78), CALIDO, 0.0, 0.10, { roughness: 0.92, side: THREE.DoubleSide, ...mapas('lino', 0.5, 0.9) }, 'int', 0.18), 'persiana'),
   gasa: () => colgada(S({ color: col(0.97, 0.96, 0.93), roughness: 0.9, side: THREE.DoubleSide, transparent: true, opacity: 0.60, depthWrite: false, map: trama() }), 0.016, 0.9, true),
   tapete: () => lana(S({ map: t('tapete', () => pinta(CHICO ? 512 : 1024, 1, tapete)), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })),
   flecos: () => S({ map: t('flecos', () => pinta(256, 1, flecos, true, true)), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),

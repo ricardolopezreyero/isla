@@ -9,7 +9,7 @@
 //   mando.acomoda(camara)                 elige las más cercanas (caben 8 a la vez); lo llama capa_usos.js al caminar
 //   mando.pulsa()                         cada cuadro: pasa los niveles a la gráfica
 // Y `zonas` hace lo mismo con un cuarto entero: la caja que abarca un apagador (luz/capa_luces.js). La lámpara que alguien tocó manda sobre su cuarto.
-// En este archivo viven también `recortes` (abrir el frente de un mueble) y `ventanas` (correr una cortina): la misma idea, cambiar
+// En este archivo viven también `recortes` (abrir el frente de un mueble) y `vanos` (correr una cortina, una persiana o un ventanal): la misma idea, cambiar
 // UNA copia de algo repetido desde el sombreador.
 import * as THREE from 'three';
 
@@ -122,35 +122,33 @@ export const mando = {
   pulsa() { for (let i = 0; i < puestas.length; i++) uNivel.value[i] = puestas[i].nivel; },
 };
 
-// ── Cortinas ────────────────────────────────────────────────────────────────────────────────────────────
-// Las cortinas de los cuartos vienen recogidas a los lados, pegadas a la malla del edificio. Correrlas es estirar esa misma tela
-// a lo largo de su riel, desde el sombreador: `ventanas.pon(clave, centro, eje, mitad, izq, der)` declara un ventanal (centro del
-// riel, hacia dónde corre, medio largo y cuánto mide recogida cada hoja) y su `nivel` va de 0 (recogida) a 1 (cerrada).
-const VENTANAS = 3, uVentana = { value: Array.from({ length: VENTANAS * 2 }, () => new THREE.Vector4(0, -9999, 0, 0)) }, uHojas = { value: Array.from({ length: VENTANAS }, () => new THREE.Vector2(0.6, 0.36)) };
-const deVentanas = new Map(), lista = [];
-export const ventanas = {
-  pon(clave, centro, eje, mitad, izq, der) {
-    let v = deVentanas.get(clave);
-    if (!v) { v = { centro: centro.clone(), eje: eje.clone(), mitad, izq, der, nivel: 0, lejos: 0 }; deVentanas.set(clave, v); }
-    return v;
+// ── Cortinas, persianas y ventanales ────────────────────────────────────────────────────────────────────
+// Vienen en la malla de su edificio, quietas: la cortina recogida, el velo a medias, la persiana enrollada y la hoja de cristal guardada. Moverlas es
+// correr esos mismos vértices desde el sombreador, así que no agregan ni una llamada de dibujo. Sólo obedecen los materiales de CORREN.
+// `vanos.pon([ficha…])` (lo llama objetos/capa_vanos.js): ficha = { pos (centro del vano, en el piso), ex, ez (hacia dónde crece u), tipo, alto, c: [4], valor }
+//   tipo 1 ventanal   c = [a, b, –, par]   la hoja va de u = a a u = b; `valor` = metros que ya corrió (par: las dos, cada una a su lado)
+//   tipo 3 cortina · 5 velo   c = [h, w, n, –]   medio riel, ancho de cada hoja como viene en la malla y sus pliegues; `valor` = cuántas veces más ancha está
+//   tipo 4 persiana   c = [h, zc, a, –]   medio ancho, altura del tubo y tela a la vista como viene; `valor` = metros que bajó
+const VANOS = 12, uVano = { value: Array.from({ length: VANOS * 3 }, () => new THREE.Vector4()) }, uVanos = { value: 0 };
+const CORREN = { cortina: 3, velo: 5, persiana: 4, vidrio_corre: 1, bronce_corre: 0 };           // 0 = todos: los herrajes de cada uno
+let puestos = [];
+/** Lo que tapa la luz del día (lo lee luz/techos.js): hasta 3 telas cerradas cerca de ti. Con la cortina corrida el sol ya no entra y el cuarto queda en penumbra.
+ *  Por tela, 12 números: x, y, z, tela (m que cubre cada hoja) · ex, ez, tipo, h · alto, opaca (0–1), fondo del cuarto (m), orilla de abajo (m). */
+export const TAPAN = 3, TAPA = { datos: new Float32Array(TAPAN * 12), cuantas: new Float32Array(1) };
+export const vanos = {
+  CUPO: VANOS,
+  /** Los que están distintos de como vienen, del más cercano al más lejano. */
+  pon(lista) {
+    puestos = lista; const n = uVanos.value = Math.min(VANOS, lista.length), U = uVano.value;
+    for (let i = 0; i < n; i++) { const v = lista[i], k = i * 3; U[k].set(v.pos.x, v.pos.y, v.pos.z, v.valor); U[k + 1].set(v.ex, v.ez, v.tipo, v.alto); U[k + 2].set(v.c[0], v.c[1], v.c[2], v.c[3]); }
   },
-  quita(clave) { deVentanas.delete(clave); },
-  limpia() { deVentanas.clear(); lista.length = 0; for (const v of uVentana.value) v.set(0, -9999, 0, 0); },
-  acomoda(camara) {
-    lista.length = 0;
-    for (const v of deVentanas.values()) { v.lejos = v.centro.distanceToSquared(camara); lista.push(v); }
-    if (lista.length > VENTANAS) { lista.sort((a, b) => a.lejos - b.lejos); lista.length = VENTANAS; }
-    for (let i = 0; i < VENTANAS; i++) {
-      const v = lista[i], a = uVentana.value[i * 2]; if (!v) { a.set(0, -9999, 0, 0); continue; }
-      a.set(v.centro.x, v.centro.y, v.centro.z, v.nivel); uVentana.value[i * 2 + 1].set(v.eje.x, v.eje.z, v.mitad, 0); uHojas.value[i].set(v.izq, v.der);
-    }
-  },
-  pulsa() { for (let i = 0; i < lista.length; i++) uVentana.value[i * 2].w = lista[i].nivel; },
+  pulsa() { for (let i = 0; i < uVanos.value; i++) uVano.value[i * 3].w = puestos[i].valor; },
+  limpia() { puestos = []; uVanos.value = 0; },
 };
-export const UNIFORMES_CORTINA = { uVentana, uHojas };
-export const CORTINA_PARS = `uniform vec4 uVentana[ ${VENTANAS * 2} ]; uniform vec2 uHojas[ ${VENTANAS} ];`;
-/** Va después de mecer la tela: `transformed` es el punto local ya mecido. */
-export const CORTINA_VERTICE = `{ mat4 mV = modelMatrix;
+export const UNIFORMES_VANO = { uVano, uVanos };
+export const VANO_PARS = `uniform vec4 uVano[ ${VANOS * 3} ]; uniform int uVanos;`;
+/** Va al final de begin_vertex: `transformed` es el punto local (ya mecido, si es tela). `cual` = tipo que mueve este material (0 = los herrajes de todos). */
+export const vanoVertice = cual => { const tela = cual === 3 || cual === 5; return `if ( uVanos > 0 ) { mat4 mV = modelMatrix;
   #ifdef USE_BATCHING
     mV = modelMatrix * batchingMatrix;
   #endif
@@ -158,17 +156,32 @@ export const CORTINA_VERTICE = `{ mat4 mV = modelMatrix;
     mV = modelMatrix * instanceMatrix;
   #endif
   vec3 wV = ( mV * vec4( transformed, 1.0 ) ).xyz;
-  for ( int i = 0; i < ${VENTANAS}; i ++ ) {
-    vec4 a = uVentana[ i * 2 ], b = uVentana[ i * 2 + 1 ]; vec3 d = wV - a.xyz; float u = dot( d.xz, b.xy ), n = dot( d.xz, vec2( - b.y, b.x ) );
-    if ( a.w > 0.0 && abs( d.y ) < 1.9 && abs( n ) < 0.16 && abs( u ) < b.z + 0.12 ) {
-      float lado = sign( u ), ancho = u < 0.0 ? uHojas[ i ].x : uHojas[ i ].y, t = ( b.z - abs( u ) ) / ancho, k = mix( 1.0, ( b.z + 0.04 ) / ancho, a.w );
-      float nueva = lado * ( b.z - t * ancho * k );
-      transformed += transpose( mat3( mV ) ) * vec3( b.x, 0.0, b.y ) * ( nueva - u );
-      #ifdef USE_MAP
-        vMapUv.x *= k;
-      #endif
-      #ifdef USE_NORMALMAP
-        vNormalMapUv.x *= k;
-      #endif
-    }
-  } }`;
+  for ( int i = 0; i < ${VANOS}; i ++ ) { if ( i >= uVanos ) break;
+    vec4 a = uVano[ i * 3 ], b = uVano[ i * 3 + 1 ], c = uVano[ i * 3 + 2 ]; ${cual ? `if ( abs( b.z - ${cual}.0 ) > 0.5 ) continue;` : ''}
+    vec3 d = wV - a.xyz; if ( d.y < - 0.03 || d.y > b.w + 0.01 ) continue;
+    float u = dot( d.xz, b.xy ), n = dot( d.xz, vec2( - b.y, b.x ) ); vec3 va = vec3( 0.0 );
+    ${cual === 0 || cual === 1 ? `if ( b.z < 1.5 ) {
+      float q = c.w > 0.5 ? abs( u ) : u; if ( abs( n ) < 0.058 && q > c.x && q < c.y ) va.xz = b.xy * a.w * ( c.w > 0.5 ? sign( u ) : 1.0 );
+    }` : ''} ${cual === 0 || cual === 4 ? `if ( abs( b.z - 4.0 ) < 0.5 ) {
+      if ( abs( u ) < c.x && abs( n ) < 0.02 ) { va.y = - a.w * clamp( ( c.y - d.y ) / c.z, 0.0, 1.0 );
+        ${cual === 4 ? `
+        #ifdef USE_MAP
+          vMapUv.y *= 1.0 + a.w / c.z;
+        #endif
+` : ''} }
+    }` : ''} ${cual === 0 || tela ? `if ( abs( b.z - 3.0 ) < 0.5 || b.z > 4.5 ) {
+      float t = ( c.x - abs( u ) ) / c.y; if ( abs( n ) < ${tela ? (cual === 3 ? '0.09' : '0.075') : '0.030'} && t > - 0.03 && t < 1.03 ) {
+        ${tela ? '' : 't = ( floor( clamp( t, 0.0, 0.999 ) * c.z ) + 0.5 ) / c.z;               // un carrito no se estira: viaja con su pliegue'}
+        va.xz = - b.xy * sign( u ) * t * c.y * ( a.w - 1.0 );
+        ${tela ? `float plano = clamp( 1.13 - 0.13 * a.w, 0.42, 1.12 ); va.xz += vec2( - b.y, b.x ) * n * ( plano - 1.0 );      // al estirarse, la onda se aplana
+        vec3 nM = normalize( mat3( mV ) * objectNormal ); float nU = dot( nM.xz, b.xy ) / a.w, nN = dot( nM.xz, vec2( - b.y, b.x ) ) / plano;
+        vNormal = normalize( mat3( viewMatrix ) * vec3( b.x * nU - b.y * nN, nM.y, b.y * nU + b.x * nN ) );` : ''} }
+    }` : ''}
+    if ( dot( va, va ) > 0.0 ) { transformed += transpose( mat3( mV ) ) * va; break; }
+  } }`; };
+/** Enseña a un material a correr con su vano (lo llama materiales.js al crearlo). La tela que además se mece ya lo trae puesto. */
+export function corredizo(m, nombre) {
+  const cual = CORREN[nombre], antes = m.onBeforeCompile, llave = m.customProgramCacheKey?.bind(m);
+  m.onBeforeCompile = (sh, r) => { antes?.call(m, sh, r); Object.assign(sh.uniforms, UNIFORMES_VANO); sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + VANO_PARS).replace('#include <begin_vertex>', `#include <begin_vertex>\n${vanoVertice(cual)}`); };
+  m.customProgramCacheKey = () => `${llave ? llave() : ''}|vano${cual}`; return m;
+}

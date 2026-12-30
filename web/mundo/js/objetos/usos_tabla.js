@@ -36,7 +36,6 @@ export const USOS = [
   // ── Lo que se abre ──  (caja = lo que se borra del mueble pintado: el frente y su jaladera)
   // Los cajones, puertas, minibares y refrigeradores van aparte, en CAJONES (al final de este archivo): los abre cajones.js
   { id: 'caja_fuerte', objeto: ['caja_fuerte'], hace: 'abre', texto: ['Abrir la caja fuerte', 'Cerrar la caja fuerte'], suena: ['caja_teclas', 'caja_cierra'], en: [0, 0.19, 0.12], quita: [-0.215, 0.150, 0.004, 0.215, 0.23, 0.232], espera: 0.95, piezas: [{ que: 'uso_caja_hueco' }, { que: 'uso_caja_puerta', gira: 105, eje: [-0.196, 0.184] }], dura: 0.8 },
-  { id: 'cortinas', ancla: 'ventanal', hace: 'corre', texto: ['Cerrar las cortinas', 'Abrir las cortinas'], suena: ['cortina', 'cortina'], radio: 2.0, dura: 1.5 },
 
   // ── Servirse algo ──  (sirve = variante de uso_trago; donde = en qué punto aparece, en el marco del objeto)
   { id: 'cafe', objeto: ['cafetera_capsulas', 'villa_cafetera_casa'], hace: 'sirve', texto: ['Hacerte un café', 'Tomarte el café'], suena: ['cafetera'], sirve: { cafetera_capsulas: 'G', villa_cafetera_casa: 'A' }, donde: { cafetera_capsulas: [0, 0.092, 0.0195], villa_cafetera_casa: [0, 0.075, 0.077] }, chorro: 0.09, vapor: true, dura: 2.2 },

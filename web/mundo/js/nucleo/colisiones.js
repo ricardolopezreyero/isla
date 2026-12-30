@@ -14,6 +14,7 @@ export class Colisiones {
   constructor() {
     this.partes = [];                                      // sueltas, por armar: [{ geo, de }] de = la capa que lo puso
     this.copias = [];                                      // [{ bvh, m, inv, k, x, z, r, de }] k = escala; (x, z, r) = círculo que la encierra
+    this.hojas = [];                                       // cristales corredizos que ahora mismo cierran un paso: [{ x, z, ex, ez, mitad, y0, y1 }] (los pone objetos/capa_vanos.js)
     this.de = null;
     this.recuerda = false;                                 // el panel de desarrollo lo prende: así se puede quitar una capa y rehacer el árbol
     this._mira = new THREE.Ray();
@@ -95,6 +96,13 @@ export class Colisiones {
         });
         const dx = seg.start.x - x0, dz = seg.start.z - z0;                 // lo empujado, de vuelta a coordenadas de mundo
         if (dx || dz) { const e = c.m.elements; res.x += e[0] * dx + e[8] * dz; res.z += e[2] * dx + e[10] * dz; }
+      }
+      for (const h of this.hojas) {                        // una hoja de 4 cm de grueso, girada como venga
+        if (y > h.y1 || y + alto < h.y0) continue;
+        const dx = res.x - h.x, dz = res.z - h.z, u = dx * h.ex + dz * h.ez, n = dz * h.ex - dx * h.ez; if (Math.abs(u) > h.mitad + r || Math.abs(n) > r + 0.02) continue;
+        const cu = u - Math.max(-h.mitad, Math.min(h.mitad, u)), cn = n - Math.max(-0.02, Math.min(0.02, n)), l = Math.hypot(cu, cn); if (l >= r) continue;
+        const falta = r - l + 1e-4, au = l > 1e-5 ? cu / l * falta : 0, an = l > 1e-5 ? cn / l * falta : (n < 0 ? -falta : falta);
+        res.x += au * h.ex - an * h.ez; res.z += au * h.ez + an * h.ex; tocado = true;
       }
       if (!tocado) break;
     }

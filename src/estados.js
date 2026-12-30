@@ -14,7 +14,7 @@ import { rutinaDe, aguaComun, AGUA } from "../web/mundo/js/gente/rutinas.js";
 const _RLR = "Ricardo López Reyero";
 const TOPE_DIA = 20000, TOPE_VISITANTE = 600, JUNTOS = 24, FILAS = 1000, GUARDA = 20, HORA = 3600e3;
 const json = (datos, status = 200, h = {}) => new Response(JSON.stringify(datos), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-robots-tag": "noindex", ...h } });
-const VARIANTES = ["villa", "villa_b", "villa_c"], ANCLA = { r: "regadera", l: "lavabo", k: "tarja", t: "tina", f: "luz" };
+const VARIANTES = ["villa", "villa_b", "villa_c"], ANCLA = { r: "regadera", l: "lavabo", k: "tarja", t: "tina", f: "luz", v: "vano" };
 
 const SE_PRENDEN = new Set(USOS.filter((u) => u.hace === "luz" && !u.ancla).map((u) => u.id));
 

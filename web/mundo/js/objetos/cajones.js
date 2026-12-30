@@ -122,6 +122,16 @@ export function creaCajones(U) {
       // La hoja va en el marco de su bisagra
       const b0 = c.bisagra * w, xa = Math.min(0, -c.bisagra * c.w), xb = Math.max(0, -c.bisagra * c.w);
       pon(movil, tabla6(xa + 0.0015, xb - 0.0015, 0.0015, H - 0.0015, -0.0205, -0.018, F.claro ? 'satinado' : 'madera_obj', F.dentro || '#a08a6c'), null); c.eje = b0;
+      // Bisagras de cazoleta: la taza hundida en la hoja, su brazo, y la base atornillada al costado. Dos en una puerta baja, cinco en un clóset
+      const nb = H < 0.6 ? 2 : H < 1.1 ? 3 : H < 1.7 ? 4 : 5, sb = -c.bisagra, orilla = Math.min(0.11, H * 0.18);
+      for (let i = 0; i < nb; i++) {
+        const y = orilla + i * (H - 2 * orilla) / (nb - 1), caja = (l, x0, x1, dy, z0, z1, mt, color) => pon(l, tabla6(Math.min(sb * x0, sb * x1), Math.max(sb * x0, sb * x1), y - dy, y + dy, z0, z1, mt, color), null, l === quieto ? new THREE.Matrix4().makeTranslation(b0, 0, 0) : I4);
+        const taza = new THREE.CylinderGeometry(0.0175, 0.0175, 0.0016, 20); taza.rotateX(Math.PI / 2); taza.translate(sb * 0.0225, y, -0.0213); pon(movil, viste(taza, 'acero_cepillado'), null);
+        const hueco = new THREE.CylinderGeometry(0.0125, 0.0125, 0.0006, 16); hueco.rotateX(Math.PI / 2); hueco.translate(sb * 0.0225, y, -0.0223); pon(movil, viste(hueco, 'satinado', '#3a3a3c'), null);
+        caja(movil, 0.0165, 0.0285, 0.026, -0.0216, -0.0205, 'acero_cepillado'); caja(movil, 0.003, 0.024, 0.0065, -0.0262, -0.0224, 'acero_cepillado');          // orejas y brazo
+        caja(quieto, 0.0125, 0.0225, 0.0075, -0.088, -0.014, 'acero_cepillado'); caja(quieto, 0.0120, 0.0145, 0.024, -0.074, -0.044, 'acero_cepillado');           // cuerpo y base
+        for (const z of [-0.080, -0.030]) caja(quieto, 0.0225, 0.0231, 0.0022, z - 0.0022, z + 0.0022, 'satinado', '#2c2c2e');                                       // sus dos tornillos de ajuste
+      }
       if (c.mat === 'vidrio_oscuro' || F.canto) for (const [a, b, d, e] of [[xa, xb, 0, 0.02], [xa, xb, H - 0.02, H], [xa, xa + 0.02, 0, H], [xb - 0.02, xb, 0, H]]) pon(movil, tabla6(a, b, d, e, -0.028, -0.0202, 'satinado', '#2a2a2c'), null);
     }
     // La jaladera, igual que la del mueble
