@@ -265,7 +265,7 @@ def flor_hibisco(o):
     for i in range(5):
         def forma(u, v, i=i):
             a = 0.16 + 0.84 * math.sin(PI * min(1.0, v * 0.62 + 0.03)) ** 0.9 if v < 0.70 else math.sqrt(max(0.0, 1 - ((v - 0.52) / 0.485) ** 2)) * 1.0
-            return max(a, 0.05), 0.003 + 0.030 * v - 0.026 * v ** 2.8 + 0.0042 * math.sin(u * 5.5 + i * 1.3) * v ** 2 + 0.0030 * u * v
+            return max(a, 0.05), max(0.0012, 0.003 + 0.030 * v - 0.026 * v ** 2.8 + (0.0042 * math.sin(u * 5.5 + i * 1.3) * v ** 2 + 0.0030 * u * v) * min(1, a) ** 2)      # el rizo se calma en la punta, que es angosta: ahí se veían mordidas
         with o.en(rz=i * 72 + 8, z=0.0005 * i):
             petalo(o, 0.0575, 0.058, forma, "mate", tinte, nu=4, nv=5)
     p = curva([(0, 0, 0.004), (0.003, 0.002, 0.022), (0.010, 0.004, 0.040), (0.0185, 0.006, 0.0525)], 2)
