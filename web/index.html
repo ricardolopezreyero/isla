@@ -355,7 +355,8 @@ aplicar();
   const q = new URLSearchParams(location.search);
   const sigue = /^\/mundo\/(\?[\w=&.,%-]*)?$/.test(q.get("sigue") || "") ? q.get("sigue") : "/mundo/";   // sólo de vuelta a la isla
   let invitado = false, cambiando = false, cuerpos = [], sexo = lee("isla-sexo") === "m" ? "m" : "f", elegido = lee("isla-yo");
-  const MINI = id => `/mundo/modelos/gente/mini/${id}.webp`;
+  const AVATAR = "https://avatar.capitaltorreon.com/isla/", deAvatar = id => /^v\d+$/.test(id);           // las que hace el Avatar viven allá (mundo/js/gente/generador.js)
+  const MINI = id => `${deAvatar(id) ? AVATAR : "/mundo/modelos/gente/"}mini/${id}.webp`;
 
   function nombre() {                                   // nombre de pila, del pase de la casa
     let n = "";
@@ -401,7 +402,8 @@ aplicar();
   function avance(x) { document.querySelectorAll(".avance").forEach(a => { a.textContent = x >= 1 ? "La isla está lista" : "Preparando la isla… " + Math.floor(x * 100) + " %"; }); }
   async function lista() {
     if (!cuerpos.length) {
-      try { cuerpos = (await (await fetch("/mundo/modelos/gente/gente.json")).json()).personas.filter(p => p.rol !== "staff").map(p => ({ id: p.archivo.split(".")[0], sexo: p.sexo })); } catch (e) { cuerpos = []; }
+      const trae = async u => { try { return (await (await fetch(u, { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => p.rol !== "staff").map(p => ({ id: p.archivo.split(".")[0], sexo: p.sexo })); } catch (e) { return []; } };
+      const [nuevas, base] = await Promise.all([trae(AVATAR + "gente.json"), trae("/mundo/modelos/gente/gente.json")]); cuerpos = [...nuevas.filter(c => deAvatar(c.id)).reverse(), ...base];
     }
     const el = cuerpos.find(c => c.id === elegido); if (el) sexo = el.sexo;
     document.querySelectorAll(".sexo button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sexo));

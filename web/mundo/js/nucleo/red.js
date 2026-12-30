@@ -1,6 +1,6 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // La red del mundo. Internet de verdad se calla, falla y llega a ratos: aquí se resuelve una sola vez para todos.
-//   · Todo fetch a modelos/, datos/, tex/ y lib/ pasa por `trae`, sin que quien lo pide haga nada: si una descarga se queda callada
+//   · Todo fetch a modelos/, datos/, tex/ y lib/ (y a las personas del Avatar) pasa por `trae`, sin que quien lo pide haga nada: si una descarga se queda callada
 //     o el servidor falla, se vuelve a pedir.
 //   · adelanta()   al abrir la página pide en paralelo lo que se va a usar (lista: herramientas/precarga.cjs, una por calidad), para que
 //                  ninguna parte del mundo espere a que otra termine. Lo adelantado se guarda hasta que alguien lo usa.
@@ -10,6 +10,7 @@
 import { eligeCalidad } from './ajustes.js';
 
 const CALLADA = 9000, INTENTOS = 6, A_LA_VEZ = 8, NUESTRO = /^\/mundo\/(modelos|datos|tex|lib)\//;     // ms sin que llegue nada para darla por muerta
+export const GENERADOR = 'https://avatar.capitaltorreon.com/isla/';                                                // las personas que hace el Avatar también bajan por aquí (gente/generador.js)
 const real = window.fetch.bind(window), guardado = new Map(), pedidos = new Set(), leidos = new Map();
 const base = new URL('../../', import.meta.url), espera = ms => new Promise(r => setTimeout(r, ms));
 window.__latido = 0;
@@ -41,7 +42,7 @@ export async function trae(url) {
 }
 window.fetch = (que, op) => {
   const pide = que instanceof Request, u = new URL(pide ? que.url : que, document.baseURI);
-  return u.origin === location.origin && NUESTRO.test(u.pathname) && ((op?.method || (pide && que.method) || 'GET') === 'GET') ? trae(u.href) : real(que, op);
+  return (u.origin === location.origin && NUESTRO.test(u.pathname) || u.href.startsWith(GENERADOR)) && ((op?.method || (pide && que.method) || 'GET') === 'GET') ? trae(u.href) : real(que, op);
 };
 
 let lista = null;

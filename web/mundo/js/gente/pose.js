@@ -29,7 +29,7 @@ function apunta(hueso, hijo, dir, peso = 1) {
 }
 
 const LADOS = [['i', -1], ['d', 1]];
-const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _v = new THREE.Vector3();
+const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _v = new THREE.Vector3(), _m1 = new THREE.Vector3(), _m2 = new THREE.Vector3();
 
 /**
  * Sentado: muslos al frente (un poco abiertos), piernas hacia abajo, manos sobre los muslos.
@@ -46,6 +46,11 @@ export function posaSentado(h, frente, peso = 1, relajado = 0, cruza = 0, abre =
     apunta(h['antebrazo_' + lado], h['mano_' + lado], _v.copy(_f).addScaledVector(_l, -0.17 * s).setY(-0.47).normalize(), peso);
   }
   if (relajado && h.columna && h.columna1) apunta(h.columna, h.columna1, _v.copy(_f).multiplyScalar((relajado > 0 ? -0.35 : -1.1) * relajado).setY(1).normalize(), peso);
+  // quien trae `apoyo` (metros de la mitad del muslo a la palma; lo mide fabrica/web/isla.py del Avatar) descansa la mano justo encima
+  if (h.apoyo) for (const [lado, s] of LADOS) {
+    _m1.setFromMatrixPosition(h['muslo_' + lado].matrixWorld); _m2.setFromMatrixPosition(h['pierna_' + lado].matrixWorld); _m1.lerp(_m2, 0.58).addScaledVector(_l, -0.015 * s); _m1.y += h.apoyo;
+    alcanza(h['brazo_' + lado], h['antebrazo_' + lado], h['mano_' + lado], _m1, _m2.copy(_l).multiplyScalar(0.7 * s).addScaledVector(_f, -0.7).setY(-0.35), peso);
+  }
 }
 
 /** Nadando boca abajo: se usa junto con el clip de caminar (patada) y el cuerpo acostado; estira los brazos al frente. */
