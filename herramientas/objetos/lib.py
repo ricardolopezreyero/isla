@@ -951,6 +951,9 @@ _FUENTES = {
     "serif_b": ["/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"],
     "sans": ["/usr/share/fonts/opentype/inter/Inter-Regular.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"],
     "sans_b": ["/usr/share/fonts/opentype/inter/Inter-Bold.otf", "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"],
+    "libro": ["/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"],
+    "libro_b": ["/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"],
+    "libro_i": ["/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf"],
     "cursiva": ["/usr/share/fonts/truetype/dejavu/DejaVuSerif-Italic.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Italic.ttf"],
 }
 
@@ -967,10 +970,11 @@ class Atlas:
     """Una imagen por familia (`impreso_<familia>.webp`) con todas sus piezas impresas. Cada celda se declara con
     nombre, tamaño en pixeles y una función que la pinta con pillow; `uv(nombre)` da su rectángulo para pasarlo
     al parámetro `uv=` de lamina / extrusion / revolucion. Las celdas se acomodan en el orden en que se declaran:
-    agrega las nuevas AL FINAL para no mover las anteriores."""
+    agrega las nuevas AL FINAL para no mover las anteriores. `nitidez=2`: el mismo acomodo con el doble de puntos (quien pinta recibe w y h ya
+    crecidos, así que dibuja en proporción a ellos) y las líneas suavizadas."""
 
-    def __init__(self, familia, lado=1024):
-        self.familia, self.lado = familia, lado
+    def __init__(self, familia, lado=1024, nitidez=1):
+        self.familia, self.lado, self.nitidez = familia, lado, nitidez
         self.material = f"impreso_{familia}"
         self.celdas = {}
         self._x = self._y = self._alto = 2
@@ -994,10 +998,14 @@ class Atlas:
 
     def guarda(self):
         from PIL import Image, ImageDraw
-        im = Image.new("RGB", (self.lado, self.lado), (236, 230, 216))
+        k = self.nitidez
+        im = Image.new("RGB", (self.lado * k, self.lado * k), (236, 230, 216))
         for nombre, (x, y, w, h, pinta) in self.celdas.items():
-            c = Image.new("RGB", (w, h), (240, 236, 226))
-            pinta(ImageDraw.Draw(c), w, h)
+            x, y, w, h, q = x * k, y * k, w * k, h * k, 2 if k > 1 else 1
+            c = Image.new("RGB", (w * q, h * q), (240, 236, 226))
+            pinta(ImageDraw.Draw(c), w * q, h * q)
+            if q > 1:
+                c = c.resize((w, h), Image.LANCZOS)
             im.paste(c.resize((w + 4, h + 4)), (x - 2, y - 2))          # sangrado: el filtrado no jala el vecino
             im.paste(c, (x, y))
         SAL.mkdir(parents=True, exist_ok=True)
