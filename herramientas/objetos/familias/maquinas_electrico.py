@@ -128,7 +128,7 @@ def maq_transformador(o):
     for x in (-0.4, 0.4): L(o, x - 0.18, x + 0.18, 0.42, 0.68, 0.0, 0.10, "satinado", GRAFITO)
 
 
-@objeto("maq_planta", "Planta de emergencia en caseta silenciosa", "electricidad", medidas=(4.62, 1.66, 2.60), donde="patio de servicio", max_tris=1900)
+@objeto("maq_planta", "Planta de emergencia en caseta silenciosa", "electricidad", medidas=(4.62, 1.66, 2.60), donde="patio de servicio", max_tris=1960)
 def maq_planta(o):
     L(o, -2.28, 2.28, -0.70, 0.70, 0.0, 0.32, "satinado", GRAFITO)
     L(o, -2.25, 2.25, -0.78, 0.78, 0.32, 2.05, "satinado", HUESO, r=0.05)
@@ -496,25 +496,74 @@ def maq_carro_ropa(o):
 
 
 # ── Puertas de servicio ────────────────────────────────────────────────────────────────────────────────────────────────
-def hoja_celosia(o, w, h, x=0.0, bisagra=-1, listones=9, teca="#a8744a"):
-    """Hoja de listones de teca con marco, bisagras y jaladera; centrada en x, viendo a +Y."""
+BISAGRAS, PERNO_Y = 5, 0.036                                       # cinco por hoja; el perno va delante del paño y sobre él gira la hoja (usos_tabla.js: `eje`)
+NAVE = dict(w=0.915, x=0.4625, perno=0.926)                        # hoja de cuarto de máquinas: ancho, centro y dónde cae su perno
+
+
+def alturas_bisagra(h): return [0.20 + (h - 0.42) * i / (BISAGRAS - 1) for i in range(BISAGRAS)]
+
+
+def hoja_celosia(o, w, h, x=0.0, bisagra=-1, listones=9, teca="#a8744a", perno=0.448, chapa=True):
+    """Hoja de listones de teca con marco, cinco bisagras macizas y chapa de cinco pernos (o su cerradero, si es la hoja pasiva); viendo a +Y."""
     for sx in (-1, 1): L(o, x + sx * w / 2 - (0.07 if sx > 0 else 0), x + sx * w / 2 + (0.07 if sx < 0 else 0), -0.022, 0.022, 0.03, h, "madera_obj", teca)
     for z in (0.03, h * 0.47, h - 0.09): L(o, x - w / 2 + 0.07, x + w / 2 - 0.07, -0.020, 0.020, z, z + 0.09, "madera_obj", teca)
     p = (w - 0.14) / listones
     for i in range(listones): L(o, x - w / 2 + 0.07 + p * i + p * 0.16, x - w / 2 + 0.07 + p * i + p * 0.84, -0.010, 0.010, 0.12, h - 0.09, "madera_obj", "#b4835a" if i % 2 else teca)
-    for z in (0.22, h - 0.26): L(o, x + bisagra * (w / 2 + 0.004) - 0.012, x + bisagra * (w / 2 + 0.004) + 0.012, -0.030, 0.030, z, z + 0.10, "satinado", NEGRO)
-    xj = x - bisagra * (w / 2 - 0.035)
-    for s in (-1, 1): o.tubo([(xj, s * 0.022, 0.92), (xj, s * 0.062, 0.94), (xj, s * 0.062, 1.10), (xj, s * 0.022, 1.12)], 0.009, "satinado", 6, NEGRO)
+    canto = x + bisagra * w / 2
+    for z in alturas_bisagra(h):                                       # placa atornillada a la hoja y barril de tres nudillos con su perno
+        a, b = sorted((canto - bisagra * 0.060, bisagra * perno)); L(o, a, b, 0.022, 0.029, z - 0.065, z + 0.065, "satinado", GRAFITO)
+        with o.en(bisagra * perno, PERNO_Y, z - 0.065):
+            for k in range(3):
+                with o.en(0, 0, k * 0.044): o.cilindro(0.0145, 0.042, "satinado", 9, GRAFITO if k != 1 else GRIS, fondo=True)
+            with o.en(0, 0, -0.008): o.cilindro(0.008, 0.146, INOX, 8, fondo=True)
+        for dz in (-0.042, 0.042):
+            with acostado(o, canto - bisagra * 0.044, 0.029, z + dz, "+y"): o.cilindro(0.006, 0.002, INOX, 6)
+    libre = -bisagra; xc = x + libre * w / 2; xj = xc - libre * 0.035
+    if not chapa:                                                      # hoja pasiva: cerradero con sus cinco cajas, y jaladera
+        cerradero(o, xc, libre, h)
+        for s in (-1, 1): o.tubo([(xj, s * 0.022, 0.92), (xj, s * 0.062, 0.94), (xj, s * 0.062, 1.10), (xj, s * 0.022, 1.12)], 0.009, "satinado", 6, NEGRO)
+        return
+    for s in (-1, 1):                                                  # escudo, manija de palanca y cilindro de llave, por los dos lados
+        L(o, xj - 0.027, xj + 0.027, *sorted((s * 0.022, s * 0.028)), 0.90, 1.17, "satinado", GRAFITO, r=0.003)
+        with acostado(o, xj, s * 0.028, 1.09, "+y" if s > 0 else "-y"): o.cilindro(0.015, 0.012, INOX, 12); o.cilindro(0.008, 0.046, INOX, 8)
+        o.tubo([(xj, s * 0.070, 1.09), (xj - libre * 0.030, s * 0.074, 1.09), (xj - libre * 0.125, s * 0.070, 1.086)], 0.009, INOX, 8)
+        with acostado(o, xj, s * 0.028, 0.96, "+y" if s > 0 else "-y"): o.cilindro(0.013, 0.007, "laton", 12)
+        L(o, xj - 0.0015, xj + 0.0015, *sorted((s * 0.0352, s * 0.0358)), 0.955, 0.966, "satinado", NEGRO)
+    L(o, *sorted((xc, xc + libre * 0.002)), -0.015, 0.015, 0.86, 1.21, INOX)
+    for k in range(5):                                                 # los cinco pernos del cerrojo
+        with acostado(o, xc, 0, 0.895 + k * 0.070, "+x" if libre > 0 else "-x"): o.cilindro(0.0085, 0.016, INOX, 8)
 
 
-@objeto("maq_puerta_patio", "Puerta de celosía del patio de máquinas", "herrajes", medidas=(0.90, 0.14, 2.03), donde="entrada de cada patio de servicio", max_tris=420)
+def cerradero(o, xc, hacia, h):
+    """Placa donde entran los cinco pernos, en el canto xc; `hacia` = el lado al que mira."""
+    L(o, *sorted((xc, xc + hacia * 0.002)), -0.017, 0.017, 0.85, 1.22, INOX)
+    for k in range(5): L(o, *sorted((xc + hacia * 0.002, xc + hacia * 0.0026)), -0.0095, 0.0095, 0.8855 + k * 0.070, 0.9045 + k * 0.070, "satinado", NEGRO)
+
+
+def herraje_marco(o, h, lados, perno, poste, y):
+    """Lo que se queda en el poste cuando la hoja gira: la otra placa de cada bisagra. `poste` = canto del poste; `y` = su paño."""
+    for s in lados:
+        for z in alturas_bisagra(h):
+            a, b = sorted((s * perno, s * (poste + 0.050))); L(o, a, b, y, y + 0.007, z - 0.065, z + 0.065, "satinado", GRAFITO)
+            for dz in (-0.042, 0.042):
+                with acostado(o, s * (poste + 0.034), y + 0.007, z + dz, "+y"): o.cilindro(0.006, 0.002, INOX, 6)
+
+
+def marco_patio(o): herraje_marco(o, 2.03, (-1,), 0.448, 0.455, 0.035); cerradero(o, 0.455, -1, 2.03)
+
+
+def marco_nave(o): herraje_marco(o, 2.48, (-1, 1), NAVE["perno"], 0.93, 0.030)
+
+
+@objeto("maq_puerta_patio", "Puerta de celosía del patio de máquinas", "herrajes", medidas=(0.97, 0.16, 2.03), donde="entrada de cada patio de servicio", max_tris=1960)
 def maq_puerta_patio(o):
-    hoja_celosia(o, 0.88, 2.03)
+    hoja_celosia(o, 0.88, 2.03); marco_patio(o)
 
 
-@objeto("maq_puerta_nave", "Puerta doble de cuarto de máquinas", "herrajes", medidas=(1.79, 0.14, 2.48), donde="naves del patio de servicio y cuarto de bombas de la alberca", max_tris=720)
+@objeto("maq_puerta_nave", "Puerta doble de cuarto de máquinas", "herrajes", medidas=(1.97, 0.16, 2.48), donde="naves del patio de servicio y cuarto de bombas de la alberca", max_tris=3400)
 def maq_puerta_nave(o):
-    for s in (-1, 1): hoja_celosia(o, 0.88, 2.48, x=s * 0.445, bisagra=s)
+    for s in (-1, 1): hoja_celosia(o, NAVE["w"], 2.48, x=s * NAVE["x"], bisagra=s, perno=NAVE["perno"], chapa=s > 0)
+    marco_nave(o)
 
 
 def interior_centro(o):
