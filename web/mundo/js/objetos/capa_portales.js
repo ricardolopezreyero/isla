@@ -13,8 +13,8 @@ import { pintaMapa } from '../interfaz/mapa.js';
 import { respira } from '../nucleo/capa.js';
 
 const _RLR = 'Ricardo López Reyero', VE = 160, ALCANCE = 11, SUBE = 1.7;             // SUBE: cuánto se exagera la altura para que se lea
-const VISTA = { e: -90, n: 300, media: 2280 };                                        // lo que abarca el mapa: toda la isla y mar alrededor para los letreros
-const LETRA = 0.122, FUENTE = '"Didot", "Bodoni MT", "Playfair Display", Georgia, serif';     // m de alto de un renglón
+const VISTA = { e: -90, n: 190, media: 2290 };                                        // lo que abarca el mapa: toda la isla y mar alrededor para los letreros
+const LETRA = 0.112, FUENTE = '"Didot", "Bodoni MT", "Playfair Display", Georgia, serif';     // m de alto de un renglón
 
 /** Acomoda cada letrero sobre el mar, lo más cerca posible de su lugar, sin encimarse ni cruzar sus hilos. */
 function acomoda(puntos, map, lado, mide, k) {
@@ -24,13 +24,15 @@ function acomoda(puntos, map, lado, mide, k) {
   const lado3 = (a, b, c) => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)), cruza = (a, b, c, d) => lado3(a, b, c) !== lado3(a, b, d) && lado3(c, d, a) !== lado3(c, d, b);
   const tapa = (p, q, o) => { for (let i = 1; i < 12; i++) { const x = p.x + (q.x - p.x) * i / 12, y = p.y + (q.y - p.y) * i / 12; if (x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return true; } return false; };
   for (const r of [{ x: 0.70, y: 0.045, w: 0.27, h: 0.10 }, { x: 0.84, y: 0.86, w: 0.12, h: 0.12 }]) ocupado.push({ x: r.x * lado, y: r.y * lado, w: r.w * lado, h: r.h * lado });      // el título y la rosa de los vientos
-  for (const p of puntos) {
+  const fijos = ocupado.length;
+  for (let vuelta = 0; vuelta < 4; vuelta++) for (const p of puntos) {                 // la primera vuelta los pone; las otras los reacomodan ya viendo a todos
+    const va = casillas.findIndex(o => o.p === p); if (va >= 0) { casillas.splice(va, 1); ocupado.length = fijos; ocupado.push(...casillas); }
     const renglones = p.nombre.length > 13 ? parte(p.nombre) : [p.nombre], w = Math.max(...renglones.map(mide)) + 0.05 * k, h = renglones.length * LETRA * k * 1.08 + 0.03 * k; let mejor = null, nota = 1e9;
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
       const x = i / (N - 1) * (lado - w), y = j / (N - 1) * (lado - h); if (!libre(x, y, w, h)) continue;
       const c = { x: Math.max(x, Math.min(x + w, p.x)), y: Math.max(y, Math.min(y + h, p.y)) }, d = Math.hypot(c.x - p.x, c.y - p.y); let s = Math.max(d, 0.12 * k) + (d < 0.07 * k ? 0.3 * k : 0);
       for (const o of puntos) if (o !== p) { const dx = Math.max(x - o.x, 0, o.x - x - w), dy = Math.max(y - o.y, 0, o.y - y - h); if (Math.hypot(dx, dy) < 0.09 * k) s += 0.5 * k; }      // que no parezca de otro
-      for (const o of casillas) { if (cruza(p, c, o.p, o.c)) s += 1.2 * k; if (tapa(p, c, o)) s += 1.2 * k; } if (s < nota) { nota = s; mejor = { x, y, w, h, c, p, renglones }; }
+      for (const o of casillas) { if (cruza(p, c, o.p, o.c)) s += 1.2 * k; if (tapa(p, c, o) || tapa(o.p, o.c, { x, y, w, h })) s += 1.2 * k; } if (s < nota) { nota = s; mejor = { x, y, w, h, c, p, renglones }; }
     }
     if (mejor) { casillas.push(mejor); ocupado.push(mejor); }
   }
@@ -75,7 +77,7 @@ export async function monta(mundo) {
     o.add(malla, pines, aqui); mundo.escena.add(o); o.updateMatrixWorld(true); return { o, a, pos: a.pos, pines, inv: o.matrixWorld.clone().invert() };
   });
   // Lo que se enciende al apuntar: un aro en el lugar y una luz sobre su letrero (uno solo para todos: sólo se ve un mapa a la vez)
-  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.009, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffd98a })), placa = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffcf70, transparent: true, opacity: 0.3, depthWrite: false })); aro.visible = placa.visible = false; portales[0].o.add(aro, placa);
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.009, 10, 40), new THREE.MeshBasicMaterial({ color: 0xffd98a })), placa = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(2.6, 1.75, 0.62), transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, depthWrite: false })); aro.visible = placa.visible = false; portales[0].o.add(aro, placa);
   for (const p of lugares) p.it = { pos: new THREE.Vector3(), radio: ALCANCE, texto: `Viajar ${p.l.al || 'a ' + p.nombre}`, accion: () => mundo.viaja(p.l.punto()) };
 
   let activo = null, elegido = null, espera = 0, pulso = 0;
