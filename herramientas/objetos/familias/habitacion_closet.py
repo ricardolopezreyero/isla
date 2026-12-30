@@ -89,7 +89,7 @@ def _camisa(c, largo=0.72, manga_=0.27, guaya=False, mat="textil"):
         for i in range(6):
             p = pr.frente(0.0, 0.115 + i * 0.152, 0.0046)
             with o.en(*p, rx=-90):
-                o.cilindro(0.0056, 0.0020, "brillo", 9, "#f0e8d6", bisel=0.0007)
+                o.cilindro(0.0056, 0.0020, "brillo", 9 if o.fino else 7, "#f0e8d6", bisel=0.0007 * o.fino)
                 if o.fino:
                     for q in range(4):
                         with o.en(0.0014 * math.cos(q * PI / 2 + 0.7), 0.0014 * math.sin(q * PI / 2 + 0.7), 0.0020):
@@ -289,7 +289,7 @@ def plancha_vapor(o):
         o.revolucion([(0.021, 0), (0.021, 0.002), (0.0185, 0.0030), (0.0175, 0.0120), (0.0150, 0.0140), (0, 0.0142)], "satinado", 12, "#2b2f33", suave=45)
         with o.en(0, 0.010, 0.0142):
             o.caja(0.0022, 0.0080, 0.0006, "satinado", "#e8c27a")
-    t = np.linspace(0, 2 * PI * 2.6, 16 if not o.fino else 50)
+    t = np.linspace(0, 2 * PI * 2.6, 13 if not o.fino else 50)
     o.tubo([(0.030 * math.cos(a), -0.118 - 0.010 * a / 16 - 0.004, 0.040 + 0.026 * math.sin(a)) for a in t], 0.0030, "satinado", 3, "#2b2f33")
     if o.fino:
         for i in range(9):                                         # salidas de vapor
@@ -331,7 +331,7 @@ def burro_planchar(o):
 @objeto("bolsa_lavanderia", "Bolsa de lavandería de manta", "clóset", medidas=(0.345, 0.15, 0.46), donde="colgada o en la repisa del clóset", max_tris=1100, v=3)
 def bolsa_lavanderia(o):
     """Costal de manta con la ropa adentro: se asienta abajo, se frunce en la jareta y se abre arriba en holán."""
-    nu, nv = (40, 18) if o.fino else (22, 12); Z = [0, 0.010, 0.05, 0.12, 0.20, 0.27, 0.320, 0.348, 0.362, 0.376, 0.40, 0.44]
+    nu, nv = (40, 18) if o.fino else (20, 11); Z = [0, 0.010, 0.05, 0.12, 0.20, 0.27, 0.320, 0.348, 0.362, 0.376, 0.40, 0.44]
     W = [0.128, 0.158, 0.170, 0.172, 0.168, 0.152, 0.120, 0.070, 0.054, 0.062, 0.088, 0.108]; D = [0.048, 0.064, 0.074, 0.075, 0.072, 0.064, 0.050, 0.034, 0.028, 0.032, 0.044, 0.052]; q = np.linspace(0, len(Z) - 1, nv + 1)
     v_ = lambda L, t: float(np.interp(t, range(len(L)), L))
 
@@ -412,7 +412,7 @@ def almohada_extra(o):
 def ropa_doblada(o):
     for i, c in enumerate(("#f3efe4", "#1f7f86", "#e9b9a0", "#24424e")):
         with o.en(0.005 * math.sin(i * 3), 0.003 * math.cos(i * 2), i * 0.0292, rz=math.sin(i * 2.1) * 2.4):
-            doblada(o, 0.255, 0.295, 0.0300, "textil", c, capas=4, nx=2 if o.fino else 1, sem=i, arruga=0.0015, vence=0.004)
+            doblada(o, 0.255, 0.295, 0.0300, "textil", c, capas=4 if o.fino else 3, nx=2 if o.fino else 1, sem=i, arruga=0.0015, vence=0.004)
     m = 14 if o.fino else 9; A = np.linspace(PI, 2 * PI, m); z = lambda x, y: 0.1192 - 0.004 * abs(x / 0.13) ** 3
     B = [(0.056 * math.cos(a), 0.118 + 0.040 * math.sin(a), z(0.056 * math.cos(a), 0)) for a in A]                     # el cuello redondo, junto al lomo: se ve la espalda por dentro
     o.malla([(0, 0.112, 0.1196)] + [(x, y, q + 0.0006) for x, y, q in B], [(0, i + 1, i + 2) for i in range(m - 1)], "textil", "#16282f", 180)
@@ -425,7 +425,7 @@ def ropa_doblada(o):
 @objeto("calzador", "Calzador largo de nogal", "clóset", medidas=(0.046, 0.026, 0.55), donde="colgado en el clóset", max_tris=460, v=3)
 def calzador(o):
     """Cuchara larga y curva que abraza el talón, mango torneado y su cordón de cuero."""
-    n, m = (9, 14) if o.fino else (6, 9)
+    n, m = (9, 14) if o.fino else (5, 8)
 
     def f(u, v):
         z = 0.30 * v; w = 0.0225 * (1 - 0.62 * v ** 1.4) * (1 - 0.35 * max(0, 1 - v / 0.10) ** 2); a = (u - 0.5) * 2.3 * (1 - 0.25 * v)
@@ -444,7 +444,7 @@ def calzador(o):
 @objeto("cepillo_ropa", "Cepillo de ropa", "clóset", medidas=(0.054, 0.20, 0.047), donde="sobre los cajones del clóset", max_tris=350, v=3)
 def cepillo_ropa(o):
     with o.en(0, 0, 0.022):                                        # lomo de nogal acinturado
-        n = 28 if o.fino else 14; k = [2 * PI * (i + 0.5) / n for i in range(n)]
+        n = 28 if o.fino else 12; k = [2 * PI * (i + 0.5) / n for i in range(n)]
         c = [(0.0285 * math.copysign(abs(math.cos(a)) ** 0.7, math.cos(a)) * (1 - 0.18 * math.exp(-(math.sin(a) / 0.45) ** 2)), 0.100 * math.copysign(abs(math.sin(a)) ** 0.8, math.sin(a))) for a in k]
         o.extrusion(c, 0.008, "madera_obj", "nogal", fondo=True)
         P = np.vstack([np.column_stack([np.array(c) * [q, 1 - (1 - q) * 0.4], np.full(n, z)]) for q, z in ((1, 0.008), (0.95, 0.017), (0.70, 0.0235), (0.30, 0.0252))])
