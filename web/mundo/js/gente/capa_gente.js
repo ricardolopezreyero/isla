@@ -18,7 +18,7 @@ import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.j
 import { LUGARES } from '../nucleo/lugares.js';
 import { mueveFino } from './fino.js';
 import { comun, generadas, repartidas } from './generador.js';
-import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
+import { huesosDe, altoPelvis, posaSentado, posaRecostado, posaNado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
 import { dotaGestos, aplicaGestos, haz, suelta } from './gestos.js';
 import { Utileria } from './utileria.js';
 import { creaVida } from './vida.js';
@@ -34,6 +34,7 @@ const GESTOS2 = 45 * 45;              // (m²) hasta aquí se mueven las manos; 
 const GANAS = { restaurante: 0.8, club_playa: 0.8, alberca: 0.5, lobby: 0.55, horizonte: 0.4, spa: 0.3, club_nautico: 0.45, suite: 0.3, tienda: 0.3, mirador: 0.6,
   yate: 0.10, yate_b: 0.10, yate_c: 0.10, yate_insignia: 0.22,
   villa: 0.05, villa_b: 0.05, villa_c: 0.05, ala: 0.03, vegetacion: 0.4, playa: 0.3, rocas: 0.25, cuevas: 0.12 };
+const VISITAS = 60;                   // cuántos visitantes de verdad caben a la vista (los 50 de una plática y los que pasen)
 const EN_FOGATA = 5;                  // cuántos se sientan de noche en cada fogata de la arena (de 7 lugares: siempre quedan dos para el visitante)
 const RECOSTADOS = new Set(['camastro', 'cama', 'hamaca', 'balinesa']);
 
@@ -65,7 +66,8 @@ export async function monta(mundo) {
 
   const local = (p, x, y) => { const a = p.mira * Math.PI / 180, s = Math.sin(a), c = Math.cos(a); return [p.e + x * c + y * s, p.n - x * s + y * c]; };
   const de = tipo => D.piezas.find(p => p.tipo === tipo);
-  const nueva = (modo, extra = {}) => { const o = { pos: new THREE.Vector3(), giro: 0, visible: false, obj: null, mezcla: null, modo, quieto: modo !== 'camina', k: personas.length, frente: new THREE.Vector3(0, 0, 1), ...extra }; personas.push(o); return o; };
+  const alguien = (modo, k, extra) => ({ pos: new THREE.Vector3(), giro: 0, visible: false, obj: null, mezcla: null, modo, quieto: modo !== 'camina', k, frente: new THREE.Vector3(0, 0, 1), ...extra });
+  const nueva = (modo, extra = {}) => { const o = alguien(modo, personas.length, extra); personas.push(o); return o; };
   const mira = (o, rumboGrados) => { const a = THREE.MathUtils.degToRad(rumboGrados); o.frente.set(Math.sin(a), 0, -Math.cos(a)); o.giro = Math.PI - a; };
 
   // ── Asientos: los que declaran los modelos y los rincones del paisaje ─────────────────────
@@ -370,7 +372,10 @@ export async function monta(mundo) {
   const mueve = creaMovimiento(mundo, { personas });
 
   // ── Los cuerpos ──────────────────────────────────────────────────────────────
-  const multitud = new Multitud(mundo, grupo, personas.length);
+  // Los otros visitantes en vivo (social/capa_visitantes.js) usan estos mismos cuerpos, pero no son «personas» de la isla: nadie les sirve, les platica ni los
+  // sienta. Dónde están y qué hacen lo dice su dueño, desde su casa.
+  const visitas = Array.from({ length: VISITAS }, (_, i) => alguien('acompana', personas.length + i, { visitante: true, libre: true, quieto: false, anda: false, vel: 0 })), todos = [...personas, ...visitas]; for (const o of visitas) o.pos.y = -9999;
+  const multitud = new Multitud(mundo, grupo, todos.length);
   let info = null;
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
@@ -437,12 +442,12 @@ export async function monta(mundo) {
     o.pelvis = altoPelvis(obj, o.huesos);
     o.mezcla.clipAction(clips.quieto).play(); o.mezcla.update(0); obj.updateWorldMatrix(true, true); dotaGestos(o);       // parado y tranquilo: así se le miden las manos
     o.car = caracterDe(o.persona, o.k);
-    const anda = o.modo === 'camina' || o.modo === 'pie' || !!o.actua, clip = anda ? clips.caminar : clips.quieto;
+    const anda = o.modo === 'camina' || o.modo === 'pie' || !!o.actua || !!o.visitante, clip = anda ? clips.caminar : clips.quieto;
     const acc = o.mezcla.clipAction(clip);
     acc.play();
     acc.time = rr() * clip.duration;
     o.clips = clips; o.velClip = info.velocidad;
-    if (anda) { const q = o.modo === 'pie' ? 1 : 0; o.accAnda = acc; o.accQuieto = o.mezcla.clipAction(clips.quieto); o.accQuieto.play(); o.accQuieto.time = rr() * clips.quieto.duration; o.accQuieto.setEffectiveWeight(q); acc.setEffectiveWeight(1 - q); o.parado = q; }
+    if (anda) { const q = o.modo === 'pie' || o.visitante ? 1 : 0; o.accAnda = acc; o.accQuieto = o.mezcla.clipAction(clips.quieto); o.accQuieto.play(); o.accQuieto.time = rr() * clips.quieto.duration; o.accQuieto.setEffectiveWeight(q); acc.setEffectiveWeight(1 - q); o.parado = q; }
     o.ritmo = o.modo === 'camina' ? o.vel : 0.8 + rr() * 0.4;
     o.rapidez = o.modo === 'camina' ? o.vel * info.velocidad : 0;
     o.limpia = new Float32Array(o.lista.length * 4 + 3); o.sucia = false; o.ve = o.vm = 0; o.debe = 0;
@@ -453,7 +458,13 @@ export async function monta(mundo) {
 
   return {
     vida, util, juegos, movimiento: mueve,
-    personas, asientos, fuentes, fiestas, porId, encarna, puestos, multitud, rutas,
+    personas, visitas, asientos, fuentes, fiestas, porId, encarna, puestos, multitud, rutas,
+    /** Le da cuerpo a un visitante de verdad: `archivo` = su avatar (v56). Devuelve null si la gente aún no llega o ya no caben. Quien lo pide escribe en él modo, pos, giro, anda y vel. */
+    visita(archivo) {
+      const o = multitud.lista && visitas.find(v => v.libre); if (!o) return null; const id = multitud.fichas.has(archivo) ? archivo : multitud.fichas.keys().next().value;
+      o.libre = false; o.modo = 'acompana'; o.anda = o.mira = o.atento = false; o.vel = 0; if (o.archivo !== id) { o.archivo = id; if (o.obj) { const t = multitud.fichas.get(id).tintables; o.viste = { camisa: t.camisa, abajo: t.pantalon, vivo: null, nombre: null }; multitud.muda(o, o.viste); } } return o;
+    },
+    despide(o) { o.libre = true; o.pos.y = -9999; },
     /** Alguien que estaba quieto se va caminando por una calle: entra a ella poco a poco desde donde está. */
     alPaseo(o, ruta, s, dir, lado) {
       if (!this.acompana(o)) return false;
@@ -494,8 +505,9 @@ export async function monta(mundo) {
       const cuadro = mundo.cuadro | 0; mundo.camara.getWorldDirection(vista);
       juegos.actualiza(dt, t, hora); vida.actualiza(dt, hora); mueve.cuadro(dt, t);
       const clase = CLASE[(t / 11 | 0) % CLASE.length], espejo = (t / 11 | 0) % 2 === 1;
-      for (const o of personas) {
-        const atento = o.modo === 'acompana' || o.actua ? !o.anda : o.atento || o.pareja?.atento || !!o.con || o.pausa > 0 || (o.modo === 'pie' && !o.anda);      // alguien le habla (a él o a quien va con él)
+      for (const o of todos) {
+        if (o.libre) { if (o.visible) { o.visible = false; multitud.ve(o, false); } continue; }
+        const atento = o.modo === 'acompana' || o.actua || o.visitante ? !o.anda : o.atento || o.pareja?.atento || !!o.con || o.pausa > 0 || (o.modo === 'pie' && !o.anda);      // alguien le habla (a él o a quien va con él)
         if (o.salto && !atento) {                                    // va de donde estaba parado a la calle, en línea recta
           const l = o.salto.length(); if (l < 0.05) o.salto = null; else o.salto.setLength(Math.max(0, l - 1.2 * dt * (1 - (o.parado || 0))));
         } else if (o.modo === 'camina' && !atento) {
@@ -524,9 +536,9 @@ export async function monta(mundo) {
           o.parado += ((atento ? 1 : 0) - o.parado) * Math.min(1, dt * 5);
           o.accAnda.setEffectiveWeight(1 - o.parado); o.accQuieto.setEffectiveWeight(o.parado);
         }
-        mueve.paso(o, dt);
+        if (!o.visitante) mueve.paso(o, dt);
         if (o.modo === 'camina') o.ritmo = o.rapidez * mueve.brio(o, t) / o.velClip;
-        if (o.modo === 'acompana' || o.actua) o.ritmo = Math.min(2.6, o.vel / o.velClip);
+        if (o.modo === 'acompana' || o.actua || o.visitante) o.ritmo = Math.min(2.6, o.vel / o.velClip);
         if (o.sucia) devuelvePose(o.lista, o.limpia);              // el clip sigue desde su pose, no desde lo que las manos hicieron encima
         o.mezcla.update(dt * (o.accAnda ? o.ritmo * (1 - o.parado) + o.parado : o.ritmo));
         guardaPose(o.lista, o.limpia); o.sucia = true;
@@ -537,6 +549,7 @@ export async function monta(mundo) {
         // y si nadie de afuera le habla, voltea a ver a quien está hablando en su grupo
         const aQuien = o.mirando || o.con, rumboM = aQuien ? Math.atan2(aQuien.pos.x - o.pos.x, aQuien.pos.z - o.pos.z) : 0;
         o.vm += ((aQuien && !o.atento && !o.mira ? 0.8 : 0) - o.vm) * Math.min(1, dt * 3.5); if (aQuien) o.rm = rumboM;
+        if (o.visitante && o.modo !== 'recostado') obj.rotation.x = 0;
         if (o.actua && !o.sienta) {
           obj.position.copy(o.pos); let dg = (o.atento && !o.anda && !o.ocupado ? rumboA : o.giro) - obj.rotation.y; dg = Math.atan2(Math.sin(dg), Math.cos(dg)); obj.rotation.y += dg * Math.min(1, dt * 7);
           if (cercaya) { mirada(o, obj.rotation.y, rumboA, dt, 1.9, 1.1, mueve.cerca); ponCabeza(o); }
@@ -556,6 +569,8 @@ export async function monta(mundo) {
           obj.position.set(o.pos.x + o.frente.x * atras, o.pos.y + 0.10 - hp * Math.cos(q), o.pos.z + o.frente.z * atras);
           obj.rotation.x = q;
           if (o.sit) posaRecostado(o.huesos, o.frente, 1, o.sit.d, o.sit.z); else posaRecostado(o.huesos, o.frente);
+        } else if (o.modo === 'nada') {                              // sólo los visitantes nadan (quien vive aquí se queda en la orilla): tendido, brazada y brazada
+          const sx = Math.sin(o.giro), cz = Math.cos(o.giro); ejeX.set(sx, 0, cz); obj.position.set(o.pos.x - sx * 0.95, o.pos.y, o.pos.z - cz * 0.95); obj.rotation.set(1.42, o.giro, 0); posaNado(o.huesos, ejeX, t + o.k, 1);
         } else if (o.modo === 'baile') {
           const f = o.fase, x = Math.sin(t * 0.9 + f) * 0.16, z = Math.cos(t * 0.7 + f * 2) * 0.16;      // recorren su pedazo de pista
           if (o.suPareja) { const g = o.suPareja.pos, q = t * 0.42 + f, cx = (o.pos.x + g.x) / 2, cz = (o.pos.z + g.z) / 2, s = o.baila === 'baila_pareja_guia' ? 1 : -1; obj.position.set(cx + x + Math.sin(q) * 0.23 * s, o.pos.y, cz + z + Math.cos(q) * 0.23 * s); obj.rotation.y = q + (s > 0 ? Math.PI : 0); }   // la pareja gira junta
@@ -565,13 +580,13 @@ export async function monta(mundo) {
           obj.position.copy(o.pos); obj.rotation.y = o.giro;
           if (!o.atento) { haz(o, clase, POSE); o.g.postura.espejo = espejo; } else suelta(o);
         }
-        if (o.horario || o.actua || o.modo === 'acompana') { /* su grupo le dice qué hacer */ } else if (!o.atento && !recien) vida.sigue(o, dt);
+        if (o.horario || o.actua || o.modo === 'acompana' || o.visitante) { /* su grupo le dice qué hacer */ } else if (!o.atento && !recien) vida.sigue(o, dt);
         if (cercaya || o.g.postura.g?.piernas) aplicaGestos(o, dt); else o.g.objeto = null;
         mueveFino(o, dt);
         util.lleva(o, cercaya);
         multitud.escribe(o); dt = real;
       }
-      if (multitud.lista) multitud.reparte(dt, personas);
+      if (multitud.lista) multitud.reparte(dt, todos);
     },
   };
 }

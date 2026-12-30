@@ -3,27 +3,15 @@
 // con el mismo cerebro que usa la página (web/mundo/js/social). Revisa quién ve qué, que lo de antes no se lea, que borrar borre, que nada se
 // pierda con la red cortada ni con otro aparato, y que en la base no haya una sola palabra legible.
 //   node herramientas/pruebas/plaza.mjs            (≈ 1 min; necesita npx wrangler)
-import { spawn } from 'node:child_process';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
-import net from 'node:net';
 import { DatabaseSync } from 'node:sqlite';
 import * as K from '../../web/mundo/js/social/cifrado.js';
 import { creaPlatica } from '../../web/mundo/js/social/platica.js';
-import { firma } from './_pase.mjs';
-const _RLR = 'Ricardo López Reyero', RAIZ = new URL('../../', import.meta.url).pathname, TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'plaza-'));
-const puerto = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); });
-const { jwks, pase } = await firma(), base = `http://127.0.0.1:${puerto}`;
-let mal = 0, w; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); }, ya = ms => new Promise(r => setTimeout(r, ms));
+import { firma, servidor } from './_pase.mjs';
+const _RLR = 'Ricardo López Reyero', { jwks, pase } = await firma(), { base, TMP, prende, apaga, limpia } = await servidor(jwks);
+let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); }, ya = ms => new Promise(r => setTimeout(r, ms));
 const hasta = async (f, ms = 6000) => { for (const t = Date.now(); Date.now() - t < ms; await ya(40)) { const v = f(); if (v) return v; } return f(); };
-async function prende() {
-  w = spawn('npx', ['--yes', 'wrangler', 'dev', '--port', puerto, '--ip', '127.0.0.1', '--persist-to', TMP, '--var', 'JWKS_PRUEBA:' + JSON.stringify(jwks), '--show-interactive-dev-session=false'], { cwd: RAIZ, detached: true, env: { ...process.env, NO_PROXY: '127.0.0.1,localhost', CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_CF_FETCH_ENABLED: 'false' } });
-  const dicho = []; for (const s of [w.stdout, w.stderr]) s.on('data', d => { dicho.push(String(d)); if (process.env.VERBOSO) process.stdout.write(d); });
-  for (let i = 0; i < 240; i++) { try { if ((await fetch(base + '/robots.txt')).ok) return; } catch { /* aún no */ } await ya(250); } console.log(dicho.join('')); throw new Error('no arrancó wrangler');
-}
-const apaga = () => new Promise(r => { w.once('exit', r); try { process.kill(-w.pid, 'SIGTERM'); } catch { r(); } setTimeout(r, 4000); });
-
 /** Un llavero como el de la página, pero en memoria. */
 async function llavero(codigo = K.codigoNuevo()) {
   const a = await K.estrena(); a.sellado = await K.sella(a.cruda, codigo, a.kid); delete a.cruda; let c = {};
@@ -130,5 +118,5 @@ try {
   const bases = []; (function busca(d) { for (const f of fs.readdirSync(d, { withFileTypes: true })) f.isDirectory() ? busca(path.join(d, f.name)) : /\.sqlite$/.test(f.name) && bases.push(path.join(d, f.name)); })(TMP);
   const todo = Buffer.concat(bases.flatMap(b => [b, b + '-wal'].filter(fs.existsSync).map(f => fs.readFileSync(f)))); const con = bases.map(b => { try { return new DatabaseSync(b).prepare('SELECT count(*) AS n FROM mensajes').get().n; } catch { return 0; } }).reduce((a, b) => a + b, 0);
   dice(con > 8 && !['secreto de Ana', 'qué bonita isla', 'hola a los cincuenta', 'sub-dani', '10.0.0.'].some(t => todo.includes(t)) && todo.includes('Beto'), `en la base (${con} mensajes) no hay una palabra legible, ni la cuenta, ni la dirección de nadie`);
-} catch (err) { mal++; console.error('✗', err); } finally { await apaga().catch(() => {}); fs.rmSync(TMP, { recursive: true, force: true }); }
+} catch (err) { mal++; console.error('✗', err); } finally { await apaga().catch(() => {}); limpia(); }
 process.exit(mal ? 1 : 0);

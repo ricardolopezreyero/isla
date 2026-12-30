@@ -14,6 +14,7 @@ import { Jugador } from './nucleo/jugador.js';
 import { Colisiones } from './nucleo/colisiones.js';
 import { CAPAS } from './capas.js';
 import { montaUI } from './interfaz/ui.js';
+import { creaControl } from './nucleo/control.js';
 import { estados } from './nucleo/estados.js';
 import { comparte } from './nucleo/compartido.js';
 import { audio } from './nucleo/audio.js';
@@ -108,7 +109,7 @@ async function inicia() {
   if (q.has('hora')) amb.fijaHora(parseFloat(q.get('hora'))); else if (Number.isFinite(mundo.comienzo.hora)) amb.fijaHora(mundo.comienzo.hora);
   colocaCaminante(mundo);
 
-  const ui = montaUI(mundo);
+  const ui = montaUI(mundo), control = creaControl(mundo);
   addEventListener('resize', () => {
     camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix();
     renderer.setSize(innerWidth, innerHeight);
@@ -122,7 +123,7 @@ async function inicia() {
   const paso = mundo.paso = dt => {
     renderer.info.reset(); mundo.cuadro++;
     mundo.reloj.dt = dt; const t = mundo.reloj.t += dt;
-    jugador.actualiza(dt); entrada?.actualiza(dt); mundo.viaje.actualiza(dt);
+    control.actualiza(dt); jugador.actualiza(dt); entrada?.actualiza(dt); mundo.viaje.actualiza(dt);
     amb.actualiza(camara.position, t);
     mundo.techos.actualiza(dt, camara.position);
     montador.actualiza(dt, t);

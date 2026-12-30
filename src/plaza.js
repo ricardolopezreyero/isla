@@ -139,7 +139,7 @@ export class Plaza extends DurableObject {
   /** Se le cayó la red un momento: vuelve a donde estaba platicando, si siguen ahí. */
   vuelve(ws) {
     const s = ws.deserializeAttachment(), antes = this.recien.get(s?.id); this.recien.delete(s?.id); if (!antes || Date.now() - antes.t > 45000) return;
-    const otro = [...this.gente()].find(([w, o]) => w !== ws && (o.corro === antes.corro || o.deja === antes.corro) && this.seVen(s, o) && cerca(s.pos, o.pos) < TOPES.junto ** 2); if (otro) this.junta(ws, s, otro[0], otro[1]);
+    const otro = [...this.gente()].find(([w, o]) => w !== ws && (o.corro === antes.corro || o.deja === antes.corro) && this.seVen(s, o) && cerca(s.pos, o.pos) < TOPES.junto ** 2); if (!otro) return; this.manda(ws, { t: "regresa" }); this.junta(ws, s, otro[0], otro[1]);
   }
   libre(n) { const esta = (x) => this.fila("SELECT 1 FROM personas WHERE plano = ?", plano(x)); if (!esta(n)) return n; for (let i = 2; i < 40; i++) if (!esta(n.slice(0, 17) + i)) return n.slice(0, 17) + i; return n.slice(0, 14) + (1000 + Math.floor(Math.random() * 899999)); }
   tarjetas(ids) { const r = []; for (let i = 0; i < ids.length; i += 90) { const l = ids.slice(i, i + 90); r.push(...this.filas(`SELECT id, nombre, avatar FROM personas WHERE id IN (${l.map(() => "?")})`, ...l)); } return r; }

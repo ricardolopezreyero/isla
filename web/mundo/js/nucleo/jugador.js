@@ -40,6 +40,7 @@ export class Jugador {
     this.teclas = new Set();
     this.libre = false;                    // cámara libre (vuelo) para tomas aéreas
     this.palanca = new THREE.Vector2();
+    this.mando = { x: 0, y: 0, corre: false, sube: false, baja: false };      // lo que manda un control de juegos (nucleo/control.js)
     this.activo = false;
     this.pasos = 0;
     this.desvia = null;                    // con algo en la mano (objetos/cajones.js): f(dx, dy, dedo) → true si el arrastre lo giró y no hay que voltear la cabeza
@@ -86,7 +87,7 @@ export class Jugador {
 
   _eventos() {
     const d = this.dom;
-    addEventListener('keydown', e => { if (e.target.tagName === 'INPUT') return; this.teclas.add(e.code); if (e.code === 'Space') e.preventDefault(); });
+    addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; this.teclas.add(e.code); if (e.code === 'Space') e.preventDefault(); });
     addEventListener('keyup', e => this.teclas.delete(e.code));
     addEventListener('blur', () => this.teclas.clear());
     d.addEventListener('click', () => { if (!this.tactil && document.pointerLockElement !== d) d.requestPointerLock?.(); });
@@ -117,13 +118,17 @@ export class Jugador {
     d.addEventListener('touchend', fin); d.addEventListener('touchcancel', fin);
   }
 
+  /** Quiere saltar o salir a flote / bucear: con la tecla o con el control. */
+  get sube() { return this.teclas.has('Space') || this.mando.sube; }
+  get baja() { return this.teclas.has('KeyC') || this.mando.baja; }
+
   actualiza(dt) {
     const k = this.teclas;
-    let ad = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - this.palanca.y;
-    let la = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) + this.palanca.x;
+    let ad = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - this.palanca.y - this.mando.y;
+    let la = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0) + this.palanca.x + this.mando.x;
     if (k.has('ArrowLeft')) this.rumbo -= 1.6 * dt;
     if (k.has('ArrowRight')) this.rumbo += 1.6 * dt;
-    const corre = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.palanca.x, this.palanca.y) > 0.95;
+    const corre = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.palanca.x, this.palanca.y) > 0.95 || this.mando.corre;
     const sr = Math.sin(this.rumbo), cr = Math.cos(this.rumbo);
 
     this._reloj += dt;
@@ -133,7 +138,7 @@ export class Jugador {
       const v = (corre ? 160 : 40) * dt / (1 + Math.min(hondura, 6) * 1.2) * (hondura > 0 && !corre ? 0.5 : 1), ci = Math.cos(this.incl);
       this.pos.x += (sr * ci * ad + cr * la) * v;
       this.pos.z += (-cr * ci * ad + sr * la) * v;
-      this.pos.y += Math.sin(this.incl) * ad * v + ((k.has('KeyE') ? 1 : 0) - (k.has('KeyQ') ? 1 : 0)) * v;
+      this.pos.y += Math.sin(this.incl) * ad * v + ((k.has('KeyE') || this.mando.sube ? 1 : 0) - (k.has('KeyQ') || this.mando.baja ? 1 : 0)) * v;
       this.pos.y = Math.max(this.pos.y, alturaXZ(this.pos.x, this.pos.z) + 0.3);
       this._camara(true);
       return;
@@ -183,7 +188,7 @@ export class Jugador {
       if (q.t >= 1) { this._sale = null; this.nado = 0; this.pos.y = suelo; }
     } else {
       // Suelo, gravedad y salto
-      if (this.enSuelo && k.has('Space') && mojado < 0.6) { this.velY = 6.2; this.enSuelo = false; }
+      if (this.enSuelo && this.sube && mojado < 0.6) { this.velY = 6.2; this.enSuelo = false; }
       if (!this.enSuelo || this.pos.y > suelo + 0.02) {
         this.velY -= GRAVEDAD * dt;
         this.pos.y += this.velY * dt;
@@ -208,9 +213,8 @@ export class Jugador {
 
   /** Nado en superficie (snorkel) y buceo libre. La variable que manda es la altura de los ojos. */
   _nada(dt, ad, la, corre, sr, cr) {
-    const k = this.teclas;
     let ojo = this.pos.y + this.ojos;
-    const sube = k.has('Space') ? 1 : 0, baja = k.has('KeyC') ? 1 : 0;
+    const sube = this.sube ? 1 : 0, baja = this.baja ? 1 : 0;
     const clavado = ad > 0.25 && this.incl < -0.62;            // mirar hacia abajo y avanzar
     if (!this.buceo && (clavado || baja)) this.buceo = true;
 

@@ -132,7 +132,7 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
     llega, sale(m) { aqui.delete(m.id); solicitudes.delete(m.id); cambia('gente'); },
     cuantos(m) { p.cuantos = m.n; },
     ficha(m) { const { t, corro: c, ...g } = m; anotaGente([g]); const v = aqui.get(m.id); if (v && 'corro' in m) v.corro = c; cambia('gente'); },
-    corro(m) { ponCorro(m.corro, m.con); },
+    regresa() { p.regresa = true; }, corro(m) { ponCorro(m.corro, m.con); p.regresa = false; },      // regresa: ya venías platicando (recargaste la página)
     solicitud(m) { if (m.atendida) solicitudes.delete(m.de.id); else { anotaGente([m.de]); solicitudes.set(m.de.id, { ...m, hora: Date.now() }); } cambia('solicitud'); },
     respuesta(m) { p.respuesta = { ...m, hora: Date.now() }; cambia('respuesta'); },
     sala(m) { anotaGente(m.gente); const s = ponSala({ id: m.sala, con: m.con, epoca: m.epoca }); traeLlaves(s).catch(() => {}); },

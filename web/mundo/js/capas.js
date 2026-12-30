@@ -43,4 +43,5 @@ export const CAPAS = [
   { nombre: 'vanos', sombra: 'no', despues: true, texto: '', ruta: 'objetos/capa_vanos.js' },
   { nombre: 'frutales', sombra: 'no', afuera: true, despues: true, texto: '', ruta: 'naturaleza/capa_frutales.js' },
   { nombre: 'buceo', sombra: 'no', despues: true, texto: '', ruta: 'mar/capa_buceo.js' },
+  { nombre: 'visitantes', sombra: 'no', despues: true, texto: '', ruta: 'social/capa_visitantes.js' },
 ].map(c => ({ ...c, carga: () => lee(c.ruta) }));
