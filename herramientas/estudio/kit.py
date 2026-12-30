@@ -904,10 +904,10 @@ def cama_king(P, x=0, y=0, z=0, rz=0.0, acento="tela_turquesa", zona=None, banco
         P.bloque(-1.02, 1.02, -0.36, 1.045, 0.38, 0.612, "sabana", r=0.05, sin="z")
         P.bloque(-1.026, 1.026, 0.48, 0.92, 0.40, 0.617, acento, r=0.05, sin="z")
     for sx in (-0.5, 0.5):
-        almohada(P, sx, -1.0, -0.80, 0.56, 1.04, 0.90, "tela_blanca", rx=G(-13), fina=fina)
-        almohada(P, sx, -0.84, -0.62, 0.56, 0.90, 0.80, "sabana", rx=G(-24), fina=fina)
+        almohada(P, sx, -1.0, -0.80, 0.56, 1.04, 0.90, "tela_blanca", rx=G(13), fina=fina)
+        almohada(P, sx, -0.75, -0.53, 0.56, 0.90, 0.80, "sabana", rx=G(24), fina=fina)
     if cojin and fina:
-        P.mullido(-0.27, 0.27, -0.66, -0.50, 0.60, 0.90, acento, r=0.05, infla=0.03, n=(2, 1, 1), rx=G(-24))
+        P.mullido(-0.27, 0.27, -0.53, -0.37, 0.60, 0.90, acento, r=0.05, infla=0.03, n=(2, 1, 1), rx=G(28))
     # Cabecera: tablero de madera, canales acolchados con costura y un hilo de luz arriba y a los lados
     h = cabecera / 2
     P.bloque(-h, h, -1.17, -1.09, 0.0, 1.50, madera, r=0.010, sin="yz")
@@ -972,7 +972,7 @@ def sofa(P, x=0, y=0, z=0, largo=2.4, rz=0.0, tela="lino", base="nogal", cojines
     if corrido:                                   # un solo cojín de asiento y dos de respaldo (habitaciones del hotel)
         P.mullido(-h + 0.205, h - 0.205, -f + 0.22, f + 0.025, 0.265, 0.435, tela, r=0.045, infla=0.014, n=(2, 1, 1), sin="z")
         for s in (-1, 1):
-            P.mullido(min(0.004 * s, s * (h - 0.21)), max(0.004 * s, s * (h - 0.21)), -f + 0.20, -f + 0.41, 0.43, 0.83, tela, r=0.055, infla=0.018, n=(1, 1, 1), rx=G(-10), sin="z")
+            P.mullido(min(0.004 * s, s * (h - 0.21)), max(0.004 * s, s * (h - 0.21)), -f + 0.20, -f + 0.41, 0.43, 0.83, tela, r=0.055, infla=0.018, n=(1, 1, 1), rx=G(10), sin="z")
     for i in range(n):
         cx = -h + 0.20 + (i + 0.5) * w
         if corrido:
@@ -980,7 +980,7 @@ def sofa(P, x=0, y=0, z=0, largo=2.4, rz=0.0, tela="lino", base="nogal", cojines
                 P.ancla("asiento", cx, 0.12, 0.43, rz=0, tipo="sofa")
             continue
         P.mullido(cx - w / 2 + 0.004, cx + w / 2 - 0.004, -f + 0.22, f + 0.025, 0.265, 0.435, tela, r=0.045, infla=0.016, n=(2, 2, 1), sin="z")
-        P.mullido(cx - w / 2 + 0.008, cx + w / 2 - 0.008, -f + 0.20, -f + 0.42, 0.42, 0.84, tela, r=0.06, infla=0.024, n=(2, 1, 2), rx=G(-10), sin="z")
+        P.mullido(cx - w / 2 + 0.008, cx + w / 2 - 0.008, -f + 0.20, -f + 0.42, 0.42, 0.84, tela, r=0.06, infla=0.024, n=(2, 1, 2), rx=G(10), sin="z")
         if asientos:
             P.ancla("asiento", cx, 0.12, 0.43, rz=0, tipo="sofa")
     P.bloque(-h, h, -f, -f + 0.22, 0.26, 0.74, tela, r=0.04, sin="z")
@@ -997,7 +997,7 @@ def sofa(P, x=0, y=0, z=0, largo=2.4, rz=0.0, tela="lino", base="nogal", cojines
         manguera(P, [(xa, f - 0.004, 0.275), (xa, f - 0.004, 0.572), (s * (h - 0.030), f - 0.004, 0.592), (s * (h - 0.170), f - 0.004, 0.592), (xb, f - 0.004, 0.572), (xb, f - 0.004, 0.45)], 0.0042, mat=vivo, seg=3)
     for i, c in enumerate(cojines):
         sx = (-1 if i % 2 == 0 else 1) * (h - 0.46 - 0.25 * (i // 2))
-        P.mullido(sx - 0.22, sx + 0.22, -f + 0.40, -f + 0.54, 0.45, 0.87, c, r=0.045, infla=0.045, n=(2, 1, 2) if not corrido else (1, 1, 1), rx=G(-18), rz=G(8 if i % 2 else -8))
+        P.mullido(sx - 0.22, sx + 0.22, -f + 0.465, -f + 0.605, 0.45, 0.87, c, r=0.045, infla=0.045, n=(2, 1, 2) if not corrido else (1, 1, 1), rx=G(14), rz=G(8 if i % 2 else -8))
     if manta is not None:
         conjunto(P, "sofa_manta", h - 0.10, 0.08, 0.60, var=manta or None)
     P.mueve_desde(m, (x, y, z), rz)
@@ -1014,7 +1014,7 @@ def sillon(P, x=0, y=0, z=0, rz=0.0, tela="tela_arena", madera="nogal", ancla=Tr
         P.caja(s * 0.36, s * 0.395, -0.36, 0.35, 0.22, 0.28, madera, sin="yY")
     P.caja(-0.36, 0.36, 0.29, 0.33, 0.21, 0.28, madera, sin="xX")
     P.mullido(-0.35, 0.35, -0.32, 0.37, 0.265, 0.415, tela, r=0.04, infla=0.014, n=(1, 1, 1), sin="z")
-    P.mullido(-0.345, 0.345, -0.42, -0.26, 0.36, 0.87, tela, r=0.045, infla=0.020, n=(1, 1, 1), rx=G(-14))
+    P.mullido(-0.345, 0.345, -0.42, -0.26, 0.36, 0.87, tela, r=0.045, infla=0.020, n=(1, 1, 1), rx=G(14))
     if ancla:
         P.ancla("asiento", 0, 0.06, 0.41, rz=0, tipo="silla")
     P.mueve_desde(m, (x, y, z), rz)
@@ -1816,7 +1816,7 @@ def daybed(P, x=0, y=0, z=0, rz=0.0, largo=1.9, tela="tela_blanca", acento="tela
         P.caja(sx - 0.02, sx + 0.02, -0.468, -0.445, 0.24, 0.78, "teca", sin="zy")
     for i, c in enumerate((acento, tela, acento)):
         sx = (i - 1) * (largo / 3.2)
-        P.mullido(sx - 0.25, sx + 0.25, -0.44, -0.30, 0.42, 0.84, c, r=0.045, infla=0.038, n=(1, 1, 1), rx=G(-14), rz=G((i - 1) * -5))
+        P.mullido(sx - 0.25, sx + 0.25, -0.36, -0.22, 0.42, 0.84, c, r=0.045, infla=0.038, n=(1, 1, 1), rx=G(14), rz=G((i - 1) * -5))
     P.ancla("asiento", -h / 2, 0.1, 0.42, rz=0, tipo="sofa")
     P.ancla("asiento", h / 2, 0.1, 0.42, rz=0, tipo="sofa")
     if vestir is not None:
@@ -2348,8 +2348,8 @@ def butaca(P, x, y, z, rz=0.0, tela="terciopelo", cobija=False):
     for s in (-1, 1):
         P.bloque(s * 0.30, s * 0.47, -0.42, 0.44, 0.28, 0.60, tela, r=0.045, sin="z")
     P.mullido(-0.295, 0.295, -0.24, 0.47, 0.28, 0.46, tela, r=0.05, infla=0.018, n=(2, 2, 1), sin="z")
-    P.mullido(-0.32, 0.32, -0.46, -0.22, 0.36, 1.04, tela, r=0.06, infla=0.025, n=(2, 1, 2), rx=G(-14), pivote=(0, -0.30, 0.36))
-    P.mullido(-0.23, 0.23, -0.44, -0.34, 0.86, 1.06, tela, r=0.045, infla=0.015, n=(1, 1, 1), rx=G(-14), pivote=(0, -0.30, 0.36))
+    P.mullido(-0.32, 0.32, -0.46, -0.22, 0.36, 1.04, tela, r=0.06, infla=0.025, n=(2, 1, 2), rx=G(14), pivote=(0, -0.30, 0.36))
+    P.mullido(-0.23, 0.23, -0.27, -0.16, 0.84, 1.04, tela, r=0.045, infla=0.015, n=(1, 1, 1), rx=G(14), pivote=(0, -0.30, 0.36))
     P.mullido(-0.29, 0.29, 0.44, 0.90, 0.28, 0.42, tela, r=0.045, infla=0.012, n=(1, 1, 1), rx=G(-6), pivote=(0, 0.44, 0.35))
     P.ancla("asiento", 0, 0.05, 0.46, rz=0, tipo="sofa")
     if cobija:
