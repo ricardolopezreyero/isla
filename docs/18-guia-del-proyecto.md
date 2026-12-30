@@ -149,7 +149,7 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 |---|---|
 | Dónde aparece quien entra, o un lugar del mapa | `nucleo/lugares.js` |
 | La pantalla de carga: sus palabras y cómo se desvanecen | las palabras en `web/mundo/index.html` (`#isla-va`), lo demás en `interfaz/pantalla.js` (los números salen solos del censo) |
-| El vuelo de la primera vez | `interfaz/llegada.js`: `DE` por dónde pasa, `MIRA` a dónde ve |
+| El vuelo de la primera vez | `interfaz/llegada.js`: `RUTA` por dónde pasa, `MIRA` a dónde ve, `DE` a qué hora empieza |
 | El Muelle de Bienvenida | `herramientas/estudio/llegada.py`, y después `python3 herramientas/estudio/fabrica.py muelle_llegada` |
 | Poner otro mapa gigante | una pieza de tipo `portal` en `data/mundo.json`, y `python3 herramientas/mundo.py rehaz` |
 | Que un mapa lleve a un lugar más | un renglón de `nucleo/lugares.js` (con `al`; si trae `secreto`, no sale en ningún mapa) |
@@ -160,6 +160,7 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Botones, fichas y textos en pantalla | `interfaz/ui.js` y `web/mundo/mundo.css` |
 | Teclas | `nucleo/jugador.js` |
 | Que pese menos o se vea mejor por equipo | una celda de `nucleo/ajustes.js` |
+| Que un edificio no haga esperar al entrar | nada: `fabrica.py` aparta sus muebles y lo de adentro (`villa.det.glb`, `villa.fino.glb`) y antes de abrir sólo se baja lo que se alcanza a ver desde donde uno aparece |
 
 ### Las cosas que se usan
 

@@ -116,8 +116,10 @@ def construye(nombre, f, bisel):
     co = [ob.matrix_world @ v.co for ob in obs if "__choque" not in ob.name for v in ob.data.vertices]
     caja = [round(min(c[i] for c in co), 2) for i in range(3)] + [round(max(c[i] for c in co), 2) for i in range(3)]
     ruta = SAL / f"{nombre}.glb"
-    base.exporta_glb(ruta, obs); glb.comprime(ruta)
-    res = dict(tris=info, caja=caja, kb=round(ruta.stat().st_size / 1024))
+    for vieja in glb.hojas(ruta)[1:]: vieja.unlink()
+    base.exporta_glb(ruta, obs); glb.comprime(ruta); partes = glb.parte(ruta)      # lo pesado, en archivos aparte: se baja hasta que hace falta
+    res = dict(tris=info, caja=caja, kb=round(sum(p.stat().st_size for p in glb.hojas(ruta)) / 1024))
+    if partes: res["partes"] = partes
     res["cajones"] = anclas.pop("cajones", [])
     if anclas:
         # Puntos útiles para otras capas, en el marco local del modelo (x derecha, y frente, z arriba; rz en grados,

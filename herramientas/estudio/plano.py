@@ -53,7 +53,7 @@ def obstaculos(tipo, _m={}):
     r = RAIZ / f"web/mundo/modelos/{tipo}.glb"; _m[tipo] = np.zeros((0, 2))
     if not r.exists():
         return _m[tipo]
-    c = RAIZ / "herramientas/.cache" / f"muros_{tipo}_{hashlib.sha1(r.read_bytes()).hexdigest()[:10]}.npy"
+    c = RAIZ / "herramientas/.cache" / f"muros_{tipo}_{hashlib.sha1(b''.join(p.read_bytes() for p in [r, *sorted(r.parent.glob(tipo + '.*.glb'))])).hexdigest()[:10]}.npy"
     if not c.exists():
         sys.path.insert(0, str(RAIZ / "herramientas/arte"))
         from muros import glb
