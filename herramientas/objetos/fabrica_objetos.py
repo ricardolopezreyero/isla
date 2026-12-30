@@ -59,6 +59,9 @@ def carga_modulos():
     return rotas, atlas
 
 
+TOPE_FINO = 60000                              # triángulos de un conjunto visto a unos pasos
+
+
 def lee(ruta, omision):
     try:
         return json.loads(ruta.read_text())
@@ -191,10 +194,11 @@ def main():
         print(f"✓ bebidas: {sum(o['familia'] == 'bebidas' for o in lib.OBJETOS.values())} en web/mundo/datos/bebidas.json ({kb:.0f} KB)")
 
     # 2 · Conjuntos → un GLB por variante
+    kb_finos = []
     usos = {}                                 # objeto → conjuntos donde aparece
     for id_ in [k for k, c in indice.items() if c.get("familia") in pedir and k not in lib.CONJUNTOS]:
         for v in indice[id_].get("variantes", []):                       # conjuntos que ya no existen: fuera sus archivos
-            (lib.SAL / f"{id_}.{v}.glb").unlink(missing_ok=True)
+            (lib.SAL / f"{id_}.{v}.glb").unlink(missing_ok=True); (lib.SAL / "fino" / f"{id_}.{v}.glb").unlink(missing_ok=True)
         del indice[id_]
     for id_, reg in lib.CONJUNTOS.items():
         if reg["familia"] not in pedir:
@@ -212,17 +216,29 @@ def main():
             info["tris"][v] = c.tris()
             info["kb"][v] = round(lib.escribe_glb(lib.SAL / f"{id_}.{v}.glb", [(f"{id_}.{v}", arr)]) / 1024, 1)
             info["mats"] = sorted(set(info["mats"]) | set(arr))
+            # la versión de cerca: sólo si de verdad gana algo (si no, no hay archivo y se queda la normal)
+            cerca = lib.SAL / "fino" / f"{id_}.{v}.glb"
+            try:
+                fino = lib.conjunto_fino(id_, v); nf = fino.tris()
+            except Exception:
+                avisos.append(f"conjunto {id_}.{v}: no se pudo armar su versión fina\n{traceback.format_exc(limit=4)}"); nf = 0
+            if nf > c.tris() * 1.15:
+                fa = fino.arreglos(); info.setdefault("fino", {})[v] = nf; kb_finos.append(lib.escribe_glb(cerca, [(f"{id_}.{v}", fa)]) / 1024)
+                if nf > TOPE_FINO: avisos.append(f"conjunto {id_}.{v}: su versión fina trae {nf} triángulos (tope {TOPE_FINO})")
+                if set(fa) - set(arr): avisos.append(f"conjunto {id_}.{v}: su versión fina usa materiales que la normal no tiene: {sorted(set(fa) - set(arr))}")
+            else:
+                cerca.unlink(missing_ok=True)
             info["caja"] = [round(float(x), 3) for x in (*lo, *hi)]
             for ob in c.usados:
                 usos.setdefault(ob, set()).add(id_)
             if id_ in solo:
                 print(f"   {id_}.{v}: {c.tris()} tris · {info['kb'][v]} KB · {len(arr)} materiales · " + ", ".join(f"{k}×{n}" for k, n in sorted(c.usados.items())))
         for v in set(indice.get(id_, {}).get("variantes", [])) - set(reg["variantes"]):
-            (lib.SAL / f"{id_}.{v}.glb").unlink(missing_ok=True)
+            (lib.SAL / f"{id_}.{v}.glb").unlink(missing_ok=True); (lib.SAL / "fino" / f"{id_}.{v}.glb").unlink(missing_ok=True)
         indice[id_] = info
     escribe_json(INDICE, dict(conjuntos=dict(sorted(indice.items()))), "conjuntos")
     nc = [c for c in indice.values() if c["familia"] in pedir]
-    print(f"✓ conjuntos: {len(nc)} ({sum(len(c['variantes']) for c in nc)} variantes, {sum(sum(c['kb'].values()) for c in nc):.0f} KB)")
+    print(f"✓ conjuntos: {len(nc)} ({sum(len(c['variantes']) for c in nc)} variantes, {sum(sum(c['kb'].values()) for c in nc):.0f} KB) · de cerca: {len(kb_finos)} versiones finas, {sum(kb_finos):.0f} KB")
 
     escribe_usos()
 

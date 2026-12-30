@@ -286,6 +286,12 @@ class Obra:
         self.puestos = []                # dónde quedó cada objeto: (id, matriz, {material: (triángulo inicial, cuántos)}); de aquí sale usos.json
         self.ligero = False              # True = versión con menos segmentos (para repisas con decenas de piezas)
 
+    @property
+    def fino(self):
+        """True mientras se arma la versión que se ve a unos pasos o en la mano: ahí caben la costura, el hilo, la rosca, el canto pulido.
+        `if o.fino:` agrega ese detalle; la silueta y los materiales son los mismos de siempre (así el cambio al acercarse no se nota)."""
+        return FINO > 1.0
+
     # — marco —
     @contextlib.contextmanager
     def en(self, x=0.0, y=0.0, z=0.0, rz=0.0, rx=0.0, ry=0.0, s=1.0):
@@ -481,6 +487,7 @@ class Obra:
 
     def esfera(self, r, mat, seg=10, anillos=6, color_=None, sx=1.0, sy=1.0, sz=1.0, z=None):
         """Esfera o elipsoide apoyado en el piso (centro a la altura r·sz, o en `z`)."""
+        anillos = int(round(anillos * (1 + (FINO - 1) * 0.6)))
         zc = r * sz if z is None else z
         pf = [(r * math.sin(PI * i / anillos) * sx, zc - r * sz * math.cos(PI * i / anillos)) for i in range(anillos + 1)]
         pf[0], pf[-1] = (0, pf[0][1]), (0, pf[-1][1])
@@ -613,6 +620,7 @@ class Obra:
     def tubo(self, camino, r, mat, seg=6, color_=None, tapas=True, cerrado=False, aplasta=1.0, suave=60.0):
         """Tubo a lo largo de una poligonal 3D (asas, alambres, percheros, tallos). `r` escalar o uno por punto;
         `aplasta` < 1 lo vuelve cinta ovalada; `cerrado` une el final con el principio (aros)."""
+        seg = int(round(seg * (1 + (FINO - 1) * 0.6)))
         c = np.asarray(camino, dtype=float)
         n = len(c)
         rs = np.full(n, r, dtype=float) if np.isscalar(r) else np.asarray(r, dtype=float)
@@ -858,6 +866,7 @@ class Obra:
 OBJETOS = {}         # id → dict(f, nombre, familia, sub, medidas, donde, max_tris, v)
 CONJUNTOS = {}       # id → dict(f, nombre, familia, variantes, radio, esencial, donde)
 _cache = {}
+_cache_fino = {}                               # {finura: lo mismo, ya con más lados}
 
 
 def _familia_de(f):
@@ -891,19 +900,30 @@ def conjunto(id_, nombre, variantes="A", radio=35.0, esencial=False, donde="", f
     return deco
 
 
-FINO = 1.0                                     # más de 1 = los redondos con más lados (sólo al exportar lo que se toma con la mano)
+FINO = 1.0                                     # más de 1 = se está armando la versión fina: redondos con más lados y `o.fino` en True
 
 
 def construye_fina(id_, por=2.0, tope=2600):
     """La misma pieza del catálogo con los redondos más lisos: en la mano se ve a 25 cm, no a dos metros."""
     global FINO, _cache
     antes = _cache
-    FINO, _cache = por, {}
+    FINO, _cache = por, _cache_fino.setdefault(por, {})
     try:
         o = construye(id_)
     finally:
         FINO, _cache = 1.0, antes
     return o if o.tris() <= tope else construye(id_)
+
+
+def conjunto_fino(id_, var, por=2.5):
+    """El conjunto como se ve a unos pasos (modelos/objetos/fino/): lo baja y lo enseña capa_objetos.js sólo junto a la cámara."""
+    global FINO, _cache
+    antes = _cache
+    FINO, _cache = por, _cache_fino.setdefault(por, {})
+    try:
+        return construye_conjunto(id_, var)
+    finally:
+        FINO, _cache = 1.0, antes
 
 
 def construye(id_, ligero=False):

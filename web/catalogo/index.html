@@ -269,10 +269,22 @@ lienzo.onwheel = e => { e.preventDefault(); cerca = Math.max(0.25, Math.min(3, c
 
 $('busca').oninput = pinta; $('sub').onchange = pinta;
 $('noche').onclick = () => { noche = !noche; ambiente(); pinta(); grande(); };
-ambiente(); subs(); pinta();
+ambiente(); subs(); if (!q.has('solo')) pinta();
 let repintado = false;
-THREE.DefaultLoadingManager.onLoad = () => { if (enVisor) grande(); else if (!repintado) { repintado = true; pinta(); } };   // las etiquetas impresas llegan después
-addEventListener("follaje", () => { if (enVisor) grande(); else pinta(); });                                                    // el atlas de hojas se arma aparte
+THREE.DefaultLoadingManager.onLoad = () => { if (enVisor) grande(); else if (!repintado && !q.has('solo')) { repintado = true; pinta(); } };   // las etiquetas impresas llegan después
+addEventListener("follaje", () => { window.__follaje = true; if (enVisor) grande(); else if (!q.has('solo')) pinta(); });                                                    // el atlas de hojas se arma aparte
+/** Para herramientas/pruebas/retrato.cjs: retrata un objeto o un conjunto («puesto_servido.A») en un lienzo de w×h. Con `solo=1` en la dirección no se pintan las miniaturas. */
+window.catalogo = {
+  objetos: cat.objetos,
+  async trae(clave) {
+    const o = cat.objetos.find(o => o.id === clave); if (o) return modeloDe(o);
+    const g = viste((await cargaGLB(`${RUTA}${clave}.glb`)).scene); await sirveConjunto(clave, g); return g;
+  },
+  async retrata(clave, w, h, giro, alza, holgura, deNoche) {
+    noche = deNoche; ambiente(); const ob = await this.trae(clave); if (!ob) return null;
+    renderer.setSize(w, h, false); camara.aspect = w / h; encuadra(ob, giro, alza, holgura * (w < h ? h / w : 1)); renderer.render(escena, camara); return renderer.domElement;
+  },
+};
 if (q.get('ver')) { const o = cat.objetos.find(o => o.id === q.get('ver')); if (o) { familia = o.familia; subs(); pinta(); abre(o); } }
 else if (q.get('conjunto')) {                                      // revisar un conjunto armado
   const g = await cargaGLB(`${RUTA}${q.get('conjunto')}.glb`);
