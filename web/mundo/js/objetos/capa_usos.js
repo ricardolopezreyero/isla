@@ -16,9 +16,8 @@ import { anclasMundo, cuartoEn, aLocal } from '../nucleo/anclas.js';
 import { sorteo } from '../nucleo/sorteo.js';
 import { materialSuelto } from '../materiales/materiales.js';
 import { mando, ventanas, recortes } from '../materiales/mando.js';
-import { USOS, ASIENTOS } from './usos_tabla.js';
+import { USOS, ASIENTOS, CAJONES } from './usos_tabla.js';
 import { creaObras } from './usos_obras.js';
-import { creaCajones } from './cajones.js';
 import { Soplos } from './soplos.js';
 
 const RUTA = './modelos/objetos/', ALCANCE = 3.4, SE_VE = 15, CELDA = 8;
@@ -54,7 +53,11 @@ export async function monta(mundo) {
     dice(frases) { if (sinAvisos) return; if (!dicho) { dicho = document.createElement('div'); dicho.className = 'dicho'; dicho.setAttribute('role', 'status'); ui.append(dicho); } dicho.textContent = frases[r() * frases.length | 0]; dicho.classList.add('ve'); tDicho = 4.5; },
   };
   let lente = null, dicho = null, tDicho = 0;
-  const obras = creaObras(U), cajones = creaCajones(U);
+  const obras = creaObras(U);
+  // Los cajones (programa, tablas y cosas) no bajan al entrar: hasta que caminas junto a un edificio que tenga
+  let cajones = null, bajan = null, quitada = false;
+  const pideCajones = () => bajan ??= import('./cajones.js').then(m => (cajones ??= quitada ? null : m.creaCajones(U))).catch(e => { console.error('[cajones]', e); setTimeout(() => { bajan = null; }, 10000); return null; });
+  const hayCajonesCerca = yo => { for (const p of mundo.D.piezas) { const R = CAJONES.hasta[p.tipo], dx = yo.x - p.e, dz = -yo.z - p.n; if (R && dx * dx + dz * dz < R * R && Math.abs(yo.y - p.h) < 24) return true; } return false; };
 
   // ── La tabla, lista para buscar ──────────────────────────────────────────────────────────────
   const porObjeto = new Map(), porConjunto = new Map(), porAncla = new Map(), suma = (m, k, f) => { if (!m.has(k)) m.set(k, []); m.get(k).push(f); };
@@ -187,7 +190,7 @@ export async function monta(mundo) {
       if (!c.preparada) { c.preparada = true; for (const s of c.fila.suena || VACIO) capas.sonido?.prepara?.(s); for (const p of c.fila.piezas || VACIO) for (const v of objetos.indice[p.que]?.variantes || VACIO) if (v === 'A') conjuntoDe(`${p.que}.A`); }
       if (textoDe(c) && !(mundo.colisiones?.tapado(cam, c.pos, c.fila.tras || 0.5))) general.push(c.it);          // a través de un muro no se ofrece nada
     }
-    cajones.busca(cam);
+    if (cajones) cajones.busca(cam); else if (!bajan && mundo.reloj.t > 5 && !mundo.jugador.libre && hayCajonesCerca(yo)) pideCajones();
     sillasCerca = 0;
     if (!mundo.jugador.libre) { const cx = Math.floor(yo.x / CELDA), cz = Math.floor(yo.z / CELDA); for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const l = rejilla.get(`${cx + i},${cz + j}`); if (l) for (const s of l) if (!s.ficha?.ocupado && Math.abs(s.pos.x - yo.x) < 2 && Math.abs(s.pos.z - yo.z) < 2 && Math.abs(s.pos.y - yo.y) < 2) { general.push(s.it); sillasCerca++; } } }
     // Lo que alguien dejó abierto o fuera de su lugar: se esconde al alejarse y regresa igual
@@ -200,7 +203,8 @@ export async function monta(mundo) {
   }
 
   return {
-    USOS, ASIENTOS, cosas, sillas, usadas, usa, sienta, soplos, cajones,
+    USOS, ASIENTOS, cosas, sillas, usadas, usa, sienta, soplos, pideCajones,
+    get cajones() { return cajones; },
     /** Lo usable a tu alrededor en este momento (para la ayuda, las pruebas y quien quiera señalarlo). */
     get cerca() { return cerca; },
     /** Todas las cosas de un uso que hay en el mundo, sin tener que ir (pruebas y conteos): recorre los edificios una vez. */
@@ -211,7 +215,7 @@ export async function monta(mundo) {
       if (!c) { n = 0; const l = []; objetos?.todos?.(ref => { if (c) return; if (!recetaDe(ref.clave).some(q => q.f.id === id && sirveAhi(q, ref))) return; l.length = 0; deConjunto(ref, l); for (const x of l) if (x.fila.id === id && n++ === cual) c = x; }); }
       return c;
     },
-    get moviendose() { return vivas.length + cajones.moviendose; },
+    get moviendose() { return vivas.length + (cajones?.moviendose || 0); },
     busca,
     actualiza(dt, t) {
       if (tDicho > 0 && (tDicho -= dt) <= 0) dicho.classList.remove('ve');
@@ -225,12 +229,12 @@ export async function monta(mundo) {
         o.cuadro?.(c, c.k * c.k * (3 - 2 * c.k), dt, t);
         if (c.k === c.meta && !(c.dira > 0) && !o.sigue?.(c)) { o.fin?.(c); vivas[i] = vivas[vivas.length - 1]; vivas.length--; }
       }
-      cajones.actualiza(dt, t);
+      cajones?.actualiza(dt, t);
       mando.pulsa(); ventanas.pulsa();
       if (soplos.vivos || soplos.malla.visible) soplos.actualiza(dt, mundo.renderer.domElement.height, 0.35 + 0.65 * (1 - (mundo.amb.noche ?? 0))); else soplos.t += dt;
     },
     desmonta() {
-      cajones.desmonta(); mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
+      quitada = true; cajones?.desmonta(); mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
       for (let i = general.length - 1; i >= 0; i--) if (general[i].uso || general[i].silla || general[i].deCajon) general.splice(i, 1);
       for (const s of sillas) if (s.antes) general.push(s.antes);
       for (const l of glb.values()) l.then(x => x.forEach(p => p.geo.dispose())); for (const g of cajitas.values()) g.dispose(); negro?.dispose(); soplos.mat.dispose(); lente?.remove(); dicho?.remove();

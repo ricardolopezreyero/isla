@@ -57,7 +57,7 @@ const _RLR = 'Ricardo López Reyero';
   // ── Los cajones ──
   const k = cuales && !solos ? null : await pagina.evaluate(async () => {
     const mira = () => mundo.camara.updateMatrixWorld(); mundo.renderer.render = mira; if (mundo.revelado) mundo.revelado.dibuja = mira; mundo.corre(false);
-    const U = mundo.capas.usos, K = U.cajones, j = mundo.jugador, dt = 1 / 30, mal = [], ya = t => new Promise(r => setTimeout(r, t));
+    const U = mundo.capas.usos, K = await U.pideCajones(), j = mundo.jugador, dt = 1 / 30, mal = [], ya = t => new Promise(r => setTimeout(r, t));
     const pasa = async seg => { for (let i = 0, l = Math.ceil(seg / dt); i < l; i++) mundo.paso(dt); await ya(0); };
     const llega = (c, d = 0.75) => { j.velY = 0; j.vel.set(0, 0); j.pos.set(c.enSitio.x + c.hacia.x * d, 0, c.enSitio.z + c.hacia.z * d); j.pos.y = j._suelo(j.pos.x, j.pos.z, c.enSitio.y + 0.3); mundo.camara.position.set(j.pos.x, j.pos.y + j.ojos, j.pos.z); };
     await K.pideTablas(); const { datos, muebles } = K, tipos = new Map(), todas = new Map(), lugares = [], n = K.cuenta();

@@ -60,6 +60,9 @@ def corbata(o, d):
     o.rejilla(lambda u, v: (*E[min(74, round(u * 74))], v * H), 74, 1, "seda", c); o.rejilla(lambda u, v: (E[min(74, round(u * 74))][0] * (1 - .05), E[min(74, round(u * 74))][1] * (1 - .05), .0006 + v * (H - .0012)), 74, 1, "seda", mezcla(c, "#000000", .25))
     for z in (H, 0.0):
         o.rejilla(lambda u, v: (E[min(74, round(u * 74))][0] * (.95 + .05 * v), E[min(74, round(u * 74))][1] * (.95 + .05 * v), z), 74, 1, "seda", mezcla(c, "#ffffff", .10))
+    for z in (H - .0035, .0035):                                   # la entretela llena los huecos: no se ve al otro lado
+        with o.en(0, 0, z):
+            o.extrusion(circulo(.0276, 30), .0002, "seda", mezcla(c, "#000000", .55))
     for i in range(26):
         t = 1 - i * .0112; a = t * 4.2 * 2 * PI; r = .005 + .025 * t + .0004
         for q in range(3):

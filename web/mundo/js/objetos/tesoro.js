@@ -68,7 +68,7 @@ export function tesoroCristal(mano = false) {
   vidrio.onBeforeCompile = sh => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tes; varying vec4 vTes;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vTes = tes;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTes;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vTes.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vTes.y;')
-      .replace('#include <opaque_fragment>', 'float canto = pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.6 ); diffuseColor.a = mix( vTes.z, vTes.w, canto ); outgoingLight += canto * 0.08;\n  #include <opaque_fragment>');
+      .replace('#include <opaque_fragment>', 'float canto = pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.6 ); float claro = vTes.z > 0.3 ? 1.0 - smoothstep( 0.05, 0.30, max( vColor.r, max( vColor.g, vColor.b ) ) - min( vColor.r, min( vColor.g, vColor.b ) ) ) : 0.0; diffuseColor.a = mix( vTes.z, vTes.w, canto ) * ( 1.0 - 0.50 * claro ); outgoingLight += canto * 0.08;\n  #include <opaque_fragment>');
   };
   vidrio.customProgramCacheKey = () => 'tesoro_cristal';
   return vidrio;

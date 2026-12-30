@@ -227,7 +227,7 @@ export function creaCajones(U) {
     if (mano !== M) { c.g.traverse(o => o.geometry?.dispose()); c.g.removeFromParent(); return false; }
     M.cuerpo = c; M.va = false; escondeTramo(x, true); x.fuera = true; usadas.tomadas++;
     // Cuánto se acerca: lo chico, más; en un celular parado, tantito más lejos para que quepa
-    const k = x.f.c, ancho = Math.max(0.05, k[3] - k[0]) * x.s, hondo = Math.max(k[4] - k[1], k[5] - k[2]) * x.s, tan = Math.tan(degToRad(camara.fov / 2)); M.cerca = clamp(Math.max(hondo / (1.05 * tan), ancho / (1.25 * tan * Math.min(1.5, camara.aspect))), 0.20, 1.05) + 0.03;
+    const k = x.f.c, ancho = Math.max(0.05, k[3] - k[0]) * x.s, hondo = Math.max(k[4] - k[1], k[5] - k[2]) * x.s, tan = Math.tan(degToRad(camara.fov / 2)); M.cerca = clamp(Math.max(hondo / (1.05 * tan), ancho / (1.25 * tan * Math.min(1.5, camara.aspect))), 0.20, 1.05) + (x.f.gracia === 'abanico' ? 0.22 : 0.03);   // el abanico crece al abrirse
     M.cen = new THREE.Vector3((k[0] + k[3]) / 2, (k[2] + k[5]) / 2, -(k[1] + k[4]) / 2);
     // Cómo se enseña: lo que se guarda acostado se levanta, lo plano se inclina de cara, lo que va parado se queda parado. Las del catálogo miran al otro lado
     const an = k[3] - k[0], ho = k[4] - k[1], al = k[5] - k[2]; M.atras = !x.f.g; M.pose = M.atras ? pose(al > 0.5 * Math.max(an, ho) ? -0.18 : -1.05) : pose(x.f.mano === 'pie' ? (ho > 1.25 * al ? 1.42 : 0.18) : 1.22);
