@@ -141,6 +141,12 @@ function boquillas(g, L) {                                         // cara del p
     g.fillStyle = 'rgb(226,222,212)'; g.beginPath(); g.arc(x, y, L * 0.0135, 0, 6.3); g.fill(); g.fillStyle = 'rgb(40,38,36)'; g.beginPath(); g.arc(x, y, L * 0.005, 0, 6.3); g.fill();
   }
 }
+function boquillasCuadro(g, L) {                                   // cara de la placa de lluvia de 50 cm: cuadrícula de 16 × 16 salidas
+  g.clearRect(0, 0, L, L); const n = 16, p = L / n;
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+    const x = (i + 0.5) * p, y = (j + 0.5) * p; g.fillStyle = 'rgb(226,222,212)'; g.beginPath(); g.arc(x, y, p * 0.24, 0, 6.3); g.fill(); g.fillStyle = 'rgb(30,28,26)'; g.beginPath(); g.arc(x, y, p * 0.10, 0, 6.3); g.fill();
+  }
+}
 function haloLampara(g, L) {                                       // resplandor de una pantalla sobre el muro: abre hacia arriba y hacia abajo, y se apaga suave
   const im = g.createImageData(L, L);
   for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) {
@@ -290,12 +296,11 @@ function nicho(g, w, h) {                                          // interior d
   for (let k = 0; k < 3; k++) { g.fillStyle = rgb(236 - k * 6, 232 - k * 8, 222 - k * 12); g.beginPath(); g.roundRect(w * 0.18, h * (0.83 - k * 0.045), w * 0.5, h * 0.04, 4); g.fill(); }
   g.fillStyle = 'rgb(180,150,110)'; g.beginPath(); g.roundRect(w * 0.2, h * 0.90, w * 0.24, h * 0.06, 3); g.fill(); g.beginPath(); g.roundRect(w * 0.55, h * 0.90, w * 0.24, h * 0.06, 3); g.fill();
 }
-function apagador(g, L) {                                          // placa de dos teclas con piloto ámbar
-  g.fillStyle = 'rgb(236,232,224)'; g.fillRect(0, 0, L, L);
-  g.strokeStyle = 'rgba(120,110,96,0.7)'; g.lineWidth = 2; g.strokeRect(3, 3, L - 6, L - 6);
-  g.strokeRect(L * 0.16, L * 0.2, L * 0.3, L * 0.6); g.strokeRect(L * 0.54, L * 0.2, L * 0.3, L * 0.6);
+function apagador(g, L) {                                          // placa de dos teclas grandes con su piloto ámbar (de cerca las tapan las de verdad: luz/apagadores.js)
+  g.fillStyle = 'rgb(226,221,211)'; g.fillRect(0, 0, L, L);
+  for (const x of [0.085, 0.525]) { g.fillStyle = 'rgb(244,241,234)'; g.fillRect(L * x, L * 0.09, L * 0.39, L * 0.82); g.strokeStyle = 'rgba(110,100,86,0.55)'; g.lineWidth = L * 0.012; g.strokeRect(L * x, L * 0.09, L * 0.39, L * 0.82); }
 }
-function apagadorLuz(g, L) { g.fillStyle = '#000'; g.fillRect(0, 0, L, L); g.fillStyle = 'rgb(255,170,70)'; g.fillRect(L * 0.27, L * 0.26, L * 0.08, L * 0.06); g.fillRect(L * 0.65, L * 0.26, L * 0.08, L * 0.06); }
+function apagadorLuz(g, L) { g.fillStyle = '#000'; g.fillRect(0, 0, L, L); g.fillStyle = 'rgb(255,170,70)'; for (const x of [0.28, 0.72]) g.fillRect(L * (x - 0.05), L * 0.83, L * 0.10, L * 0.025); }
 function linterna(g, L) {                                          // linterna: bastidor negro y cristal con vela
   const q = g.createRadialGradient(L / 2, L * 0.62, 2, L / 2, L * 0.62, L * 0.6); q.addColorStop(0, 'rgb(255,240,200)'); q.addColorStop(0.5, 'rgb(250,170,80)'); q.addColorStop(1, 'rgb(120,60,20)');
   g.fillStyle = q; g.fillRect(0, 0, L, L);
@@ -768,6 +773,7 @@ const RECETAS = {
   tapete: () => lana(S({ map: t('tapete', () => pinta(CHICO ? 512 : 1024, 1, tapete)), roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })),
   flecos: () => S({ map: t('flecos', () => pinta(256, 1, flecos, true, true)), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 1 }),
   contacto: () => S({ map: t('contacto', () => pinta([192, 128], 1, contacto, true, true)), roughness: 0.35 }),
+  boquillas_cuadro: () => S({ map: t('boquillas_cuadro', () => pinta(512, 1, boquillasCuadro, true, true)), alphaTest: 0.5, roughness: 0.6 }),
   boquillas: () => S({ map: t('boquillas', () => pinta(256, 1, boquillas, true, true)), alphaTest: 0.5, roughness: 0.6 }),
   canto_vidrio: () => S({ color: col(0.20, 0.46, 0.38), roughness: 0.12, metalness: 0.2, envMapIntensity: 1.4, transparent: true, opacity: 0.82 }),
   // Luz que se queda en los muros: resplandor de las pantallas, conchas de los focos y baño de la luz indirecta en el plafón

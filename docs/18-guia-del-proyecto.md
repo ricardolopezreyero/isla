@@ -48,6 +48,10 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | Cambiar o agregar un objeto chico | `objetos/familias/` y `objetos/conjuntos/` ([guía](../herramientas/objetos/LEEME.md)) | `python3 herramientas/objetos/fabrica_objetos.py --familia mesa` |
 | **Que algo se pueda usar** (abrir, prender, servir, tocar) | un renglón de `objetos/usos_tabla.js` | `node herramientas/pruebas/usos.cjs <id>` |
 | Cómo se mueve lo que se usa · su sonido · lo que trae adentro | `objetos/usos_obras.js` · `sonido/toques.js` · `objetos/conjuntos/usos.py` | la misma; si cambió lo de adentro, antes `python3 herramientas/objetos/fabrica_objetos.py --familia usos` |
+| **A qué hora prende y apaga el servicio, y quién va** | un renglón de `gente/rutinas.js` | `node herramientas/pruebas/agua_y_luz.cjs` |
+| **Cuánta agua cae, cuánto suena o cuánto vapor hay en cada nivel** | `NIVELES` en `edificios/capa_agua.js` | la misma |
+| La forma de regaderas, lavabos, tarjas y tinas · dónde van sus controles | `regadera()`, `ovalin()`, `tarja()`, `tina()` en `estudio/kit.py` | `$PY herramientas/estudio/fabrica.py <edificios>`, `luz.py` y la misma prueba |
+| **Agregar un apagador** | `apagador(P, x, y, z, …, zona='…')` de `estudio/kit.py`, en el edificio. Si es área común, su `zona` se agrega a su renglón de `gente/rutinas.js` | lo mismo |
 | **Qué hay en un cajón** (o de qué va forrado) | su renglón en `objetos/contenido_cajones.py` | `python3 herramientas/objetos/cajones.py` y `node herramientas/pruebas/usos.cjs cajones` |
 | Una cosa nueva para los cajones | su `@pieza` en `objetos/familias/cajon_*.py`, y nombrarla en el renglón del cajón | `python3 herramientas/objetos/fabrica_objetos.py --familia cajon` y la misma prueba. Si trae etiqueta impresa, además `node herramientas/materiales/ktx2.mjs` (la versión de celular) |
 | **Una puerta** (hoja, marco, bisagras, chapa) | hoja y medidas: `PUERTAS`, `puerta`, `portada` y `corrediza` en `estudio/kit.py`; herrajes: `objetos/familias/puerta.py` (tallas A–D) | `$PY herramientas/objetos/fabrica_objetos.py --familia puerta`, `$PY herramientas/estudio/fabrica.py` con los edificios que la llevan, `luz.py` y `node herramientas/pruebas/puertas.cjs` (revisa 5 bisagras, 5 pernos y contra; con `fotos <carpeta>` las retrata) |
@@ -151,6 +155,8 @@ y se queda como lo dejaste durante toda la visita. Es un solo sistema: todo entr
 - **Agregar un uso es copiar un renglón** de `usos_tabla.js`: qué objeto, qué dice el aviso, qué obra lo mueve y qué suena. Todas las copias de ese objeto en la isla responden desde ese momento.
 - **No cuesta si nadie usa nada.** Cada cuarto de segundo se pregunta sólo por lo que hay a 3 metros. Al usar algo se saca esa copia de su lote, se arma su pieza suelta (pasa por `estrena`) y se esconde a los 15 metros sin olvidar cómo quedó.
 - **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco.
+- **Lámparas, velas y teles prendidas se recuerdan** (`objetos/usos_memoria.js`), igual que las llaves y los apagadores.
+- Si cambian las medidas de un mueble en `estudio/kit.py`, se cambian también en `objetos/conjuntos/usos.py` y en la `caja` de su renglón.
 
 ### Cortinas, persianas y ventanales
 
@@ -260,6 +266,15 @@ Se ve en `/catalogo/?ver=<id>`, con un control para ir bajando el nivel (`&queda
 | Cómo suena arrancar, morder, pelar y partir | `sonido/toques.js` |
 
 El tiempo es de reloj de verdad: irse lejos o dormir la pestaña no lo detiene. Para probar sin esperar: `mundo.capas.frutales.reloj.adelanta(213)`. La isla sin frutales, para comparar: `?sinfrutales=1`. Lo que arranca un visitante **no lo ven los demás** todavía; quien lo conecte escucha `frutales.al('arrancar', f)` (árbol, fruta y hora) y aplica lo ajeno con `frutales.arranca(árbol, fruta, hora)`.
+### Llaves, apagadores y servicio
+
+- **Un solo lugar se acuerda de todo:** `nucleo/estados.js`. Cada llave, apagador y lámpara tiene un id que no cambia (`r:suite:0`, `z:lobby:lobby`) y un número. Las capas sólo dibujan lo que ahí dice; por eso sigue igual al alejarse, al volver y al recargar. Se olvida a las 24 horas.
+- **Los botones** son de un solo sistema, `objetos/capa_botones.js`: todos se dibujan en una llamada, y gana el más cercano a donde miras o tocas. Regadera: presión a la izquierda y temperatura a la derecha. Lavabos, tarjas y tina: palanquita caliente a la izquierda, fría a la derecha.
+- **El servicio** (`gente/rutinas.js`) sólo tiene áreas comunes. Si estás cerca, alguien camina y toca la placa (`gente/capa_rondas.js`); si no, el resultado sale de una cuenta y no se mueve nadie. Lo que alguien pica a mano se respeta hasta el siguiente paso de esa zona. Cuartos, villas y camarotes no están en la tabla: nadie los toca.
+- **Otro nivel u otra clase de llave:** el número más grande que puede guardar está en `nucleo/clases_estado.js`; lo leen el mundo y el servidor.
+- **Entre visitantes** (apagado de fábrica): `src/estados.js` y la tabla de `migraciones/0003_estados.sql`. Para prenderlo: aplicar la migración en la base y poner `"ESTADOS": "1"` en `wrangler.jsonc`. Con `"0"`, cada quien guarda lo suyo en su aparato. La hora de la isla es de cada visitante y no se comparte: una llave o una lámpara vale a cualquier hora; el apagador de un área común viaja con el paso de su rutina y sólo se aplica a quien va en ese mismo paso.
+
+---
 
 ## 3. Probar valores en vivo: el panel
 
@@ -326,6 +341,8 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
 | ¿Las bebidas se toman, bajan, se acaban y alguien las recoge? | `bebidas.cjs` (`baja`, `media` o `alta`) |
 | ¿Cada techo tiene lo suyo, cada tubo llega y se entra caminando a los cuartos de máquinas? | `servicios.cjs` (`servicios.cjs datos`: 1 segundo, sin abrir el mundo) |
+| ¿Llaves, apagadores, lámparas y rondas del servicio hacen lo suyo y se quedan como los dejaron? | `agua_y_luz.cjs` (no dibuja) |
+| ¿El servidor guarda sólo estados que existen? | `node herramientas/pruebas/estados.mjs` (1 segundo, sin red) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |

@@ -28,7 +28,12 @@
     // eleven_v4_turbo es la versión 4 rápida (contesta en ~0.1 s). Topes diarios en letras: en total y por visitante
     "MODELO_VOZ": "eleven_v4_turbo",
     "VOZ_TOPE_DIA": "6000",
-    "VOZ_TOPE_VISITANTE": "2500"
+    "VOZ_TOPE_VISITANTE": "2500",
+    // Llaves y luces compartidas entre visitantes (/api/estados). "0" = apagado: cada aparato recuerda lo suyo. "1" = encendido
+    // (antes: npx wrangler d1 migrations apply isla --remote). Topes diarios de cambios: en total y por visitante
+    "ESTADOS": "0",
+    "ESTADOS_TOPE_DIA": "20000",
+    "ESTADOS_TOPE_VISITANTE": "600"
   },
   "routes": [{ "pattern": "isla.capitaltorreon.com", "custom_domain": true }],
   "workers_dev": false,

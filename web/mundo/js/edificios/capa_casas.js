@@ -88,7 +88,7 @@ class Taller {
   constructor(casa, mundoM, h0, fino) {
     this.casa = casa; this.mundoM = mundoM; this.h0 = h0; this.fino = fino;
     this.cubos = {}; this.M = new THREE.Matrix4(); this.pila = []; this.giro = 0;
-    this.choque = []; this.asientos = []; this.brillos = []; this.charcos = []; this.luces = []; this.conjuntos = [];
+    this.choque = []; this.llaves = []; this.asientos = []; this.brillos = []; this.charcos = []; this.luces = []; this.conjuntos = [];
     this.azar = azarDe(casa.semilla * 977 + 3); this.du = 0;
   }
   cubo(n) { return this.cubos[n] ??= new Cubo(); }
@@ -812,6 +812,17 @@ function tina(T, y) {
   T.chocaCil(0, 0, r + 0.06, 0, 1.1, 10);
 }
 /** Telescopio de latón sobre trípode de madera. */
+/** Regadera de lluvia al aire libre: muro de tablones con tubo cuadrado y placa de medio metro. El agua y sus botones los pone capa_agua.js (`llaves`). */
+function regadera(T) {
+  const M = T.fino ? 'metal' : 'madera', o = { col: HIERRO };
+  T.caja('piedra', 0, 0.02, -0.62, 1.3, 0.04, 1.24, { col: CLARA });
+  for (let k = 0; k < 7; k++) T.caja('madera', -0.54 + k * 0.18, 1.2, 0.03, 0.172, 2.4, 0.05, { col: k % 2 ? NOGAL : TECA });
+  for (const s of [-1, 1]) { T.caja('madera', s * 0.66, 1.22, 0.03, 0.08, 2.44, 0.08, { col: NOGAL }); for (let k = 0; k < 9; k++) T.caja('madera', s * 0.66, 0.42 + k * 0.17, -0.30, 0.03, 0.09, 0.56, { col: TECA }); T.caja('madera', s * 0.66, 0.98, -0.57, 0.06, 1.96, 0.05, { col: NOGAL }); }
+  T.caja(M, 0, 1.61, -0.012, 0.11, 0.11, 0.02, o); T.caja(M, 0, 1.90, -0.055, 0.064, 0.56, 0.064, o); T.caja(M, 0, 2.186, -0.30, 0.064, 0.064, 0.554, o); T.caja(M, 0, 2.166, -0.55, 0.50, 0.022, 0.50, o);
+  T.llaves.push({ clase: 'regadera', pos: T.pt(0, 0, 0), giro: T.giro ?? 0, afuera: 1, h: 0.65, f: 1.24, alto: 2.3, yd: 0.62, zb: 0.04, zd: 0.04, muro: 0, lado: 1, py: 0.55, pa: 0.25, bz: 2.153, px: 0.41, pz: 1.15, pm: 0.004 });
+  T.chocaPared(-0.68, 0.04, 0.68, 0.04, 0, 2.4);
+}
+
 function telescopio(T) {
   for (let k = 0; k < 3; k++) { const a = k * TAU / 3 + 0.5; T.tubo('madera', V(Math.cos(a) * 0.42, 0, Math.sin(a) * 0.42), V(0, 1.28, 0), 0.02, 0.016, 5, { col: NOGAL }); }
   T.cil('metal', 0, 1.3, 0, 0.035, 0.045, 0.08, 8);
@@ -1001,6 +1012,7 @@ function construye(T, c) {
   for (const a of camas) T.polar(a, rCama, H, a, () => cama(T, c.acento, yTecho - 0.3 * Math.abs(Math.sin(a * RAD))));
   for (const a of camas.slice(0, -1).map((a, k) => (a + camas[k + 1]) / 2)) if (Math.abs(a - (entra ?? -1)) > 30) T.polar(a, rCama + 1.25, H, a, () => { T.cil('madera', 0, 0.26, 0, 0.27, 0.23, 0.52, 14, { col: CLARA, tapa: 1 }); T.conj('buro_der', 0.03, 0.521, -0.03); T.linterna(-0.15, 0.52, 0.12, { tam: 0.16, piso: 0, radio: 1.9 }); });
   for (const [a, t] of c.proa ? [[115, 0.9], [337.5, 1.1]] : [[65, 1.0], [115, 0.9], [337.5, 1.1]]) { const [x, z] = pol(a, R - 0.95); maceta(T, x, H, z, t); }
+  T.polar(292.5, 5.55, H, 292.5 + 180, () => regadera(T));          // la regadera, en la esquina entre la entrada y la rama
   // 7) La proa: hamacas, tina o cama de día, telescopio
   const mirador = c.proa ? [0.72, pz0 + 0.95] : [0, pz0 + 1.15];      // dónde se para uno a mirar
   if (c.proa) {                                                     // tina o cama de día a la izquierda; la hamaca, bajo el alero entre dos postes
@@ -1092,7 +1104,7 @@ export async function monta(mundo) {
   const SOMBRA = /^(arbol|madera|paja)$/;
 
   const grupo = new THREE.Group(); grupo.name = 'casas';
-  const casas = [], asientos = [], conjuntos = [], sitios = [], miradores = [], brillos = [], charcos = [], rutas = {};
+  const casas = [], asientos = [], conjuntos = [], sitios = [], miradores = [], brillos = [], charcos = [], llaves = [], rutas = {};
   let tris = 0;
   for (const c of CASAS) {
     const h0 = altura(c.e, c.n), g = new THREE.Group(); g.name = c.id;
@@ -1114,6 +1126,7 @@ export async function monta(mundo) {
     mundo.colisiones.agrega(gc); gc.dispose();
     const aMundo = p => p.clone().applyMatrix4(g.matrixWorld);
     for (const q of T.conjuntos) conjuntos.push({ ...q, pos: aMundo(q.pos) });
+    for (const a of T.llaves) llaves.push({ ...a, pos: aMundo(a.pos), rumbo: c.mira + a.giro, pieza: { id: c.id, tipo: 'casa_arbol' }, orden: 0 });
     for (const a of T.asientos) asientos.push({ pos: aMundo(a.pos), rumbo: a.rumbo, tipo: a.tipo, grupo: a.grupo });
     for (let i = 0; i < T.brillos.length; i += 2) brillos.push(aMundo(T.brillos[i]), T.brillos[i + 1]);
     for (let i = 0; i < T.charcos.length; i += 3) charcos.push(aMundo(T.charcos[i]), T.charcos[i + 1], T.charcos[i + 2]);
@@ -1139,7 +1152,7 @@ export async function monta(mundo) {
   let espera = 0;
   const _sv = new THREE.Vector3();
   return {
-    casas: CASAS, fichas: CASAS.map(c => ({ e: c.e, n: c.n, radio: 30, nombre: c.ficha[0], texto: c.ficha[1] })), asientos, conjuntos, sitios, miradores, rutas, despejes: DESPEJES, triangulos: tris,   // rutas: por dónde se sube a cada casa, del pie a la proa
+    casas: CASAS, fichas: CASAS.map(c => ({ e: c.e, n: c.n, radio: 30, nombre: c.ficha[0], texto: c.ficha[1] })), asientos, conjuntos, sitios, miradores, llaves, rutas, despejes: DESPEJES, triangulos: tris,   // rutas: por dónde se sube a cada casa, del pie a la proa
     actualiza(dt, t) {
       const amb = mundo.amb, cam = mundo.camara.position;
       if (!mundo.capas.edificios) actualizaMateriales(amb, t);        // si se carga sola (pruebas), ella misma enciende sus linternas

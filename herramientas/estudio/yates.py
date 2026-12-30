@@ -675,7 +675,8 @@ def _contrabarra(P, x, y, z, rz=0.0, largo=2.0, alto_=0.92):
     P.caja(-h, h, 0.0, 0.42, 0.08, alto_ - 0.04, "teca", sin="yz"); P.caja(-h + 0.03, h - 0.03, 0.03, 0.38, 0, 0.08, "negro", sin="zZ"); P.bloque(-h - 0.02, h + 0.02, 0.0, 0.45, alto_ - 0.04, alto_, "marmol", r=0.006, sin="y")
     K.frentes(P, -h + 0.01, h - 0.01, 0.4215, 0.10, alto_ - 0.06, 3, 1, mat="teca", tira="acero", parada=True)
     P.bloque(-h, h, 0.0, 0.03, alto_, alto_ + 0.42, "teca", r=0.004, sin="z"); K.frente(P, -h + 0.05, h - 0.05, 0.031, alto_ + 0.04, alto_ + 0.36, "luz_botellero")      # las botellas se leen a contraluz
-    n = max(1, int(largo)); [K.conjunto(P, "repisa_botellas", -h + (i + 0.5) * largo / n, 0.10, alto_ + 0.001, var="ABCDEF"[(i * 2 + int(abs(x * 3 + z))) % 6]) for i in range(n)]
+    n = max(1, int(largo)); con = 1 if n >= 2 else 0; K.tarja_bar(P, h - 0.30, 0.034, alto_, fondo=0.26) if con else None      # la tarja, en el último tramo
+    [K.conjunto(P, "repisa_botellas", -h + (i + 0.5) * largo / n, 0.10, alto_ + 0.001, var="ABCDEF"[(i * 2 + int(abs(x * 3 + z))) % 6]) for i in range(n - con)]
     P.mueve_desde(m, (x, y, z), rz)
 
 
@@ -982,8 +983,8 @@ def cocina_yate(s, x0, x1, y0, y1, z, alto):
         P.caja(-h + t, h, 0, 0.60, 0.08, 0.88, "nogal", sin="yzx"); K.frentes(P, -h + t + 0.01, h - 0.01, 0.601, 0.10, 0.86, max(4, round((2 * h - t) / 0.6)), 2, tira="acero"); P.bloque(-h + t, h, 0, 0.635, 0.88, 0.92, "acero_cepillado", r=0.006, sin="yx")
         cp = -h + t + 0.85; ct = h - 0.75; P.bloque(cp - 0.45, cp + 0.45, 0.07, 0.56, 0.92, 0.932, "vidrio_oscuro", r=0.004, sin="z")
         for qx, qy, r in ((-0.30, 0.20, 0.07), (-0.30, 0.42, 0.055), (0.0, 0.30, 0.09), (0.30, 0.20, 0.055), (0.30, 0.42, 0.07)): P.cilindro(cp + qx, qy, 0.932, 0.942, r * 0.55, "negro", seg=10); [P.caja(cp + qx - r * 1.3, cp + qx + r * 1.3, qy - 0.006, qy + 0.006, 0.944, 0.954, "negro", rz=k * PI / 2 + PI / 4, sin="xX") for k in (0, 1)]
-        P.piso(ct - 0.32, ct + 0.32, 0.14, 0.52, 0.921, "acero"); tubo(P, [(ct, 0.09, 0.92), (ct, 0.09, 1.20), (ct, 0.16, 1.27), (ct, 0.26, 1.24), (ct, 0.28, 1.12)], 0.013, seg=6)
-        K.conjunto(P, "villa_cocina_fuegos", cp, 0.012, 0.92, var=K.trio("ABC")); K.conjunto(P, "villa_cocina_tarja", ct, 0.012, 0.92, var=K.trio("ABC"))
+        K.tarja_bar(P, ct, 0.012, 0.92, ancho=0.62, fondo=0.38)
+        K.conjunto(P, "villa_cocina_fuegos", cp, 0.012, 0.92, var=K.trio("ABC")); K.conjunto(P, "villa_cocina_tarja", ct, 0.012, 0.92, var="D")
         if ct - cp > 1.7: K.conjunto(P, "villa_cocina_prep", _entre(cp, ct) + 0.05, 0.012, 0.92, var=K.trio("ABC"))
     def pon(P, x, y, z_, rz): m = P.inicio(); linea(P); P.mueve_desde(m, (x, y, z_), rz)
     s.mueble(F, pon, x1 - 0.01, _entre(y0, y1), z, PI / 2)

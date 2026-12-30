@@ -14,6 +14,7 @@ import { Colisiones } from './nucleo/colisiones.js';
 import { CAPAS } from './capas.js';
 import { montaUI } from './interfaz/ui.js';
 import { estados } from './nucleo/estados.js';
+import { comparte } from './nucleo/compartido.js';
 import { LUGARES } from './nucleo/lugares.js';
 import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
@@ -152,7 +153,7 @@ async function inicia() {
   avance('Listo', 1); document.body.classList.add('listo'); window.__listo = true; adelantaResto();
 
   // Segunda tanda, ya caminando: cada capa se arma escondida, compila y aparece
-  await montaCapas(montador, true); colisiones.construye(); window.__completo = true; sueltaAdelanto();
+  await montaCapas(montador, true); colisiones.construye(); window.__completo = true; sueltaAdelanto(); comparte(mundo);
   if (q.has('panel')) import('./desarrollo/panel.js').then(m => m.montaPanel(mundo)).catch(err => console.error('[panel]', err));
 }
 
