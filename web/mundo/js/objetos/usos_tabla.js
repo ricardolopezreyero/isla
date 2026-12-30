@@ -22,6 +22,7 @@ const VELAS = ['vela_aromatica', 'vela_fanal', 'vela_votiva', 'vaso_vela_barro',
 export const USOS = [
   // ── Luz y fuego ──
   { id: 'lampara_buro', conjunto: ['buro_izq', 'buro_der'], hace: 'luz', texto: ['Prender la lámpara', 'Apagar la lámpara'], suena: ['clic', 'clic'], en: { buro_izq: [-0.085, -0.075, 0.32], buro_der: [0.085, -0.075, 0.32] }, alcance: 0.92, alumbra: 0.085 },
+  { id: 'lampara_pie', ancla: 'lampara', hace: 'luz', texto: ['Prender la lámpara', 'Apagar la lámpara'], suena: ['clic', 'clic'], alcance: 0.75, alumbra: 0.085 },
   { id: 'lampara_escritorio', objeto: ['lampara_escritorio', 'villa_lampara_banquero'], hace: 'luz', texto: ['Prender la lámpara de lectura', 'Apagar la lámpara de lectura'], suena: ['clic', 'clic'], alcance: 0.34, siempre: true, apagada: true, alumbra: 0.035 },
   { id: 'velas', objeto: VELAS, juntas: true, hace: 'luz', texto: ['Prender las velas', 'Apagar las velas'], suena: ['cerillo', 'soplido'], alcance: 0.2, humo: true, alumbra: 0.014, viva: 1.8, radio: 1.5 },
   { id: 'linterna', objeto: ['linterna_teca', 'villa_farol_mimbre'], hace: 'luz', texto: ['Prender el farol', 'Apagar el farol'], suena: ['cerillo', 'soplido'], alcance: 0.3, humo: true, alumbra: 0.02, viva: 1.8 },

@@ -18,6 +18,7 @@ import { mando, ventanas, recortes } from '../materiales/mando.js';
 import { USOS, ASIENTOS } from './usos_tabla.js';
 import { creaObras } from './usos_obras.js';
 import { Soplos } from './soplos.js';
+import { creaMemoria, lamparas } from './usos_memoria.js';
 
 const RUTA = './modelos/objetos/', ALCANCE = 3.4, SE_VE = 15, CELDA = 8;
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _y = new THREE.Vector3(0, 1, 0), _s = new THREE.Vector3();
@@ -76,6 +77,7 @@ export async function monta(mundo) {
 
   // ── Las cosas: una ficha por cada una que alguien ha tenido cerca ─────────────────────────────
   const cosas = new Map();                                             // clave estable → cosa (así se acuerda de cómo quedó)
+  const vivas = [], memoria = creaMemoria({ objetos, cosas, obras, vivas, deConjunto });                  // cómo quedó cada lámpara (nucleo/estados.js)
   function cosa(id, q, ref, m, pos) {
     let c = cosas.get(id); if (c) return c;
     c = { id, fila: q.f, nombre: q.nombre, marca: q.marca, lugar: q.lugar, caja: q.caja, escala: q.escala, ref, m, pos, ancla: q.ancla || null, giro: new THREE.Quaternion().setFromRotationMatrix(m), uso: 0, k: 0, meta: 0, d: {}, obra: obras[q.f.hace], tocada: false, armada: null, ocupada: false, lejos: false, grupo: null, bucle: null, t0: 0, ancho: 0, centro: null };
@@ -85,7 +87,7 @@ export async function monta(mundo) {
       if (q.f.hace === 'luz') { c.ancho = Math.max(...l.slice(1).map(p => p.distanceTo(c.centro)), pos.distanceTo(c.centro)); c.pos = c.centro; }
     }
     c.it = { pos: c.pos, radio: q.f.radio || 1.7, punto: true, uso: c, texto: () => textoDe(c), accion: () => usa(c) };
-    cosas.set(id, c); return c;
+    cosas.set(id, c); memoria.nombra(c); return c;
   }
   const textoDe = c => c.ocupada ? '' : (c.obra.texto ? c.obra.texto(c) : c.fila.texto[c.uso] ?? (c.fila.texto.length === 1 ? c.fila.texto[0] : '')) || '';
 
@@ -105,6 +107,7 @@ export async function monta(mundo) {
   const deAncla = (tipo, i, pos, ancla) => { for (const f of porAncla.get(tipo) || VACIO) guarda(cosa(`${tipo}${i}`, { f, nombre: tipo, lugar: null, caja: [0, 0, 0, 0, 0, 0], escala: 1, marca: f.id, ancla }, null, new THREE.Matrix4().setPosition(pos), pos)); };
   (capas.brisa?.anclas || VACIO).forEach((a, i) => deAncla('ventilador', i, a.pos.clone(), { i }));
   (await anclasMundo('luz')).filter(a => a.tipo === 'fuego').forEach((a, i) => deAncla('fuego', i, new THREE.Vector3(a.pos.x, a.pos.y - 0.45, a.pos.z), { i }));
+  (await lamparas()).forEach((a, i) => deAncla('lampara', i, a.pos.clone(), a));
   (capas.playa?.fogatas || VACIO).forEach((p, i) => deAncla('fuego', 'p' + i, p.clone(), { i }));
   for (const a of await anclasMundo('cuarto')) if (/^[hp]\d/.test(a.zona || '')) {
     const g = THREE.MathUtils.degToRad(a.rumbo), eje = new THREE.Vector3(Math.cos(g), 0, Math.sin(g)), adelante = new THREE.Vector3(Math.sin(g), 0, -Math.cos(g));
@@ -143,7 +146,7 @@ export async function monta(mundo) {
   }
 
   // ── Usar ─────────────────────────────────────────────────────────────────────────────────────
-  const vivas = [], puestas = new Set(), usadas = { asiento: 0 };
+  const puestas = new Set(), usadas = { asiento: 0 };
   async function usa(c) {
     if (c.ocupada) return false;
     const o = c.obra, f = c.fila;
@@ -155,7 +158,7 @@ export async function monta(mundo) {
     if (que !== 'mueve') { c.uso ^= 1; c.meta = c.uso; c.t0 = c.uso ? f.espera || 0 : 0; suenaBucle(c); }
     const son = f.suena?.[que === 'mueve' ? 0 : c.uso ? 0 : 1]; if (son && !(o === obras.toma || (o === obras.sirve && !c.uso) || que === 'mueve' && o === obras.sirve)) U.toca(son, c.pos, 0.7, 1, o.retraso || 0);
     if (f.dice) c.dira = o.dice || 0.9;
-    o.empieza?.(c); if (c.grupo) puestas.add(c);
+    memoria.guarda(c); o.empieza?.(c); if (c.grupo) puestas.add(c);
     if (!vivas.includes(c)) vivas.push(c);
     return true;
   }
@@ -195,6 +198,7 @@ export async function monta(mundo) {
     mando.acomoda(cam); ventanas.acomoda(cam);
   }
 
+  memoria.empieza();
   return {
     USOS, ASIENTOS, cosas, sillas, usadas, usa, sienta, soplos,
     /** Lo usable a tu alrededor en este momento (para la ayuda, las pruebas y quien quiera señalarlo). */
@@ -225,7 +229,7 @@ export async function monta(mundo) {
       if (soplos.vivos || soplos.malla.visible) soplos.actualiza(dt, mundo.renderer.domElement.height, 0.35 + 0.65 * (1 - (mundo.amb.noche ?? 0))); else soplos.t += dt;
     },
     desmonta() {
-      mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
+      memoria.desmonta(); mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
       for (let i = general.length - 1; i >= 0; i--) if (general[i].uso || general[i].silla) general.splice(i, 1);
       for (const s of sillas) if (s.antes) general.push(s.antes);
       for (const l of glb.values()) l.then(x => x.forEach(p => p.geo.dispose())); for (const g of cajitas.values()) g.dispose(); negro?.dispose(); soplos.mat.dispose(); lente?.remove(); dicho?.remove();

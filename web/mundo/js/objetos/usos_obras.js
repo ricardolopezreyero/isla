@@ -34,7 +34,7 @@ export function creaObras(U) {
       c.d.tope = k0 || 1; c.d.ficha = mando.pon(c.id, c.centro || c.pos, f.alcance + (c.ancho || 0), k0); U.reparte();
       // Un fuego que estaba prendido de día casi no alumbraba: se apaga desde ahí, sin dar un destello
       c.d.brillo = f.siempre ? Math.max(0.12, mundo.amb.luces) : 1;
-      if (f.alumbra || c.ancla) c.d.luz = capas.luces?.fija?.(c.pos, k0 * c.d.brillo, { fuerza: f.alumbra || 0.1, alcance: c.ancla ? 26 : 6 });
+      if (f.alumbra || c.ancla) c.d.luz = capas.luces?.fija?.(c.pos, k0 * c.d.brillo, { fuerza: f.alumbra || 0.1, alcance: c.nombre === 'fuego' ? 26 : 6 });
       if (c.uso && c.d.luz?.nueva) c.d.luz.fijo = c.d.brillo = 0;     // brillaba sin alumbrar (una vela de noche): al apagarla no debe estrenar una luz sólo para quitarla
     },
     usa(c) {
