@@ -21,14 +21,14 @@ console.log(`${hojas} hojas en ${Object.keys(total).length} modelos: ${Object.en
     const { pagina, cierra } = await abre({ consulta: 'calidad=alta&captura=1&gente=0', ancho: 1200, alto: 1500, tope: 600000 }), solo = process.argv[4]?.split(',');
     for (const n of Object.keys(total)) for (const [que, dx, dy, mira, sube, f] of [['entera', 0.85, -1.0, 0.45, 0, 66], ['bisagra', 0.40, -0.26, 0, 0.14, 40], ['perno', -0.30, 0.42, 0, 0.14, 44], ['chapa', 0.55, 0, 1, 0.24, 42]]) {
       if (solo && !solo.includes(n)) continue;
-      const ok = await pagina.evaluate(async ([n, que, dx, dy, mira, sube, f]) => {      // dx, dy: del perno, a lo largo del vano y hacia donde abre
+      const ok = await pagina.evaluate(async ([n, que, dx, dy, mira, sube, f, hora]) => {      // dx, dy: del perno, a lo largo del vano y hacia donde abre
         const p = mundo.D.piezas.find(p => p.tipo === n), I = (await (await fetch('./modelos/indice.json')).json())[n], V = mundo.THREE.Vector3; if (!p) return 'no hay en el mapa';
         const g = p.mira * Math.PI / 180, e = p.variante === 1 ? -1 : 1, M = q => new V(p.e + q.x * e * Math.cos(g) + q.y * Math.sin(g), p.h + q.z, -(p.n - q.x * e * Math.sin(g) + q.y * Math.cos(g)));
         const c = I.anclas.conjunto, chapa = c.find(a => a.id === 'puerta_chapa'), ala = c.filter(a => a.id === 'puerta_ala').sort((a, b) => Math.hypot(a.x - chapa.x, a.y - chapa.y, (a.z - chapa.z - 0.3) * 3) - Math.hypot(b.x - chapa.x, b.y - chapa.y, (b.z - chapa.z - 0.3) * 3))[0];
         const P = M(chapa), A = M(ala), r = ala.rz * Math.PI / 180, X = M({ x: ala.x + Math.cos(r), y: ala.y + Math.sin(r), z: ala.z }).sub(A).normalize(), L = new V().subVectors(P, A).setY(0), w = L.length(), N = L.clone().addScaledVector(X, -L.dot(X)).normalize(), k = que === 'entera' ? w : Math.max(1, w * 0.85), j = mundo.jugador;
         const C = que === 'chapa' ? P.clone() : A.clone().addScaledVector(L, mira); const ojo = que === 'chapa' ? P.clone().addScaledVector(N, 0.42 * k).addScaledVector(X, 0.42 * k) : A.clone().addScaledVector(X, dx * k).addScaledVector(N, dy * k); ojo.y = C.y + sube * k; if (que === 'entera') { ojo.y = P.y + 0.6 * w; C.y = P.y + 0.12 * w; }
-        mundo.corre(false); j.libre = true; j.pos.copy(ojo); const ve = C.sub(ojo).normalize(); j.rumbo = Math.atan2(ve.x, -ve.z); j.incl = Math.asin(ve.y); mundo.camara.fov = f; mundo.camara.updateProjectionMatrix(); mundo.amb.fijaHora(11); return true;
-      }, [n, que, dx, dy, mira, sube, f]);
+        mundo.corre(false); j.libre = true; j.pos.copy(ojo); const ve = C.sub(ojo).normalize(); j.rumbo = Math.atan2(ve.x, -ve.z); j.incl = Math.asin(ve.y); mundo.camara.fov = f; mundo.camara.updateProjectionMatrix(); mundo.amb.fijaHora(hora); return true;
+      }, [n, que, dx, dy, mira, sube, f, +process.env.HORA || 11]);
       if (ok !== true) { console.log(n, ok); break; }
       for (let i = 0; i < 5; i++) { await pagina.evaluate(() => { for (let k = 0; k < 12; k++) mundo.paso(1 / 30); }); await pagina.waitForTimeout(500); }
       await pagina.screenshot({ path: path.join(dir, `${n}_${que}.jpg`), quality: 86, type: 'jpeg' }); console.log('foto', n, que);

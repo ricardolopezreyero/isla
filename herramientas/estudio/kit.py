@@ -695,6 +695,17 @@ def puerta(P, x, y, z, ancho=1.0, alto=2.3, rz=0.0, abre=G(82), mat="nogal", ves
     P.mueve_desde(g, (x, y, z), rz)
 
 
+def portada(P, x, y, z, ancho, alto, fondo=0.20, rz=0.0, abre=G(84), lado=1, dos=True, mat="nogal", vestir=None):
+    """Entrada completa: marco y una hoja (o dos). (x, y) = esquina izquierda del vano, a medio muro de grueso `fondo`; corre hacia +X.
+    `lado` = hacia dónde abre (+1: +Y, −1: −Y). La hoja va al ras de la chambrana de ese lado: así el perno queda afuera y nada roza."""
+    _, _, e, _, _, rp = talla_puerta(alto - 0.05); h, a, g = 0.039, abs(abre) * lado, P.inicio()
+    yh = lado * (fondo / 2 + 0.020 - e - rp * 0.55); w = (ancho / 2 - h - 0.003) if dos else (ancho - 2 * h)
+    marco_puerta(P, 0.0, 0.0, 0.0, ancho=ancho, alto=alto, fondo=fondo, mat=mat)
+    puerta(P, h, yh, 0.0, ancho=w, alto=alto - 0.05, rz=0.0, abre=a, mat=mat, vestir=vestir, doble=dos)
+    if dos: puerta(P, ancho - h, yh, 0.0, ancho=w, alto=alto - 0.05, rz=PI, abre=-a, mat=mat, doble=True, pasiva=True)
+    P.mueve_desde(g, (x, y, z), rz)
+
+
 def corrediza(P, x, y, z, ancho=1.0, alto=2.27, rz=0.0, asoma=0.17, mat="nogal"):
     """Puerta corrediza guardada en el muro: (x, y) = orilla del muro de donde sale; hacia +X asoma su canto con uñero de bronce
     por las dos caras, filete de latón, tirador de canto y guía de piso."""

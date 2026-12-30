@@ -90,7 +90,7 @@ def _villa():
     planta(-9.0, -7.1, z, "BAC"); planta(-9.0, 0.0, z, "ACB"); planta(9.05, 0.0, z, "CAB")
     K.conjunto(D, "villa_cuadro", -7.5, -7.686, z + 1.95, var=K.trio("BFC"))
     # Entrada y recibidor
-    K.puerta(D, -1.0, -7.85, z, ancho=0.997, alto=2.3, rz=0, abre=K.G(100), doble=True); K.puerta(D, 1.0, -7.85, z, ancho=0.997, alto=2.3, rz=K.PI, abre=-K.G(100), doble=True, pasiva=True)
+    K.portada(D, -1.0, -7.85, z, 2.0, min(2.3, 2.75 - z), fondo=0.30, abre=K.G(100))
     K.conjunto(D, "villa_tapete", 0, -7.0, z + 0.022, rz=K.PI, var="B"); K.conjunto(D, "villa_tapete", 0, -8.65, z, rz=K.PI, var="A")
     K.consola(F, -2.65, -7.688, z, largo=1.5, flores=False); K.conjunto(D, "villa_consola_entrada", -2.65, -7.688, z + 0.80, var=K.trio("ABC"))
     K.espejo(F, -2.65, -7.688, z + 1.0, z + 2.35, 1.1, rz=0, luz=True); K.conjunto(D, "villa_percheros", -4.55, -7.688, z, var=K.trio("ABC"))
@@ -216,8 +216,7 @@ def _habitacion(D, xl, z, hc, zona, k=0, w=5.0):
     zp = z + 0.012                                          # duela terminada
     D.ancla("cuarto", xl + w / 2, 0.0, z, zona=zona, an=round(w / 2, 2), y0=-7.0, y1=5.7, alto=round(hc, 2))
     # Entrada: marco, puerta de cerradura con tarjeta, número en el pasillo, tapete, maletero, percheros y clóset
-    K.marco_puerta(D, xl + 0.45, -6.9, z, ancho=1.0, alto=2.3, fondo=0.20)
-    K.puerta(D, xl + 0.489, -6.84, z, ancho=0.922, alto=2.25, rz=0, abre=K.G(84), vestir=V(1))
+    K.portada(D, xl + 0.45, -6.9, z, 1.0, 2.3, fondo=0.20, dos=False, vestir=V(1))
     num = "".join(c for c in zona if c.isdigit())
     if num:
         K.conjunto(D, "placa_cuarto", xl + 1.70, -7.0, z + 1.52, rz=K.PI, var=num)
@@ -581,7 +580,7 @@ def horizonte():
     for sx in (-1, 1):
         B.caja(sx * 3.0, sx * 4.7, -24.6, -21.7, z, t + 2.0, "piedra_volcanica") if sx > 0 else B.caja(-4.7, -3.0, -24.6, -21.7, z, t + 2.0, "piedra_volcanica")
         K.derecha(Ls, sx * 4.712, -24.2, -22.1, z + 0.4, t + 1.6, "luz_indirecta") if sx > 0 else K.izquierda(Ls, -4.712, -24.2, -22.1, z + 0.4, t + 1.6, "luz_indirecta")
-        K.puerta(D, sx * 3.0, -22.15, z, ancho=2.997, alto=5.2, rz=K.PI if sx > 0 else 0, abre=K.G(104) * sx, doble=True, pasiva=sx > 0)
+        if sx > 0: K.portada(D, -3.0, -22.15, z, 6.0, 5.25, fondo=0.36, abre=K.G(84), lado=-1)      # a 84°: la barra no topa con la piedra
         B.caja(min(sx * 6.2, sx * 15.2), max(sx * 6.2, sx * 15.2), -28.6, -25.4, z, z + 0.5, "piedra_oscura")
         Ls.piso(min(sx * 6.35, sx * 15.05), max(sx * 6.35, sx * 15.05), -28.45, -25.55, z + 0.505, "agua_alberca")
         K.brasero(Ls, sx * 15.9, -27.0, z, 0.55); K.brasero(Ls, sx * 5.5, -27.0, z, 0.55)
@@ -958,7 +957,7 @@ def restaurante():
     for sx in (-1, 1):
         Ls.caja(sx * 15.2 - 1.2, sx * 15.2 + 1.2, -20.3, -20, z + 3.2, t, "piedra_muro", sin="xXZ")
         Ls.caja(sx * 15.2 - 1.3, sx * 15.2 + 1.3, -20.36, -19.94, z + 3.2, z + 3.42, "nogal")
-        K.puerta(D, sx * 15.2 - 1.2, -20.15, z, ancho=1.197, alto=3.2, rz=0, abre=-K.G(96), doble=True); K.puerta(D, sx * 15.2 + 1.2, -20.15, z, ancho=1.197, alto=3.2, rz=K.PI, abre=K.G(96), doble=True, pasiva=True)
+        K.portada(D, sx * 15.2 - 1.2, -20.15, z, 2.4, 3.2, fondo=0.30, abre=K.G(96), lado=-1)
         K.espejo(D, sx * 20.2, -20.0, z + 0.3, z + 3.3, 2.6, rz=0, luz=True); K.consola(D, sx * 20.2, -19.97, z, largo=2.2, lampara=True, zona="salon")
         K.maceta(D, sx * 17.6, -21.3, z, r=0.42, alto=0.75, h=2.4); K.maceta(D, sx * 12.8, -21.3, z, r=0.42, alto=0.75, h=2.4)
         K.linterna(D, sx * 16.9, -22.6, z, alto=0.6); K.linterna(D, sx * 13.5, -22.6, z, alto=0.6)
@@ -1106,7 +1105,7 @@ def suite():
     K.apagador(D, -3.3, -4.985, z, rz=0, zona="sala"); K.apagador(D, 1.385, -1.0, z, rz=K.PI / 2, zona="recamara"); K.apagador(D, 1.535, -2.75, z, rz=-K.PI / 2, zona="bano")
     zp = z + 0.02
     D.ancla("cuarto", 0.0, 0.0, z, zona="suite", an=7.3, y0=-5.7, y1=8.1, alto=3.1)
-    K.marco_puerta(D, -4.6, -5.1, z, ancho=1.1, alto=2.3, fondo=0.20); K.puerta(D, -4.561, -5.04, z, ancho=1.022, alto=2.25, rz=0, abre=K.G(84), vestir="A")
+    K.portada(D, -4.6, -5.1, z, 1.1, 2.3, fondo=0.20, dos=False, vestir="A")
     K.conjunto(D, "placa_cuarto", -3.22, -5.2, z + 1.52, rz=K.PI, var="100"); K.conjunto(D, "pasillo_puerta", -4.05, -5.2, z + 0.012, rz=K.PI, var="B")
     K.conjunto(D, "recibidor_cuarto", -2.68, -4.985, zp, rz=0, var="C")
     K.marco_puerta(D, 1.46, -2.5, z, ancho=1.0, alto=2.3, fondo=0.12, rz=K.PI / 2)
@@ -1349,7 +1348,7 @@ def club_nautico():
         K.cielo_raso(Ls, -12, 12, -7.8, 2, tt, cajillo=0.8, zona=zona)
     _tramo(Ls, D, (10.6, -7.1, z), (0.6, -7.1, z2), 1.3, ne=20)
     K.baranda(Ls, 0.6, 7.6, -6.36, z2); K.baranda(Ls, -7.78, -6.36, 7.64, z2, eje="y")
-    K.puerta(D, -9.2, -7.9, z, ancho=1.6, alto=2.6, rz=0, abre=K.G(100))
+    K.portada(D, -9.2, -7.9, z, 1.6, 2.6, fondo=0.20, abre=K.G(100), dos=False)
     # Planta baja: recepción, sala y bar
     K.espejo(D, -11.988, -5.0, z + 0.2, z + 2.8, 2.0, rz=-K.PI / 2, luz=True); K.consola(D, -11.97, -5.0, z, rz=-K.PI / 2, largo=2.2, lampara=True, zona="club")
     K.apagador(D, -7.2, -7.788, z, rz=0, zona="club")
