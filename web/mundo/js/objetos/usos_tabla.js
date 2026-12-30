@@ -41,17 +41,14 @@ export const USOS = [
   { id: 'caja_fuerte', objeto: ['caja_fuerte'], hace: 'abre', texto: ['Abrir la caja fuerte', 'Cerrar la caja fuerte'], suena: ['caja_teclas', 'caja_cierra'], en: [0, 0.19, 0.12], quita: [-0.215, 0.150, 0.004, 0.215, 0.23, 0.232], espera: 0.95, piezas: [{ que: 'uso_caja_hueco' }, { que: 'uso_caja_puerta', gira: 105, eje: [-0.196, 0.184] }], dura: 0.8 },
   { id: 'cortinas', ancla: 'ventanal', hace: 'corre', texto: ['Cerrar las cortinas', 'Abrir las cortinas'], suena: ['cortina', 'cortina'], radio: 2.0, dura: 1.5 },
 
-  // ── Servirse algo ──  (sirve = variante de uso_trago; donde = en qué punto aparece, en el marco del objeto)
-  { id: 'cafe', objeto: ['cafetera_capsulas', 'villa_cafetera_casa'], hace: 'sirve', texto: ['Hacerte un café', 'Tomarte el café'], suena: ['cafetera'], sirve: { cafetera_capsulas: 'G', villa_cafetera_casa: 'A' }, donde: { cafetera_capsulas: [0, 0.092, 0.0195], villa_cafetera_casa: [0, 0.075, 0.077] }, chorro: 0.09, vapor: true, dura: 2.2 },
-  { id: 'whisky', objeto: ['villa_licorera'], juntas: true, hace: 'sirve', texto: ['Servirte un trago', 'Tomarte el trago'], suena: ['hielos'], sirve: 'B', donde: [0.11, 0.13, 0], chorro: 0.16, dura: 1.3 },
-  { id: 'champana', objeto: ['villa_champana_hielera'], hace: 'sirve', texto: ['Servirte champaña', 'Brindar'], suena: ['corcho'], sirve: 'D', donde: [-0.18, 0.05, 0], chorro: 0.2, dura: 1.8 },
-  { id: 'limonada', objeto: ['villa_jarra_limonada'], hace: 'sirve', texto: ['Servirte limonada', 'Tomarte la limonada'], suena: ['servir'], sirve: 'E', donde: [0.02, 0.17, 0], chorro: 0.2, dura: 1.5 },
-  { id: 'agua_fresca', objeto: ['resort_dispensador'], hace: 'sirve', texto: ['Servirte agua fresca', 'Tomarte el agua'], suena: ['llave_agua'], sirve: 'F', donde: [0, 0.205, 0], chorro: 0.14, dura: 1.4 },
-  { id: 'coco', objeto: ['coco_frio'], hace: 'toma', texto: ['Tomar agua de coco', 'Pedir otro coco'], suena: ['sorbo', 'copa_mesa'], popote: true },
-  { id: 'trago', objeto: ['margarita', 'martini', 'mojito', 'old_fashioned', 'paloma', 'negroni', 'mezcal_servido', 'cerveza_servida', 'copa_tinto_servida', 'copa_blanco_servida', 'copa_rosado_servida', 'copa_espumoso_servida', 'limonada', 'agua_jamaica', 'carajillo'], hace: 'toma', texto: ['Tomarle un sorbo', 'Pedir otro'], suena: ['sorbo', 'copa_mesa'], radio: 1.35, uno: true },
-  { id: 'cafe_mesa', objeto: ['cafe_servido', 'espresso_servido'], hace: 'toma', texto: ['Tomarle al café', 'Pedir otro café'], suena: ['sorbo', 'servir'], radio: 1.35, uno: true },
+  // ── Servirse algo ──  (sirve = id de data/bebidas.json; donde = en qué punto queda el vaso, en el marco del objeto. Tomárselo y pedir otro: capa_bebidas.js)
+  { id: 'cafe', objeto: ['cafetera_capsulas', 'villa_cafetera_casa'], hace: 'sirve', texto: ['Hacerte un café'], suena: ['cafetera'], sirve: { cafetera_capsulas: 'espresso_servido', villa_cafetera_casa: 'cafe_servido' }, donde: { cafetera_capsulas: [0, 0.092, 0.0195], villa_cafetera_casa: [0, 0.075, 0.077] }, chorro: 0.09, vapor: true, dura: 2.2 },
+  { id: 'whisky', objeto: ['villa_licorera'], juntas: true, hace: 'sirve', texto: ['Servirte un trago'], suena: ['hielos'], sirve: 'old_fashioned', donde: [0.11, 0.13, 0], chorro: 0.16, dura: 1.3 },
+  { id: 'champana', objeto: ['villa_champana_hielera'], hace: 'sirve', texto: ['Servirte champaña'], suena: ['corcho'], sirve: 'copa_espumoso_servida', donde: [-0.18, 0.05, 0], chorro: 0.2, dura: 1.8 },
+  { id: 'limonada', objeto: ['villa_jarra_limonada'], hace: 'sirve', texto: ['Servirte limonada'], suena: ['servir'], sirve: 'limonada', donde: [0.02, 0.17, 0], chorro: 0.2, dura: 1.5 },
+  { id: 'agua_fresca', objeto: ['resort_dispensador'], hace: 'sirve', texto: ['Servirte agua fresca'], suena: ['llave_agua'], sirve: 'copa_agua_servida', donde: [0, 0.205, 0], chorro: 0.14, dura: 1.4 },
   { id: 'tetera', objeto: ['villa_tetera_estufa'], hace: 'humea', texto: ['Poner a hervir el agua', 'Apagar la hornilla'], suena: ['fogon', 'clic'], bucle: { tipo: 'hervor', vol: 0.8, radio: 7 }, en: [0.14, 0, 0.16], sale: 'vapor', cada: 0.045 },
-  { id: 'dispensa_te', objeto: ['tetera'], hace: 'sirve', texto: ['Servirte un té', 'Tomarte el té'], suena: ['servir'], sirve: 'A', donde: [0.198, 0.058, 0], chorro: 0.12, vapor: true, dura: 1.5 },
+  { id: 'dispensa_te', objeto: ['tetera'], hace: 'sirve', texto: ['Servirte un té'], suena: ['servir'], sirve: 'te_verde', donde: [0.198, 0.058, 0], chorro: 0.12, vapor: true, dura: 1.5 },
 
   // ── Música ──
   { id: 'tocadiscos', objeto: ['villa_tocadiscos'], hace: 'disco', texto: ['Poner un disco', 'Quitar el disco'], suena: ['aguja', 'clic'], bucle: { tipo: 'disco', vol: 0.9, radio: 22 }, en: [0, 0, 0.13], dura: 1.1 },

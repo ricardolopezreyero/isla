@@ -10,7 +10,7 @@ import { moldea, huecoDe, medidasDe, espumaDe, PASOS } from './bebidas_molde.js'
 import { VASOS, rgb } from './bebidas_vasos.js';
 import * as G from './bebidas_glsl.js';
 
-const ANCHO = 72, NV = [11000, 9000], NI = [42000, 30000], NVL = [1300, 900], NIL = [4200, 3600], CM = 0.01;
+const ANCHO = 72, NV = [5600, 3400], NI = [26500, 16000], NVL = [1300, 900], NIL = [4200, 3600], CM = 0.01;
 const _c = new THREE.Color();
 const lineal = c => { _c.set(c); return [_c.r, _c.g, _c.b]; };
 

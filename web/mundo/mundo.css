@@ -175,3 +175,25 @@ button kbd { margin-left: 8px; }
 .buceo .oculto, .buceo.oculto, .hondura.oculto { display: none; }
 .telon { position: absolute; inset: 0; background: #02080a; opacity: 0; transition: opacity .5s; pointer-events: none !important; }
 .telon.ve { opacity: 1; }
+
+/* Carta de bebidas (interfaz/carta_bebidas.js) y su botón, que sale junto a una mesa o una barra */
+.pide-carta { position: absolute; right: 18px; bottom: 212px; padding: 8px 14px; border-radius: 999px; font-size: 13px; background: #0d151799; }
+.pide-carta kbd { margin: 0 8px 0 0; }
+.pide-carta.oculto { display: none; }
+.bebidas .hoja { width: min(860px, 100%); padding-top: 26px; }
+.bebidas .busca { display: flex; gap: 10px; }
+.bebidas .busca input { flex: 1; min-width: 0; padding: 10px 16px; border-radius: 999px; border: 1px solid #ffffff2a; background: #ffffff10; color: #fff; font: inherit; font-size: 15px; }
+.bebidas .busca input:focus { outline: none; border-color: var(--oro); }
+.bebidas .va[aria-pressed="true"] { background: var(--oro); color: var(--tinta); border-color: var(--oro); }
+.bebidas nav { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.bebidas nav button { padding: 5px 11px; font-size: 12px; }
+.bebidas .platos section { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 2px 18px; }
+.bebidas .platos section[hidden], .bebidas .trago[hidden] { display: none; }
+.bebidas .platos h3 { grid-column: 1 / -1; }
+.bebidas .trago { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: 0; border-bottom: 1px solid #ffffff14; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; color: inherit; text-align: left; cursor: pointer; }
+.bebidas .trago:hover, .bebidas .trago:focus-visible { background: #ffffff12; }
+.bebidas .trago svg { flex: none; width: 48px; height: 48px; }
+.bebidas .trago span { font-size: 12.5px; }
+.bebidas .trago b { color: #fff; font-size: 16px; }
+.bebidas .trago em { font-style: normal; color: var(--oro); white-space: nowrap; }
+@media (pointer: coarse) { .pide-carta { bottom: max(28%, 178px); right: 14px; min-height: 40px; } }

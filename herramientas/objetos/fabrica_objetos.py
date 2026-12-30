@@ -7,6 +7,7 @@
 #   web/mundo/modelos/objetos/muestrario.<familia>.glb    todos los objetos sueltos (para las miniaturas del catálogo)
 #   web/mundo/modelos/objetos/impreso_<familia>.webp      atlas de etiquetas, menús y letreros de la familia
 #   web/mundo/datos/catalogo.json                         el catálogo (lo muestra web/catalogo/)
+#   web/mundo/datos/bebidas.json                          las bebidas, compactas (salen de data/bebidas.json; las dibuja la web)
 #
 #   <python> herramientas/objetos/fabrica_objetos.py                    → todo
 #   <python> herramientas/objetos/fabrica_objetos.py --familia mesa     → sólo esa familia (las demás no se tocan)
@@ -37,7 +38,7 @@ INDICE = lib.SAL / "indice.json"
 USOS = lib.SAL / "usos.json"
 MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales" / "materiales.js"
 NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación", "bano": "Baño", "exterior": "Alberca, playa, spa, marina y jardín",
-                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte", "usos": "Lo que se abre, gira y se sirve", "yate": "Los yates"}
+                   "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte", "usos": "Lo que se abre, gira y se sirve", "yate": "Los yates", "bebidas": "Bebidas"}
 
 
 def carga_modulos():
@@ -89,7 +90,7 @@ def escribe_usos():
                 s = float(np.linalg.norm(M[:3, 0]))
                 if s < 1e-6 or M[2, 2] / s < 0.999 or abs(np.linalg.norm(M[:3, 2]) - s) > 1e-3:
                     continue
-                if ob not in cajas:
+                if ob not in cajas and not lib.OBJETOS[ob]["vivo"]:
                     lo, hi = lib.construye(ob).caja_de()
                     cajas[ob] = [round(float(x), 3) for x in (*lo, *hi)]
                 lista.append([ob, *(round(float(x), 3) for x in M[:3, 3]), round(math.degrees(math.atan2(M[1, 0], M[0, 0])), 1), round(s, 3)])
@@ -142,6 +143,9 @@ def main():
         for id_, reg in lib.OBJETOS.items():
             if reg["familia"] != fam:
                 continue
+            if reg["vivo"]:
+                fichas[id_] = dict(id=id_, nombre=reg["nombre"], familia=fam, sub=reg["sub"], medidas=[], tris=0, materiales=[], conjuntos=[], donde=reg["donde"], v=reg["v"], vivo=True)
+                continue
             try:
                 ob = lib.construye(id_)
             except Exception:
@@ -173,6 +177,10 @@ def main():
         if fam in atlas:
             ruta = atlas[fam].guarda()
             print(f"✓ {fam}: atlas de impresos {ruta.name} ({len(atlas[fam].celdas)} celdas, {ruta.stat().st_size / 1024:.0f} KB)")
+
+    if "bebidas" in pedir:
+        kb = importlib.import_module("familias.bebidas").escribe() / 1024
+        print(f"✓ bebidas: {sum(o['familia'] == 'bebidas' for o in lib.OBJETOS.values())} en web/mundo/datos/bebidas.json ({kb:.0f} KB)")
 
     # 2 · Conjuntos → un GLB por variante
     usos = {}                                 # objeto → conjuntos donde aparece

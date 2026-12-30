@@ -32,6 +32,7 @@ export const CAPAS = [
   { nombre: 'charla', sombra: 'no', despues: true, texto: 'Presentándote a los habitantes…', ruta: 'gente/capa_charla.js' },
   { nombre: 'entre_ellos', sombra: 'no', despues: true, texto: '', ruta: 'gente/capa_entre_ellos.js' },
   { nombre: 'sonido', sombra: 'no', despues: true, texto: 'Afinando el sonido de la isla…', ruta: 'sonido/capa_sonido.js' },
+  { nombre: 'bebidas', sombra: 'no', despues: true, texto: '', ruta: 'objetos/capa_bebidas.js' },
   { nombre: 'usos', sombra: 'no', despues: true, texto: 'Dejando todo listo para usarse…', ruta: 'objetos/capa_usos.js' },
   { nombre: 'buceo', sombra: 'no', despues: true, texto: '', ruta: 'mar/capa_buceo.js' },
 ].map(c => ({ ...c, carga: () => lee(c.ruta) }));

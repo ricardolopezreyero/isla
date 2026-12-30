@@ -358,6 +358,8 @@ export async function monta(mundo) {
   const ultima = new THREE.Vector3(1e9, 0, 0);
   return {
     agrega, quita, indice, cercanos, aparta,
+    /** Los conjuntos que se están dibujando (sólo leer) y la referencia estable de uno: con eso capa_bebidas.js sirve los vasos. */
+    activos, refDeIt: it => (it.par ? refDe(it.par, it.i) : refSuelta(it)),
     /** Todos los conjuntos del mundo, uno por uno, sin dibujarlos (para contar y para las pruebas). */
     todos(cada) { for (const par of parcelas) par.plantilla.lista.forEach((_, i) => cada(refDe(par, i))); for (const l of rejilla.values()) for (const it of l) cada(refSuelta(it)); },
     /** Cajas de los cuartos cerca de un punto (para cortinas y lo que sea de todo el cuarto): cada(edificio, cuarto, número). */

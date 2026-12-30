@@ -13,9 +13,9 @@ const CM = 0.01, TAU = Math.PI * 2;
 const _v = new THREE.Vector3(), _n = new THREE.Vector3();
 /** Barro para modelar: junta puntos y triángulos. `m` es el acomodo actual; `con` cambia el estilo de lo que sigue. */
 export class Masa {
-  constructor(fina) { this.fina = fina; this.P = []; this.N = []; this.U = []; this.C = []; this.K = []; this.W = []; this.A = []; this.I = []; this.m = new THREE.Matrix4(); this.pila = []; this.e = { col: [1, 1, 1], tono: [1, 1, 1], rug: 0.5, tipo: 0, modo: 0, p: 0, q: 0, ancla: null }; }
+  constructor(fina, detalle = 1) { this.fina = fina; this.detalle = detalle; this.P = []; this.N = []; this.U = []; this.C = []; this.K = []; this.W = []; this.A = []; this.I = []; this.m = new THREE.Matrix4(); this.pila = []; this.e = { col: [1, 1, 1], tono: [1, 1, 1], rug: 0.5, tipo: 0, modo: 0, p: 0, q: 0, ancla: null }; }
   /** Segmentos según el detalle: los que se piden de cerca, una fracción de lejos. */
-  s(n, min = 3) { return this.fina ? n : Math.max(min, Math.round(n * 0.28)); }
+  s(n, min = 3) { return Math.max(min, Math.round(n * (this.fina ? this.detalle : 0.28))); }
   con(o) { for (const k in o) this.e[k] = (k === 'col' || k === 'tono') && typeof o[k] === 'string' ? rgb(o[k]) : o[k]; return this; }
   /** Trabaja dentro de un acomodo (posición en cm, giros en grados). */
   en(x, y, z, rx, ry, rz, s, f) {
@@ -164,7 +164,7 @@ function hielos(m, b, hueco, med, semilla) {
 
 /** Las dos mallas de una bebida. */
 export function moldea(b, fina, semilla = 1) {
-  const v = VASOS[b.vaso], hueco = huecoDe(b.vaso), med = medidasDe(b), A = new Masa(fina), B = new Masa(fina), seg = fina ? 34 : 10, vidrio = !v.de, espuma = espumaDe(b);
+  const v = VASOS[b.vaso], hueco = huecoDe(b.vaso), med = medidasDe(b), A = new Masa(fina, b.detalle), B = new Masa(fina, b.detalle), seg = fina ? 34 : 10, vidrio = !v.de, espuma = espumaDe(b);
   const alza = b.base === 'plato' && v.plato ? 0.55 : b.base === 'tabla' ? 1.0 : b.base === 'portavasos' ? 0.32 : b.base ? 0.12 : 0;     // lo que levanta la servilleta, el plato o la tabla
   const cx = { b, v, hueco, med, fina, alza, semilla, a: azar(semilla), espuma, T };
   // ── sombra de contacto y, si es de vidrio, la mancha de luz que pasa por el líquido ──

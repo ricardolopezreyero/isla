@@ -859,14 +859,15 @@ def _familia_de(f):
     return f.__module__.rsplit(".", 1)[-1].split("_")[0]
 
 
-def objeto(id_, nombre, sub="", medidas=None, donde="", max_tris=None, v=1, familia=None):
+def objeto(id_, nombre, sub="", medidas=None, donde="", max_tris=None, v=1, familia=None, vivo=False):
     """Registra un tipo de objeto. La función recibe una Obra vacía y modela el objeto en el origen (base en z = 0,
     frente hacia +Y). `medidas` = (ancho X, fondo Y, alto Z) reales en metros: la fábrica avisa si lo modelado no
-    coincide. `sub` = subfamilia para el catálogo. `donde` = dónde va. `v` = versión (súbela al mejorarlo)."""
+    coincide. `sub` = subfamilia para el catálogo. `donde` = dónde va. `v` = versión (súbela al mejorarlo).
+    `vivo` = no lo modela Python: aquí sólo se aparta su lugar (usos.json) y lo dibuja la web (las bebidas, que van bajando)."""
     def deco(f):
         if id_ in OBJETOS:
             raise KeyError(f"objeto repetido: {id_}")
-        OBJETOS[id_] = dict(f=f, nombre=nombre, familia=familia or _familia_de(f), sub=sub, medidas=medidas, donde=donde, max_tris=max_tris, v=v)
+        OBJETOS[id_] = dict(f=f, nombre=nombre, familia=familia or _familia_de(f), sub=sub, medidas=medidas, donde=donde, max_tris=max_tris, v=v, vivo=vivo)
         return f
     return deco
 
