@@ -75,6 +75,6 @@ Todo eso se mejora por partes, con las recetas de la guía, sin rehacer el mundo
 ## 5. Créditos y licencias
 
 - **three.js** y **three-mesh-bvh** (MIT), incluidos en `web/mundo/lib/`.
-- **Personas:** Microsoft Rocketbox Avatar Library (MIT) — ver [`web/mundo/modelos/gente/CREDITOS.md`](../web/mundo/modelos/gente/CREDITOS.md).
+- **Personas:** hechas en el Avatar con MetaHuman (Epic Games); sus archivos viven en avatar.capitaltorreon.com y no en este repositorio. Las de antes: Microsoft Rocketbox Avatar Library (MIT), archivadas en [`archivo/gente/cuerpos_p01_p36`](../archivo/gente/cuerpos_p01_p36/CREDITOS.md).
 - **Texturas** de `web/mundo/tex/`: ver [`web/mundo/tex/CREDITOS.md`](../web/mundo/tex/CREDITOS.md).
 - Todo lo demás (isla, arquitectura, plantas, mar, cielo, interfaz) está hecho en código en este repo.

@@ -133,16 +133,15 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |
 | Ir caminando con alguien | `gente/compania.js` (caminar juntos) y `gente/rutas.js` (por dónde) | `node herramientas/pruebas/paseos.cjs` y `platica.cjs` |
-| Cómo van vestidos a cenar, y cuántos se sientan de noche en las fogatas | `SPORT`, `EN_FOGATA` arriba en `gente/capa_gente.js`; los colores, `DE_GALA` en `gente/molde_gente.js` | `node herramientas/pruebas/convive.cjs` |
+| Los colores de la ropa de las visitas y del uniforme | `PALETA`, `ABAJO`, `ZONA_COLOR`, `PANTALON`, `VIVO` en `estudio/personas.py`; cuántos se sientan de noche en las fogatas, `EN_FOGATA` en `gente/capa_gente.js` | `python3 herramientas/estudio/personas.py`, luego `node herramientas/pruebas/gentio.cjs` y `convive.cjs` |
 | Pláticas entre habitantes | `gente/platicas.js` y `gente/platicas_caracter.js` | `node herramientas/pruebas/platicas.mjs` |
 | Un gesto, un carácter, un juego en grupo o algo que hacer con el visitante | [docs/14](14-habitantes-y-charla.md), sección 7 | `convive.cjs` |
-| **Cómo pone la mano, los ojos o los labios una persona de cuerpo completo** | `gente/fino.js` (`MANOS`, `CUANDO`, `EN_MANO`, `BOCA`) | `AVATAR_DIR=<carpeta> node herramientas/pruebas/gestos.cjs <carpeta> <gesto> v56,p05` |
-| **Agregar una persona hecha en el Avatar** | nada aquí: se hace y se publica en avatar.capitaltorreon.com. Quién del censo tiene cuál cuerpo: `VIVE` en `gente/generador.js` | allá, `fabrica/web/isla.py` ([docs/14](14-habitantes-y-charla.md), sección 1) |
+| **Cómo pone la mano, los ojos o los labios una persona de cuerpo completo** | `gente/fino.js` (`MANOS`, `CUANDO`, `EN_MANO`, `BOCA`) | `AVATAR_DIR=<carpeta> node herramientas/pruebas/gestos.cjs <carpeta> <gesto> v56,v55` |
+| **Agregar personas** (más cuerpos distintos, menos repetidas) | nada aquí: se hacen y se publican en avatar.capitaltorreon.com y salen solas | allá, `fabrica/web/isla_todas.sh` ([docs/14](14-habitantes-y-charla.md), sección 1) |
+| **Cuándo sale la versión completa y cuándo la ligera** | `NIVELES` en `gente/multitud.js` | `node herramientas/pruebas/gentio.cjs` |
+| Que vuelva a haber hombres | `MUJERES` en `estudio/personas.py`, ya que el Avatar tenga cuerpos de hombre | lo mismo |
 | La voz de los habitantes | `gente/voz.js` (navegador) y `src/voz.js` (ElevenLabs) | [docs/14](14-habitantes-y-charla.md), sección 4 |
-| Cuerpo, ropa o cara de **una** persona | su ficha en `estudio/gente.py` | `$PY herramientas/estudio/gente.py --solo p03`, luego `python3 herramientas/estudio/multitud.py` y `node herramientas/estudio/minis.cjs p03` |
-| Facciones o músculo de **toda** la gente | tablas `CARA` y `CUERPO` en `estudio/escultura.py` | `$PY herramientas/estudio/gente.py --a-la-vez 4`, luego lo mismo |
-| Cejas, ojos y contorno de **toda** la gente | tablas `CEJA`, `CONTORNO`, `IRIS` en `estudio/rostro.py` | igual |
-| Quién sale sólo en la playa | `playa=True` en su ficha | igual |
+| Cuerpo o cara de **una** persona | su ficha en el Avatar (`fabrica/personas/`), no aquí | allá |
 | Un sonido | `sonido/capa_sonido.js`; el ruido de fondo, `sonido/taller.js` | nada |
 
 ### Llegada, textos y rendimiento
@@ -292,7 +291,7 @@ Quien visita la isla nunca lo descarga.
 
 Agregados útiles a la dirección: `lugar=villa` · `hora=20` · `calidad=alta|media|baja` · `pos=e,n,rumbo` · `ui=0` ·
 `solo=terreno,mar` · `sin=gente` · `gente=7` (siempre la misma gente) · `captura=1` (imagen repetible) ·
-`nubes=0|1|2` (sin nubes, ligeras o completas, para comparar cuánto cuestan) · `vivero=1` (todas las plantas en fila) · `yo=p05` · `habla=<id>`.
+`nubes=0|1|2` (sin nubes, ligeras o completas, para comparar cuánto cuestan) · `vivero=1` (todas las plantas en fila) · `yo=v56` · `habla=<id>`.
 
 ## 4. Agregar algo que no existe: una capa
 
@@ -357,8 +356,9 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
-| ¿Cómo quedó una cara, antes de instalarla? | `retratos.cjs <carpeta> p03 cara,torso,cuerpo` |
-| ¿Se abre la ropa al sentarse? (de pie no se nota) | `retratos.cjs <carpeta> p03 sentado,cintura` |
+| ¿Cambia sola entre completa y ligera, y el equipo va de uniforme? | `gentio.cjs <carpeta>` |
+| ¿Cómo quedó una cara, antes de instalarla? | `retratos.cjs <carpeta> v56 cara,torso,cuerpo` |
+| ¿Se abre la ropa al sentarse? (de pie no se nota) | `retratos.cjs <carpeta> v56 sentado,cintura` |
 
 Topes que se respetan:
 
