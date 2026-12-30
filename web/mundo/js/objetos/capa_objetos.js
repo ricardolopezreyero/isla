@@ -39,16 +39,18 @@ const _y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _e = new THR
 class LoteUnido {
   constructor(mundo, nombreMat) { this.mundo = mundo; this.escena = mundo.escena; this.nombre = nombreMat; this.mat = material(nombreMat); this.malla = null; this.vivas = 0; this.v = 0; this.k = 0; }
   geometria(geo) {
-    const nv = geo.attributes.position.count, nk = geo.index.count;
-    if (!this.malla) {
+    const nv = geo.attributes.position.count, nk = geo.index.count, nueva = !this.malla;
+    if (nueva) {
       this.malla = new THREE.BatchedMesh(256, Math.max(8192, nv * 2), Math.max(24576, nk * 2), this.mat);
       Object.assign(this.malla, { name: 'objetos:' + this.nombre, frustumCulled: false, perObjectFrustumCulled: true, sortObjects: false, castShadow: false, receiveShadow: true });
-      const m = this.malla; m.visible = false; this.escena.add(m); this.mundo.estrena(m).then(() => { m.visible = true; });
+      this.malla.visible = false; this.escena.add(this.malla);
     } else if (this.v + nv > this.malla._maxVertexCount || this.k + nk > this.malla._maxIndexCount) {
       this.malla.setGeometrySize(Math.max(this.malla._maxVertexCount * 2, this.v + nv), Math.max(this.malla._maxIndexCount * 2, this.k + nk));
     }
     this.v += nv; this.k += nk;
-    return this.malla.addGeometry(geo);
+    const gid = this.malla.addGeometry(geo);
+    if (nueva) { const m = this.malla; this.mundo.estrena(m).then(() => { m.visible = true; }); }   // ya con sus atributos: vacía, se prepararía otro programa y el bueno nacería en frío
+    return gid;
   }
   pon(gid, m) {
     if (this.vivas + 1 > this.malla.maxInstanceCount) this.malla.setInstanceCount(this.malla.maxInstanceCount * 2);
@@ -97,7 +99,7 @@ export async function monta(mundo) {
   const activos = new Set();
   const faltan = new Set();            // ids que alguna ancla pide y la fábrica no tiene (se avisa una vez)
   const parcelas = [];                 // una por edificio con anclas: { p, k, plantilla, vivos: Map(ancla → objeto) }
-  let total = 0, radioMax = 0, sucio = true, turno = 0, trisActivos = 0;
+  let total = 0, radioMax = 0, sucio = true, turno = 0, trisActivos = 0, luego = false;
 
   function infoDe(id) {
     const info = indice[id];
@@ -132,7 +134,7 @@ export async function monta(mundo) {
   function nace(par, i) {
     const { a, info } = par.plantilla.lista[i], v = varianteDe(par, i);
     const m = matrizEn(par, a);
-    const it = { clave: par.refs?.get(i)?.puesta || `${a.id}.${v}`, m, tris: info.tris?.[v] || 0, manijas: null, turno: -1, pri: 0, par, i };
+    const it = { clave: par.refs?.get(i)?.puesta || `${a.id}.${v}`, m, tris: info.tris?.[v] || 0, tarde: info.tarde, manijas: null, turno: -1, pri: 0, par, i };
     par.vivos.set(i, it);
     return it;
   }
@@ -147,7 +149,7 @@ export async function monta(mundo) {
       const v = vs.includes(a.var) ? a.var : vs[Math.abs(Math.floor(a.pos.x * 7.31 + a.pos.z * 13.7 + a.pos.y * 3.1)) % vs.length];
       const m = new THREE.Matrix4().compose(a.pos, _q.setFromAxisAngle(_y, -THREE.MathUtils.degToRad(a.rumbo || 0)), _e.setScalar(a.esc || 1));
       const r = info.radio * nivel.radio * (a.esc || 1);
-      const it = { clave: `${a.id}.${v}`, pos: a.pos, m, r2: r * r, tris: info.tris?.[v] || 0, manijas: null, turno: -1, pri: 0 };
+      const it = { clave: `${a.id}.${v}`, pos: a.pos, m, r2: r * r, tris: info.tris?.[v] || 0, tarde: info.tarde, manijas: null, turno: -1, pri: 0 };
       const k = `${Math.floor(a.pos.x / CELDA)},${Math.floor(a.pos.z / CELDA)}`;
       if (!rejilla.has(k)) rejilla.set(k, []);
       rejilla.get(k).push(it); nuevas.push(it);
@@ -185,6 +187,7 @@ export async function monta(mundo) {
     return mo;
   }
   function coloca(it) {
+    if (it.tarde && !window.__listo) { luego = true; return false; }   // lo pesado de junto a la llegada se baja ya adentro
     const mo = modelo(it.clave);
     if (!mo.listo) return false;
     it.manijas = mo.partes.map(p => p.lote.pon(p.gid, it.m));
@@ -367,6 +370,7 @@ export async function monta(mundo) {
       if (espera > 0) return;
       espera = 0.3;
       const cam = mundo.camara.position;
+      if (luego && window.__listo) { luego = false; sucio = true; }
       if (!sucio && cam.distanceToSquared(ultima) < 0.36) return;
       ultima.copy(cam); sucio = false;
       const t0 = performance.now();

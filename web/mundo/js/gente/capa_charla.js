@@ -380,10 +380,10 @@ export async function monta(mundo) {
   function saludoAlPaso(o, t) {
     const p = o.persona, h = mundo.amb.hora, sh = h >= 5 && h < 12 ? 'Buenos días' : h < 20.5 && h >= 12 ? 'Buenas tardes' : 'Buenas noches';   // anochece a las 20:30
     const recibe = o.anfitrion && !o.saludo, tu = (memoria.v || '').split(' ')[0];
-    const lista = recibe ? [`${sh}${tu ? ', ' + tu : ''}. Te damos la bienvenida a Isla La Encantada.`] : p.rol === 'equipo' ? [`${sh}.`, `${sh}, bienvenido.`] : (p.entusiasmo ?? 0.6) > 0.72 ? ['¡Hola!', `¡${sh}!`, '¡Qué tal!'] : ['Hola.', `${sh}.`, 'Qué tal.'];
+    const lista = recibe ? [`${sh}${tu ? ', ' + tu : ''}. Te damos la bienvenida a Isla La Encantada.`] : o.frase && !o.saludo ? [o.frase.replace(/^Buenas noches/, sh)] : p.rol === 'equipo' ? [`${sh}.`, `${sh}, bienvenido.`] : (p.entusiasmo ?? 0.6) > 0.72 ? ['¡Hola!', `¡${sh}!`, '¡Qué tal!'] : ['Hola.', `${sh}.`, 'Qué tal.'];
     globo.textContent = lista[(p.id + (t | 0)) % lista.length]; globo.classList.remove('oculto');
     gente.vida.dice(o, globo.textContent, { g: recibe || p.rol === 'equipo' ? 'reverencia' : 'saluda' });
-    duenoGlobo = o; tGlobo = recibe ? 7 : 3.2; ultimoSaludo = t; o.saludo = t;
+    duenoGlobo = o; tGlobo = recibe ? 7 : globo.textContent.length > 40 ? 5 : 3.2; ultimoSaludo = t; o.saludo = t;
   }
 
   // ── «¿Me quieres acompañar a…?»: alguien que va pasando se anima a invitar ───────────────

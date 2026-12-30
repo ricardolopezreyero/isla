@@ -664,7 +664,7 @@ export class Submarino {
 
     const px = renderer.getPixelRatio() * renderer.domElement.clientHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camara.fov) / 2));
     // Fondo y velo
-    this.cupula.visible = dentro;
+    this.cupula.visible = dentro; { const q = a.nubes; if (q?.cima) q.cima.visible = !dentro && q.hay.corona > 0.02; }      // la corona del volcán se pinta al último: desde abajo del agua se veía a través del mar
     if (dentro) { this.cupula.position.copy(camara.position); this.uCup.uCol.value.copy(this.niebla.color); if (!this.mundo.revelado) this.uCup.uCol.value.convertLinearToSRGB(); this.uCup.uProf.value = -cy; }
     this.velo.visible = cy < 0.2;
     if (this.velo.visible) {

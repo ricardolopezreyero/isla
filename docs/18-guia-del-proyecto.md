@@ -163,6 +163,23 @@ Lo que se toma o se come lleva la cuenta en un solo lugar, `objetos/consumo.js`:
 
 Cuántas porciones y cuánto tarda cada cosa: la tabla `CLASES`, arriba en ese archivo.
 
+### El servicio: lo que un anfitrión te da
+
+La Casa de la Alberca, los armarios del club de playa y del spa, los baúles de las villas y los carros del restaurante son un mismo sistema.
+Pides algo, el anfitrión más cercano hace su gesto, la cosa llega a tu mano y la llevas contigo; se deja en el camastro, la hamaca o la silla de junto, se recoge o se devuelve.
+
+| Quiero… | Se toca |
+|---|---|
+| Un objeto nuevo en una repisa o en el mostrador | se modela en `objetos/familias/servicio.py` y se acomoda en `objetos/conjuntos/servicio.py`; `python3 herramientas/objetos/fabrica_objetos.py --familia servicio` |
+| Lo mismo para un carro, el atril o la mesa del chef | `familias/servicio_restaurante.py`, `familias/servicio_carros.py` y `conjuntos/servicio_restaurante.py` |
+| Mover la Casa, un armario, un baúl o un carro | `herramientas/estudio/servicio.py` (cómo son) y su edificio en `arquitectura.py` (dónde van); luego la fábrica de ese edificio y `mundo.py rehaz` |
+| Que se entregue algo más | un conjunto `servicio_mano_…` (cómo se ve en la mano), un renglón en `COSAS` de `web/mundo/js/objetos/usos_servicio.js` (dónde se puede dejar) y otro en `usos_tabla.js`, bloque «Servicio» |
+| Quién atiende y qué dice al recibirte | su `enPieza(…, { frase })` en `gente/capa_gente.js`; sale del equipo que ya existe, no se suma gente |
+
+Si cambió algún letrero, `impreso_servicio.webp` se vuelve a prensar con `ktx2.mjs`. Se prueba con `usos.cjs pedir_toalla,pedir_almohada,pedir_cobija`: pide, deja, recoge y devuelve.
+La Casa está a 14 m de la llegada: lo suyo lleva `tarde=True` y se baja ya adentro. En calidad baja sólo se dibuja lo `esencial` (toallas, almohadas, sombreros, sombrillas, aguas); lo demás del mostrador va en `servicio_mostrador_piel`.
+Regla de la casa: entre dos cosas de una repisa queda aire, cada repisa trae una sola familia de color y siempre hay 90 cm libres para pasar.
+
 ## 3. Probar valores en vivo: el panel
 
 `http://localhost:8765/mundo/?panel=1` abre un panel con la hora, la luz, los materiales y cada capa.

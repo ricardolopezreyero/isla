@@ -65,6 +65,7 @@ def escena(nombre, idx, objs):
 
 
 def curador(nombre, idx, objs):
+    armarios = [(a["x"], a["y"]) for a in idx[nombre].get("anclas", {}).get("conjunto", []) if a["id"].startswith("servicio_armario")]
     P = escena(nombre, idx, objs); quien, V, F, n = [], [], [], 0; nombres = []
     for m, v, f in P:
         if m in FALSO or m in VIEJO or "agua" in m: continue
@@ -89,6 +90,7 @@ def curador(nombre, idx, objs):
         dt, pr = rayo(o - nn * 0.0 + nn * 0.05, -nn, 0.3); ok &= (dt < 0.075)     # el muro está ahí mismo (sin hueco ni otra cosa encima)
         p = o + nn * 0.45; te, _ = rayo(p, (0, 0, 1)); ok &= te < 7.5                                  # bajo techo
         q2 = o + nn * 0.85 + np.float32([0, 0, 0.02]); alto, _ = rayo(q2, (0, 0, -1)); ok &= (alto > 0.02) & (alto < 7) & (o[:, 2] - alto > -0.35)     # altura sobre lo que hay a 85 cm del muro
+        for x, y in armarios: ok &= np.hypot(o[:, 0] - x, o[:, 1] - y) > 1.75                         # el respaldo de un armario del servicio no es muro
         k = np.nonzero(ok)[0]
         if len(k) < 60: continue
         # ¿Es adentro? En 7 rumbos hacia el cuarto casi todo debe topar con algo antes de 16 m (en un pórtico o terraza no)
@@ -114,9 +116,9 @@ def curador(nombre, idx, objs):
             ped.append((q, cand[i])); w = cand[i][1]; paredes[cand[i][0]][0][:, max(0, w - 11):w + 12] = 0
     grupos = []
     for k, (lib, piso, marco) in enumerate(paredes):
-        s = acomoda(lib, piso, nombre, marco, r); porg = {}
+        s = acomoda_sala(lib, piso, nombre, marco, r); porg = {}
         for x in s: porg.setdefault(x[6] % 1000 if x[6] < 100 else x[6] if x[6] < 200 else 200, []).append(x)
-        grupos += [np.array(v) for v in porg.values()]
+        grupos += [np.array(v) for v in porg.values() if not any(en_puerta(an, x) for x in v)]
     # De más grande a más chico, con aire entre grupos y un tope por edificio (y de 3 grupos por cuarto en el hotel)
     grupos.sort(key=lambda g: -(g[:, 4] * g[:, 5] ** 2).sum() * (0.6 + 0.8 * r.random())); van, n, por = [], 0, {}
     for g in grupos:
@@ -126,6 +128,17 @@ def curador(nombre, idx, objs):
     sal = []
     for i, (g, _, _) in enumerate(van): sal += [[*map(float, x[:6]), i] for x in g]
     return sal, [[round(float(q[0]), 3), round(float(q[1]), 3), round(float(q[2]), 3), round(math.degrees(math.atan2(-c[3][0], c[3][1])), 1)] for q, c in ped]
+
+
+def en_puerta(an, q):
+    """¿El punto q (x, y, z) cae sobre la hoja abierta de una puerta? En una puerta no se cuelga nada."""
+    c = an.get("conjunto", []); bis = [a for a in c if a["id"] == "puerta_bisagra"]
+    for h in (a for a in c if a["id"] == "puerta_chapa"):
+        if abs(q[2] - h["z"]) > 4: continue
+        b = min(bis, key=lambda a: math.hypot(a["x"] - h["x"], a["y"] - h["y"]) + 9 * (abs((a["rz"] - h["rz"] + 180) % 360 - 180) > 1) + abs(a["z"] - h["z"]) * 0.01)
+        dx, dy = b["x"] - h["x"], b["y"] - h["y"]; L2 = dx * dx + dy * dy; t = max(0.0, min(1.0, ((q[0] - h["x"]) * dx + (q[1] - h["y"]) * dy) / L2))
+        if math.hypot(q[0] - h["x"] - t * dx, q[1] - h["y"] - t * dy) < 0.22: return True
+    return False
 
 
 def cuarto(cs, p):
@@ -149,7 +162,7 @@ def rect_max(lib):
     return best
 
 
-def acomoda(lib, piso, nombre, marco, r):
+def acomoda_sala(lib, piso, nombre, marco, r):
     nn, u, o0, u0, z0 = marco; sal = []; lib = lib.copy(); H, W = lib.shape
     for _ in range(14):
         # La franja que se mira: de 0.75 a 3.6 m sobre el piso de ese tramo

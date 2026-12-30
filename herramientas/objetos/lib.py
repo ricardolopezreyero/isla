@@ -877,14 +877,15 @@ def objeto(id_, nombre, sub="", medidas=None, donde="", max_tris=None, v=1, fami
     return deco
 
 
-def conjunto(id_, nombre, variantes="A", radio=35.0, esencial=False, donde="", familia=None):
+def conjunto(id_, nombre, variantes="A", radio=35.0, esencial=False, donde="", familia=None, tarde=False):
     """Registra un conjunto: un arreglo de objetos en un marco local, que la web coloca en cada ancla `conjunto`
     con ese id. La función recibe (obra, variante). `radio` = distancia (m) a la que se deja de dibujar;
-    `esencial` = se dibuja también en calidad baja."""
+    `esencial` = se dibuja también en calidad baja; `tarde` = se baja hasta que el visitante ya entró (para lo
+    pesado que está cerca de la llegada: así no alarga la entrada)."""
     def deco(f):
         if id_ in CONJUNTOS:
             raise KeyError(f"conjunto repetido: {id_}")
-        CONJUNTOS[id_] = dict(f=f, nombre=nombre, familia=familia or _familia_de(f), variantes=list(variantes), radio=radio, esencial=esencial, donde=donde)
+        CONJUNTOS[id_] = dict(f=f, nombre=nombre, familia=familia or _familia_de(f), variantes=list(variantes), radio=radio, esencial=esencial, tarde=tarde, donde=donde)
         return f
     return deco
 
