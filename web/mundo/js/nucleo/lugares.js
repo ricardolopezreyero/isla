@@ -13,7 +13,7 @@ function junto(p, d, ang = 180, rumbo = 0) {
 export const LUGARES = [
   // Donde aparece quien entra por primera vez: el deck sobre el mar, frente a la marina, desde donde se ve toda la isla.
   // `alto` llega hasta su piso y no hasta la pérgola: así no hay que repetir aquí cuánto mide (herramientas/estudio/llegada.py)
-  { id: 'llegada', nombre: 'Muelle de Bienvenida', al: 'al Muelle de Bienvenida', punto: () => ({ ...junto(de('muelle_llegada'), 5.5, 180, 0), alto: 14 }) },
+  { id: 'llegada', nombre: 'Muelle de Bienvenida', al: 'al Muelle de Bienvenida', punto: () => ({ ...junto(de('muelle_llegada'), 5.5, 180, -11), alto: 14 }) },
   { id: 'terraza', nombre: 'Terraza de la alberca', secreto: true, punto: () => { const a = de('alberca'); return { e: a.e + 3, n: a.n + 19, rumbo: 222 }; } },
   { id: 'alberca', nombre: 'Alberca principal', al: 'a la alberca principal', punto: () => junto(de('alberca'), 46, 180, 0) },
   { id: 'lobby', nombre: 'Lobby', al: 'al lobby', punto: () => junto(de('lobby'), 34, 180, 0) },
