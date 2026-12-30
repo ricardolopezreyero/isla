@@ -25,6 +25,7 @@ AJUSTE = dict(
     repisa=0.62, alto_repisa=15.0,                # repisas de roca: qué tanto se marcan y cada cuántos metros de altura
     lava=5.5,                                     # grueso de las coladas viejas
     duna=2.1, duna_hotel=0.55,                    # dunas detrás de la playa · frente al hotel, para no tapar el mar
+    cresta_rala=0.88,                             # cuánto se aclara la selva en el filo de las lomas (0 = nada, 1 = pelonas)
     talud=0.42, talud_camino=0.36,                # pendiente con que el suelo natural llega a un edificio · a la orilla de un camino
     terraza=52.0,                                 # a cuántos metros de un edificio todavía se nota que el suelo se le empareja
     cordon=0.55, cada_cordon=44.0,                # cordones de arena de la laguna: medio alto y a cada cuántos metros
@@ -338,6 +339,7 @@ def viste(T, m):
     ralo = 0.9 * (fbm(T.E / 19, T.N / 19, 3, 601) - 0.5) ; tu = [64 * (fbm(T.E / 42, T.N / 42, 3, k) - 0.5) for k in (604, 605)]; m["jardin"] = T._bil(m["jardin"], T.E + tu[0], T.N + tu[1]) * (T.D > 0); m["jardin"] = m["jardin"] * suave(0.22, 0.70, m["jardin"] + ralo)      # orilla irregular: el jardín no acaba en círculo
     m["arena"] = np.maximum(m["arena"], duna * (1 - T.claro)); queda = 1 - m["arena"]
     m["roca"] = np.maximum(m["roca"], np.maximum(0.92 * lava, 0.72 * cauce)) * queda; m["jardin"] = m["jardin"] * queda; m["selva"] = m["selva"] * queda * (1 - 0.88 * lava) * (1 - 0.6 * cauce)
+    lomo = suave(0.7, 3.2, T.H - borroso(T.H, 26)) * suave(14, 34, T.H) * libre; m["selva"] = m["selva"] * (1 - AJUSTE["cresta_rala"] * lomo)      # el viento deja ralo el filo de las lomas: así, desde el aire, la barranca se lee entre dos crestas
     piedra = np.maximum(np.maximum(X["pinaculo"], 0.62 * X["lomo"]), suave(0.38, 0.75, m["pend"])) * suave(-45, -75, T.D)      # en el fondo: roca en pináculos, lomos y paredes; lo demás, arena
     m["roca"] = np.where(T.D < 0, 0.95 * piedra, m["roca"]); m["arena"] = np.where(T.D < 0, 1 - 0.95 * piedra, m["arena"])
     return m
