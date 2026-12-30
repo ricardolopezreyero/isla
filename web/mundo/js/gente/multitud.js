@@ -161,7 +161,7 @@ export class Multitud {
       for (const m of mallas) { m.bind(sk, m.bindMatrix); o.obj.add(m); }                       // un solo esqueleto para todas sus prendas
       const antes = o.obj.cara; delete o.obj.cara; vistePersona(o.obj, { ...o.viste, ficha: this.fichas.get(o.archivo), mundo: this.mundo });
       v = o.ropero[cual] = { cual, mallas, sk, molde, mas, fino: esFino(sk) ? dotaFino(sk) : null, cara: o.obj.cara }; if (antes && v.cara) Object.assign(v.cara.pide, antes.pide);            // lo que su cara estaba haciendo (hablar, sonreír) sigue
-    } else { if (o.obj.cara && v.cara && o.obj.cara !== v.cara) Object.assign(v.cara.pide, o.obj.cara.pide); for (const m of v.mallas) o.obj.add(m); for (const [b, p] of v.mas) p.add(b); o.obj.cara = v.cara; }
+    } else { if (o.obj.cara && v.cara && o.obj.cara !== v.cara) Object.assign(v.cara.pide, o.obj.cara.pide); for (const m of v.mallas) o.obj.add(m); for (const [b, p] of v.mas) p.add(b); delete o.obj.cara; if (v.cara) Object.defineProperty(o.obj, 'cara', { value: v.cara, enumerable: false, configurable: true }); }
     o.obj.updateMatrixWorld = refresca; o.completo = v; o.fino = v.fino; molde.uso = this.mundo.reloj.t; if (!o.obj.parent) this.grupo.add(o.obj);
     this.completos.add(o); this.lote.setVisibleAt(o.fila, false);
   }
