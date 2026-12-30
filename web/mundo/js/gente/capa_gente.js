@@ -500,6 +500,7 @@ export async function monta(mundo) {
           if (o.s > o.ruta.largo - 2) { o.s = o.ruta.largo - 2; o.dir = -1; } else if (o.s < 2) { o.s = 2; o.dir = 1; }
         }
         const d2 = o.d2 = tmp.copy(o.pos).distanceToSquared(cam);
+        if (o.hasta) o.otroPiso = Math.abs(o.pos.y + 1.6 - cam.y) > 2.1;
         const lim = o.hasta || (o.quieto ? VER_QUIETO : VER);
         let ver = o.visible ? d2 < (lim + 20) * (lim + 20) : d2 < lim * lim;
         if (o.horario && !(o.horario === 'noche' ? noche : manana)) ver = false;

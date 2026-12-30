@@ -7,7 +7,8 @@
 #
 # Marco: +Y = proa, +X = estribor, z = 0 en la línea de flotación. Cada modelo trae cuatro partes:
 #   __base_lisa  casco, cubiertas y casetas: se ve desde lejos        __det    barandas, herrajes y muebles de cubierta
-#   __fino       todo lo de adentro: sólo se dibuja a bordo           __choque pisos, muros y barandas que se tocan (nunca se dibuja)
+#   __fino0…2    lo de adentro, por cubierta: sólo se dibuja aquella donde uno está   __fino   las escaleras: se ven desde las tres
+#   __choque     pisos, muros y barandas que se tocan (nunca se dibuja)
 import math
 
 import kit as K
@@ -38,6 +39,9 @@ def cristal(P, a, b, adentro=False, tramo=4.8):
         c = (i, n + i, n + i + 1, i + 1) if adentro else (i, i + 1, n + i + 1, n + i)
         f = P.bm.faces.new([vs[k] for k in c]); f.material_index = mi; f.smooth = True; f[P._fija] = 1; f[P._uvf] = 1
         for lazo, k in zip(f.loops, c): lazo[P._uv].uv = (u[k % n], 1.0 if k >= n else 0.0)
+
+
+def _suave(x): x = min(1.0, max(0.0, x)); return x * x * (3 - 2 * x)
 
 
 class Perfil:
@@ -122,19 +126,26 @@ M58 = dict(b=5.5, yp=-29.5, yt=-24.5, yb=29.5, z=(0.6, 3.35, 6.10, 8.80), techo=
 class Nave:
     def __init__(s, nombre, M, casco, letra, cambia, grande=False):
         s.M, s.casco, s.letra, s.cambia, s.grande, s.nombre = M, casco, letra, cambia, grande, nombre
-        s.B, s.D, s.F, s.C = (Pieza(f"{nombre}__{q}") for q in ("base_lisa", "det", "fino", "choque"))
+        s.B, s.D, s.C = (Pieza(f"{nombre}__{q}") for q in ("base_lisa", "det", "choque")); s.Fs = [Pieza(f"{nombre}__fino{q}") for q in ("0", "1", "2", "")]; s.piso(1)
         s.z0, s.z1, s.z2, s.z3 = M["z"]; s.e = 0.27                                              # grueso de las cubiertas
         s.alto = [s.z1 - s.e - s.z0, s.z2 - s.e - s.z1, s.z3 - s.e - s.z2]                       # libre en cada nivel
+
+    def piso(s, q):
+        """En qué cubierta va lo que sigue: 0 camarotes, 1 salón, 2 puente, 3 las escaleras (que se ven desde todas)."""
+        s.F = s.Fs[q]; return s.F
 
     # ── Casco ──
     def w_casco(s, t, z):
         M = s.M; q = max(0.0, (t - 0.60) / 0.40); a = max(0.0, (t - 0.40) / 0.60)
         cub = M["b"] * max(0.0, 1 - q ** 2.7) ** 0.80 * (0.965 + 0.035 * min(1, t / 0.12)); agua = 0.925 * M["b"] * max(0.0, 1 - a ** 2.2) ** 0.95 * (0.965 + 0.035 * min(1, t / 0.12))
         if z < 0: return agua * (1 - 0.55 * (-z / 1.5) ** 1.6)
-        return agua + (cub - agua) * min(1.0, z / s.z1) ** 0.9
+        return agua + (cub - agua) * min(1.0, z / s.z1) ** (0.9 + 1.25 * _suave((t - 0.62) / 0.30))      # hacia la proa la sección se ahueca y abre arriba: el abanico
 
-    def y_proa(s, z):
-        return s.M["yb"] - 0.9 + 0.9 * min(1.15, max(0.0, z / s.z1))
+    def y_proa(s, z):                                          # la roda se lanza hacia adelante
+        return s.M["yb"] - 1.8 + 1.8 * min(1.12, max(0.0, z / s.z1)) ** 0.85
+
+    def quiebre(s, y):                                         # línea de quiebre: nace baja en la popa y sube a encontrarse con la proa
+        u = min(1.0, max(0.0, (y - s.M["yt"]) / (s.M["yb"] - s.M["yt"]))); return s.z1 - 0.74 + 0.66 * u ** 1.8
 
     def ancho_casco(s, y, z):
         return s.w_casco(min(1.0, max(0.0, (y - s.M["yt"]) / (s.y_proa(z) - s.M["yt"]))), z)
@@ -144,21 +155,23 @@ class Nave:
 
     def hace_casco(s):
         M, B, D, C = s.M, s.B, s.D, s.C; yt, z0, z1 = M["yt"], s.z0, s.z1
-        n = 34; ts = [1 - (1 - i / n) ** 1.35 for i in range(n + 1)]
+        n = 30; ts = [1 - (1 - i / n) ** 1.35 for i in range(n + 1)]; s.zv = (z0 + 0.92, z0 + 1.55); vuelo = lambda t: 0.06 * (1 - _suave((t - 0.74) / 0.24))
         def linea(z, sep=0.0):
             L = []
             for t in ts:
-                y = yt + (s.y_proa(1.0) - yt) * t; zz = s.regala(y) if z is None else z; y = yt + (s.y_proa(zz) - yt) * t
-                L.append((s.w_casco(t, zz) + sep * min(1.0, (1 - t) * 12), y, zz))      # el cintillo se afila en la roda
+                y = yt + (s.y_proa(1.0) - yt) * t
+                for _ in range(3): zz = z(y) if callable(z) else z; y = yt + (s.y_proa(zz) - yt) * t
+                L.append((s.w_casco(t, zz) + sep * vuelo(t), y, zz))
             return L
-        niveles = [(-1.5, 0), (-0.7, 0), (0.0, 0), (0.20, 0), (0.34, 0), (1.15, 0), (1.95, 0), (z1 - 0.32, 0), (z1 - 0.26, 0.035), (None, 0.035)]
-        L = [linea(z, e) for z, e in niveles]
-        for (a, b, mat) in ((0, 3, "casco_grafito"), (3, 4, "laton" if s.grande else "casco"), (4, 9, s.casco)):
+        # Cada tramo comparte sus puntos, así la curva se sombrea de corrido y sólo se marca donde el casco de veras se quiebra
+        qz, med = s.quiebre, lambda y: (s.quiebre(y) + s.regala(y)) / 2; fr = {"casco": "casco_azul"}.get(s.casco, "laton")
+        tramos = [([-1.5, -0.6, 0.0, 0.16], 0, "casco_grafito"), ([0.16, 0.25], 0, fr), ([0.25, 0.31], 0, s.casco), ([0.31, 0.345], 0, fr), ([0.345, 1.0, s.zv[0] - 0.05, s.zv[1] + 0.05, qz], 0, s.casco),
+                  ([qz, lambda y: qz(y) + 0.035], (0, 1), s.casco), ([lambda y: qz(y) + 0.035, med, s.regala], 1, s.casco)]
+        s.pieles = []
+        for zs, sep, mat in tramos:
+            L = [linea(z, sep if isinstance(sep, int) else sep[i]) for i, z in enumerate(zs)]; s.pieles += L if isinstance(sep, int) else []
             for lado in (1, -1):
-                for i in range(a, b):
-                    p, q = ([(lado * x, y, z) for x, y, z in L[k]] for k in (i, i + 1))
-                    if lado < 0: p, q = p[::-1], q[::-1]
-                    banda(B, p, q, mat, suave=True)
+                m = len(ts); hoja(B, [(lado * x, y, z) for l in L for x, y, z in l], [((i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j) if lado > 0 else (i * m + j, (i + 1) * m + j, (i + 1) * m + j + 1, i * m + j + 1)) for i in range(len(L) - 1) for j in range(m - 1)], mat)
         borde = L[-1]; s.borde = borde
         grueso = 0.13
         dentro = [(max(0.0, x - grueso), min(y, M["yb"] - 0.25), z) for x, y, z in borde]
@@ -169,15 +182,10 @@ class Nave:
             c = [(lado * min(abs(x), max(0.0, s.ancho_casco(y, z1) - 0.12)), y, z1) for x, y, _ in b]      # al pie llega justo a la teca
             if lado > 0: banda(B, c, b, "casco", adentro=True)
             else: banda(B, c, b, "casco")
-        # Ventanas largas del casco (camarotes) y ojos de buey de proa
+        # Ventanal corrido del casco: un solo listón de cristal que se afila hacia la proa, con su marco pulido. Adentro lo aprovechan los camarotes
         cam = s.tiro[2] - 1.1
         s.vent = [(M["maq"] + 0.75, (M["maq"] + cam) / 2 - (0.95 if s.grande else 0.55)), ((M["maq"] + cam) / 2 + 0.75, cam - (0.95 if s.grande else 0.55))]
-        s.zv = (z0 + 0.92, z0 + 1.55)
-        for y0, y1 in s.vent + [(s.tiro[2] + 0.9, s.tiro[2] + 3.6), (M["fin1"] - 4.2, M["fin1"] - 3.0), (M["fin1"] - 2.4, M["fin1"] - 1.2)]:
-            s.ventana_casco(y0, y1, *s.zv)
-        # franja oscura que une las ventanas: alarga el casco, como en los yates grandes
-        za, zb = s.zv[0] + 0.05, s.zv[1] - 0.05; a_, b_ = M["maq"] + 0.95, M["fin1"] - 1.4; ys = [a_ + (b_ - a_) * i / 18 for i in range(19)]
-        for lado in (1, -1): banda(B, [(lado * (s.ancho_casco(y, za) + 0.006), y, za) for y in ys], [(lado * (s.ancho_casco(y, zb) + 0.006), y, zb) for y in ys], "casco_grafito", adentro=lado < 0)
+        s.herrajes_casco(M["maq"] + 0.55, M["fin1"] + (0.4 if s.grande else 0.2))
         # Popa: espejo con la boca del club de playa, plataforma y costados que abrazan las escaleras
         bx = s.boca = M["ancla"][0] - 0.22; w = s.ancho_casco(yt, z0); hb = z0 + 2.22
         for lado in (1, -1):
@@ -190,7 +198,7 @@ class Nave:
         cubierta(B, plan.ancho, yy, z0, "teca_cubierta"); cubierta(C, plan.ancho, yy, z0, "teca")
         fuera = [(plan.ancho(y), y) for y in yy]; con = fuera + [(-x, y) for x, y in reversed(fuera)]; orilla = [(-x, y) for x, y in fuera[::-1]] + fuera
         banda(B, [(x * 0.97, y + 0.10, 0.02) for x, y in orilla], [(x, y, z0 - 0.12) for x, y in orilla], s.casco); banda(B, [(x, y, z0 - 0.12) for x, y in orilla], [(x, y, z0) for x, y in orilla], "casco", suave=True)
-        banda(D, [(x * 1.002, y - 0.004, z0 - 0.105) for x, y in orilla], [(x * 1.002, y - 0.004, z0 - 0.085) for x, y in orilla], "luz_cortesia")
+        banda(D, [(x * 0.984, y + 0.050, z0 - 0.124) for x, y in orilla], [(x * 0.997, y + 0.010, z0 - 0.121) for x, y in orilla], "luz_cortesia")      # escondida bajo el canto: baña el agua
         # aletas
         x0, x1 = M["ancla"]; ya = yp + 1.1
         for lado in (1, -1):
@@ -210,15 +218,50 @@ class Nave:
             for i in range(5 if s.grande else 4):
                 y = yt + 3 + i * (M["yb"] - 8 - yt) / (4 if s.grande else 3); w = s.ancho_casco(y, 0.1); D.piso(lado * (w - 0.3) if lado > 0 else -w - 3.4, w + 3.4 if lado > 0 else -(w - 0.3), y - 2.6, y + 2.6, 0.045, "luz_submarina", uv=True)
 
-    def ventana_casco(s, y0, y1, z_a, z_b):
-        n = max(2, round((y1 - y0) / 1.0)); ys = [y0 + (y1 - y0) * i / n for i in range(n + 1)]; c = 0.16
+    def piel(s, y, z):
+        """Qué tan afuera queda el casco dibujado en (y, z): se lee de la malla, así lo que se le pega nunca se hunde ni flota."""
+        def en(l):
+            for (x0, y0, z0), (x1, y1, z1) in zip(l, l[1:]):
+                if y <= y1 or (x1, y1, z1) == l[-1]: q = min(1.0, max(0.0, (y - y0) / max(1e-6, y1 - y0))); return x0 + (x1 - x0) * q, z0 + (z1 - z0) * q
+        q = [en(l) for l in s.pieles]
+        for (xa, za), (xb, zb) in zip(q, q[1:]):
+            if z <= zb: return xa + (xb - xa) * min(1.0, max(0.0, (z - za) / max(1e-6, zb - za)))
+        return q[-1][0]
+
+    def parche(s, P, y, z, puntos, mat, sep=0.012, alto=0.0, lados=(1, -1)):
+        """Pieza pegada al casco: `puntos` = contorno (u hacia la proa, v hacia arriba, en contra del reloj visto desde afuera). `alto` = grueso."""
+        for lado in lados:
+            f = [(lado * (s.piel(y + u, z + v) + sep), y + u, z + v) for u, v in puntos]; n = len(f); hoja(P, f, [tuple(range(n)) if lado > 0 else tuple(range(n))[::-1]], mat, suave=False)
+            if alto: g = [(x - lado * alto, *r) for x, *r in f]; hoja(P, g + f, [((i, (i + 1) % n, n + (i + 1) % n, n + i) if lado > 0 else (i, n + i, n + (i + 1) % n, (i + 1) % n)) for i in range(n)], mat, suave=False)
+
+    def herrajes_casco(s, a, b):
+        """Ventanal corrido, verduguete, anclas en su nicho, imbornales, puerta de costado, toma de aire y tapas de registro."""
+        M, B, D = s.M, s.B, s.D; za, zb = s.zv; yt, yb = M["yt"], M["yb"]
+        ys = sorted({a, b} | {y for _, y, _ in s.pieles[5] if a + 0.1 < y < b - 0.1} | {a + 0.25, b - 0.5, b - 1.6} | {b - 0.35 * i for i in range(1, 14)}); pie = lambda y: za + (zb - za) * (0.90 * _suave((y - (b - 4.2)) / 4.2) + 0.0); tapa = lambda y: zb - (zb - za) * 0.55 * _suave((a + 0.9 - y) / 0.9)
         for lado in (1, -1):
-            for q in (0.012,):
-                a = [(lado * (s.ancho_casco(y, z_a) + q), y, z_a) for y in ys]; b = [(lado * (s.ancho_casco(y, z_b) + q), y, z_b) for y in ys]
-                a[0] = (lado * (s.ancho_casco(y0 + c, z_a) + q), y0 + c, z_a); b[-1] = (lado * (s.ancho_casco(y1 - c, z_b) + q), y1 - c, z_b)
-                cristal(s.B, a, b, adentro=lado < 0)
-            for z in (z_a, z_b):
-                a = [(lado * (s.ancho_casco(y, z) + 0.013), y, z - 0.018) for y in ys]; b = [(lado * (s.ancho_casco(y, z) + 0.013), y, z + 0.018) for y in ys]; banda(s.D, a, b, "acero", adentro=lado < 0)
+            v = lambda f, sep, d=0.0: [(lado * (s.piel(y, f(y) + d) + sep), y, f(y) + d) for y in ys]
+            cristal(B, v(pie, 0.020), v(tapa, 0.020), adentro=lado < 0)
+            banda(B, v(tapa, 0.022), v(tapa, 0.050, 0.030), s.casco, adentro=lado < 0, suave=False); banda(B, v(tapa, 0.050, 0.030), v(tapa, 0.0, 0.050), s.casco, adentro=lado < 0, suave=False)      # ceja que lo tapa del sol
+            for f, d0, d1 in ((pie, -0.030, 0.006), (tapa, -0.014, 0.004)): banda(D, v(f, 0.026, d0), v(f, 0.026, d1), "acero", adentro=lado < 0, suave=False)
+            for y, w in ((a, 0.03), (b, 0.02)): s.parche(D, y, 0, [(-w, pie(y) - 0.03), (w, pie(y) - 0.03), (w, tapa(y) + 0.004), (-w, tapa(y) + 0.004)], "acero", 0.027, lados=(lado,))
+            # verduguete de acero sobre el quiebre
+            q = [y for _, y, _ in s.pieles[-3] if y < yt + 0.86 * (yb - yt)]; L = lambda d, sep: [(lado * (s.ancho_casco(y, s.quiebre(y)) + 0.06 * (1 - _suave(((y - yt) / (yb - yt) - 0.74) / 0.24)) + sep), y, s.quiebre(y) + 0.045 + d) for y in q]
+            banda(D, L(-0.012, 0.004), L(0.004, 0.022), "acero", adentro=lado < 0); banda(D, L(0.004, 0.022), L(0.022, 0.004), "acero", adentro=lado < 0)
+        def ovalo(w, h, n=12, p=0.6): return [(w * math.copysign(abs(math.cos(2 * PI * i / n)) ** p, math.cos(2 * PI * i / n)), h * math.copysign(abs(math.sin(2 * PI * i / n)) ** p, math.sin(2 * PI * i / n))) for i in range(n)]
+        def marco(y, z, w, h, g, mat, sep=0.010): [s.parche(D, y, z, c, mat, sep) for c in ([(-w, -h), (w, -h), (w, -h + g), (-w, -h + g)], [(-w, h - g), (w, h - g), (w, h), (-w, h)], [(-w, -h + g), (-w + g, -h + g), (-w + g, h - g), (-w, h - g)], [(w - g, -h + g), (w, -h + g), (w, h - g), (w - g, h - g)])]
+        # ancla en su nicho de acero, con el escobén arriba
+        k = 1.25 if s.grande else 1.0; y = yb - (4.6 if s.grande else 3.7); z = s.quiebre(y) - 0.62 * k; e = lambda c: [(u * k, v * k) for u, v in c]
+        s.parche(D, y, z, e(ovalo(0.535, 0.475, 16, 0.5)), "acero", 0.014); s.parche(D, y, z, e(ovalo(0.50, 0.44, 16, 0.5)), "negro", 0.018); s.parche(D, y, z + 0.27 * k, e(ovalo(0.13, 0.13)), "acero", 0.05, 0.035)
+        s.parche(D, y, z, e([(0.05, -0.25), (0.05, 0.28), (-0.05, 0.28), (-0.05, -0.25)]), "acero_cepillado", 0.085, 0.06)
+        for q in (1, -1): c = [(0.0, -0.36), (q * 0.20, -0.33), (q * 0.40, -0.06), (q * 0.35, 0.10), (q * 0.22, -0.13), (0.0, -0.20)]; s.parche(D, y, z, e(c if q > 0 else c[::-1]), "acero_cepillado", 0.115, 0.075)
+        # imbornales: por ahí sale el agua de la cubierta
+        y0, y1 = yt + 1.6, yt + 0.72 * (yb - yt); n = 9 if s.grande else 7
+        for i in range(n): y = y0 + (y1 - y0) * i / (n - 1); z = max(s.z1 - 0.13, s.quiebre(y) + 0.17); s.parche(D, y, z, ovalo(0.17, 0.045, 10), "acero", 0.010); s.parche(D, y, z, ovalo(0.135, 0.024, 10), "negro", 0.014)
+        # popa: puerta de costado, toma de aire del cuarto de máquinas y tapas de combustible y agua
+        zc = (0.55 + s.quiebre(yt + 2.0) - 0.12) / 2; hc = zc - 0.55; marco(yt + 1.75, zc, 0.62, hc, 0.012, "negro"); s.parche(D, yt + 1.25, zc, ovalo(0.05, 0.10, 8), "acero", 0.016)
+        y = yt + 3.55; w = 0.85; s.parche(D, y, s.zv[1] - 0.18, ovalo(w + 0.05, 0.25, 16, 0.4), "acero", 0.012); s.parche(D, y, s.zv[1] - 0.18, ovalo(w, 0.205, 16, 0.4), "negro", 0.016)
+        for i in range(4): v = -0.15 + i * 0.10; s.parche(D, y, s.zv[1] - 0.18, [(-w + 0.06, v), (w - 0.06, v), (w - 0.06, v + 0.035), (-w + 0.06, v + 0.035)], "acero", 0.024)
+        for i in range(3): s.parche(D, y - 0.30 + i * 0.30, s.zv[0] - 0.22, ovalo(0.055, 0.055, 10, 1.0), "acero", 0.014)
 
     # ── Piezas que se tocan ──
     def hoja_c(s, pts, z_a, z_b):
@@ -299,7 +342,7 @@ class Nave:
             elif eje == "x": P.piso(p, q, fijo - h, fijo + h, z + hv, "nogal", abajo=True)
             else: P.piso(fijo - h, fijo + h, p, q, z + hv, "nogal", abajo=True)
 
-    def costado(s, per, lado, y0, y1, z, alto, bajo="nogal", sill=0.46, dintel=2.06, sep=0.13, paso=1.5, vano=True, cortina=None, cristal=True):
+    def costado(s, per, lado, y0, y1, z, alto, bajo="nogal", sill=0.46, dintel=2.06, sep=0.13, paso=1.5, vano=True, cortina=None, cristal=True, baja=0.012):
         """Costado con ventanal: murete, repisa, parteluces y dintel, siguiendo la curva de la caseta. Afuera, el mar."""
         F = s.F; ys = per.ys(y0, y1, n=9, paso=paso); w = lambda y: per.ancho(y) - sep; ad = lado > 0
         L = lambda zz, d=0.0: [(lado * (w(y) + d), y, zz) for y in ys]
@@ -308,6 +351,7 @@ class Nave:
         banda(F, L(z), L(z + sill), bajo, adentro=ad, suave=False); banda(F, L(z + sill), L(z + sill, 0.115), "marmol", adentro=ad, suave=False); banda(F, L(z + dintel), L(z + alto), "interior", adentro=ad, suave=False)
         banda(F, L(z + dintel, 0.115), L(z + dintel), "interior", adentro=ad, suave=False)
         banda(F, L(z + sill - 0.03, -0.012), L(z + sill, -0.012), "laton", adentro=ad, suave=False)
+        banda(F, L(z + alto - baja - 0.055), L(z + alto - baja, -0.044), "nogal", adentro=ad, suave=False)
         for y in ys[1:-1] if len(ys) > 3 else ys:
             x = lado * (w(y) + 0.06); F.caja(x - 0.05, x + 0.05, y - 0.022, y + 0.022, z + sill, z + dintel, "casco", sin="zZ")
         if cristal: banda(F, L(z + sill, 0.09), L(z + dintel, 0.09), "vidrio_interior", suave=False)
@@ -315,22 +359,74 @@ class Nave:
         if cortina:
             for ya, yb in cortina: K.cortina(F, ya, yb, lado * (w((ya + yb) / 2) - 0.07), z + 0.03, z + alto - 0.02, eje="y", fondo=0.05)
 
-    def cuarto(s, x0, x1, y0, y1, z, alto, zona, piso="duela", raso=True, cajillo=0.34, focos=None, per=None, baja=0.10):
+    def cuarto(s, x0, x1, y0, y1, z, alto, zona, piso="duela", raso=True, cajillo=0.34, focos=None, per=None, baja=0.10, dibujo=None):
         """Piso, plafón con luz indirecta y ficha del cuarto (para que desde adentro sólo se dibujen sus cosas)."""
         F = s.F; F.ancla("cuarto", (x0 + x1) / 2, 0, z, zona=zona, an=round((x1 - x0) / 2, 2), y0=round(y0, 2), y1=round(y1, 2), alto=round(alto, 2))
         if per: cubierta(F, lambda y: per.ancho(y) - 0.10, per.ys(y0, y1), z + 0.012, piso, xmin=x0 - 0.05, xmax=x1 + 0.05)
         elif piso: F.piso(x0, x1, y0, y1, z + 0.012, piso)
         zt = z + alto
-        if raso: K.cielo_raso(F, x0, x1, y0, y1, zt, cajillo=min(cajillo, 0.24 * min(x1 - x0, y1 - y0)), zona=zona, baja=baja, luz=False); F.ancla("luz", (x0 + x1) / 2, (y0 + y1) / 2, zt - 0.75, zona=zona, tipo="indirecta")
+        if raso == "charola":                                    # orilla baja que sigue la curva de la caseta y, al centro, la charola con luz y dibujo
+            wm = min(x1, per.ancho(y1) - 0.55) if per else x1; q = (-wm if per else x0, wm, y0 + 0.12, y1 - 0.12)
+            if per: cubierta(F, lambda y: per.ancho(y) - 0.10, per.ys(y0, y1), zt - baja, "plafon", huecos=[q], abajo=True, xmin=x0 - 0.05, xmax=x1 + 0.05); s.moldura(x0, x1, y0, y1, zt - baja, per=per)
+            s.charola(*q, zt, zona, cajillo=cajillo, baja=baja); F.ancla("luz", (x0 + x1) / 2, (y0 + y1) / 2, zt - 0.9, zona=zona, tipo="indirecta")
+        elif raso: K.cielo_raso(F, x0, x1, y0, y1, zt, cajillo=min(cajillo, 0.24 * min(x1 - x0, y1 - y0)), zona=zona, baja=baja, luz=False); s.moldura(x0, x1, y0, y1, zt - baja); m = min(cajillo, 0.24 * min(x1 - x0, y1 - y0)) + 0.24; s.plafon(x0 + m, x1 - m, y0 + m, y1 - m, zt - 0.013, dibujo, "y" if y1 - y0 > x1 - x0 else "x") if dibujo else None; F.ancla("luz", (x0 + x1) / 2, (y0 + y1) / 2, zt - 0.75, zona=zona, tipo="indirecta")
         else:
             if per: cubierta(F, lambda y: per.ancho(y) - 0.10, per.ys(y0, y1), zt - 0.01, "plafon", abajo=True, xmin=x0 - 0.05, xmax=x1 + 0.05)
             else: F.piso(x0, x1, y0, y1, zt - 0.01, "plafon", abajo=True)
-            F.ancla("luz", (x0 + x1) / 2, (y0 + y1) / 2, zt - 0.9, zona=zona, tipo="indirecta")
-        zf = zt - (0.012 if raso else 0.010)
+            s.moldura(x0, x1, y0, y1, zt - 0.01, per=per); F.ancla("luz", (x0 + x1) / 2, (y0 + y1) / 2, zt - 0.9, zona=zona, tipo="indirecta")
+        zf = zt - (baja if raso == "charola" else 0.012 if raso else 0.010)
         if focos: K.focos(F, focos, zf, d=0.10)
 
+    def moldura(s, x0, x1, y0, y1, z, per=None, mat="nogal", h=0.055):
+        """Cornisa a 45° donde el muro se junta con el plafón (z = cara del plafón)."""
+        F = s.F; d = h * 0.8
+        for a, b, y, u in ((x0, x1, y0, 1), (x0, x1, y1, -1)):
+            hoja(F, [(a, y, z - h), (b, y, z - h), (b, y + u * d, z), (a, y + u * d, z)], [(3, 2, 1, 0) if u > 0 else (0, 1, 2, 3)], mat, suave=False)
+        if per: return
+        for x, u in ((x0, 1), (x1, -1)): hoja(F, [(x, y0, z - h), (x, y1, z - h), (x + u * d, y1, z), (x + u * d, y0, z)], [(0, 1, 2, 3) if u > 0 else (3, 2, 1, 0)], mat, suave=False)
+
+    def plafon(s, x0, x1, y0, y1, z, estilo=None, eje="y", luz=True):
+        """Dibujo del plafón dentro de la charola de luz indirecta; cada decoración trae el suyo. `z` = cara de arriba; nada baja más de 7 cm.
+        listones = duela calada de roble · casetones = vigas y filete de latón · cuero = tableros acolchados · gala = abanico de latón sobre nogal pulido"""
+        F = s.F; e = estilo or s.estilo; A, L = x1 - x0, y1 - y0; cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        def viga(a, b, c, d, z0, z1, mat): F.caja(a, b, c, d, z0, z1, mat, sin="Z")
+        def aro(a, b, c, d, g, z0, z1, mat): viga(a, b, c, c + g, z0, z1, mat); viga(a, b, d - g, d, z0, z1, mat); viga(a, a + g, c + g, d - g, z0, z1, mat); viga(b - g, b, c + g, d - g, z0, z1, mat)
+        if e == "listones":
+            w = A if eje == "y" else L; n = max(4, round(w / 0.135)); p = w / n
+            for i in range(n):
+                q = (x0 if eje == "y" else y0) + (i + 0.5) * p; viga(*((q - 0.04, q + 0.04, y0, y1) if eje == "y" else (x0, x1, q - 0.04, q + 0.04)), z - 0.045, z, "nogal")
+        elif e == "casetones":
+            nx, ny = max(1, round(A / 1.05)), max(1, round(L / 1.05)); g = 0.075; aro(x0, x1, y0, y1, g, z - 0.065, z, "nogal")
+            for i in range(1, nx): q = x0 + A * i / nx; viga(q - g / 2, q + g / 2, y0 + g, y1 - g, z - 0.064, z, "nogal")
+            for j in range(1, ny): q = y0 + L * j / ny; viga(x0 + g, x1 - g, q - g / 2, q + g / 2, z - 0.063, z, "nogal")
+            for i in range(nx):
+                for j in range(ny):
+                    a, b, c, d = x0 + A * i / nx + g * 0.8, x0 + A * (i + 1) / nx - g * 0.8, y0 + L * j / ny + g * 0.8, y0 + L * (j + 1) / ny - g * 0.8; aro(a, b, c, d, 0.014, z - 0.030, z, "laton"); aro(a + 0.09, b - 0.09, c + 0.09, d - 0.09, 0.028, z - 0.016, z, "interior")
+        elif e == "cuero":
+            nx, ny = max(1, round(A / 0.72)), max(1, round(L / 0.72))
+            for i in range(nx):
+                for j in range(ny): a, c = x0 + A * i / nx, y0 + L * j / ny; F.mullido(a + 0.010, a + A / nx - 0.010, c + 0.010, c + L / ny - 0.010, z - 0.050, z + 0.02, "cuero_miel", r=0.022, infla=0.012, n=(1, 1, 1), sin="Z")
+            aro(x0 - 0.05, x1 + 0.05, y0 - 0.05, y1 + 0.05, 0.045, z - 0.055, z, "nogal"); aro(x0 - 0.005, x1 + 0.005, y0 - 0.005, y1 + 0.005, 0.010, z - 0.060, z, "laton")
+        else:                                                    # gala
+            F.piso(x0, x1, y0, y1, z - 0.030, "nogal", abajo=True); aro(x0 - 0.05, x1 + 0.05, y0 - 0.05, y1 + 0.05, 0.055, z - 0.060, z, "casco"); aro(x0 + 0.10, x1 - 0.10, y0 + 0.10, y1 - 0.10, 0.012, z - 0.037, z - 0.030, "laton")
+            a, b = A / 2 - 0.112, L / 2 - 0.112; n = 14 if A < L else 12; r0 = min(a, b) * 0.30; zz = z - 0.036
+            for i in range(2 * n):                               # rayos de latón, del óvalo del centro a la orilla
+                q = PI * (i + 0.5) / n; c, v = math.cos(q), math.sin(q); f = min(a / max(1e-6, abs(c)), b / max(1e-6, abs(v))); px, py = -v * 0.006, c * 0.006
+                F.quad((cx + c * f - px, cy + v * f - py, zz), (cx + c * f + px, cy + v * f + py, zz), (cx + c * r0 + px, cy + v * r0 + py, zz), (cx + c * r0 - px, cy + v * r0 - py, zz), "laton")
+            for r, zr, mat in ((r0, 0.045, "laton"), (r0 * 0.92, 0.050, "casco")): F.cilindro(cx, cy, z - zr, z - 0.028, r, mat, seg=32)
+
+    def charola(s, x0, x1, y0, y1, zt, zona, cajillo=0.45, baja=0.09, margen=0.42, estilo=None, eje="y"):
+        """Plafón de dos niveles: orilla baja, cajillo con luz escondida y, arriba, el dibujo de la decoración."""
+        K.cielo_raso(s.F, x0, x1, y0, y1, zt, cajillo=cajillo, zona=zona, luz=False, baja=baja); m = cajillo + margen
+        if x1 - x0 - 2 * m > 0.5 and y1 - y0 - 2 * m > 0.5: s.plafon(x0 + m, x1 - m, y0 + m, y1 - m, zt - 0.013, estilo, eje)
+
+    def friso(s, eje, fijo, a, b, z, cara, alto=0.92, mat="lambrin"):
+        """Friso de listones a media altura con su remate: viste los muros de la tripulación y los defiende de los golpes."""
+        F = s.F; f = fijo + cara * 0.014; K.forro(F, a, b, f, z + 0.012, z + alto, eje=eje, cara=cara, mat=mat); c, d = sorted((fijo, fijo + cara * 0.032))
+        F.caja(*((a, b, c, d) if eje == "x" else (c, d, a, b)), z + alto, z + alto + 0.03, "nogal")
+
     def cierra(s):
-        salida = [s.B, s.D, s.F, s.C]
+        salida = [s.B, s.D, *s.Fs, s.C]
         for P in salida:
             P.mats = [s.cambia.get(m, m) for m in P.mats]
             for _, _, _, d in P._anclas:
@@ -369,6 +465,7 @@ def obra(s):
         K.derecha(B, x0, y0, y1, z1 - e, z1, "casco"); K.izquierda(B, x1, y0, y1, z1 - e, z1, "casco"); K.atras(B, x0, x1, y1, z1 - e, z1, "casco")
     # Casetas: murete, ventanal ahumado de punta a punta y dintel; la proa se va echando hacia atrás
     for per, z, alto, tiro in ((c1, z1, s.alto[1], 1.35), (c2, z2, s.alto[2], 1.55)):
+        s.piso(1 if per is c1 else 2)
         q = lambda h: per.con(-0.05 * h, 0, -0.35 * tiro * h / 2.0, -tiro * h / 2.0)
         yy = per.ys(n=10); esc = lambda p: [p.ya + (y - per.ya) * (p.yf - p.ya) / (per.yf - per.ya) if y > per.yc else p.ya + (y - per.ya) * (p.yc - p.ya) / (per.yc - per.ya) for y in yy]
         def L(h, d=0.0): p = q(h).con(d); v = [min(y, p.yf) for y in _mapa(per, p, yy)]; return p.linea(v, z + h)
@@ -413,6 +510,8 @@ def obra(s):
     B.caja(-ex0 + 0.06, ex0 - 0.06, yt - 0.02, yt + 0.12, z1 - 0.02, z1 + 0.92, "casco", sin="z"); B.caja(-ex0 + 0.04, ex0 - 0.04, yt - 0.04, yt + 0.14, z1 + 0.92, z1 + 0.96, "teca"); s.hoja_c([(-ex0 + 0.05, yt + 0.05), (ex0 - 0.05, yt + 0.05)], z1 - 0.05, z1 + 1.2)
     for lado in (1, -1): x0, x1 = sorted((lado * (ex1 + 0.05), lado * (s.ancho_casco(yt + 0.05, z1) - 0.05))); B.caja(x0, x1, yt - 0.02, yt + 0.12, z1 - 0.02, z1 + 0.96, "casco", sin="z"); s.hoja_c([(x0, yt + 0.05), (x1, yt + 0.05)], z1 - 0.05, z1 + 1.2)
     K.conjunto(D, "yate_nombre", 0, yt - 0.022, z1 + (0.10 if not s.grande else 0.02), rz=PI, var="pieza", esc=1.0 if not s.grande else 1.32)
+    k = 1.0 if not s.grande else 1.32; zt_ = z1 + 0.925; D.caja(-1.32 * k, 1.32 * k, yt - 0.115, yt - 0.04, zt_, zt_ + 0.022, "acero"); D.piso(-1.30 * k, 1.30 * k, yt - 0.105, yt - 0.070, zt_ - 0.002, "luz_cortesia", abajo=True)      # regleta tapada por arriba que baña el nombre
+    D.quad((-1.30 * k, yt - 0.062, zt_ - 0.80), (1.30 * k, yt - 0.062, zt_ - 0.80), (1.30 * k, yt - 0.062, zt_ - 0.01), (-1.30 * k, yt - 0.062, zt_ - 0.01), "luz_degradada", uv=((0, 0), (1, 0), (1, 1), (0, 1)))
     for per, z, claros in ((l2, z2, []), (l3, z3, [(qx0, qx1)])):
         p = per.con(-0.13, 0.13, 0, -0.13); L = [(x, y) for x, y, _ in p.linea(p.ys(n=9, paso=2.4), 0)]; s.baranda(L, z)
         xs = [-p.ancho(p.ya)] + [q for c in claros for q in c] + [p.ancho(p.ya)]
@@ -433,7 +532,7 @@ def obra(s):
     for lado in (1, -1): K.tubo_perfil(B, lado * w * 0.48, ym - 0.4, zt + 1.02, 0.78, 0.36, per, "casco"); K.tubo_perfil(D, lado * w * 0.62, ym + 1.1, zt + 0.16, 0.52, 0.24, per, "casco")
     D.caja(-0.95, 0.95, ym - 0.34, ym - 0.18, zt + 1.36, zt + 1.48, "casco"); D.cilindro(0, ym - 0.26, zt + 1.25, zt + 1.37, 0.12, "casco", seg=10)
     for x, h in ((-0.28, 2.4), (0.28, 2.9), (0, 1.5)): D.cilindro(x, ym - 0.55, zt + 1.2, zt + 1.2 + h, 0.013, "casco", seg=5, r2=0.006, tapas=False)
-    D.caja(-0.035, 0.035, ym - 0.60, ym - 0.53, zt + 1.2 + 1.45, zt + 1.2 + 1.55, "luz_farol")
+    D.caja(-0.035, 0.035, ym - 0.60, ym - 0.53, zt + 1.2 + 1.45, zt + 1.2 + 1.55, "luz_farol"); D.cilindro(0, ym - 0.565, zt + 1.2 + 1.55, zt + 1.2 + 1.60, 0.10, "casco", seg=12, r2=0.03); D.cilindro(0, ym - 0.565, zt + 1.2 + 1.53, zt + 1.2 + 1.55, 0.095, "casco", seg=12, r2=0.10)      # farol de fondeo, tapado por arriba: no le roba estrellas al cielo
     # Bandera de popa (franjas turquesa y blanca: sin país) y su asta
     D.cilindro(0, yt - 0.02, z1 + 0.96, z1 + 2.5, 0.018, "teca", seg=6, r2=0.012); n = 7
     for k, m in enumerate(("tela_turquesa", "tela_blanca", "tela_turquesa")):
@@ -554,6 +653,7 @@ def _contrabarra(P, x, y, z, rz=0.0, largo=2.0, alto_=0.92):
     m = P.inicio(); h = largo / 2
     P.caja(-h, h, 0.0, 0.42, 0.08, alto_ - 0.04, "teca", sin="yz"); P.caja(-h + 0.03, h - 0.03, 0.03, 0.38, 0, 0.08, "negro", sin="zZ"); P.bloque(-h - 0.02, h + 0.02, 0.0, 0.45, alto_ - 0.04, alto_, "marmol", r=0.006, sin="y")
     K.frentes(P, -h + 0.01, h - 0.01, 0.4215, 0.10, alto_ - 0.06, 3, 1, mat="teca", tira="acero", parada=True)
+    P.bloque(-h, h, 0.0, 0.03, alto_, alto_ + 0.42, "teca", r=0.004, sin="z"); K.frente(P, -h + 0.05, h - 0.05, 0.031, alto_ + 0.04, alto_ + 0.36, "luz_botellero")      # las botellas se leen a contraluz
     n = max(1, int(largo)); [K.conjunto(P, "repisa_botellas", -h + (i + 0.5) * largo / n, 0.10, alto_ + 0.001, var="ABCDEF"[(i * 2 + int(abs(x * 3 + z))) % 6]) for i in range(n)]
     P.mueve_desde(m, (x, y, z), rz)
 
@@ -618,7 +718,7 @@ def camarote(s, x0, x1, y0, y1, z, alto, i, popa=True):
     F, M = s.F, s.M; lado = 1 if x0 > 0 else -1; xi, xe = (x0, x1) if lado > 0 else (x1, x0); zona = f"camarote{i}"; var = "ABCD"[(i + s.cual) % 4]
     fb = 1.62 if not s.grande else 2.35; yb0, yb1 = (y0, y0 + fb) if not popa else (y1 - fb, y1); ym = yb1 if not popa else yb0; r0, r1 = (ym, y1) if not popa else (y0, ym)
     # recámara
-    s.cuarto(x0, x1, r0, r1, z, alto, zona, piso="moqueta"); vy = s.vent[0 if y0 < _entre(M["maq"], s.tiro[2] - 1.1) - 0.1 else 1]
+    s.cuarto(x0, x1, r0, r1, z, alto, zona, piso="moqueta", dibujo=s.estilo); vy = s.vent[0 if y0 < _entre(M["maq"], s.tiro[2] - 1.1) - 0.1 else 1]
     a, b = max(vy[0], r0 + 0.12), min(vy[1], r1 - 0.12); za, zb = s.zv; f = K.izquierda if lado > 0 else K.derecha
     for ya, yb_, z_a, z_b in ((r0, r1, z, za), (r0, r1, zb, z + alto), (r0, a, za, zb), (b, r1, za, zb)): f(F, xe, ya, yb_, z_a, z_b, "lambrin" if z_b <= za else "interior")
     xh = lado * (s.ancho_casco(_entre(a, b), za) - 0.03)                                   # la ventana es honda: del mamparo al casco
@@ -645,17 +745,24 @@ def camarote(s, x0, x1, y0, y1, z, alto, i, popa=True):
 
 def nivel_bajo(s):
     """Club de playa a ras de agua, camarotes de huéspedes con su baño y, a proa, la tripulación."""
-    M, F, B, D, C = s.M, s.F, s.B, s.D, s.C; z = s.z0; alto = s.alto[0]; w = M["w0"]; yt = M["yt"]; tx0, tx1, ty0, ty1 = M["tiro"]; bx = s.boca
+    M, F, B, D, C = s.M, s.piso(0), s.B, s.D, s.C; z = s.z0; alto = s.alto[0]; w = M["w0"]; yt = M["yt"]; tx0, tx1, ty0, ty1 = M["tiro"]; bx = s.boca
     # ── Club de playa (sus muros van en la base: se ve abierto desde el muelle) ──
     yb = M["playa"]; wb = min(w, s.ancho_casco(yt, z) - 0.25)
-    B.piso(-wb, wb, yt - 0.06, yb, z + 0.012, "teca_cubierta"); B.piso(-wb, wb, yt, yb, z + 2.22, "casco", abajo=True); K.atras(B, -wb, wb, yb, z, z + 2.22, "nogal"); K.derecha(B, -wb, yt, yb, z, z + 2.22, "lambrin"); K.izquierda(B, wb, yt, yb, z, z + 2.22, "lambrin")
+    B.piso(-wb, wb, yt - 0.06, yb, z + 0.012, "teca_cubierta"); B.piso(-wb, wb, yt, yb, z + 2.22, "plafon", abajo=True); K.atras(B, -wb, wb, yb, z, z + 2.22, "nogal"); K.derecha(B, -wb, yt, yb, z, z + 2.22, "lambrin"); K.izquierda(B, wb, yt, yb, z, z + 2.22, "lambrin")
     for lado in (1, -1): a, b = sorted((lado * bx, lado * wb)); K.frente(B, a, b, yt + 0.02, z, z + 2.22, "casco"); s.C.caja(a, lado * M["b"] if lado > 0 else b, yt - 0.02, yt + 0.06, z, z + 2.4, "teca", sin="zZ") if lado > 0 else s.C.caja(-M["b"], b, yt - 0.02, yt + 0.06, z, z + 2.4, "teca", sin="zZ")
     cubierta(C, lambda y: wb, [yt, yb], z, "teca")
     for x in (-wb, wb): s.hoja_c([(x, yt), (x, yb)], z, z + 2.3)
     s.hoja_c([(-wb, yb), (wb, yb)], z, z + 2.3)
     D.ancla("cuarto", 0, 0, z, zona="club", an=round(wb, 2), y0=round(yt - 0.1, 2), y1=round(yb, 2), alto=2.22); D.ancla("luz", 0, _entre(yt, yb), z + 1.7, zona="club", tipo="indirecta")
-    K.focos(D, [(x, y) for x in (-wb * 0.6, 0, wb * 0.6) for y in (yt + 0.9, yb - 0.9)], z + 2.216, d=0.11)
-    for x0, x1, y0, y1 in ((-wb + 0.03, -wb + 0.07, yt + 0.1, yb - 0.1), (wb - 0.07, wb - 0.03, yt + 0.1, yb - 0.1)): D.piso(x0, x1, y0, y1, z + 2.21, "luz_indirecta", abajo=True)
+    K.focos(D, [(x, y) for x in (-wb * 0.6, 0, wb * 0.6) for y in (yt + 1.0, yb - 1.0)], z + 2.217, d=0.11)
+    # Cajillos de luz pegados a los tres muros y el lavado que dejan en la madera: van en la base para que el club se vea encendido desde el muelle
+    zz = z + 2.206; g = 0.16; B.piso(-wb + 0.01, -wb + g, yt + 0.1, yb - 0.02, zz, "luz_indirecta", abajo=True); B.piso(wb - g, wb - 0.01, yt + 0.1, yb - 0.02, zz, "luz_indirecta", abajo=True); B.piso(-wb + g, wb - g, yb - g, yb - 0.02, zz, "luz_indirecta", abajo=True)
+    k = ((0, 0), (1, 0), (1, 1), (0, 1)); za = z + 0.55
+    B.quad((-wb, yb - 0.012, za), (wb, yb - 0.012, za), (wb, yb - 0.012, zz), (-wb, yb - 0.012, zz), "luz_degradada", uv=k); B.quad((-wb + 0.012, yt + 0.1, za), (-wb + 0.012, yb, za), (-wb + 0.012, yb, zz), (-wb + 0.012, yt + 0.1, zz), "luz_degradada", uv=k); B.quad((wb - 0.012, yb, za), (wb - 0.012, yt + 0.1, za), (wb - 0.012, yt + 0.1, zz), (wb - 0.012, yb, zz), "luz_degradada", uv=k)
+    B.quad((-wb, yt - 0.6, z + 0.020), (wb, yt - 0.6, z + 0.020), (wb, yb, z + 0.020), (-wb, yb, z + 0.020), "luz_degradada", uv=k)      # y lo que cae en la teca
+    for x0, x1, z0_, z1_ in ((-wb + 0.05, wb - 0.05, z + 2.10, z + 2.135), (-wb + 0.05, -wb + 0.085, z + 0.10, z + 2.10), (wb - 0.085, wb - 0.05, z + 0.10, z + 2.10)): K.atras(B, x0, x1, yb - 0.016, z0_, z1_, "luz_indirecta")      # marco de luz del muro del fondo
+    n = 6 if s.grande else 4                                    # vigas de teca en el plafón
+    for i in range(n): q = yt + 0.7 + i * (yb - yt - 1.2) / (n - 1); D.caja(-wb + g + 0.03, wb - g - 0.03, q - 0.045, q + 0.045, z + 2.15, z + 2.22, "teca", sin="Z")
     lb = 1.7 if not s.grande else 2.2; s.mueble(D, K.barra_villa, -wb + 0.35 + 0.95, _entre(yt, yb) - 0.1, z + 0.012, rz=-PI / 2, largo=lb, bancos=3, conj="villa_azotea_bar", frente_mat="teca", piedra="marmol", var=K.trio("CAB"), choca=(0.42, 0.0))
     if s.grande:                                                                      # sala al centro, de cara al mar
         D.piso(-1.7, 1.7, yt + 1.5, yt + 4.6, z + 0.018, "tapete_fibra"); s.mueble(D, K.mesa_centro, 0, yt + 3.1, z + 0.012, 1.4, 0.75, mat="teca", decor=False); K.conjunto(D, "villa_azotea_mesa", 0, yt + 3.1, z + 0.384, var="B")
@@ -678,25 +785,33 @@ def nivel_bajo(s):
         camarote(s, a, b, ym0, md - g_, z, alto, i, popa=True); camarote(s, a, b, md + g_, ym1, z, alto, i + 1, popa=False); i += 2
         s.muro("x", md, a, b, z, alto, mat=(None, None)); s.muro("x", ym1 + 0.05, a - (0.1 if lado > 0 else 0), b + (0.1 if lado < 0 else 0), z, alto, mat=(None, "nogal"));
         K.frente(F, a, b, ym0, z, z + alto, "lambrin"); K.atras(F, a, b, ym1, z, z + alto, "lambrin")
-    # ── Vestíbulo de los camarotes, al pie de la escalera ──
+    # ── Vestíbulo de los camarotes, al pie de la escalera (se ve desde arriba: va con las escaleras) ──
+    F = s.piso(3)
     s.cuarto(-w, w, ym1 + 0.1, ty0, z, alto, "vestibulo", piso="duela", raso=False, focos=[(x, ym1 + 0.6) for x in (-w * 0.6, 0, w * 0.6)])
     for lado in (1, -1): (K.izquierda if lado > 0 else K.derecha)(F, lado * w, ym1 + 0.1, ty0, z, z + alto, "nogal"); s.C.caja(min(lado * w, lado * (w + 0.05)), max(lado * w, lado * (w + 0.05)), ym1, ty0, z, z + alto, "teca", sin="zZ")
     s.mueble(F, K.consola, w - 0.02, _entre(ym1 + 0.1, ty0), z + 0.012, rz=PI / 2, largo=0.9); K.apagador(F, -pas - h + 0.02 - 0.3, ym1 + 0.10, z, rz=0.0, zona="vestibulo"); K.apagador(F, pas + 0.02, ym1 - 0.4, z, rz=PI / 2, zona="pasillo")
     # ── Escalera hacia arriba ──
     s.escalera(F, tx0, tx1, ty0, z, ty1, s.z1, mat="nogal", contra="madera_oscura", baranda=(1,), cierra=True); K.derecha(F, tx0 - 0.03, ty0, ty1 + 0.9, z, s.z1 + s.alto[1], "lambrin"); s.C.caja(-w, tx0 - 0.03, ty0, ty1, z, z + alto, "teca", sin="zZ")
+    F = s.piso(0)
     # ── Tripulación: comedor y camarote de literas ──
     dv = tx1 + 0.10; cr = ty0 + (4.4 if not s.grande else 6.2); fin = cr + (3.4 if not s.grande else 4.4); wc_ = lambda y: min(w, s.ancho_casco(y, z) - 0.55); xe = wc_(cr); xf = wc_(fin)
     s.muro("x", ty0 + 0.05, tx1, w, z, alto, vanos=[(dv + 0.12, dv + 1.04, 2.04)], mat=("nogal", "interior")); s.muro("y", dv - 0.02, ty0 + 0.1, cr, z, alto, mat=(None, "interior"))
-    s.cuarto(dv + 0.03, xe, ty0 + 0.1, cr, z, alto, "tripulacion", piso="madera_clara", focos=[(x, y) for x in (0.0, xe - 0.8) for y in (ty0 + 1.2, cr - 1.0)]); K.izquierda(F, xe, ty0 + 0.1, cr, z, z + alto, "interior"); s.C.caja(xe, xe + 0.05, ty0, cr, z, z + alto, "teca", sin="zZ")
+    s.cuarto(dv + 0.03, xe, ty0 + 0.1, cr, z, alto, "tripulacion", piso="madera_clara", dibujo="listones", focos=[(x, y) for x in (0.0, xe - 0.8) for y in (ty0 + 1.2, cr - 1.0)]); K.izquierda(F, xe, ty0 + 0.1, cr, z, z + alto, "interior"); s.C.caja(xe, xe + 0.05, ty0, cr, z, z + alto, "teca", sin="zZ")
     s.muro("x", cr + 0.05, dv - 0.1, xe, z, alto, vanos=[(-0.46, 0.46, 2.04)], mat=("interior", "interior"))
     s.mueble(F, mesa_tripulacion, xe - 1.0, cr - 1.35, z + 0.012, largo=1.7, rz=0.0); s.mueble(F, cocineta, xe - 0.02, ty0 + 1.35, z + 0.012, rz=PI / 2, largo=2.0); K.apagador(F, dv + 1.3, ty0 + 0.10, z, rz=0.0, zona="tripulacion")
     s.mueble(F, casilleros, dv + 0.06, ty0 + 2.9, z + 0.012, rz=-PI / 2, n=4)
+    # sala de descanso: friso de madera, sillón corrido frente a la tele, tapete, uniformes planchados y toallas del turno
+    xt = _entre(0.52, xe) if not s.grande else 1.9; s.friso("x", ty0 + 0.10, dv + 1.12, xe, z, 1); s.friso("x", cr, dv + 0.05, -0.52, z, -1); s.friso("x", cr, 0.52, xe, z, -1); s.friso("y", xe, ty0 + 2.45, cr, z, -1); s.friso("y", dv + 0.03, ty0 + 0.1, ty0 + 2.0, z, 1)
+    K.tv(F, xt, cr - 0.002, z + 0.16, rz=PI, ancho=1.05, consola=None); s.mueble(F, K.sofa, 0.62 if not s.grande else 1.1, ty0 + 0.62, z + 0.012, largo=1.75 if not s.grande else 2.4, rz=0.0, tela="tela_arena", base="madera_clara", cojines=("tela_turquesa", "tela_blanca"), fondo=0.86)
+    K.tapete(F, -0.55, xe - 0.15, cr - 2.35, cr - 0.35, z + 0.012, mat="tapete_fibra")
+    if s.grande:                                               # el insignia trae más gente: segunda mesa, lavandería y planta
+        s.mueble(F, mesa_tripulacion, 0.35, cr - 2.75, z + 0.012, largo=1.7, rz=PI / 2); s.mueble(F, lavanderia, xe - 0.02, ty0 + 3.35, z + 0.012, rz=PI / 2); K.maceta(F, xe - 0.4, cr - 0.45, z + 0.012, r=0.19, alto=0.38, h=1.2, planta="D", mat="ceramica")
     cubierta(C, lambda y: w, [ym0 - 0.1, fin + 0.1], z, "teca")                       # lo que se pisa en toda la cubierta baja
     s.cuarto(-xf, xf, cr + 0.1, fin, z, alto, "literas", piso="moqueta", raso=False, focos=[(0, cr + 0.9), (0, fin - 0.8)]); s.muro("x", fin + 0.05, -xf, xf, z, alto, mat=("interior", None))
     for lado in (1, -1): (K.izquierda if lado > 0 else K.derecha)(F, lado * xf, cr + 0.1, fin, z, z + alto, "interior"); s.C.caja(min(lado * xf, lado * (xf + 0.05)), max(lado * xf, lado * (xf + 0.05)), cr, fin + 0.1, z, z + alto, "teca", sin="zZ"); s.mueble(F, litera, lado * (xf - 0.47), fin - 1.15, z + 0.012)
     if xe > xf + 0.05: K.frente(F, xf, xe, cr + 0.1, z, z + alto, "interior")
     K.frente(F, -xf, dv - 0.1, cr + 0.1, z, z + alto, "interior"); s.C.caja(-xf - 0.1, dv, cr, cr + 0.1, z, z + alto, "teca", sin="zZ"); K.apagador(F, 0.7, cr + 0.10, z, rz=0.0, zona="literas")
-    s.mueble(F, K.consola, 0, fin - 0.02, z + 0.012, rz=PI, largo=min(1.2, 2 * xf - 2.0), flores=False)
+    s.mueble(F, K.consola, 0, fin - 0.02, z + 0.012, rz=PI, largo=min(1.2, 2 * xf - 2.0), flores=False); K.tapete(F, -0.45, 0.45, cr + 1.0, fin - 0.55, z + 0.012, mat="tapete_fibra"); s.friso("x", cr + 0.10, -xf, -0.52, z, 1); s.friso("x", cr + 0.10, 0.52, xf, z, 1); s.friso("x", fin, -xf, xf, z, -1); s.friso("y", xf, cr + 0.1, fin, z, -1); s.friso("y", -xf, cr + 0.1, fin, z, 1)
 
 
 def mesa_tripulacion(P, x, y, z, largo=1.7, rz=0.0):
@@ -708,37 +823,59 @@ def mesa_tripulacion(P, x, y, z, largo=1.7, rz=0.0):
 
 
 def cocineta(P, x, y, z, rz=0.0, largo=2.0):
-    m = P.inicio(); h = largo / 2
-    P.caja(-h, h, 0, 0.56, 0.08, 0.86, "blanco_laca", sin="yz"); P.caja(-h + 0.02, h - 0.02, 0, 0.5, 0, 0.08, "negro", sin="yzZ"); P.bloque(-h, h, 0, 0.60, 0.86, 0.90, "acero_cepillado", r=0.006, sin="y"); K.frentes(P, -h + 0.01, h - 0.01, 0.561, 0.10, 0.85, 4, 1, mat="blanco_laca", tira="acero", parada=True)
-    P.caja(-h, h, 0, 0.33, 1.42, 2.02, "blanco_laca", sin="y"); K.frentes(P, -h + 0.01, h - 0.01, 0.331, 1.43, 2.01, 4, 1, mat="blanco_laca", tira="acero"); P.piso(-h + 0.05, h - 0.05, 0.05, 0.09, 1.418, "luz_indirecta", abajo=True)
-    K.conjunto(P, "minibar_cafe", 0.45, 0.28, 0.90, var="B"); P.mueve_desde(m, (x, y, z), rz)
+    """Cocina de la tripulación: torre de refrigerador y horno, parrilla, tarja con su llave, alacenas y salpicadero."""
+    m = P.inicio(); h = largo / 2; q = h - 0.62                 # la torre va del lado +X; a la derecha de quien cocina
+    P.caja(-h, q, 0, 0.56, 0.08, 0.86, "nogal", sin="yz"); P.caja(-h + 0.02, h - 0.02, 0, 0.5, 0, 0.08, "negro", sin="yzZ"); P.bloque(-h, q, 0, 0.60, 0.86, 0.90, "marmol", r=0.006, sin="y"); K.frentes(P, -h + 0.01, q - 0.01, 0.561, 0.10, 0.85, 3, 2, mat="nogal", tira="acero")
+    P.caja(q, h, 0, 0.60, 0.08, 2.04, "acero_cepillado", sin="yz"); P.bloque(q + 0.012, h - 0.012, 0.60, 0.63, 0.10, 1.34, "acero_cepillado", r=0.006, sin="y"); P.bloque(q + 0.012, h - 0.012, 0.60, 0.63, 1.36, 1.98, "vidrio_oscuro", r=0.006, sin="y"); K.frente(P, q + 0.09, h - 0.09, 0.631, 1.46, 1.76, "luz_botellero"); K.jaladera(P, q + 0.09, 0.63, 0.98, largo=0.5, mat="acero", parada=True); K.jaladera(P, (q + h) / 2, 0.63, 1.88, largo=0.42, mat="acero")
+    K.frente(P, -h, q, 0.006, 0.90, 1.42, "marmol"); P.caja(-h, q, 0, 0.33, 1.42, 2.02, "blanco_laca", sin="y"); K.frentes(P, -h + 0.01, q - 0.01, 0.331, 1.43, 2.01, 3, 1, mat="blanco_laca", tira="acero"); P.piso(-h + 0.05, q - 0.05, 0.05, 0.09, 1.418, "luz_indirecta", abajo=True)
+    cp = -h + 0.36; P.bloque(cp - 0.28, cp + 0.28, 0.07, 0.53, 0.90, 0.911, "vidrio_oscuro", r=0.004, sin="z")
+    for u in (-0.13, 0.13): P.cilindro(cp + u, 0.30, 0.911, 0.920, 0.07, "negro", seg=14)
+    K.conjunto(P, "minibar_cafe", (cp + 0.30 + q) / 2 + 0.06, 0.28, 0.90, var="B"); P.mueve_desde(m, (x, y, z), rz)
+
+
+def lavanderia(P, x, y, z, rz=0.0):
+    """Lavadora y secadora apiladas en su nicho, con repisas de blancos doblados al lado."""
+    m = P.inicio(); P.caja(-0.68, 0.68, 0, 0.62, 0.0, 2.04, "nogal", sin="yzY"); P.caja(-0.02, 0.02, 0.0, 0.62, 0.0, 2.04, "nogal", sin="yz"); K.frente(P, -0.68, 0.68, 0.02, 0.0, 2.04, "madera_clara")
+    for k in range(2):
+        z0 = 0.06 + k * 0.92; P.bloque(0.04, 0.66, 0.03, 0.60, z0, z0 + 0.88, "blanco_laca", r=0.012, sin="y"); g = P.inicio(); P.cilindro(0, 0, 0, 0.022, 0.205, "acero", seg=24); P.cilindro(0, 0, 0.022, 0.030, 0.165, "vidrio_oscuro", seg=24); P.mueve_desde(g, (0.35, 0.60, z0 + 0.40), 0, rx=-PI / 2); K.frente(P, 0.08, 0.62, 0.602, z0 + 0.74, z0 + 0.83, "vidrio_oscuro")
+    for i, zz in enumerate((0.42, 0.86, 1.30, 1.72)):
+        P.caja(-0.66, -0.02, 0.02, 0.58, zz - 0.025, zz, "nogal", sin="y")
+        for u in (-0.50, -0.19): [P.mullido(u - 0.135, u + 0.135, 0.12, 0.50, zz + 0.004 + q * 0.062, zz + 0.066 + q * 0.062, ("tela_blanca", "sabana", "tela_turquesa")[(q + i) % 3], r=0.022, infla=0.006, n=(1, 1, 1)) for q in range(4 if i < 3 else 3)]
+    P.mueve_desde(m, (x, y, z), rz)
 
 
 def casilleros(P, x, y, z, rz=0.0, n=4):
-    m = P.inicio(); w = n * 0.42; P.caja(-w / 2, w / 2, 0, 0.45, 0.0, 1.95, "madera_clara", sin="yz")
-    for i in range(n): xa = -w / 2 + i * 0.42; K.frente(P, xa + 0.004, xa + 0.416, 0.4515, 0.06, 1.93, "blanco_laca"); K.jaladera(P, xa + 0.36, 0.452, 1.05, largo=0.16, mat="acero", parada=True); [P.caja(xa + 0.12, xa + 0.30, 0.452, 0.456, 1.70 + k * 0.05, 1.712 + k * 0.05, "negro", sin="y") for k in range(3)]
+    """Casilleros de la tripulación: puertas de madera con rejilla, número de latón y maletero arriba."""
+    m = P.inicio(); w = n * 0.42; P.caja(-w / 2, w / 2, 0, 0.45, 0.0, 2.02, "nogal", sin="yz")
+    for i in range(n):
+        xa = -w / 2 + i * 0.42; P.bloque(xa + 0.005, xa + 0.415, 0.45, 0.468, 0.07, 1.66, "madera_clara", r=0.004, sin="y"); P.bloque(xa + 0.005, xa + 0.415, 0.45, 0.468, 1.675, 2.0, "madera_clara", r=0.004, sin="y"); K.jaladera(P, xa + 0.355, 0.468, 0.98, largo=0.18, mat="laton", parada=True); P.caja(xa + 0.17, xa + 0.25, 0.468, 0.472, 1.80, 1.85, "laton", sin="y")
+        for k in range(4): P.caja(xa + 0.10, xa + 0.32, 0.468, 0.471, 1.42 + k * 0.045, 1.434 + k * 0.045, "negro", sin="y")
     P.mueve_desde(m, (x, y, z), rz)
 
 
 def litera(P, x, y, z, rz=0.0):
-    """Dos literas de tripulación tendidas, con su cortinilla, su luz de lectura y su escalera."""
+    """Dos literas de tripulación tendidas: cajones abajo, respaldo de madera, cortina recogida, luz de lectura y repisa."""
     m = P.inicio(); a, L = 0.45, 1.05
+    P.caja(-a, a, -L, L, 0.04, 0.27, "nogal", sin="zZ"); P.caja(-a, a, L - 0.02, L + 0.02, 0.0, 2.0, "nogal", sin="z"); P.caja(-a, a, -L - 0.02, -L + 0.015, 0.0, 2.0, "nogal", sin="z")
+    for s_ in (-1, 1): (K.derecha if s_ > 0 else K.izquierda)(P, s_ * (a + 0.001), -0.004, 0.004, 0.05, 0.26, "negro"); [P.caja(*sorted((s_ * a, s_ * (a + 0.02))), q * 0.5 - 0.08, q * 0.5 + 0.08, 0.18, 0.195, "laton") for q in (-1, 1)]
     for zz in (0.36, 1.32):
-        P.bloque(-a, a, -L, L, zz - 0.10, zz, "madera_clara", r=0.008); P.mullido(-a + 0.03, a - 0.03, -L + 0.03, L - 0.03, zz, zz + 0.15, "sabana", r=0.04, infla=0.006, n=(1, 3, 1), sin="z"); P.bloque(-a + 0.02, a - 0.02, -L + 0.02, L * 0.35, zz + 0.05, zz + 0.165, "casco_azul", r=0.03, sin="z"); P.mullido(-0.28, 0.28, L - 0.42, L - 0.08, zz + 0.14, zz + 0.25, "tela_blanca", r=0.04, infla=0.02, n=(2, 1, 1), sin="z"); P.caja(-0.05, 0.05, L - 0.03, L, zz + 0.55, zz + 0.60, "luz_foco")
-    for sx in (-a, a):
-        for sy in (-L, L): P.caja(sx - 0.02, sx + 0.02, sy - 0.02, sy + 0.02, 0, 1.75, "madera_clara", sin="z")
-    for h in (0.6, 0.85, 1.1): P.caja(-0.2, 0.2, -L - 0.05, -L - 0.03, h, h + 0.03, "acero")
-    P.caja(-a, a, -L + 0.02, -L + 0.04, 1.32, 1.50, "madera_clara"); P.mueve_desde(m, (x, y, z), rz)
+        P.bloque(-a - 0.01, a + 0.01, -L + 0.02, L - 0.02, zz - 0.10, zz + 0.05, "madera_clara", r=0.010); P.mullido(-a + 0.03, a - 0.03, -L + 0.04, L - 0.04, zz + 0.04, zz + 0.17, "sabana", r=0.045, infla=0.008, n=(1, 3, 1), sin="z")
+        P.mullido(-a + 0.018, a - 0.018, -L + 0.04, L * 0.30, zz + 0.06, zz + 0.192, "tela_turquesa", r=0.035, infla=0.010, n=(2, 4, 1), sin="z"); P.mullido(-a + 0.014, a - 0.014, L * 0.22, L * 0.42, zz + 0.07, zz + 0.200, "tela_blanca", r=0.03, infla=0.006, n=(2, 1, 1), sin="z"); P.mullido(-0.29, 0.29, L - 0.44, L - 0.08, zz + 0.15, zz + 0.28, "tela_blanca", r=0.045, infla=0.025, n=(3, 2, 1), sin="z")
+        P.caja(-0.05, 0.05, L - 0.05, L - 0.02, zz + 0.53, zz + 0.60, "laton"); P.piso(-0.04, 0.04, L - 0.048, L - 0.022, zz + 0.529, "luz_foco", abajo=True); P.caja(-0.30, 0.30, L - 0.14, L - 0.02, zz + 0.40, zz + 0.415, "nogal")
+        for s_ in (-1, 1): tubo(P, [(s_ * (a + 0.03), -L + 0.02, zz + 0.62), (s_ * (a + 0.03), L - 0.02, zz + 0.62)], 0.007, seg=5); K._onda(P, -L + 0.03, -L + 0.40, s_ * (a + 0.03), zz + 0.02, zz + 0.615, "y", "cortina", 5, 0.028)
+    for h in (0.55, 0.80, 1.05, 1.30): P.caja(-0.2, 0.2, -L - 0.07, -L - 0.02, h, h + 0.03, "laton")
+    P.mueve_desde(m, (x, y, z), rz)
 
 
 def nivel_principal(s):
     """Salón, comedor puesto para la cena, cocina, escalera y camarote principal con vestidor y baño."""
-    M, F, C, G_ = s.M, s.F, s.C, s.grande; z, alto, per = s.z1, s.alto[1], M["casa1"]; zp = z + 0.012; w = per.w - 0.13; ya = per.ya + 0.12; sal, com, core, ba, fin = M["sal"], M["com"], M["core"], M["bano"], M["fin1"]; tx0, tx1, ty0, ty1 = M["tiro"]; hall = M["hall"]
+    M, F, C, G_ = s.M, s.piso(1), s.C, s.grande; z, alto, per = s.z1, s.alto[1], M["casa1"]; zp = z + 0.012; w = per.w - 0.13; ya = per.ya + 0.12; sal, com, core, ba, fin = M["sal"], M["com"], M["core"], M["bano"], M["fin1"]; tx0, tx1, ty0, ty1 = M["tiro"]; hall = M["hall"]
     # ── Salón ──
     s.cuarto(-w, w, ya, com - 0.05, z, alto, "salon", piso="duela", raso=False)
-    F.piso(-w, w, ya, com - 0.05, z + alto - 0.012, "plafon", abajo=True); K.cielo_raso(F, -w + 0.1, w - 0.1, ya + 0.1, sal, z + alto, cajillo=0.55, zona="salon", luz=False, baja=0.09); K.cielo_raso(F, -w + 0.1, w - 0.1, sal, com - 0.1, z + alto, cajillo=0.55, zona="salon", luz=False, baja=0.09)
+    F.piso(-w, w, ya, com - 0.05, z + alto - 0.012, "plafon", abajo=True); cubierta(F, lambda y: w + 0.02, [ya, com - 0.05], z + alto - 0.09, "plafon", huecos=[(-w + 0.1, w - 0.1, ya + 0.1, com - 0.1)], abajo=True)
+    for a, b in ((ya + 0.1, sal), (sal, com - 0.1)): s.charola(-w + 0.1, w - 0.1, a, b, z + alto, "salon", cajillo=0.55)
     K.focos(F, [(x, y) for x in (-w * 0.8, w * 0.8) for y in [ya + 0.8 + i * (com - ya - 1.6) / 5 for i in range(6)]], z + alto - 0.094, d=0.10); F.ancla("luz", 0, _entre(ya, sal), z + 1.5, zona="salon", tipo="indirecta"); F.ancla("luz", 0, _entre(sal, com), z + 1.45, zona="salon", tipo="colgante")
-    for lado in (1, -1): s.costado(per, lado, ya, com - 0.05, z, alto, cortina=[(ya + 0.05, ya + 0.75), (sal - 0.35, sal + 0.35), (com - 0.75, com - 0.10)])
+    for lado in (1, -1): s.costado(per, lado, ya, com - 0.05, z, alto, baja=0.09, cortina=[(ya + 0.05, ya + 0.75), (sal - 0.35, sal + 0.35), (com - 0.75, com - 0.10)])
     ys = _entre(ya, sal) + 0.45
     if not G_:
         s.mueble(F, K.sofa, w - 0.62, ys, zp, largo=3.3, rz=PI / 2, tela="lino", cojines=()); K.vestir_sofa(F, w - 0.62, ys, zp, 3.3, rz=PI / 2)
@@ -756,19 +893,21 @@ def nivel_principal(s):
     for lado in (1, -1): a, b = sorted((lado * (w - 0.98), lado * (w - 0.12))); K.celosia(F, a, b, sal, z + 0.02, z + alto - 0.1, paso=0.085, mat="nogal"); s.C.caja(a, b, sal - 0.05, sal + 0.05, z, z + alto, "teca", sin="zZ")
     # ── Comedor puesto para la cena ──
     yc = _entre(sal, com) - 0.10; L = 2.9 if not G_ else 4.3; n = 4 if not G_ else 6
-    s.mueble(F, K.mesa_villa, 0, yc, zp, largo=L, ancho=1.12, rz=PI / 2, sillas=n, mat="nogal", tela="lino", puesto="puesto_cena", centro="villa_comedor_centro", var=K.trio("ABC"), vars_puesto="A", mantel=True, choca=(0.33, 0.02)); K.tapete(F, -1.55, 1.55, yc - L / 2 - 0.35, yc + L / 2 + 0.35, zp, mat="tapete_fibra")
+    s.mueble(F, K.mesa_villa, 0, yc, zp, largo=L, ancho=1.12, rz=PI / 2, sillas=n, mat="nogal", tela="lino", puesto="yate_puesto", centro="yate_centro", var=K.trio("ABC"), vars_puesto=["BDCA"[s.cual]], mantel="tela_turquesa", choca=(0.33, 0.02)); K.tapete(F, -1.55, 1.55, yc - L / 2 - 0.35, yc + L / 2 + 0.35, zp, mat="tapete_fibra")
     for i in range(3): K.lampara_villa(F, 0, yc + (i - 1) * L * 0.3, z + alto - 0.01, cuelga=0.78, r=0.17, mat="laton", zona="salon", ancla=False)
-    if G_: K.conjunto(F, "villa_comedor_centro", 0, yc + 1.35, zp + 0.7425, rz=PI / 2, var="B"); K.conjunto(F, "servicio_junto_mesa", 1.5, yc + 2.1, zp)
+    if G_: K.conjunto(F, "yate_centro", 0, yc + 1.35, zp + 0.7435, rz=PI / 2, var="B"); K.conjunto(F, "servicio_junto_mesa", 1.5, yc + 2.1, zp)
     else: K.conjunto(F, "servicio_junto_mesa", -1.45, yc + 1.55, zp)
     # mamparo de proa del comedor: paso a la escalera, vitrina con cristalería y puerta de la cocina
     gd = (w - 1.68, w - 0.72); s.muro("x", com, -w, w, z, alto, vanos=[(tx0 + 0.02, hall - 0.06, 2.14), (gd[0], gd[1], 2.08)], mat=("nogal", "interior"))
     xv = _entre(hall, gd[0]); s.mueble(F, K.vitrina, xv, com - 0.05, zp, rz=PI, ancho=1.6, alto=2.06); K.apagador(F, hall + 0.12, com - 0.05, z, rz=PI, zona="salon")
     # ── Escalera y paso ──
+    F = s.piso(3)
     s.cuarto(tx0, hall - 0.05, com + 0.05, core - 0.05, z, alto, "escalera", piso=None, raso=False)
     s.F.piso(tx1, hall - 0.05, com + 0.05, core - 0.05, zp, "duela"); F.piso(tx0, tx1, com + 0.05, ty0 + 0.35, zp, "duela"); F.piso(tx0, tx1, ty1, core - 0.05, zp, "duela")
     s.escalera(F, tx0, tx1, ty0, z, ty1, s.z2, mat="nogal", contra="madera_oscura", baranda=(1,), cierra=False)
     s.muro("y", tx0 - 0.03, com, core, z, alto, mat=(None, None)); K.derecha(F, tx0 - 0.03, com, core, z, z + alto, "lambrin"); s.muro("y", hall, com, core, z, alto, mat=("nogal", "interior"), pie=True)
     K.focos(F, [(_entre(tx1, hall), y) for y in (com + 0.7, _entre(com, core), core - 0.6)], z + alto - 0.012, d=0.10); K.apagador(F, hall - 0.05, core - 0.55, z, rz=PI / 2, zona="escalera")
+    F = s.piso(1)
     # ── Cocina ──
     x0, x1, y0, y1 = hall + 0.05, w, com + 0.05, core - 0.05; s.cuarto(x0, x1, y0, y1, z, alto, "cocina", piso="marmol_piso", focos=[(x, y) for x in (x0 + 0.6, _entre(x0, x1), x1 - 0.6) for y in (y0 + 0.7, y1 - 0.7)], cajillo=0.2, baja=0.06)
     s.costado(per, 1, y0, y1, z, alto, bajo="interior", sill=1.02, dintel=1.75); cocina_yate(s, x0, x1, y0, y1, zp, alto); K.apagador(F, gd[0] - 0.18, y0, z, rz=0.0, zona="cocina")
@@ -781,12 +920,20 @@ def nivel_principal(s):
     K.frente(F, xb + 0.05, w, core + 0.051, z, z + alto, "marmol"); K.atras(F, xb + 0.05, w, ba - 0.051, z, z + alto, "marmol")
     s.muro("x", ba, xb - 0.05, w, z, alto, mat=(None, "nogal"))
     K.izquierda(F, xb - 0.05, ba - 0.01, ba + 0.05, z, z + alto, "nogal"); K.frente(F, -w, xb - 0.05, ba + 0.001, z + alto - 0.24, z + alto, "interior")      # remates del paso al vestidor
-    s.cuarto(-w, w, ba, fin, z, alto, "recamara", piso="moqueta", per=per, raso=False)
-    for lado in (1, -1): s.costado(per, lado, ba + (0.05 if lado > 0 else 0), fin, z, alto, cortina=[(ba + 0.08, ba + 0.7)])
+    s.cuarto(-w, w, ba, fin, z, alto, "recamara", piso="moqueta", per=per, raso="charola", baja=0.09)
+    for lado in (1, -1): s.costado(per, lado, ba + (0.05 if lado > 0 else 0), fin, z, alto, baja=0.09, cortina=[(ba + 0.08, ba + 0.7), (fin - 0.62, fin - 0.05)])
+    q = per.con(-0.60); qs = q.ys(ba + 0.5, fin - 0.45, paso=1.2)          # cenefa tejida: dos hilos que siguen la curva del cuarto
+    for d, g in ((0.0, 0.07), (0.11, 0.02)):
+        for lado in (1, -1): banda(F, [(lado * (q.ancho(y) - d - g), y, zp + 0.003) for y in qs], [(lado * (q.ancho(y) - d), y, zp + 0.003) for y in qs], "tapete_fibra", adentro=lado > 0, suave=False)
+        F.piso(-q.ancho(qs[-1]) + d, q.ancho(qs[-1]) - d, qs[-1] - d - g, qs[-1] - d, zp + 0.003, "tapete_fibra")
     xc = _entre(xb, w) - 0.2; cama(s, xc, ba + 0.05 + 1.19, zp, k=1.0, zona="recamara", cabecera=3.2, banco=True, var="ABCD"[s.cual]); K.tapete(F, xc - 1.7, xc + 1.7, ba + 1.3, ba + 3.2, zp)
-    K.focos(F, [(x, y) for x in (-w * 0.65, 0, w * 0.65) for y in (ba + 1.2, _entre(ba, fin) + 0.4)], z + alto - 0.012, d=0.10); K.apagador(F, xb - 0.05, ba - 0.3, z, rz=PI / 2, zona="recamara"); F.ancla("luz", xc, ba + 2.6, z + 1.5, zona="recamara", tipo="indirecta")
+    K.focos(F, [(x, y) for x in (-w * 0.45, 0, w * 0.45) for y in (ba + 0.36, fin - 0.36)], z + alto - 0.094, d=0.10); K.apagador(F, xb - 0.05, ba - 0.3, z, rz=PI / 2, zona="recamara"); F.ancla("luz", xc, ba + 2.6, z + 1.5, zona="recamara", tipo="indirecta")
     xs = -per.ancho(fin - 1.2) + 1.0; s.mueble(F, K.sillon, xs, fin - 1.15, zp, rz=-0.9, tela="tela_arena", choca=(0.1, 0.1)); s.mueble(F, K.mesa_lateral, xs + 0.72, fin - 0.6, zp, r=0.22, alto=0.5); K.conjunto(F, "mesita", xs + 0.72, fin - 0.6, zp + 0.5, var="ABCD"[(s.cual + 1) % 4])
     if G_:
+        # salita a proa: dos sillones, mesa puesta, tapete y una palma junto al ventanal
+        ysa = fin - 2.55; K.tapete(F, -1.55, 2.95, ysa - 1.25, ysa + 1.05, zp); s.mueble(F, K.mesa_centro, 0.75, ysa - 0.05, zp, 1.25, 0.7, decor=False); K.conjunto(F, "villa_sala_mesa", 0.75, ysa - 0.05, zp + 0.372, var="B")
+        for sx in (-1, 1): s.mueble(F, K.sillon, 0.75 + sx * 1.55, ysa, zp, rz=sx * PI / 2, tela="tela_arena", choca=(0.12, 0.12))
+        K.maceta(F, -2.95, ba + 4.15, zp, r=0.24, alto=0.46, h=1.15, planta="C", mat="ceramica"); s.C.caja(-3.17, -2.73, ba + 3.93, ba + 4.37, z, z + 1.05, "teca", sin="z")
         s.mueble(F, K.escritorio, -w + 0.75, ba + 2.3, zp, rz=-PI / 2, largo=1.5, zona="recamara", vestir="ABCD"[s.cual], comoda=True, choca=(0.1, 0.1)); s.mueble(F, K.sofa, 0.9, fin - 0.75, zp, largo=2.4, rz=PI, tela="lino", cojines=(), corrido=True); K.vestir_sofa(F, 0.9, fin - 0.75, zp, 2.4, rz=PI)
     proa(s, per, fin, z, alto, tiro=1.35)
 
@@ -831,11 +978,11 @@ def cocina_yate(s, x0, x1, y0, y1, z, alto):
 
 def nivel_alto(s):
     """Salón mirador con bar, camarote del capitán y puente de mando."""
-    M, F, C, G_ = s.M, s.F, s.C, s.grande; z, alto, per = s.z2, s.alto[2], M["casa2"]; zp = z + 0.012; w = per.w - 0.13; ya = per.ya + 0.12; com, fin = M["com"], M["fin2"]; tx0, tx1, ty0, ty1 = M["tiro"]; hall = M["hall"]; core = ty1 + 0.95
+    M, F, C, G_ = s.M, s.piso(2), s.C, s.grande; z, alto, per = s.z2, s.alto[2], M["casa2"]; zp = z + 0.012; w = per.w - 0.13; ya = per.ya + 0.12; com, fin = M["com"], M["fin2"]; tx0, tx1, ty0, ty1 = M["tiro"]; hall = M["hall"]; core = ty1 + 0.95
     # El tiro llega más afuera que esta caseta en el yate chico: el mamparo lo sigue
-    s.cuarto(-w, w, ya, com - 0.05, z, alto, "mirador", piso="duela", raso=False); K.cielo_raso(F, -w + 0.1, w - 0.1, ya + 0.1, com - 0.1, z + alto, cajillo=0.5, zona="mirador", luz=False, baja=0.09); F.ancla("luz", 0, _entre(ya, com), z + 1.5, zona="mirador", tipo="indirecta")
+    s.cuarto(-w, w, ya, com - 0.05, z, alto, "mirador", piso="duela", raso=False); cubierta(F, lambda y: w + 0.02, [ya, com - 0.05], z + alto - 0.09, "plafon", huecos=[(-w + 0.1, w - 0.1, ya + 0.1, com - 0.1)], abajo=True); s.charola(-w + 0.1, w - 0.1, ya + 0.1, com - 0.1, z + alto, "mirador", cajillo=0.5); F.ancla("luz", 0, _entre(ya, com), z + 1.5, zona="mirador", tipo="indirecta")
     K.focos(F, [(x, y) for x in (-w * 0.82, w * 0.82) for y in (ya + 0.9, _entre(ya, com), com - 0.8)], z + alto - 0.094, d=0.10)
-    for lado in (1, -1): s.costado(per, lado, ya, com - 0.05, z, alto, cortina=[(ya + 0.05, ya + 0.7), (com - 0.72, com - 0.1)])
+    for lado in (1, -1): s.costado(per, lado, ya, com - 0.05, z, alto, baja=0.09, cortina=[(ya + 0.05, ya + 0.7), (com - 0.72, com - 0.1)])
     gx = w - 1.45 if not G_ else w - 1.8; s.muro("x", com, -w, w, z, alto, vanos=[(hall - 1.0 if not G_ else hall - 1.12, hall - 0.06, 2.10)], mat=("nogal", "interior"))
     s.mueble(F, K.vitrina, gx, com - 0.05, zp, rz=PI, ancho=1.7, alto=2.06); s.mueble(F, K.barra_villa, gx, com - 1.70, zp, rz=PI, largo=2.0 if not G_ else 2.6, bancos=3 if not G_ else 4, conj="villa_bar", piedra="marmol_verde", var=K.trio("ABC"), choca=(0.0, 0.42)); K.apagador(F, hall + 0.10, com - 0.05, z, rz=PI, zona="mirador")
     ys = ya + 2.45 if not G_ else ya + 3.0; Ls = 2.8 if not G_ else 3.4; s.mueble(F, K.sofa, -w + 0.62, ys, zp, largo=Ls, rz=-PI / 2, tela="tela_arena", cojines=()); K.vestir_sofa(F, -w + 0.62, ys, zp, Ls, rz=-PI / 2)
@@ -845,13 +992,14 @@ def nivel_alto(s):
         s.mueble(F, K.mesa_juegos, w - 1.55, ya + 1.9, zp, rz=0.0, choca=(0.35, 0.35))
     # ── Paso y camarote del capitán ──
     xi = hall if not G_ else hall
-    s.cuarto(tx0, xi - 0.05, com + 0.05, core, z, alto, "escalera_alta", piso=None, raso=False); F.piso(tx1, xi - 0.05, com + 0.05, core, zp, "duela"); F.piso(tx0, tx1, ty1, core, zp, "duela"); F.piso(tx0, tx1, com + 0.05, ty0 + 0.35, zp, "duela")
+    F = s.piso(3); s.cuarto(tx0, xi - 0.05, com + 0.05, core, z, alto, "escalera_alta", piso=None, raso=False); F.piso(tx1, xi - 0.05, com + 0.05, core, zp, "duela"); F.piso(tx0, tx1, ty1, core, zp, "duela"); F.piso(tx0, tx1, com + 0.05, ty0 + 0.35, zp, "duela")
     s.muro("y", tx0 - 0.03, com, core, z, alto, mat=(None, "nogal"), pie=False); s.baranda([(tx1 + 0.02, ty0 + 0.35), (tx1 + 0.02, ty1)], z, P=F); s.baranda([(tx0, ty0 + 0.35), (tx1 + 0.02, ty0 + 0.35)], z, P=F)
     K.focos(F, [(_entre(tx1, xi), com + 0.8), (_entre(tx1, xi), core - 0.6)], z + alto - 0.012, d=0.10)
-    dp = (com + 0.55, com + 1.47); s.muro("y", xi, com, core, z, alto, vanos=[(dp[0], dp[1], 2.06)], mat=("nogal", "interior")); s.cuarto(xi + 0.05, w, com + 0.05, core - 0.05, z, alto, "capitan", piso="moqueta", cajillo=0.2, baja=0.06); s.costado(per, 1, com + 0.05, core - 0.05, z, alto, sill=0.95)
+    dp = (com + 0.55, com + 1.47); s.muro("y", xi, com, core, z, alto, vanos=[(dp[0], dp[1], 2.06)], mat=("nogal", "interior")); F = s.piso(2); s.cuarto(xi + 0.05, w, com + 0.05, core - 0.05, z, alto, "capitan", piso="moqueta", cajillo=0.2, baja=0.075, dibujo="listones"); s.costado(per, 1, com + 0.05, core - 0.05, z, alto, sill=0.95)
     k = 0.72; cama(s, w - 0.14 - 1.09 * k if not G_ else w - 1.3, core - 0.10 - 1.19 * k, zp, rz=PI, k=k if not G_ else 0.8, zona="capitan", cabecera=2.2, var="D"); s.mueble(F, K.escritorio, _entre(xi, w) + 0.35, com + 0.06, zp, rz=0.0, largo=1.3, zona="capitan", vestir="C", comoda=True, choca=(0.12, 0.05)); K.apagador(F, xi + 0.05, dp[1] + 0.15, z, rz=-PI / 2, zona="capitan")
     # ── Puente de mando ──
     pp = (xi - 1.0 if not G_ else xi - 1.12, xi - 0.06); s.muro("x", core, -w, w, z, alto, vanos=[(pp[0], pp[1], 2.10)], mat=("nogal", "nogal")); s.cuarto(-w, w, core + 0.05, fin, z, alto, "puente", piso="duela", per=per, raso=False)
+    s.plafon(-per.ancho(fin) + 0.75, per.ancho(fin) - 0.75, core + 0.55, fin - 0.95, z + alto - 0.011, "listones" if s.estilo in ("listones", "gala") else s.estilo, eje="x")
     for lado in (1, -1): s.costado(per, lado, core + 0.05, fin, z, alto, bajo="nogal", sill=0.80)
     puente(s, per, fin, z, alto, core)
 
@@ -922,7 +1070,7 @@ FLOTA = {
 
 def _astillero(nombre):
     def f():
-        M, casco, letra, cambia = FLOTA[nombre]; s = Nave(nombre, M, casco, letra, cambia, grande=nombre == "yate_insignia"); s.cual = list(FLOTA).index(nombre)
+        M, casco, letra, cambia = FLOTA[nombre]; s = Nave(nombre, M, casco, letra, cambia, grande=nombre == "yate_insignia"); s.cual = list(FLOTA).index(nombre); s.estilo = ("listones", "casetones", "cuero", "gala")[s.cual]
         s.hace_casco(); obra(s); amarre(s); cubiertas(s); nivel_bajo(s); nivel_principal(s); nivel_alto(s); tripulacion(s)
         return s.cierra()
     f.__name__ = nombre

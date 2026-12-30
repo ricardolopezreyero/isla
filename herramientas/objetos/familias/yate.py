@@ -1,11 +1,13 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
 # Familia YATE: lo que sólo se ve a bordo —el nombre en la popa, la bitácora del puente, la torre de mariscos, el caviar,
-# el propulsor submarino, la canasta para dejar los zapatos—. Copas, vajilla, blancos y botellas se reúsan de las demás familias.
+# el propulsor submarino, la canasta para dejar los zapatos— y el servicio de gala de cada decoración (JUEGOS: oro y marino, plata y
+# turquesa, bronce y brasa, dorado y coral). Lo demás se reúsa de las otras familias.
 #   Se corre con:  python3 herramientas/objetos/fabrica_objetos.py --familia yate
 import math
 
 import numpy as np
 
+from familias.mesa import _cuchara, _cuchillo, _tenedor
 from lib import PI, Atlas, circulo, curva, fuente, objeto, rect_redondo
 
 _RLR = "Ricardo López Reyero"
@@ -158,3 +160,96 @@ def extintor(o):
     with o.en(0, 0.1505, 0.215, rx=90, rz=180): o.lamina(0.075, 0.10, IMP, uv=ATLAS.uv("extintor"))
     with o.en(0, 0.085, 0.405): o.caja(0.03, 0.05, 0.035, "satinado", "#1a1a1c", r=0.004); o.tubo([(0, 0.02, 0.045), (0, 0.10, 0.060)], 0.007, "acero_pulido", 6); o.tubo(curva([(0.012, 0, 0.02), (0.075, 0.01, -0.02), (0.078, 0.02, -0.20), (0.070, 0.02, -0.30)], 4), 0.009, "mate", 6, "#1a1a1c")
     o.caja(0.10, 0.012, 0.30, "acero_cepillado", r=0.003)
+
+
+# ── Servicio de gala: un juego por decoración ────────────────────────────────────────────────────────────────
+#            metal        ala del bajoplato  servilleta   copa de agua
+JUEGOS = {
+    "oro": ("laton", "#14283f", "#1c3a5c", "#5d86a8"),
+    "plata": ("plata", "#1c7f86", "#2f9aa0", "#7fc4c6"),
+    "bronce": ("bronce", "#2a211d", "#a8482c", "#c98a5a"),
+    "coral": ("laton", "#5c2a33", "#c4604e", "#d99a90"),
+}
+
+
+def _servicio(j):
+    metal, ala, tela, agua = JUEGOS[j]; de = {"oro": "de oro", "plata": "de plata", "bronce": "de bronce", "coral": "dorado y coral"}[j]
+
+    def pieza(id_, nombre, tris, donde="puesto de gala a bordo"):
+        return cosa(f"{id_}_{j}", nombre, donde, tris)
+
+    @pieza("individual", f"Individual de lino con vainica {de}", 40)
+    def individual(o):                                            # el fondo oscuro es lo que hace que los cubiertos se lean de pie
+        o.caja(0.60, 0.375, 0.0014, "textil", color_=ala)
+        for x, y, a, l in ((0, -0.172, 0.572, 0.004), (0, 0.172, 0.572, 0.004), (-0.284, 0, 0.004, 0.340), (0.284, 0, 0.004, 0.340)):
+            with o.en(x, y, 0.0014): o.lamina(a, l, "textil", color_={"oro": "#c9a25a", "plata": "#dfe8e6", "bronce": "#b98455", "coral": "#e2bfa0"}[j])
+
+    @pieza("bajoplato", f"Bajoplato vidriado con filo {de}", 420)
+    def bajoplato(o):
+        o.revolucion([(0.105, 0), (0.158, 0.007), (0.1595, 0.0085), (0.150, 0.0092), (0.112, 0.0045), (0, 0.0045)], "loza", 28, {"oro": "#b8893c", "plata": "#c4cfd0", "bronce": "#85542f", "coral": "#c2925a"}[j])
+        o.revolucion([(0.1585, 0.0070), (0.1640, 0.0088), (0.1640, 0.0106), (0.1570, 0.0100)], metal, 26)
+
+    @pieza("plato_gala", f"Plato de porcelana con dos filos {de}", 420)
+    def plato_gala(o):
+        o.revolucion([(0.070, 0), (0.092, 0.0035), (0.1290, 0.0165), (0.1300, 0.0185), (0.1280, 0.0186), (0.0930, 0.0072), (0, 0.0060)], "porcelana", 24)
+        o.revolucion([(0.1302, 0.0178), (0.1303, 0.0194), (0.1262, 0.0188)], metal, 24); o.revolucion([(0.0985, 0.0096), (0.0955, 0.0086)], metal, 24)
+
+    # el cubierto de gala es más pesado que el de diario
+    @pieza("tenedor", f"Tenedor de mesa {de}", 90)
+    def tenedor(o): _tenedor(o, 0.212, 0.027, mat=metal)
+
+    @pieza("tenedor_entrada", f"Tenedor de entrada {de}", 90)
+    def tenedor_entrada(o): _tenedor(o, 0.186, 0.024, ld=0.043, mat=metal)
+
+    @pieza("cuchillo", f"Cuchillo de mesa {de}", 90)
+    def cuchillo(o): _cuchillo(o, 0.240, 0.021, mat=metal)
+
+    @pieza("cuchillo_entrada", f"Cuchillo de entrada {de}", 90)
+    def cuchillo_entrada(o): _cuchillo(o, 0.210, 0.018, mat=metal)
+
+    @pieza("cuchara", f"Cuchara sopera {de}", 140)
+    def cuchara(o): _cuchara(o, 0.196, 0.044, 0.062, mat=metal)
+
+    @pieza("cuchara_postre", f"Cucharita de postre {de}", 140)
+    def cuchara_postre(o): _cuchara(o, 0.150, 0.031, 0.045, mat=metal)
+
+    def copa(o, alto, rc, rb, tallo, mat, color_=None, seg=16):
+        zt = alto * tallo; h = alto - zt
+        o.revolucion([(0.037, 0), (0.037, 0.0022), (0.010, 0.007), (0.0042, 0.018), (0.0042, zt)], "cristal", seg)
+        o.revolucion([(0.0042, zt), (rc * 0.62, zt + h * 0.10), (rc * 0.93, zt + h * 0.28), (rc, zt + h * 0.46), (rb * 0.45 + rc * 0.55, zt + h * 0.75), (rb, alto)], mat, seg, color_)
+        o.revolucion([(rb + 0.0002, alto - 0.0045), (rb + 0.0011, alto - 0.0008), (rb, alto + 0.0006), (rb - 0.0011, alto - 0.0006)], metal, seg)        # el filo: es lo que se lee de lejos
+
+    @pieza("copa_agua", f"Copa de agua de color con filo {de}", 420)
+    def copa_agua(o): copa(o, 0.172, 0.043, 0.038, 0.40, "vidrio_color", agua)
+
+    @pieza("copa_vino", f"Copa de vino con filo {de}", 420)
+    def copa_vino(o): copa(o, 0.226, 0.046, 0.035, 0.44, "cristal")
+
+    @pieza("copa_brindis", f"Copa de champaña con filo {de}", 420)
+    def copa_brindis(o): copa(o, 0.236, 0.030, 0.025, 0.42, "cristal")
+
+    @pieza("servilleta_aro", f"Servilleta de lino recogida en su aro {de}", 620)
+    def servilleta_aro(o):
+        def f(u, v):                                              # abanico de los dos lados del aro; el de arriba, más largo
+            y = -0.075 + 0.185 * v; q = abs(y) / (0.110 if y > 0 else 0.075); a = 0.016 + 0.050 * q ** 0.8; x = (2 * u - 1) * a
+            return (x, y + 0.006 * math.cos((2 * u - 1) * 1.5) * (1 if y > 0 else -1) * q, 0.013 + (0.008 - 0.003 * q) * math.cos((2 * u - 1) * PI * 4.5) + 0.006 * (1 - q) * math.cos((2 * u - 1) * 1.4))
+        o.rejilla(f, 26, 7, "textil", tela, suave=65)
+        def borde(u, v):                                          # vainica clara en la orilla del abanico
+            x, y, z = f(u, 0.955 + 0.045 * v); return (x, y, z + 0.0008)
+        o.rejilla(borde, 26, 1, "textil", "hueso", suave=65)
+        with o.en(0, 0, 0.0145, rx=90): o.revolucion([(0.0215, -0.008), (0.0245, -0.008), (0.0252, 0), (0.0245, 0.008), (0.0215, 0.008)], metal, 18, sy=0.68)
+
+    @pieza("portatarjeta", f"Tarjeta de lugar en su base {de}", 60)
+    def portatarjeta(o):
+        o.caja(0.046, 0.014, 0.008, metal, r=0.002)
+        with o.en(0, 0, 0.026, rx=80, rz=180): o.lamina(0.074, 0.042, IMP, uv=ATLAS.uv("lugar"), doble=True)
+
+
+def _lugar(d, w, h):
+    d.rectangle([0, 0, w, h], fill=HUESO); d.rectangle([4, 4, w - 5, h - 5], outline=ORO, width=2)
+    d.text((w / 2, h * 0.42), "Bienvenidos", font=fuente("cursiva", int(h * 0.30)), fill=NOCHE, anchor="mm"); d.text((w / 2, h * 0.76), "CENA  A  BORDO", font=fuente("sans", int(h * 0.12)), fill=ORO, anchor="mm")
+
+
+ATLAS.celda("lugar", 150, 86, _lugar)
+for _j in JUEGOS:
+    _servicio(_j)
