@@ -10,9 +10,11 @@
 #   tina_vestida       centro de la tina a nivel de piso, larga en Y; llave y banquito en +X
 #   wc_vestido         eje del sanitario a nivel de piso; muro en −Y
 from lib import conjunto
+from sombra import junta, viste
 
 _RLR = "Ricardo López Reyero"
 V4 = "ABCD"
+viste("bano")                                                      # la sombra de cada pliegue y de cada fondo (sombra.py)
 
 
 @conjunto("lavabo_vestido", "Lavabo doble servido", variantes=V4, radio=11, donde="cubierta del lavabo doble")
@@ -32,6 +34,7 @@ def lavabo_vestido(c, var):
 
 
 @conjunto("toallero_muro", "Toallero tibio con toallas", variantes=V4, radio=12, donde="muro del baño (52 cm)")
+@junta(celdas=110, fuerza=0.42)
 def toallero_muro(c, var):
     if var == "D":                                                 # escalera de teca recargada
         c.pon("escalera_toallas", 0, 0, 0)
@@ -42,14 +45,14 @@ def toallero_muro(c, var):
     a, b = {"A": ("toalla_bano_colgada", "toalla_manos_colgada"), "B": ("toalla_bano_colgada", "toalla_arena_colgada"), "C": ("toalla_arena_colgada", "toalla_mar_colgada")}[var]
     c.pon(a, 0.0, 0.085, 0.55 + 1.08); c.pon(b, 0.03 if var in "AC" else -0.03, 0.085, 0.55 + 0.50, s=0.9)
     if var == "C":
-        c.pon("banco_teca", 0, 0.30, 0); c.pon("toalla_bano_rollo", 0.0, 0.32, 0.44)
+        c.pon("banco_teca", 0, 0.30, 0); c.pon("toalla_bano_rollo", 0.01, 0.32, 0.44, rz=-5)
 
 
 @conjunto("bata_gancho", "Bata colgada en el baño", variantes=V4, radio=12, donde="muro del baño, a nivel de piso")
 def bata_gancho(c, var):
     c.pon("gancho_doble", 0, 0, 1.72)
     c.pon("bata_blanca" if var in "AC" else "bata_arena", 0, 0.115, 1.735, rz=0, s=0.94)
-    c.pon("pantuflas_blancas" if var in "AC" else "pantuflas_arena", 0.0, 0.20, 0, rz=0 if var in "AB" else 8)
+    c.pon("pantuflas_blancas" if var in "AC" else "pantuflas_arena", 0.0, 0.20, 0, rz={"A": 5, "B": -6, "C": 9, "D": -4}[var])
 
 
 @conjunto("secadora_muro", "Secadora y teléfono de muro", variantes="A", radio=11, donde="muro junto al lavabo, a nivel de piso")
@@ -60,7 +63,7 @@ def secadora_muro(c, var):
 @conjunto("nicho_frascos", "Frascos del nicho", variantes=V4, radio=10, donde="nicho de la regadera")
 def nicho_frascos(c, var):
     for i, f in enumerate(("dosif_champu", "dosif_acond", "dosif_gel")):
-        c.pon(f, (-0.155 if var in "AB" else 0.005) + i * 0.075, -0.002, 0.0, rz=0, s=0.92)
+        c.pon(f, (-0.155 if var in "AB" else 0.005) + i * 0.075, -0.002, 0.0, rz=(4, -7, 2)[i], s=0.92)
     c.pon("jabonera_piedra", 0.145 if var in "AB" else -0.145, -0.004, 0, s=0.72, rz=0)
 
 
@@ -89,7 +92,7 @@ def tina_vestida(c, var):
     zb = 0.585
     c.pon("puente_tina", 0, 0.18, zb, s=(1.0, 1.0, 1.0))
     if var in "AC":
-        c.pon("atril_libro", -0.05, 0.17, zb + 0.024, rz=180); c.pon("copa_blanco_servida", 0.20, 0.20, zb + 0.024); c.pon("vela_aromatica", -0.27, 0.19, zb + 0.024, s=0.9)
+        c.pon("atril_libro", -0.05, 0.17, zb + 0.024, rz=177); c.pon("copa_blanco_servida", 0.20, 0.20, zb + 0.024); c.pon("vela_aromatica", -0.27, 0.19, zb + 0.024, s=0.9)
     else:
         c.pon("esponja_mar", -0.20, 0.19, zb + 0.024); c.pon("vela_aromatica", 0.0, 0.18, zb + 0.024); c.pon("jabonera_piedra", 0.20, 0.18, zb + 0.024)
     c.pon("toalla_bano_pila", 0.85, 0.03, 0.44, rz=90, s=0.80); c.pon("sales_bano", 0.80, -0.155, 0.44, s=0.95) if var in "AB" else c.pon("flor_hibisco", 0.85, 0.03, 0.63)
@@ -101,7 +104,7 @@ def tina_vestida(c, var):
 def wc_vestido(c, var):
     c.pon("portarrollo_pie", -0.36, 0.20, 0, rz=-24)
     c.pon("escobilla_bano", -0.33, 0.07, 0, s=0.96)
-    c.pon("bote_pedal", 0.33, 0.14, 0, s=0.92)
+    c.pon("bote_pedal", 0.33, 0.14, 0, rz=-6, s=0.92)
     c.pon("telefono_bano", 0.30, 0, 0.78)
     if var == "B":
         c.pon("revistero_fibra", 0.38, 0.48, 0, rz=90, s=0.9)

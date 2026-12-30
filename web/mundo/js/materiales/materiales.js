@@ -7,6 +7,14 @@ import { textura } from '../nucleo/carga.js';
 import { platillo } from './comida.js';
 import { obedece, recortable, seRecorta, UNIFORMES, GLSL as MANDO, corredizo } from './mando.js';
 
+// El color por vértice se lee dentro del triángulo («centroid»). Sin esto, en las franjas de medio milímetro (cenefas, bordes de
+// toalla) el suavizado de bordes lo lee afuera, el color se dispara y salen puntitos morados y celestes.
+for (const k of ['color_pars_vertex', 'color_pars_fragment']) {
+  const s = THREE.ShaderChunk[k]; if (s.includes('centroid')) continue;
+  if (!s.includes('varying vec4 vColor;')) console.error('[materiales] three cambió', k);
+  THREE.ShaderChunk[k] = s.replace('varying vec4 vColor;', 'centroid varying vec4 vColor;');
+}
+
 const cache = new Map();
 const vivos = [];          // materiales que reaccionan a la hora (luces) o al tiempo (agua, fuego)
 let aniso = 8;
@@ -954,7 +962,7 @@ Object.assign(RECETAS, {
   cuero: () => vc({ roughness: 0.48, map: fina('cuero', granoCuero, 0.07), bumpMap: fina('cuero', granoCuero, 0.07), bumpScale: 0.7, side: THREE.DoubleSide }),
   mimbre: () => vc({ roughness: 0.85, map: fina('mimbre', mimbre, 0.045, 128), bumpMap: fina('mimbre', mimbre, 0.045, 128), bumpScale: 1.4, side: THREE.DoubleSide }),
   madera_obj: () => vc({ color: col(...deriva('teca')), roughness: 0.5, map: fina('veta_clara', vetaClara, 0.22), bumpMap: fina('veta_clara', vetaClara, 0.22), bumpScale: 0.35 }),
-  piedra_obj: () => vc({ roughness: 0.92, map: fina('poros', poros, 0.08), bumpMap: fina('poros', poros, 0.08), bumpScale: 1.8, side: THREE.DoubleSide }),
+  piedra_obj: () => vc({ roughness: 0.92, map: fina('poros', poros, 0.08), bumpMap: fina('poros', poros, 0.08), bumpScale: 0.9, side: THREE.DoubleSide }),
   papel: () => vc({ roughness: 0.9, side: THREE.DoubleSide }),
   mate: () => vc({ roughness: 0.85, side: THREE.DoubleSide }),
   satinado: () => vc({ roughness: 0.4, side: THREE.DoubleSide }),
