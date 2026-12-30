@@ -39,16 +39,18 @@ const _y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _e = new THR
 class LoteUnido {
   constructor(mundo, nombreMat) { this.mundo = mundo; this.escena = mundo.escena; this.nombre = nombreMat; this.mat = material(nombreMat); this.malla = null; this.vivas = 0; this.v = 0; this.k = 0; }
   geometria(geo) {
-    const nv = geo.attributes.position.count, nk = geo.index.count;
-    if (!this.malla) {
+    const nv = geo.attributes.position.count, nk = geo.index.count, nueva = !this.malla;
+    if (nueva) {
       this.malla = new THREE.BatchedMesh(256, Math.max(8192, nv * 2), Math.max(24576, nk * 2), this.mat);
       Object.assign(this.malla, { name: 'objetos:' + this.nombre, frustumCulled: false, perObjectFrustumCulled: true, sortObjects: false, castShadow: false, receiveShadow: true });
-      const m = this.malla; m.visible = false; this.escena.add(m); this.mundo.estrena(m).then(() => { m.visible = true; });
+      this.malla.visible = false;
     } else if (this.v + nv > this.malla._maxVertexCount || this.k + nk > this.malla._maxIndexCount) {
       this.malla.setGeometrySize(Math.max(this.malla._maxVertexCount * 2, this.v + nv), Math.max(this.malla._maxIndexCount * 2, this.k + nk));
     }
     this.v += nv; this.k += nk;
-    return this.malla.addGeometry(geo);
+    const gid = this.malla.addGeometry(geo), m = this.malla;
+    if (nueva) { this.escena.add(m); this.mundo.estrena(m).then(() => { m.visible = true; }); }      // se estrena ya con su geometría: sin colores ni UV se prepararía otro programa
+    return gid;
   }
   pon(gid, m) {
     if (this.vivas + 1 > this.malla.maxInstanceCount) this.malla.setInstanceCount(this.malla.maxInstanceCount * 2);
