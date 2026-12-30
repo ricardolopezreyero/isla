@@ -30,8 +30,10 @@ export async function monta(mundo) {
     lista.push({ de, tipo: l.tipo, k, x, y, z, piso, alto, giro: a, muro: l.tipo === 'aplique' || l.tipo === 'escalon', fuerza: l.fuerza ?? 1, nivel: 1, zona: l.zona || de, pide: null, i: lista.length, f: -1, radio: Math.min(11, alto * Math.tan(abre)),
       dibuja: l.dibuja !== false && cualForma[k] >= 0, m: new THREE.Matrix4().makeRotationY(a).setPosition(l.x, l.y, l.z), pos: new THREE.Vector3(x, y, z), d: 0, ficha: null });
   };
+  const anclas = await anclasMundo('luminaria'), gradas = anclas.filter(a => a.tipo === 'escalon'), F = mundo.capas.caminos?.faroles || [];
+  for (let i = F.length - 1; i >= 0; i--) if (gradas.some(a => (a.pos.x - F[i].x) ** 2 + (a.pos.z - F[i].z) ** 2 < 16)) F.splice(i, 1);      // al pie de una escalinata no se planta un farol: ya trae la suya
   for (const [de, c] of Object.entries(mundo.capas)) if (Array.isArray(c?.luminarias)) for (const l of c.luminarias) suma(l, de);
-  for (const a of await anclasMundo('luminaria')) suma({ tipo: a.tipo, x: a.pos.x, y: a.pos.y, z: a.pos.z, giro: -a.rumbo * R, piso: a.alto != null ? a.pos.y - a.alto : PARADA.has(a.tipo) ? undefined : a.pos.y - 2.2, fuerza: a.fuerza, dibuja: a.dibuja, zona: a.lugar }, a.modelo);
+  for (const a of anclas) suma({ tipo: a.tipo, x: a.pos.x, y: a.pos.y, z: a.pos.z, giro: -a.rumbo * R, piso: a.alto != null ? a.pos.y - a.alto : PARADA.has(a.tipo) ? undefined : a.pos.y - 2.2, fuerza: a.fuerza, dibuja: a.dibuja, zona: a.lugar }, a.modelo);
   mundo.capas.luces?.cede?.(lista);                          // donde hay luminaria, la luz viva sobra
   let n = lista.length; const LIBRES = 24, tope = n + LIBRES;                                   // LIBRES: lugares para las que llegan ya empezado el mundo (fogata de la fiesta)
 
