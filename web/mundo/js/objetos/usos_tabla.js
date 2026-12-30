@@ -101,7 +101,7 @@ export const ASIENTOS = {
 const PUERTA = ['puerta_mueble', 'puerta_mueble_c'], FRIO = ['puerta_abre', 'puerta_cierra'];
 export const CAJONES = {
   // A cuántos metros del centro de cada edificio se empieza a buscar (y se bajan las dos tablas)
-  hasta: { ala: 48, villa: 34, horizonte: 115, suite: 30, lobby: 50, spa: 50, restaurante: 65, club_nautico: 45 },
+  hasta: { ala: 48, villa: 34, horizonte: 115, suite: 30, lobby: 50, spa: 50, restaurante: 65, club_nautico: 45, yate: 26, yate_b: 26, yate_c: 26, yate_insignia: 36 },
   cajon: { texto: ['Abrir el cajón', 'Cerrar el cajón'], suena: ['cajon_abre', 'cajon_cierra'], dura: 0.85 },
   // Lo que tiene puerta, por mueble: gira = grados que abre; radio = a cuántos metros se ofrece
   puertas: {

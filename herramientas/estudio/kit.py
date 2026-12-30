@@ -877,13 +877,13 @@ def almohada(P, cx, y0, y1, z0, z1, ancho, mat, rx=0.0, fina=True):
 
 # ── Mobiliario de interior ──────────────────────────────────────────────────────────────────
 def cama_king(P, x=0, y=0, z=0, rz=0.0, acento="tela_turquesa", zona=None, banco=True, lamparas="mesa", cabecera=3.4, madera="nogal", cojin=True, ligera=False,
-              vestir=None, buros=None, tapiz="lino"):
+              vestir=None, buros=None, tapiz="lino", lados=(-1, 1)):
     """Cama king 2.0 × 2.0 sobre plataforma flotante con luz debajo: colchón a 58 cm, edredón con doblez, cuatro
     almohadas y cojín, cabecera acolchada en canales con luz indirecta detrás, burós de dos cajones con cubierta de
     mármol y lámpara, y banco al pie. La cabecera queda en −Y (quien se acuesta ve hacia +Y).
     `vestir` = variante A…D (o "" para que la web elija): de cerca, la ropa de cama es la de los conjuntos `cama_ropa`
     y `cama_detalle` (edredón con arrugas, sábana vuelta, almohadas mullidas, manta tejida). `buros` = variante de lo
-    que hay sobre los burós (`buro_izq`, `buro_der`)."""
+    que hay sobre los burós (`buro_izq`, `buro_der`). `lados` = de qué lados lleva buró (−1 izquierda, 1 derecha)."""
     m = P.inicio()
     zona = zona or "recamara"
     fina = vestir is None
@@ -918,7 +918,7 @@ def cama_king(P, x=0, y=0, z=0, rz=0.0, acento="tela_turquesa", zona=None, banco
         P.caja(sx - 0.006, sx + 0.006, -1.09, -1.050, 0.38, 1.426, "bronce", sin="yz")
     P.caja(-1.072, 1.072, -1.09, -1.050, 1.42, 1.430, "bronce", sin="yz")
     P.caja(-h - 0.03, h + 0.03, -1.19, -1.15, 0.0, 1.53, "luz_indirecta", sin="yz")
-    for sx in (-1, 1):
+    for sx in lados:
         bx = sx * (1.09 + 0.30)
         sombra(P, bx - 0.25, bx + 0.25, -1.09, -0.62, m=0.12)
         P.caja(bx - 0.26, bx + 0.26, -1.09, -0.62, 0.17, 0.475, madera, sin="yZ")
@@ -932,10 +932,10 @@ def cama_king(P, x=0, y=0, z=0, rz=0.0, acento="tela_turquesa", zona=None, banco
             P.caja(bx + lx - 0.011, bx + lx + 0.011, -0.66, -0.638, 0.0, 0.17, "bronce", sin="zZ")
         if lamparas == "mesa" or ligera:         # una sola ancla de luz por cama: dos lámparas a 2 m queman el cuarto
             lampara_mesa(P, bx + sx * 0.085, -0.925, 0.50, zona=zona, ancla=False, alto=0.44)
-            if sx < 0 and not ligera:                                                # la luz real sale 45 cm adelante del muro: pegada, lo quemaba
+            if sx == lados[0] and not ligera:                                        # la luz real sale 45 cm adelante del muro: pegada, lo quemaba
                 P.ancla("luz", bx - sx * 0.10, -0.62, 0.98, zona=zona, tipo="lampara")
         else:
-            lampara_colgante(P, bx, -0.86, 2.75, cuelga=1.55, r=0.17, zona=zona, ancla=sx < 0)
+            lampara_colgante(P, bx, -0.86, 2.75, cuelga=1.55, r=0.17, zona=zona, ancla=sx == lados[0])
         if lamparas == "mesa" or ligera:                                         # resplandor en la cabecera y cordón que baja por detrás
             halo(P, bx + sx * 0.085, -1.09, 0.86, 1.05, 1.25)
             manguera(P, [(bx + sx * 0.085, -0.985, 0.506), (bx + sx * 0.10, -1.080, 0.506), (bx + sx * 0.115, -1.083, 0.40), (bx + sx * 0.115, -1.083, 0.12)], 0.0028, mat="lino", seg=3)
@@ -1866,6 +1866,37 @@ def silla_villa(P, x=0, y=0, z=0, rz=0.0, tela="tela_arena", mat="nogal", ancla=
     P.mueve_desde(m, (x, y, z), rz)
 
 
+def mantel_lino(P, h, a, z, acento="tela_turquesa", caida=0.245, mat="lino"):
+    """Mantel de mesa de gala (media mesa `h` × `a`): se dobla en el canto, cae en ondas suaves, en las esquinas junta la tela en
+    pliegues que cuelgan más, y termina en listón de color y dobladillo. Encima, camino de mesa que cuelga por las cabeceras."""
+    r = 0.028; borde = []                                      # (x, y, nx, ny, qué tan esquina, metros recorridos)
+    def lado(x0, y0, x1, y1, nx, ny):
+        L = math.hypot(x1 - x0, y1 - y0); n = max(6, round(L / 0.075))
+        for i in range(n): q = i / n; d = min(q, 1 - q) * L; borde.append((x0 + (x1 - x0) * q, y0 + (y1 - y0) * q, nx, ny, max(0.0, 1 - d / 0.20)))
+    def esquina(cx, cy, a0):
+        for i in range(6): q = a0 + PI / 2 * i / 6; borde.append((cx + r * math.cos(q), cy + r * math.sin(q), math.cos(q), math.sin(q), 1.0 + math.sin(PI * i / 6)))
+    lado(-h + r, -a, h - r, -a, 0, -1); esquina(h - r, -a + r, -PI / 2); lado(h, -a + r, h, a - r, 1, 0); esquina(h - r, a - r, 0.0); lado(h - r, a, -h + r, a, 0, 1); esquina(-h + r, a - r, PI / 2); lado(-h, a - r, -h, -a + r, -1, 0); esquina(-h + r, -a + r, PI)
+    m = len(borde); s, arco = 0.0, []
+    for i in range(m): arco.append(s); s += math.dist(borde[i][:2], borde[(i + 1) % m][:2])
+    vueltas = max(8, round(s / 0.40))
+    def fila(v, sep=0.0):
+        F = []
+        for (x, y, nx, ny, c), u in zip(borde, arco):
+            f = 2 * PI * vueltas * u / s; e = max(0.0, c - 1.0); k = min(1.0, c)
+            d = 0.007 + v * (0.012 + 0.010 * math.sin(f) + 0.005 * math.sin(2.3 * f + 1.1) + 0.055 * e - 0.022 * k * (1 - e)) + sep; F.append((x + nx * d, y + ny * d, z - (0.004 if v > 0 else 0.0) - caida * v * (1 + 0.24 * k * k * (0.55 + 0.45 * e))))
+        return F + F[:1]
+    tira(P, [fila(v) for v in (1.0, 0.97, 0.90, 0.72, 0.45, 0.18, 0.045)] + [[(x - nx * 0.004, y - ny * 0.004, z) for x, y, nx, ny, _ in borde + borde[:1]]], mat)
+    tira(P, [fila(1.0, 0.0022), fila(0.965, 0.0022)], mat); tira(P, [fila(0.915, 0.0020), fila(0.845, 0.0020)], acento); tira(P, [fila(0.825, 0.0018), fila(0.812, 0.0018)], "laton")      # dobladillo, listón y vivo
+    P.piso(-h + 0.004, h - 0.004, -a + 0.004, a - 0.004, z, mat)
+    w = 0.17; zc = z + 0.0008                                  # camino de mesa
+    P.piso(-h, h, -w, w, zc, acento)
+    for u in (-1, 1): P.piso(-h, h, *sorted((u * (w - 0.022), u * (w - 0.012))), zc + 0.0006, "laton")
+    for u in (-1, 1):
+        def cae(v, dy=0.0, w0=-w, w1=w): return [(u * (h + 0.0105 + v * (0.018 + 0.006 * math.sin(9 * q + 1)) + dy), (w0 + (w1 - w0) * q) * u, z + 0.0008 - 0.20 * v) for q in [i / 6 for i in range(7)]]
+        tira(P, [cae(1.0), cae(0.5), cae(0.06), [(u * h, y, zc) for _, y, _ in cae(0)]], acento); tira(P, [cae(1.0, 0.0012), cae(0.94, 0.0012)], "laton")
+        for i in range(9): y = u * (-w + 0.02 + (2 * w - 0.04) * i / 8); P.caja(u * (h + 0.030) - 0.004, u * (h + 0.030) + 0.004, y - 0.006, y + 0.006, z - 0.235, z - 0.198, acento)      # flecos
+
+
 def mesa_villa(P, x=0, y=0, z=0, largo=2.8, ancho=1.05, rz=0.0, sillas=3, mat="nogal", tela="tela_arena", puesto="puesto_cena", centro="villa_comedor_centro", var=None, vars_puesto=None,
                cubierta=None, mantel=False, tarjetas=False):
     """Mesa de comedor servida: cubierta de cantos matados a 74 cm sobre dos pedestales, sillas tapizadas, un puesto
@@ -1875,7 +1906,8 @@ def mesa_villa(P, x=0, y=0, z=0, largo=2.8, ancho=1.05, rz=0.0, sillas=3, mat="n
     sombra(P, -h + 0.1, h - 0.1, -a + 0.1, a - 0.1, m=0.3)
     P.bloque(-h, h, -a, a, 0.70, 0.74, cubierta or mat, r=0.010)
     P.caja(-h + 0.12, h - 0.12, -a + 0.12, a - 0.12, 0.665, 0.70, mat, sin="zZ")
-    if mantel:                                                 # mantel largo de lino con caída de 28 cm
+    if isinstance(mantel, str): mantel_lino(P, h + 0.012, a + 0.012, 0.7415, mantel)      # mantel de lino con caída, pliegues y camino del color que se diga
+    elif mantel:                                               # mantel largo de lino con caída de 28 cm
         P.caja(-h - 0.012, h + 0.012, -a - 0.012, a + 0.012, 0.735, 0.7415, "tela_blanca", sin="z")
         for f, u in ((frente, 1), (atras, -1)):
             f(P, -h - 0.012, h + 0.012, u * (a + 0.013), 0.46, 0.741, "tela_blanca")

@@ -1,10 +1,19 @@
-#!/bin/sh
+#!/bin/bash
 # RLR · Isla La Encantada — Ricardo López Reyero
-# Todas las comprobaciones de una vez, una tras otra. Termina en error si alguna falla.
-#   ISLA_GPU=1 sh herramientas/pruebas/todo.sh
+# Todas las comprobaciones de una vez. Termina en error si alguna falla.
+#   ISLA_GPU=1 bash herramientas/pruebas/todo.sh      una tras otra (en la Mac: así los tiempos son de verdad)
+#   VARIAS=5 bash herramientas/pruebas/todo.sh        cinco a la vez (en una computadora de 16 núcleos); cada una deja lo suyo en $SALIDA
+#   SOLO='yates|usos' bash …                          sólo las que digan eso
 cd "$(dirname "$0")/../.." || exit 1
-mal=0
-corre() { echo; echo "── $1"; shift; "$@" || { echo "✗ FALLÓ"; mal=$((mal + 1)); }; }
+mal=0; n=0; VARIAS=${VARIAS:-1}; SALIDA=${SALIDA:-$(mktemp -d)}; mkdir -p "$SALIDA"; rm -f "$SALIDA"/*.log "$SALIDA"/*.mal
+una() { que=$1; a=$2; shift 2; t=$(date +%s); "$@" > "$a.log" 2>&1 || : > "$a.mal"; echo; echo "── $que · $(($(date +%s) - t)) s"; tail -n 12 "$a.log" | cut -c1-400; [ ! -e "$a.mal" ] || echo "✗ FALLÓ"; }
+corre() {
+  if [ -n "$SOLO" ] && ! echo "$*" | grep -qE "$SOLO"; then return; fi
+  n=$((n + 1)); que=$1; shift; a="$SALIDA/$(printf %02d $n)"
+  if [ "$VARIAS" -le 1 ]; then una "$que" "$a" "$@"; return; fi
+  while [ "$(jobs -r | wc -l)" -ge "$VARIAS" ]; do sleep 1; done
+  una "$que" "$a" "$@" &
+}
 corre "El plano no tiene choques" python3 herramientas/mundo.py revisa
 corre "Las puertas traen todos sus herrajes" node herramientas/pruebas/puertas.cjs
 corre "Cortinas, persianas y ventanales con sus dos botoneras" node herramientas/pruebas/vanos.cjs prueba
@@ -26,5 +35,6 @@ corre "Los números de la portada están al día" node herramientas/censo.cjs re
 corre "Mariposas, aves y búhos" node herramientas/pruebas/fauna.cjs baja
 corre "Computadora" node herramientas/pruebas/mide.cjs alta
 corre "Celular (emulado)" node herramientas/pruebas/mide.cjs baja movil
+wait; mal=$(ls "$SALIDA"/*.mal 2>/dev/null | wc -l | tr -d ' ')
 echo; [ $mal -eq 0 ] && echo "TODO BIEN" || echo "FALLARON $mal"
 exit $mal

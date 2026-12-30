@@ -22,7 +22,8 @@ export function cargaModelo(nombre, ruta = './modelos/') {
         while (p && !/__(base|det|fino|choque)/.test(n)) { n = p.name; p = p.parent; }
         const geo = o.geometry.clone().applyMatrix4(o.matrixWorld);
         const nm = o.material.name;
-        (/__choque/.test(n) ? partes.choque : /__fino/.test(n) ? partes.fino : /__det/.test(n) ? partes.det : partes.base).push({ geo, nombreMat: nm, mat: material(nm) });
+        const piso = /__fino(\d)/.exec(n)?.[1];
+        (/__choque/.test(n) ? partes.choque : /__fino/.test(n) ? partes.fino : /__det/.test(n) ? partes.det : partes.base).push({ geo, nombreMat: nm, mat: material(nm), piso });
       });
       return partes;
     }));
@@ -42,6 +43,8 @@ export function matrizDe(e, n, h, mira = 0, escala = 1, m = new THREE.Matrix4())
  * Siembra un modelo en muchas posiciones. Todo cae en los lotes de la capa (nucleo/lotes.js): un material, una llamada de dibujo.
  *  matrices: Matrix4[] · opciones: { sombra, recibe, choca, det, radioDet, radioFino } (radios en metros)
  *  porCaja: los radios se miden a la caja del modelo y no a su centro (para lo muy largo: un yate se enciende igual por la proa que por la popa)
+ * Lo de adentro puede venir por pisos («fino0», «fino1»…): de ésos sólo se dibuja aquel en que uno está; «fino» a secas (las escaleras) se ve
+ * desde todos, y junto a ella se encienden todos, para que al subir nunca falte el cuarto de arriba.
  * Devuelve { actualiza(camPos) } — enciende el detalle sólo en las copias cercanas.
  */
 export async function siembra(mundo, nombre, matrices, { sombra = true, recibe = true, choca = true, radioDet = 230, radioFino = matrices.length > 10 ? 50 : 100, det = true, porCaja = false } = {}) {
@@ -56,12 +59,15 @@ export async function siembra(mundo, nombre, matrices, { sombra = true, recibe =
   const centros = matrices.map(m => new THREE.Vector3().setFromMatrixPosition(m)), niveles = [];
   const caja = porCaja ? new THREE.Box3() : null, alReves = porCaja ? matrices.map(m => m.clone().invert()) : null;
   if (caja) for (const { geo } of partes.base) { geo.computeBoundingBox(); caja.union(geo.boundingBox); }
-  for (const [parte, radio] of [[partes.det, radioDet], [partes.fino, Math.min(radioFino, radioDet)]]) if (parte.length) niveles.push({ uso: lotes.agrega(parte, matrices, { sombra: sombra && n < 12, recibe, visible: false }), r2: radio * radio, van: new Uint8Array(n) });
+  const cajaDe = parte => { const c = new THREE.Box3(); for (const { geo } of parte) { geo.computeBoundingBox(); c.union(geo.boundingBox); } return c; };
+  const pisos = [...new Set(partes.fino.map(p => p.piso))], paso = pisos.length > 1 ? cajaDe(partes.fino.filter(p => !p.piso)) : null;
+  const grupos = [[partes.det, radioDet], ...pisos.map(q => [partes.fino.filter(p => p.piso === q), Math.min(radioFino, radioDet), q])];
+  for (const [parte, radio, q] of grupos) if (parte.length) niveles.push({ uso: lotes.agrega(parte, matrices, { sombra: sombra && n < 12, recibe, visible: false }), r2: radio * radio, van: new Uint8Array(n), alto: q ? cajaDe(parte) : null });
   return {
     actualiza(camPos) {
       for (let i = 0; i < n; i++) {
         const d = caja ? caja.distanceToPoint(_c.copy(camPos).applyMatrix4(alReves[i])) ** 2 : centros[i].distanceToSquared(camPos);
-        for (const v of niveles) { const si = d < v.r2; if (v.van[i] !== +si) { v.van[i] = +si; v.uso.ve(i, si); } }
+        for (const v of niveles) { const si = d < v.r2 && (!v.alto || (_c.y > v.alto.min.y - 0.7 && _c.y < v.alto.max.y + 0.3) || paso.distanceToPoint(_c) < 1.4); if (v.van[i] !== +si) { v.van[i] = +si; v.uso.ve(i, si); } }
       }
     },
   };

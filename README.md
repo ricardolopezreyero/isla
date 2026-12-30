@@ -125,7 +125,7 @@ Cambiar el mundo — todo está en la [guía del proyecto](docs/18-guia-del-proy
 ```bash
 python3 herramientas/mundo.py mueve lobby 0 20
 python3 herramientas/mundo.py rehaz
-ISLA_GPU=1 sh herramientas/pruebas/todo.sh
+ISLA_GPU=1 bash herramientas/pruebas/todo.sh
 ```
 
 Publicar en isla.capitaltorreon.com:
