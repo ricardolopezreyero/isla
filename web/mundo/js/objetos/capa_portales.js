@@ -13,7 +13,7 @@ import { pintaMapa } from '../interfaz/mapa.js';
 import { respira } from '../nucleo/capa.js';
 
 const _RLR = 'Ricardo López Reyero', VE = 160, ALCANCE = 11, SUBE = 1.7;             // SUBE: cuánto se exagera la altura para que se lea
-const DIA = 0.55, NOCHE = 0.40;                                                          // luz propia del mapa: de día le da la espalda al sol y sin ella no se lee
+const DIA = 1.2, NOCHE = 0.40;                                                          // luz propia del mapa: de día le da la espalda al sol y sin ella no se lee
 const VISTA = { e: -90, n: 190, media: 2290 };                                        // lo que abarca el mapa: toda la isla y mar alrededor para los letreros
 const LETRA = 0.112, FUENTE = '"Didot", "Bodoni MT", "Playfair Display", Georgia, serif';     // m de alto de un renglón
 
@@ -52,13 +52,14 @@ export async function monta(mundo) {
   const fuente = f => { g.font = `600 ${f * LETRA * k}px ${FUENTE}`; }; fuente(1);
   const casillas = acomoda([...lugares].sort((a, b) => Math.hypot(a.e - VISTA.e, a.n - VISTA.n) - Math.hypot(b.e - VISTA.e, b.n - VISTA.n)), map, lado, s => g.measureText(s).width, k); await respira();
   g.strokeStyle = '#f4d9a0'; g.lineWidth = 0.0075 * k; for (const c of casillas) { g.beginPath(); g.moveTo(c.p.x, c.p.y); g.lineTo(c.c.x, c.c.y); g.stroke(); }
-  g.textBaseline = 'middle'; g.textAlign = 'center'; g.shadowColor = '#04222cd0'; g.shadowBlur = 0.045 * k; g.fillStyle = '#fffaf0';
-  for (const c of casillas) for (let v = 0; v < 2; v++) c.renglones.forEach((s, i) => g.fillText(s, c.x + c.w / 2, c.y + 0.015 * k + (i + 0.54) * LETRA * k * 1.08));      // dos veces: la sombra se carga y se lee a pleno sol
-  g.fillStyle = '#f7e3b4'; const tx = 0.835 * lado; fuente(1.25); g.fillText('La Encantada', tx, 0.075 * lado); fuente(0.68); g.fillStyle = '#ffffffe0'; g.fillText('Toca un lugar y viaja', tx, 0.115 * lado);
+  g.textBaseline = 'middle'; g.textAlign = 'center'; g.shadowColor = '#04222cd0'; g.shadowBlur = 0.045 * k; g.fillStyle = '#ffffff'; g.lineJoin = 'round'; g.lineWidth = 0.021 * k; g.strokeStyle = '#063545';
+  const pon = (s, x, y) => { g.strokeText(s, x, y); g.fillText(s, x, y); };                       // con filo oscuro: se lee a pleno sol y a la sombra
+  for (const c of casillas) c.renglones.forEach((s, i) => pon(s, c.x + c.w / 2, c.y + 0.015 * k + (i + 0.54) * LETRA * k * 1.08));
+  g.fillStyle = '#f7e3b4'; const tx = 0.835 * lado; fuente(1.25); pon('La Encantada', tx, 0.075 * lado); fuente(0.68); g.fillStyle = '#ffffffe0'; pon('Toca un lugar y viaja', tx, 0.115 * lado);
   { const x = 0.9 * lado, y = 0.925 * lado, r = 0.17 * k; g.lineWidth = 0.004 * k; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, m = i % 2 ? r * 0.55 : r, s = Math.sin(a), c = -Math.cos(a), q = r * 0.16; for (const [z, col] of [[-1, '#fff4d8'], [1, '#c79a4c']]) { g.fillStyle = col; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.sin(a + z * 0.785) * q, y - Math.cos(a + z * 0.785) * q); g.lineTo(x + s * m, y + c * m); g.fill(); } } fuente(0.85); g.fillStyle = '#fffaf0'; g.fillText('N', x, y - r * 1.42); }
   g.shadowBlur = 0;
   const tx1 = new THREE.CanvasTexture(map.cv); tx1.colorSpace = THREE.SRGBColorSpace; tx1.anisotropy = 8;
-  const brillo = document.createElement('canvas'); brillo.width = brillo.height = 256; { const b = brillo.getContext('2d'), im = b.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const X = (i % 256) / 255 * (map.fino - 1) | 0, Y = (i / 256 | 0) / 255 * (map.fino - 1) | 0; im.data[i * 4 + 1] = map.alturas[Y * map.fino + X] < 0 ? 84 : 200; im.data[i * 4 + 3] = 255; } b.putImageData(im, 0, 0); }
+  const brillo = document.createElement('canvas'); brillo.width = brillo.height = 256; { const b = brillo.getContext('2d'), im = b.createImageData(256, 256); for (let i = 0; i < 65536; i++) { const X = (i % 256) / 255 * (map.fino - 1) | 0, Y = (i / 256 | 0) / 255 * (map.fino - 1) | 0; im.data[i * 4 + 1] = map.alturas[Y * map.fino + X] < 0 ? 185 : 215; im.data[i * 4 + 3] = 255; } b.putImageData(im, 0, 0); }
   const tx2 = new THREE.CanvasTexture(brillo); await respira();
 
   // ── El relieve: derecha +X, arriba +Y y hacia quien lo ve +Z ──
