@@ -302,7 +302,8 @@ class Pieza:
         res = {}
         for clase, a, b, datos in self._anclas:
             d = b.co - a.co
-            fino = 4 if clase in ("regadera", "lavabo", "tina", "ventilador") else 3 if clase == "conjunto" else 2      # el agua se posa sobre el azulejo: al décimo de milímetro; los cubiertos, sobre el mantel: al milímetro
+            nombre = str(datos.get("id", ""))         # al décimo de milímetro: el agua se posa sobre el azulejo y la bisagra en su canto; al milímetro, los cubiertos sobre el mantel
+            fino = 4 if clase in ("regadera", "lavabo", "tina", "ventilador") or nombre.startswith("puerta_") else 3 if clase == "conjunto" else 2
             r = dict(x=round(a.co.x, fino), y=round(a.co.y, fino), z=round(a.co.z, fino))
             if clase != "luz":
                 r["rz"] = round(math.degrees(math.atan2(-d.x, d.y)), 1)

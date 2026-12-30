@@ -2,7 +2,7 @@
 // El obrero del fondo: esculpe el paso inundado por rebanadas de 48 m, en otro hilo, para que la imagen nunca se detenga. De la matemática
 // de fondo_traza.js saca la roca (redes de superficie), le siembra lo que toca a cada tramo (columnas, cristales, raíces, basalto, el barco…)
 // y deja horneada en cada vértice la luz que le llega. Devuelve arreglos listos para la gráfica; no sabe nada de three.js.
-// El mismo archivo es la página y el ayudante:  prepara(alturas)  ·  pide(k, { h, dens }) → Promise<rebanada>
+// El mismo archivo es la página y el ayudante:  prepara(alturas)  ·  pide(k, { h, dens }) → Promise<rebanada>  ·  ruidos() → texturas del sombreador
 // Atributos: aN normal+oclusión · aLuz luz de lo que brilla (raíz, tope 4) + claridad de afuera · aTipo calcita, brasa, brillo propio, clase
 //            (0 roca · 0.5 madera · 1 liso) · aTinte color + aspereza.
 import { campo, fijaAltura, normal, RUTA, N, TRAMOS, LADO, caja, azarDe, vn, fija, suave, deBoca, BOCAS, ESCALERA, PUERTA, C } from './fondo_traza.js';
@@ -312,13 +312,50 @@ function barco(M) {                                              // un velero ch
   { const c = w(1.0, 0.95, -4.0), e = [[ci, 0, -si], [0, 1, 0], [si, 0, ci]]; M.caja(c, e, [0.32, 0.22, 0.5], MADERA, [0.36, 0.24, 0.15, 0.7]); for (const q of [-0.32, 0, 0.32]) M.caja([c[0] + e[2][0] * q, c[1], c[2] + e[2][2] * q], e, [0.335, 0.235, 0.03], LISO, [0.9, 0.66, 0.26, 0.2]); const f = w(1.0, 1.55, -4.0); M.bola([f[0], f[1] + 0.2, f[2]], 0.13, [0, 0, 1, 1], [1.5, 0.92, 0.42, 0.2], { a: 9, b: 7 }); M.caja([f[0], f[1] + 0.38, f[2]], e, [0.09, 0.02, 0.09], LISO, [0.5, 0.36, 0.18, 0.4]); M.caja([f[0], f[1] + 0.05, f[2]], e, [0.10, 0.025, 0.10], LISO, [0.5, 0.36, 0.18, 0.4]); }
 }
 
+/** Corta lo que se pasa de la puerta de arriba (de ahí para allá la pared es de la capa de al lado), con orilla irregular. Se corta aquí y no en el
+ *  sombreador: un `discard` obliga a la gráfica a pintar también todo lo que queda tapado. */
+function recorta(M) {
+  const P = M.p, f = i => P[i * 3] - PUERTA - 0.25 * Math.sin(P[i * 3 + 1] * 5 + P[i * 3 + 2] * 3), nuevo = [], corte = (a, b) => { const u = f(a) / (f(a) - f(b)), m = (A, n, i = a, j = b) => Array.from({ length: n }, (_, q) => A[i * n + q] + (A[j * n + q] - A[i * n + q]) * u); return M.v(...m(P, 3), ...m(M.n, 3), m(M.t, 4), m(M.c, 4)); };
+  for (let q = 0; q < M.ix.length; q += 3) {
+    const t = [M.ix[q], M.ix[q + 1], M.ix[q + 2]], d = t.map(f); if (d.every(v => v >= 0) || t.some(i => P[i * 3 + 1] <= 15)) { nuevo.push(...t); continue; } if (d.every(v => v < 0)) continue;
+    const L = []; for (let e = 0; e < 3; e++) { const a = t[e], b = t[(e + 1) % 3]; if (d[e] >= 0) L.push(a); if ((d[e] >= 0) !== (d[(e + 1) % 3] >= 0)) L.push(corte(a, b)); } for (let e = 1; e < L.length - 1; e++) nuevo.push(L[0], L[e], L[e + 1]);
+  }
+  M.ix = nuevo;
+}
+
 // ── Una rebanada completa ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 export function esculpe(k, { h = 0.6, dens = 1 } = {}) {
   const t0 = performance.now(), M = new Masa(), Q = new Masa(), H = new Masa(), peces = [], F = [];
   for (let i = 0; i < N; i++) if (Z[i] > k * LADO - 22 && Z[i] < (k + 1) * LADO + 22) F.push(...focos(i));
-  const t1 = performance.now(); roca(k, h, M); const t2 = performance.now(), nr = M.ix.length / 3; siembra(k, dens, M, Q, H, peces); const t3 = performance.now();
+  const t1 = performance.now(); roca(k, h, M); const t2 = performance.now(), nr = M.ix.length / 3; siembra(k, dens, M, Q, H, peces); if (k * LADO < 560 && (k + 1) * LADO > 500) recorta(M); const t3 = performance.now();
   const r = { k, roca: M.empaca(F, true), cristal: Q.empaca(F, false), haz: H.empaca([], false), peces, tris: [nr, M.ix.length / 3 - nr, Q.ix.length / 3] };
   r.ms = [t1 - t0, t2 - t1, t3 - t2, performance.now() - t3].map(v => v | 0); return r;
+}
+
+// ── Los ruidos del sombreador ───────────────────────────────────────────────────────────────────────────────────────────────────────
+/** Tres cubos de 64³ × 4 bytes que se repiten sin costura (fondo_material.js los lee en vez de calcular ruido por pixel):
+ *  suelto  cuatro valores al azar por esquina
+ *  onda    ruido suave en 16 celdas: altura, y su pendiente en x y en z (el tercer eje es el tiempo)
+ *  grieta  para cada cuarto de celda, cuáles son las cuatro placas más próximas (número 0…26 de vecina); el centro de cada placa sale de `suelto` */
+export function ruidos() {
+  const L = 64, r = azarDe(4242), suelto = new Uint8Array(L ** 3 * 4), onda = new Uint8Array(L ** 3 * 4), grieta = new Uint8Array(L ** 3 * 4), s = t => t * t * (3 - 2 * t), ds = t => 6 * t * (1 - t);
+  for (let i = 0; i < suelto.length; i++) suelto[i] = r() * 256;
+  const val = (x, y, z) => suelto[((x & 15) + 20 + ((y & 15) + 20) * L + ((z & 15) + 20) * L * L) * 4] / 255, byte = v => Math.round(fija(v, 0, 1) * 255);
+  for (let k = 0, q = 0; k < L; k++) for (let j = 0; j < L; j++) for (let i = 0; i < L; i++, q += 4) {
+    const x = i >> 2, y = j >> 2, z = k >> 2, a = ((i & 3) + 0.5) / 4, b = ((j & 3) + 0.5) / 4, u = s(a), v = s(b), w = s(((k & 3) + 0.5) / 4), e = (p, o) => val(x + p, y + o, z) * (1 - w) + val(x + p, y + o, z + 1) * w, A = e(0, 0), B = e(1, 0), C1 = e(0, 1), D = e(1, 1);
+    onda[q] = byte((A * (1 - u) + B * u) * (1 - v) + (C1 * (1 - u) + D * u) * v); onda[q + 1] = byte(((B - A) * (1 - v) + (D - C1) * v) * ds(a) / 3.2 + 0.5); onda[q + 2] = byte(((C1 - A) * (1 - u) + (D - B) * u) * ds(b) / 3.2 + 0.5); onda[q + 3] = 255;
+  }
+  const cen = new Float32Array(16 ** 3 * 3); for (let k = 0, q = 0; k < 16; k++) for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) for (let e = 0; e < 3; e++) cen[q++] = 0.08 + 0.84 * s(suelto[(i + j * L + k * L * L) * 4 + e] / 255);
+  const D4 = [0, 0, 0, 0], I4 = [0, 0, 0, 0];
+  for (let k = 0, q = 0; k < L; k++) for (let j = 0; j < L; j++) for (let i = 0; i < L; i++, q += 4) {
+    const x = (i & 3) / 4 + 0.125, y = (j & 3) / 4 + 0.125, z = (k & 3) / 4 + 0.125; D4.fill(99);
+    for (let m = 0; m < 27; m++) {
+      const ox = m % 3 - 1, oy = ((m / 3) | 0) % 3 - 1, oz = ((m / 9) | 0) - 1, c = (((i >> 2) + ox & 15) + ((j >> 2) + oy & 15) * 16 + ((k >> 2) + oz & 15) * 256) * 3, d = (ox + cen[c] - x) ** 2 + (oy + cen[c + 1] - y) ** 2 + (oz + cen[c + 2] - z) ** 2;
+      if (d >= D4[3]) continue; let e = 3; while (e > 0 && D4[e - 1] > d) { D4[e] = D4[e - 1]; I4[e] = I4[e - 1]; e--; } D4[e] = d; I4[e] = m;
+    }
+    grieta.set(I4, q);
+  }
+  return { suelto, onda, grieta };
 }
 
 // ── Página y ayudante ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -331,6 +368,7 @@ export function conRecortes(R) {
 const ayudante = typeof window === 'undefined' && typeof self !== 'undefined' && typeof self.postMessage === 'function';
 if (ayudante) self.onmessage = ({ data: d }) => {
   if (d.recortes) return conRecortes(d.recortes);
+  if (d.k === 'ruidos') { const q = ruidos(); return self.postMessage({ k: d.k, ...q }, [q.suelto.buffer, q.onda.buffer, q.grieta.buffer]); }
   const r = esculpe(d.k, d); const T = []; for (const g of [r.roca, r.cristal, r.haz]) if (g) T.push(g.pos.buffer, g.n8.buffer, g.l8.buffer, g.t8.buffer, g.c8.buffer, g.ix.buffer);
   self.postMessage(r, T);
 };

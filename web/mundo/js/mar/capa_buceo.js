@@ -5,6 +5,7 @@
 //   fondo_obrero.js    esculpe cada pedazo en otro hilo, sin detener la imagen               fondo_material.js  cómo se ve
 // Sólo existe lo de junto: unos pedazos de 48 m adelante y atrás. Lejos de las bocas no hay nada en la escena y esto cuesta casi cero.
 // Adentro se apaga lo de arriba (selva, edificios, mar): no se ve desde ahí y así todo el equipo es para la roca.
+// Nada se enseña sin que la gráfica ya lo haya dibujado una vez en un blanco de 4 pixeles (calienta()): se hace al acercarse a una estación.
 //   ?buceo=1  empieza con el equipo puesto     Prueba: node herramientas/pruebas/buceo.cjs
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -97,7 +98,7 @@ export async function monta(mundo) {
   }
 
   // ── Los pedazos del paso ──
-  const vivos = new Map(), pedidos = new Set(); let centro = null, obrero = false, tVentana = 0;
+  const vivos = new Map(), pedidos = new Set(); let centro = null, tVentana = 0;
   const FORMA_PEZ = (() => {                                   // un pez de 26 triángulos: cuerpo de gota, cola y dos aletas
     const p = [], n = [], ix = [], E = [[-0.42, 0.012, 0.045], [-0.24, 0.045, 0.085], [0.0, 0.075, 0.15], [0.24, 0.07, 0.13], [0.42, 0.035, 0.06], [0.5, 0.006, 0.01]];
     for (const [z, a, b] of E) for (const [u, w] of [[0, 1], [1, 0.15], [0, -1], [-1, 0.15]]) { p.push(a * u, b * w, z); const l = Math.hypot(u / a, w / b) || 1; n.push(u / a / l, w / b / l, 0); }
@@ -118,21 +119,47 @@ export async function monta(mundo) {
     if (!d) return null; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(d.pos, 3)); for (const [a, x] of [['aN', d.n8], ['aLuz', d.l8], ['aTipo', d.t8], ['aTinte', d.c8]]) g.setAttribute(a, new THREE.BufferAttribute(x, 4, true));
     g.setIndex(new THREE.BufferAttribute(d.ix, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = 'fondo:' + nombre; m.matrixAutoUpdate = false; return m;
   }
-  const laminas = []; { const pon = (x, z, r, y, tono, cielo) => { const m = M.lamina.clone(); m.uniforms = { ...M.lamina.uniforms, uTono: { value: new THREE.Color(...tono) }, uCielo: { value: new THREE.Color(...cielo) } }; const g = new THREE.CircleGeometry(r, 40); g.rotateX(-Math.PI / 2); const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = 3; o.name = 'agua quieta'; o.k = [Math.floor((z - r) / LADO), Math.floor((z + r) / LADO)]; o.visible = false; laminas.push(o); };
-    pon(GRUTA.x, GRUTA.z, GRUTA.r + 1.5, 0, [0.02, 0.42, 0.46], [0.62, 0.40, 0.20]); for (const c of CAMARAS) pon(c.x, c.z, c.r, c.nivel, c.x === 121 ? [0.10, 0.055, 0.045] : [0.03, 0.34, 0.42], c.x === 121 ? [0.34, 0.095, 0.030] : [0.44, 0.40, 0.30]); }
+  const laminas = []; {                                         // todas con el mismo material: el color de cada una va en sus vértices
+    const pon = (x, z, r, y, tono, cielo) => {
+      const g = new THREE.CircleGeometry(r, 40), m = g.getAttribute('position').count, de = q => new THREE.BufferAttribute(new Float32Array(m * 3).map((_, i) => q[i % 3]), 3); g.rotateX(-Math.PI / 2); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g.setAttribute('aTono', de(tono)); g.setAttribute('aCielo', de(cielo));
+      const o = new THREE.Mesh(g, M.lamina); o.position.set(x, y, z); o.renderOrder = 3; o.name = 'agua quieta'; o.k = [Math.floor((z - r) / LADO), Math.floor((z + r) / LADO)]; laminas.push(o);
+    };
+    pon(GRUTA.x, GRUTA.z, GRUTA.r + 1.5, 0, [0.02, 0.42, 0.46], [0.62, 0.40, 0.20]); for (const c of CAMARAS) pon(c.x, c.z, c.r, c.nivel, c.x === 121 ? [0.10, 0.055, 0.045] : [0.03, 0.34, 0.42], c.x === 121 ? [0.34, 0.095, 0.030] : [0.44, 0.40, 0.30]);
+  }
+
+  // ── Calentar ── Preparar un programa (estrena) no basta: hay gráficas que terminan de armarlo la primera vez que se dibuja, y eso detenía la
+  // imagen. Aquí cada material se dibuja una vez, uno cada tantos cuadros, en un blanco de 4 pixeles igual por dentro al del cuadro de verdad.
+  const olla = new THREE.Scene(), porHervir = []; olla.fog = mundo.raiz.fog; let caliente = null, chico = null, turno = 0, hirvio = null;
+  function calienta() {
+    return caliente ||= (async () => {
+      prepara(altura); const R = await pide('ruidos'), T3 = (d, f) => { const t = new THREE.Data3DTexture(d, 64, 64, 64); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.minFilter = t.magFilter = f; t.unpackAlignment = 4; t.needsUpdate = true; return t; };
+      U.tRuido.value = T3(R.suelto, THREE.LinearFilter); U.tOnda.value = T3(R.onda, THREE.LinearFilter); U.tGrieta.value = T3(R.grieta, THREE.NearestFilter);
+      for (const t of [U.tRuido.value, U.tOnda.value, U.tGrieta.value]) { renderer.initTexture(t); await new Promise(q => setTimeout(q, 30)); }
+      const uno = { pos: new Float32Array(9), n8: new Int8Array(12), l8: new Uint8Array(12), t8: new Uint8Array(12), c8: new Uint8Array(12), ix: new Uint16Array([0, 1, 2]) }, c = new THREE.BufferGeometry(); for (const a of ['position', 'normal', 'color']) c.setAttribute(a, new THREE.BufferAttribute(new Float32Array(9), 3)); c.setIndex([0, 1, 2]);
+      const L = [malla(uno, M.roca, 'roca'), laminas[0], malla(uno, M.cristal, 'cristal'), malla(uno, M.haz, 'haz'), banco([{ que: 'plata', x: 0, y: 0, z: 0, r: 1, s: 1 }], 0), new THREE.Mesh(c, materialCosa('laton')), boveda]; for (const o of L) { o.frustumCulled = false; o.visible = true; olla.add(o); }
+      await mundo.estrena(olla); if (muerta) return; porHervir.push(...L); await new Promise(q => { hirvio = q; });
+      for (const l of laminas) { l.visible = false; l.frustumCulled = true; grupo.add(l); } boveda.visible = false; grupo.add(boveda);      // los demás se quedan en la olla: mientras alguien los tenga, su programa no se tira
+      conLaminas = true;
+    })().catch(err => { caliente = null; console.error('[buceo] calentar', err); throw err; });
+  }
+  /** Un material por turno; se llama antes de dibujar el cuadro. */
+  function hierve() {
+    if (!porHervir.length || ++turno % 5) return; const o = porHervir.shift(), V = mundo.revelado; if (V && !chico) { const fondo = new THREE.DepthTexture(4, 4, THREE.FloatType); fondo.minFilter = fondo.magFilter = THREE.NearestFilter; chico = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: true, depthTexture: fondo, samples: V.luz.samples, generateMipmaps: false }); }
+    for (const q of olla.children) q.visible = q === o; const antes = renderer.getRenderTarget(); renderer.setRenderTarget(chico); renderer.render(olla, cam); renderer.setRenderTarget(antes);
+    if (!porHervir.length) { chico?.depthTexture.dispose(); chico?.dispose(); chico = null; hirvio(); }
+  }
   let conLaminas = false;
   /** Pide, uno por uno, los pedazos que hacen falta alrededor de k, y suelta los que quedaron atrás. */
   function ventana(k) {
     if (k === null) { if (centro === null) return; centro = null; for (const [q, g] of vivos) tira(q, g); if (conLaminas) for (const l of laminas) l.visible = false; return; }
-    centro = k; if (!obrero) { obrero = true; prepara(altura); }
-    if (!conLaminas) { conLaminas = true; const g = new THREE.Group(); g.add(...laminas); for (const l of laminas) l.visible = true; mundo.estrena(g).then(() => { for (const l of laminas) { l.visible = false; grupo.add(l); } }); }
+    centro = k; calienta().catch(() => {});
     for (const [q, g] of vivos) if (Math.abs(q - k) > cal.ve + 1) tira(q, g);
     if (pedidos.size) return;                                    // de uno en uno, primero el de aquí
     for (let d = 0; d <= cal.ve; d++) for (const s of d ? [adelante, -adelante] : [0]) { const q = k + d * s; if (q < K0 || q > K1 || vivos.has(q)) continue; return trae(q); }
   }
   let adelante = -1;                                             // −1 hacia el norte, +1 hacia el sur: lo de enfrente se arma primero
   async function trae(q) {
-    pedidos.add(q); const r = await pide(q, { h: cal.h, dens: cal.dens }); if (muerta) return;
+    pedidos.add(q); let r; try { r = (await Promise.all([pide(q, { h: cal.h, dens: cal.dens }), calienta()]))[0]; } catch { pedidos.delete(q); return; } if (muerta) return;
     const g = new THREE.Group(); g.name = 'fondo ' + q; g.tris = r.tris; g.add(...[malla(r.roca, M.roca, 'roca'), malla(r.cristal, M.cristal, 'cristal'), malla(r.haz, M.haz, 'haz'), banco(r.peces, q)].filter(Boolean)); g.children.forEach(m => { if (m.material === M.haz) m.renderOrder = 5; });
     await mundo.estrena(g); pedidos.delete(q); if (muerta || centro === null || Math.abs(q - centro) > cal.ve + 1) return suelta(g); vivos.set(q, g); grupo.add(g); tVentana = 0;
   }
@@ -144,15 +171,16 @@ export async function monta(mundo) {
   // Adentro, al fondo de todo hay una bóveda del color del agua: si algo falta por armarse se ve lejanía, no el cielo
   const boveda = new THREE.Mesh(new THREE.SphereGeometry(300, 12, 8), new THREE.ShaderMaterial({ side: THREE.BackSide, transparent: true, depthWrite: false, uniforms: { uCol: { value: new THREE.Color() } }, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `uniform vec3 uCol; void main(){ gl_FragColor = vec4(uCol, 1.0);
     #include <colorspace_fragment>
-    }` })); boveda.frustumCulled = false; boveda.renderOrder = -0.45; boveda.visible = false; grupo.add(boveda);
+    }` })); boveda.frustumCulled = false; boveda.renderOrder = -0.45; boveda.visible = false;
 
-  // ── Adentro se apaga lo de arriba ──
-  const QUEDAN = new Set(['mar', 'sonido', 'yo', 'usos', 'buceo', 'charla', 'cuevas']), apagadas = []; let hondo = false, nivelApaga = 0;
-  /** 0 todo · 1 ya entre la piedra pero con la boca a la vista (quedan el fondo, el mar y el arrecife) · 2 sólo el paso. */
+  // ── Adentro se apaga lo de arriba ── (las luces no: si cambia cuántas hay, three rehace los programas de todo lo que se ilumina)
+  const QUEDAN = new Set(['mar', 'luces', 'sonido', 'yo', 'usos', 'buceo', 'charla', 'cuevas']), apagadas = []; let hondo = false, nivelApaga = 0, nubes = null;
+  /** 0 todo · 1 a más de seis metros de hondo junto a una boca, o ya entre la piedra con la boca a la vista: quedan el fondo, el mar y el arrecife (la
+   *  superficie, vista desde abajo, no deja ver nada de lo que hay en tierra) · 2 sólo el paso. */
   function apaga(n) {
     if (n === nivelApaga) return; const si = n > 0; if (si && nivelApaga) apaga(0); nivelApaga = n; hondo = n === 2;
-    if (si) { apagadas.length = 0; for (const q of mundo.montador.vivas.values()) if (q.grupo.visible && !QUEDAN.has(q.nombre) && !(n === 1 && (q.nombre === 'terreno' || q.nombre === 'arrecife'))) { q.grupo.visible = false; apagadas.push(q.grupo); } renderer.shadowMap.autoUpdate = false; }
-    else { for (const g of apagadas) g.visible = true; apagadas.length = 0; renderer.shadowMap.autoUpdate = true; mundo.sombras?.marca(); if (mar?.malla) mar.malla.visible = true; const c = mundo.montador.vivas.get('cuevas'); if (c) c.grupo.visible = true; }
+    if (si) { apagadas.length = 0; for (const q of mundo.montador.vivas.values()) if (q.grupo.visible && !QUEDAN.has(q.nombre) && !(n === 1 && (q.nombre === 'terreno' || q.nombre === 'arrecife'))) { q.grupo.visible = false; apagadas.push(q.grupo); } renderer.shadowMap.autoUpdate = false; nubes = amb.nubes || nubes; if (nubes) { nubes.cima.visible = false; amb.nubes = null; } }      // desde aquí no hay cielo que ver: que la gráfica no siga calculando nubes
+    else { for (const g of apagadas) g.visible = true; apagadas.length = 0; if (nubes) { amb.nubes = nubes; nubes = null; amb.nubes.fija(amb); } renderer.shadowMap.autoUpdate = true; mundo.sombras?.marca(); if (mar?.malla) mar.malla.visible = true; const c = mundo.montador.vivas.get('cuevas'); if (c) c.grupo.visible = true; }
   }
 
   // ── Respiración: entra el aire, sale en burbujas ──
@@ -181,15 +209,16 @@ export async function monta(mundo) {
         if (enRoca) k = Math.floor(z / LADO); else if (d < 95 && y < 2.5) k = z > 0 ? KB[0][d < 20 && z < BOCAS[0].z ? 0 : 1] : KB[1][d < 20 && z > BOCAS[1].z ? 1 : 0];
         else if (z > 495 && z < 580 && x > 4 && x < 75 && y > 15 && y < 32 && mundo.capas.cuevas?.dentro === 'lago') k = KGRUTA[1];
         if (k !== null && centro !== null && k !== centro) adelante = Math.sign(k - centro) || adelante;
+        if (!caliente && (buzo.equipo || y < 8 && d < 260 || mundo.capas.cuevas?.dentro === 'lago' || secas.some(s => Math.hypot(x - s.pos.x, z - s.pos.z) < 60))) calienta().catch(() => {});
         ventana(k === null ? null : fija(k, K0, K1)); if (k !== null && Math.abs(k - KGRUTA[1]) <= cal.ve + 1) traeEstacion();
       }
       for (let i = 0; i < 2; i++) if (pozos) { const b = BOCAS[i], si = listos(KB[i]) && y < 3; pozos[i].set(b.x, b.z, si ? b.r + 0.9 : 0); for (const q of KB[i]) { const g = vivos.get(q); if (g) g.visible = listos(KB[i]) || enRoca; } }
       const abre = listos(KGRUTA); if (abre !== puerta) { puerta = abre; mundo.capas.cuevas?.nicho?.(abre); }
-      if (enGruta) enGruta.visible = enRoca && z > 470 && z < 600;
-      for (const l of laminas) l.visible = conLaminas && l.parent === grupo && (vivos.has(l.k[0]) || vivos.has(l.k[1])) && Math.abs(l.position.z - z) < 70 && l.position.distanceTo(p) < 90;
+      hierve(); if (enGruta) enGruta.visible = enRoca && z > 470 && z < 600;
+      for (const l of laminas) l.visible = conLaminas && (vivos.has(l.k[0]) || vivos.has(l.k[1])) && Math.abs(l.position.z - z) < 70 && l.position.distanceTo(p) < 90;
 
       // Apagar lo de arriba a unos metros de la boca, cuando ya no se alcanza a ver afuera
-      apaga(!enRoca ? 0 : d > (nivelApaga === 2 ? 16 : 19) ? 2 : d < 2 && nivelApaga === 0 ? 0 : d < -4 ? 0 : 1);
+      apaga(!enRoca ? d < 110 && y < (nivelApaga ? -4.5 : -6) ? 1 : 0 : d > (nivelApaga === 2 ? 16 : 19) ? 2 : y > -6 && nivelApaga === 0 ? 0 : 1);
       if (hondo) { if (mar?.malla) mar.malla.visible = false; if (sub) sub.sabana.visible = false; const c = mundo.montador.vivas.get('cuevas'); if (c) c.grupo.visible = z > 505 && z < 562 && y > 8; }
       if (dentro !== antes) { pinta(); if (dentro) buzo.equipo || pinta(); }
 

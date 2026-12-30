@@ -54,6 +54,26 @@ A [lleva_toallas] Toalla seca, recién salida del sol.
 B [mano_corazon] Está calientita.
 A [asiente] Es el mejor invento del mundo.
 
+# servicio alberca
+B [ven_aca] ¿Tendrá una almohadita para la hamaca?
+A [lleva_toallas] Dos: una para la cabeza y otra por si se queda dormido.
+B [rie] Me conoce muy bien.
+
+# servicio alberca dia
+A [pase_usted] Este sombrero lo tejieron aquí en la isla.
+B [se_tapa_sol] Justo lo que me hacía falta.
+A [asiente] Le queda mejor que a mí, y eso me duele tantito.
+
+# servicio mesa noche
+A [pase_usted] ¿Le acerco una cobija? Ya empezó la brisa.
+B [mano_corazon] Por favor. Pensé que sólo yo tenía frío.
+A [reverencia] Para eso las tenemos dobladas junto a la puerta.
+
+# servicio mesa
+A [toma_nota] ¿Un quesito antes del postre?
+B [piensa] ¿Cuál escogería usted?
+A [beso_chef] El de ceniza, con miel. Y luego me cuenta.
+
 # servicio playa dia
 B [mira_alla] ¿Esos que saltan son delfines?
 A [binoculares] A ver… sí. Es la familia de siempre.

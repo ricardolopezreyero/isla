@@ -61,7 +61,7 @@ export function instala() {
   float techoLuz = 1.0, techoAO = 1.0, techoSol = 1.0; vec3 techoVentana = vec3( 0.0 );   // hacia dónde queda el ventanal (y qué tan abierto)
 ${SOMBREADO}
   void bajoTecho( vec3 pVista, vec3 nVista, vec3 sVista ) {
-    if ( uTechosN[ 0 ] < 0.5 ) return;
+    // (sin techos cerca no se sale de aquí: un yate lejos del muelle no tiene techo aproximado, pero sí su luz horneada)
     mat3 aMundo = transpose( mat3( viewMatrix ) );
     vec3 P = aMundo * pVista + cameraPosition, N = aMundo * nVista, S = aMundo * sVista;
     for ( int i = 0; i < ${TOPE}; i ++ ) {

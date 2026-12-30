@@ -1,7 +1,7 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
 # Conjuntos de la familia YATE. Marcos: `yate_nombre` origen en el peto, al pie del letrero (mide 3.0 × 0.68 m), +Y hacia quien lo lee; los de barra y
 # consola, origen en el canto de quien se acerca, +Y hacia el otro lado; de piso → en el piso.
-from lib import conjunto
+from lib import OBJETOS, conjunto
 
 _RLR = "Ricardo López Reyero"
 
@@ -57,10 +57,11 @@ def yate_puesto(c, var):
 
 @conjunto("yate_centro", "Centro de mesa a bordo", variantes="ABC", radio=26, esencial=True, donde="mesa del yate, sobre el camino del propio mantel (el largo en X); origen al centro")
 def yate_centro(c, var):
-    c.pon("centro_flores_bajo" if var != "C" else "cuenco_madera", 0, 0, 0)
+    p = lambda id_, *r, **k: c.pon("villa_" + id_ if "villa_" + id_ in OBJETOS else id_, *r, **k)      # el centro largo de las villas, sin su camino
+    p("centro_flores_bajo" if var != "C" else "cuenco_madera", 0, 0, 0)
     for s in (-1, 1):
-        if var == "A": c.pon("candelabro_triple", s * 0.62, 0, 0)
+        if var == "A": p("candelabro_triple", s * 0.62, 0, 0)
         elif var == "B":
-            for k in (0, 1): c.pon("vela_fanal", s * (0.55 + 0.2 * k), 0.03 * (1 - 2 * k), 0)
-        else: c.pon("velas_pilar", s * 0.55, 0, 0, rz=40 * s)
-    c.pon("salero", 0.98, 0.05, 0); c.pon("pimentero", 0.98, -0.05, 0)
+            for k in (0, 1): p("vela_fanal", s * (0.55 + 0.2 * k), 0.03 * (1 - 2 * k), 0)
+        else: p("velas_pilar", s * 0.55, 0, 0, rz=40 * s)
+    p("salero", 0.98, 0.05, 0); p("pimentero", 0.98, -0.05, 0)

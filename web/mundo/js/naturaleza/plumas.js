@@ -5,12 +5,13 @@
 // Forma: data/aves.json · plumaje: herramientas/fauna/aves.py · conducta: aves.js, pajaritos.js, colibries.js y buhos.js
 //   const v = await volario(mundo, cupo);  v.inicia();  v.pon('garza', …);  v.cierra();      // se vuelve a llenar en cada cuadro
 import * as THREE from 'three';
-import { tabla, textura } from '../nucleo/carga.js';
+import { tabla, textura, respira } from '../nucleo/carga.js';
+import { armaBuho } from './cuerpo_buho.js';
 
 const TAU = Math.PI * 2, lim = (x, a, b) => Math.min(b, Math.max(a, x)), lerp = (a, b, t) => a + (b - a) * t, suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // Partes (aAla.y): el shader mueve cada una a su modo
-const DENTRO = 0, FUERA = 1, PATA = 2, FIJO = 3, COLA = 4, PLEGADA = 5, PARPADO = 6, OJO = 7;
-const POSTURA = { cielo: 0.75, percha: 0.52, colibri: 0.7, buho: 0 };        // cuánto se yergue el cuerpo al posarse (radianes)
+const DENTRO = 0, FUERA = 1, PATA = 2, FIJO = 3, COLA = 4, PLEGADA = 5, PARPADO = 6, OJO = 7;                                     // 8: pluma suelta de búho (no se mueve sola)
+const POSTURA = { cielo: 0.75, percha: 0.52, colibri: 0.7, buho: 1.2 };        // cuánto se yergue el cuerpo al posarse (radianes)
 export const postura = e => e.posada ?? ({ gaviota: 0.1, garza: 0, aguila: 1.0, paloma: 0.4, pelicano: 0.3 }[e.id] ?? POSTURA[e.clase]);
 
 /** El cuerpo como función: surf(u, v) → punto y normal. u de la cola al pico, v del lomo al vientre (las mismas medidas con que se pintó). */
@@ -52,51 +53,54 @@ const NADA = [0, FIJO, 0, 0], ZONA = { cuerpo: [0, 0, 1, 160 / 512], ala: [0, 19
 const en = (z, x, y) => { const [a, b, w, h] = ZONA[z], o = 2.5 / 512; return [a + o + lim(x, 0, 1) * (w - 2 * o), b + o + lim(y, 0, 1) * (h - 2 * o)]; }, parche = (k, x = 0.5, y = 0.5) => [(k * 32 + 3 + x * 26) / 512, (160 + 3 + y * 26) / 512];
 const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norma = a => { const l = Math.hypot(...a) || 1; return a.map(x => x / l); };
 
-/** Arma un ave. fino: 1 de cerca, 0 de lejos. pie: la postura parada (garza). */
-function arma(e, celda, fino, pie) {
-  const M = new Malla(celda), forma = pie ? { ...e, ...e.pie, patasAtras: 0 } : e, buho = e.clase === 'buho', S = superficie(forma.cuerpo, forma.cuello, forma.pico), piv = forma.cuerpo[forma.cuello], [, pivY] = piv, pivZ = buho ? 0.0 : piv[0];
-  const cabeza = u => [buho ? suave(0.46, 0.56, u) : suave(0.45, 0.66, u), pivY, pivZ], us = [], N = fino ? (buho ? 26 : 30) : 8, lados = fino ? 14 : 6;
-  for (let i = 0; i <= N; i++) { const t = i / N; us.push(fino ? (buho ? t : t < 0.4 ? t / 0.4 * 0.5 : t < 0.76 ? 0.5 + (t - 0.4) / 0.36 * 0.32 : 0.82 + (t - 0.76) / 0.24 * 0.18) : [0, 0.12, 0.28, 0.44, 0.58, 0.71, 0.82, 0.91, 1][i]); }
-  M.rejilla(us.map(u => Array.from({ length: lados + 1 }, (_, k) => { const an = k / lados * TAU, q = S.surf(u, an); return M.v(q.p, q.n, en('cuerpo', u, k <= lados / 2 ? an / Math.PI : 2 - an / Math.PI), NADA, cabeza(u)); })));
-  // Alas abiertas: del hombro a la punta, combadas; se doblan en el codo
+/** Alas abiertas: del hombro a la punta, combadas; se doblan en el codo. */
+function alasAbiertas(M, e, fino) {
   const sec = e.ala.sec, hx = sec[0][0], xc = sec[e.ala.codo][0], xp = sec.at(-1)[0], nc = fino ? 4 : 1, cortes = fino ? 2 : 1;
-  if (!pie) for (const lado of [1, -1]) {
+  for (const lado of [1, -1]) {
     const f = []; for (let j = 0; j < sec.length - 1; j++) for (let k = 0; k < cortes + (j === sec.length - 2 ? 1 : 0); k++) {
       const t = k / cortes, [x, a, b] = [0, 1, 2].map(q => lerp(sec[j][q], sec[j + 1][q], t)), s = (x - hx) / (xp - hx), fila = [];
       for (let c = 0; c <= nc; c++) { const w = c / nc, comba = (a - b) * 0.11 * 4 * w * (1 - w) * (1 - 0.6 * s) - (a - b) * 0.05 * w; fila.push(M.v([lado * x, e.ala.y + comba, lerp(a, b, w)], norma([0, 1, -(0.5 - w) * 0.35 * -1]), en('ala', s, w), [lado, x > xc + 1e-6 ? FUERA : DENTRO, hx, xc])); }
       f.push(fila);
     } M.rejilla(f);
   }
+}
+
+/** Arma un ave. fino: 1 de cerca, 0 de lejos. pie: la postura parada (garza). */
+function arma(e, celda, fino, pie, D) {
+  const M = new Malla(celda); if (e.clase === 'buho') { armaBuho(M, e, fino, pie, { celda, caras: D.caras, sueltas: D.sueltas, en, parche, alas: () => alasAbiertas(M, e, fino) }); return M.geo(); }
+  const forma = pie ? { ...e, ...e.pie, patasAtras: 0 } : e, S = superficie(forma.cuerpo, forma.cuello, forma.pico), piv = forma.cuerpo[forma.cuello], [, pivY] = piv, pivZ = piv[0];
+  const cabeza = u => [suave(0.45, 0.66, u), pivY, pivZ], us = [], N = fino ? 30 : 8, lados = fino ? 14 : 6;
+  for (let i = 0; i <= N; i++) { const t = i / N; us.push(fino ? (t < 0.4 ? t / 0.4 * 0.5 : t < 0.76 ? 0.5 + (t - 0.4) / 0.36 * 0.32 : 0.82 + (t - 0.76) / 0.24 * 0.18) : [0, 0.12, 0.28, 0.44, 0.58, 0.71, 0.82, 0.91, 1][i]); }
+  M.rejilla(us.map(u => Array.from({ length: lados + 1 }, (_, k) => { const an = k / lados * TAU, q = S.surf(u, an); return M.v(q.p, q.n, en('cuerpo', u, k <= lados / 2 ? an / Math.PI : 2 - an / Math.PI), NADA, cabeza(u)); })));
+  if (!pie) alasAbiertas(M, e, fino);
   // Ala plegada: una concha pegada al costado que sigue la forma del cuerpo y sale un poco más allá de la rabadilla
   const rm = Math.max(...forma.cuerpo.map(r => r[2])), largo = Math.hypot(forma.cuerpo[forma.cuello][0] - forma.cuerpo[0][0], forma.cuerpo[forma.cuello][1] - forma.cuerpo[0][1]), ns = fino ? 9 : 3, nw = fino ? 5 : 1, base = S.en(0.03), aba = S.en(0.0), dir = norma([0, aba[1] - S.en(0.15)[1], aba[0] - S.en(0.15)[0]]);
   if (e.clase !== 'cielo' || forma.patas) for (const lado of [1, -1]) {
     const f = []; for (let i = 0; i <= ns; i++) {
-      const s = i / ns, q = Math.max(0, (s - 0.62) / 0.38), u = lerp(buho ? 0.47 : 0.45, 0.03, Math.min(1, s / 0.62)), fila = [];
+      const s = i / ns, q = Math.max(0, (s - 0.62) / 0.38), u = lerp(0.45, 0.03, Math.min(1, s / 0.62)), fila = [];
       for (let j = 0; j <= nw; j++) {
-        const w = j / nw, v = lerp(lerp(0.13, 0.20, s), lerp(0.72, 0.44, s), w), Q = S.surf(u, v * Math.PI), sale = largo * (buho ? 0.10 : 0.30) * q, x = Math.max(Q.p[0] + rm * 0.05, rm * (0.70 - 0.42 * s) * Math.sin(v * Math.PI + 0.25)) + (w > 0.98 ? -rm * 0.06 : 0);
+        const w = j / nw, v = lerp(lerp(0.13, 0.20, s), lerp(0.72, 0.44, s), w), Q = S.surf(u, v * Math.PI), sale = largo * 0.30 * q, x = Math.max(Q.p[0] + rm * 0.05, rm * (0.70 - 0.42 * s) * Math.sin(v * Math.PI + 0.25)) + (w > 0.98 ? -rm * 0.06 : 0);
         fila.push(M.v([lado * x, Q.p[1] + dir[1] * sale + Q.n[1] * rm * 0.05, Q.p[2] + dir[2] * sale + Q.n[2] * rm * 0.05], norma([lado * (Math.abs(Q.n[0]) + 0.25), Q.n[1], Q.n[2]]), en('plegada', s, w), [lado, PLEGADA, base[1], base[0]]));
       } f.push(fila);
     } M.rejilla(f);
   }
   // Cola: medio abanico por lado; ahorquillada si las de fuera son más largas
-  const [tl, a0, a1, hq] = e.cola, nx = fino ? 4 : 2, nt = fino ? 4 : 1, z0 = lerp(forma.cuerpo[0][0], forma.cuerpo[1][0], 0.6), y0 = lerp(forma.cuerpo[0][1], forma.cuerpo[1][1], 0.6), td = buho || pie ? norma([0, dir[1], dir[2]]) : [0, 0, -1], tn = [0, -td[2], td[1]];
+  const [tl, a0, a1, hq] = e.cola, nx = fino ? 4 : 2, nt = fino ? 4 : 1, z0 = lerp(forma.cuerpo[0][0], forma.cuerpo[1][0], 0.6), y0 = lerp(forma.cuerpo[0][1], forma.cuerpo[1][1], 0.6), td = pie ? norma([0, dir[1], dir[2]]) : [0, 0, -1], tn = [0, -td[2], td[1]];
   for (const lado of [1, -1]) M.rejilla(Array.from({ length: nx + 1 }, (_, i) => { const f = i / nx, l = tl * (hq >= 0 ? 1 - hq + hq * f ** 1.6 : 1 + hq * f ** 1.3); return Array.from({ length: nt + 1 }, (_, j) => { const t = j / nt, an = lerp(a0, a1, t ** 0.8) * f, cae = -0.12 * an * f; return M.v([lado * an, y0 + td[1] * l * t + tn[1] * cae, z0 + td[2] * l * t + tn[2] * cae], norma([lado * 0.25 * f, tn[1], tn[2]]), en('cola', f, t), [0, COLA, 0, 0]); }); }));
-  // Ojos con volumen y párpado; pico de búho, penachos y copete
+  // Ojos con volumen y párpado, y copete
   const media = (c, nz, up, r, k, codigo, cab, gir = 7, alto = 3) => { const lat = norma(cruz(up, nz)), arr = cruz(nz, lat), top = c[1] + r * 0.95, f = []; for (let i = 0; i <= alto; i++) { const a = i / alto * Math.PI / 2, fila = []; for (let j = 0; j <= gir; j++) { const b = j / gir * TAU, x = Math.sin(a) * Math.cos(b), y = Math.sin(a) * Math.sin(b), z = Math.cos(a), d = [0, 1, 2].map(q => lat[q] * x + arr[q] * y + nz[q] * z); fila.push(M.v(d.map((q, w) => c[w] + q * r), d, parche(k, 0.5 + x * 0.5, 0.5 - y * 0.5), [0, codigo, top, 0], cab)); } f.push(fila); } M.rejilla(f); };
   if (fino) {
-    const [uo, vo, ro] = forma.ojo; for (const lado of [1, -1]) { const q = S.surf(uo, vo * Math.PI), nz = norma([lado * q.n[0] * (buho ? 0.55 : 1), q.n[1], q.n[2] + (buho ? 0.3 : 0.12)]), c = [lado * q.p[0], q.p[1], q.p[2]].map((x, i) => x - nz[i] * ro * 0.42), cab = cabeza(1); media(c, nz, [0, 1, 0.001], ro, 0, OJO, cab, 10, 4); media(c, nz, [0, 1, 0.001], ro * 1.10, 2, PARPADO, cab, 8, 3); }
+    const [uo, vo, ro] = forma.ojo; for (const lado of [1, -1]) { const q = S.surf(uo, vo * Math.PI), nz = norma([lado * q.n[0], q.n[1], q.n[2] + 0.12]), c = [lado * q.p[0], q.p[1], q.p[2]].map((x, i) => x - nz[i] * ro * 0.42), cab = cabeza(1); media(c, nz, [0, 1, 0.001], ro, 0, OJO, cab, 10, 4); media(c, nz, [0, 1, 0.001], ro * 1.10, 2, PARPADO, cab, 8, 3); }
   }
   const cono = (b, punta, k) => { const cab = cabeza(1), n = b.length; for (let i = 0; i < n; i++) { const p = b[i], q = b[(i + 1) % n], c = [0, 1, 2].map(j => b.reduce((s, x) => s + x[j], 0) / n), nn = norma(cruz(q.map((x, j) => x - p[j]), punta.map((x, j) => x - p[j]))), fuera = [0, 1, 2].map(j => (p[j] + q[j]) / 2 - c[j]), s = nn[0] * fuera[0] + nn[1] * fuera[1] + nn[2] * fuera[2] < 0 ? -1 : 1, m = nn.map(x => x * s); M.tri(M.v(p, m, parche(k, 0.2, 0.9), NADA, cab), M.v(q, m, parche(k, 0.8, 0.9), NADA, cab), M.v(punta, m, parche(k, 0.5, 0.05), NADA, cab)); } };
-  if (forma.picoBuho) { const [u, l, w] = forma.picoBuho, q = S.surf(u + 0.03, Math.PI), [, y, z] = q.p; cono([[-w * 0.6, y + l * 0.15, z - 0.004], [0, y + l * 0.32, z + l * 0.16], [w * 0.6, y + l * 0.15, z - 0.004], [0, y - l * 0.35, z - 0.002]], [0, y - l * 0.55, z + l * 0.34], 3); }
-  if (forma.penachos) for (const lado of [1, -1]) { const q = S.surf(0.91, 0.46 * Math.PI), [x, y, z] = q.p, l = forma.penachos, w = l * 0.24; cono([[lado * (x - w * 1.2), y + w * 0.4, z + w * 0.8], [lado * (x + w * 0.5), y - w * 0.9, z + w * 0.5], [lado * (x + w * 0.1), y - w * 0.4, z - w]], [lado * (x + l * 0.28), y + l * 0.86, z - l * 0.10], 4); }
   if (forma.copete) { const l = forma.copete, A = S.surf(0.80, 0).p, B = S.surf(0.60, 0).p, C = S.surf(0.71, 0.30 * Math.PI).p, D = S.surf(0.66, 0.34 * Math.PI).p; cono([A, C, D, [0, B[1] - l * 0.12, B[2]], [-D[0], D[1], D[2]], [-C[0], C[1], C[2]]], [0, B[1] + l * 0.86, B[2] - l * 0.30], 4); }
   // Patas: colgando de la percha (se encogen al volar), estiradas hacia atrás en las zancudas o de pie en el agua
   if (forma.patas && (fino || forma.patasAtras || pie)) {
     const [px, pz, py, l, r] = forma.patas, inc = forma.patasAtras || pie ? 0 : postura(e), baja = forma.patasAtras ? [0, -0.02, -1] : [0, -Math.cos(inc), -Math.sin(inc)], ade = forma.patasAtras ? [0, -0.05, -1] : [0, -Math.sin(inc), Math.cos(inc)], cod = forma.patasAtras || pie ? FIJO : PATA, nl = fino ? 5 : 3;
     const tubo = (a, b, ra, rb) => { const d = norma(b.map((x, i) => x - a[i])), u = norma(cruz(d, Math.abs(d[0]) > 0.9 ? [0, 1, 0] : [1, 0, 0])), w = cruz(d, u); M.rejilla([[a, ra], [b, rb]].map(([c, rr], q) => Array.from({ length: nl + 1 }, (_, k) => { const an = k / nl * TAU, n = u.map((x, i) => x * Math.cos(an) + w[i] * Math.sin(an)); return M.v(c.map((x, i) => x + n[i] * rr), n, parche(1, 0.5, q), [0, cod, py, pz]); }))); };
     for (const s of [1, -1]) {
-      const A = [s * px, py, pz], P = [0, 1, 2].map(i => A[i] + baja[i] * l), rod = [0, 1, 2].map(i => A[i] + baja[i] * l * 0.48 - (pie ? ade[i] * l * 0.03 : 0)); tubo(A, rod, r * (buho ? 1 : 1.25), r * (buho ? 0.9 : 1)); tubo(rod, P, r * 1.05, r * 0.9);
-      if (fino) { const dl = forma.patasAtras || pie ? r * 9 : Math.max(l * 0.34, r * 2.6); for (const [an, k] of [[-0.42, 1], [0, 1.15], [0.42, 1], [Math.PI, 0.8]]) tubo(P, [P[0] + Math.sin(an) * dl * k, P[1] + (ade[1] * Math.cos(an)) * dl * k + baja[1] * r * 0.4, P[2] + ade[2] * Math.cos(an) * dl * k], r * (buho ? 0.55 : 0.8), r * 0.3); }
+      const A = [s * px, py, pz], P = [0, 1, 2].map(i => A[i] + baja[i] * l), rod = [0, 1, 2].map(i => A[i] + baja[i] * l * 0.48 - (pie ? ade[i] * l * 0.03 : 0)); tubo(A, rod, r * 1.25, r); tubo(rod, P, r * 1.05, r * 0.9);
+      if (fino) { const dl = forma.patasAtras || pie ? r * 9 : Math.max(l * 0.34, r * 2.6); for (const [an, k] of [[-0.42, 1], [0, 1.15], [0.42, 1], [Math.PI, 0.8]]) tubo(P, [P[0] + Math.sin(an) * dl * k, P[1] + (ade[1] * Math.cos(an)) * dl * k + baja[1] * r * 0.4, P[2] + ade[2] * Math.cos(an) * dl * k], r * 0.8, r * 0.3); }
     }
   }
   return M.geo();
@@ -163,8 +167,8 @@ export async function volario(mundo, cupo) {
   const vuelo = new Float32Array(2 * cupo * 4), tex = new THREE.DataTexture(vuelo, 2, cupo, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; const uVuelo = { value: tex }, uNoche = { value: 0 };
   const geos = [], esp = new Map(); let nv = 0, nk = 0;
   for (const e of D.especies) {
-    const celda = [e.k % D.columnas, Math.floor(e.k / D.columnas), D.columnas, D.filas], ficha = { ...e, L: e.cuerpo.at(-1)[0] - e.cuerpo[0][0] + e.cola[0], alPie: altoDePatas(e), postura: postura(e) }; if (e.clase === 'buho') ficha.L = 0.5 * (e.cuerpo.at(-1)[1] - e.cuerpo[0][1]) + 0.3;
-    for (const [clave, fino, pie] of [['cerca', 1, false], ['lejos', 0, false], ...(e.pie ? [['pieCerca', 1, true], ['pieLejos', 0, true]] : [])]) { const g = arma(e, celda, fino, pie); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.12; geos.push([ficha, clave, g]); nv += g.attributes.position.count; nk += g.index.count; }
+    const celda = [e.k % D.columnas, Math.floor(e.k / D.columnas), D.columnas, D.filas], ficha = { ...e, L: e.clase === 'buho' ? e.torso.at(-1)[0] * 1.6 : e.cuerpo.at(-1)[0] - e.cuerpo[0][0] + e.cola[0], alPie: e.clase === 'buho' ? 0 : altoDePatas(e), postura: postura(e) }; 
+    for (const [clave, fino, pie] of [['cerca', 1, false], ['lejos', 0, false], ...(e.pie ? [['pieCerca', 1, true], ['pieLejos', 0, true]] : [])]) { if (e.clase === 'buho' || clave === 'cerca') await respira(); const g = arma(e, celda, fino, pie, D); g.computeBoundingSphere(); g.boundingSphere.radius *= 1.12; geos.push([ficha, clave, g]); nv += g.attributes.position.count; nk += g.index.count; }
     esp.set(e.id, ficha);
   }
   const lote = new THREE.BatchedMesh(cupo, nv, nk, material(uVuelo, mapa, uNoche)); Object.assign(lote, { name: 'aves', frustumCulled: false, sortObjects: false, castShadow: false, receiveShadow: !baja }); lote.raycast = () => {};
@@ -178,7 +182,7 @@ export async function volario(mundo, cupo) {
     inicia() { n = 0; },
     /** yaw: rumbo (0 = +Z) · cabeceo: + levanta el pico · alabeo: + baja el ala izquierda · plie: 1 = ala plegada. */
     pon(id, x, y, z, yaw, cabeceo, alabeo, esc, fase, amp, plie, diedro) {
-      if (n >= cupo) return; const e = esp.get(id), i = n++, d2 = (x - ojo.x) ** 2 + (y - ojo.y) ** 2 + (z - ojo.z) ** 2, tope = cerca * e.L * esc, fino = d2 < tope * tope;
+      if (n >= cupo) return; const e = esp.get(id), i = n++, d2 = (x - ojo.x) ** 2 + (y - ojo.y) ** 2 + (z - ojo.z) ** 2, tope = cerca * e.L * esc * (e.clase === 'cielo' && plie < 0.9 ? 0.55 : 1), fino = d2 < tope * tope;
       _e.set(-cabeceo, yaw, alabeo, 'YXZ'); lote.setMatrixAt(filas[i], _m.compose(_p.set(x, y, z), _q.setFromEuler(_e), _s.setScalar(esc))); lote.setGeometryIdAt(filas[i], pose.pie && e.pieCerca !== undefined ? (fino ? e.pieCerca : e.pieLejos) : fino ? e.cerca : e.lejos); if (i >= antes) lote.setVisibleAt(filas[i], true);
       const k = filas[i] * 8; vuelo[k] = fase % TAU; vuelo[k + 1] = amp; vuelo[k + 2] = plie; vuelo[k + 3] = diedro; vuelo[k + 4] = pose.cabeza; vuelo[k + 5] = pose.mira; vuelo[k + 6] = pose.parpado; vuelo[k + 7] = pose.patas; pose.cabeza = pose.mira = pose.parpado = pose.patas = 0; pose.pie = false;
     },

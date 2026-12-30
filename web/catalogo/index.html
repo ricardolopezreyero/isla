@@ -131,6 +131,12 @@ function muestrario(fam) {
   if (!muestrarios.has(fam)) muestrarios.set(fam, cargaGLB(`${RUTA}muestrario.${fam}.glb`).then(g => { const m = new Map(); for (const n of [...g.scene.children]) m.set(n.name, viste(n)); return m; }));
   return muestrarios.get(fam);
 }
+/** El objeto suelto. Lo de los cajones viene de uno en uno (cajones/<id>.glb), sin bajar toda la familia. */
+async function sueltoDe(o) {
+  if (o.familia !== 'cajon') return (await muestrario(o.familia)).get(o.id);
+  if (!muestrarios.has(o.id)) muestrarios.set(o.id, cargaGLB(`${RUTA}cajones/${o.id}.glb`).then(g => viste(g.scene)));
+  return muestrarios.get(o.id);
+}
 let puesto = null;
 function encuadra(ob, az = 32, el = 26, holgura = 1.18) {
   if (puesto) escena.remove(puesto);
@@ -164,7 +170,7 @@ const visto = new IntersectionObserver(es => { for (const e of es) if (e.isInter
 async function dibuja() {
   if (pintando) return; pintando = true;
   while (cola.length) {
-    const lienzo = cola.shift(), o = lienzo.objeto, ob = (await muestrario(o.familia)).get(o.id);
+    const lienzo = cola.shift(), o = lienzo.objeto, ob = await sueltoDe(o);
     if (!ob) continue;
     renderer.setSize(320, 320, false); camara.aspect = 1;
     encuadra(ob); renderer.render(escena, camara);
@@ -212,7 +218,7 @@ function muestra(ob, titulo, donde, datos) {
   requestAnimationFrame(() => { grande(); setTimeout(() => { grande(); window.__listo = true; }, 700); });
 }
 async function abre(o) {
-  const ob = (await muestrario(o.familia)).get(o.id); if (!ob) return;
+  const ob = await sueltoDe(o); if (!ob) return;
   muestra(ob, o.nombre, o.donde, [['Sección', o.sub], ['Medidas', o.medidas.join(' × ') + ' cm'], ['Triángulos', o.tris], ['Materiales', o.materiales.join(', ').replace(/_/g, ' ')], ['Aparece en', o.conjuntos.length ? o.conjuntos.join(', ').replace(/_/g, ' ') : 'aún sin colocar'], ['Versión', o.v], ['Id', o.id]]);
 }
 $('v_cerrar').onclick = () => { visor.classList.remove('abierto'); enVisor = null; };
