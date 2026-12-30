@@ -402,7 +402,7 @@ def cafetera(o):
 
 @objeto("tetera", "Tetera de porcelana", "servicio", medidas=(0.24, 0.135, 0.137), donde="servicio de té", max_tris=340, v=2)
 def tetera(o):
-    gira(o, [(0.0380, 0, 1), (0.0430, 0.0012), (0.0420, 0.0055), (0.0530, 0.0160), (0.0655, 0.0420), (0.0655, 0.0640), (0.0560, 0.0880), (0.0390, 0.1010), (0.0350, 0.1040, 1), (0.0350, 0.1062, 1), (0.0365, 0.1072), (0.0330, 0.1110), (0.0180, 0.1165), (0.0070, 0.1185, 1), (0.0060, 0.1215), (0.0110, 0.1275), (0.0095, 0.1340), (0, 0.1365)], "porcelana", 14, 60, fino=0.00012)
+    gira(o, [(0.0380, 0, 1), (0.0430, 0.0012), (0.0420, 0.0055), (0.0530, 0.0160), (0.0655, 0.0420), (0.0655, 0.0640), (0.0560, 0.0880), (0.0390, 0.1010), (0.0350, 0.1040, 1), (0.0350, 0.1062, 1), (0.0365, 0.1072), (0.0330, 0.1110), (0.0180, 0.1165), (0.0070, 0.1185, 1), (0.0060, 0.1215), (0.0110, 0.1275), (0.0095, 0.1340), (0, 0.1365)], "porcelana", 14, 60, fino=0.00012, mas=1.16)
     canuto(o, [(-0.054, 0, 0.036), (-0.076, 0, 0.048), (-0.090, 0, 0.072), (-0.100, 0, 0.096), (-0.113, 0, 0.108), (-0.119, 0, 0.109)], [0.0190, 0.0135, 0.0098, 0.0080, 0.0068, 0.0064], "porcelana", 6, n=5, suave=90)
     _asa(o, 0.064, 0.032, 0.092, "porcelana", vuelo=0.047, r=0.0052)
 
@@ -1550,6 +1550,9 @@ def trapo_cocina(o):
             o.lamina(0.156, w, "textil", "turquesa", nx=16 if o.fino else 1, ny=2 if o.fino else 1, f=cima)
 
 
+GAS = ("#1230b4", "#1f55e6", "#4f86f4", "#f08a34", "#ff9c3e")        # la flama de gas, de la salida a la punta
+
+
 @objeto("parrilla_fuegos", "Parrilla de cuatro fuegos encendidos", "cocina", medidas=(0.8, 0.64, 0.066), donde="empotrada en la barra de la cocina a la vista", max_tris=920, v=2)
 def parrilla_fuegos(o):
     o.caja(0.8, 0.62, 0.028, "acero_cepillado", r=0.004)
@@ -1563,12 +1566,17 @@ def parrilla_fuegos(o):
                     o.revolucion([(0.0490, 0.0030), (0.0482, 0.0036), (0.0480, 0.0068), (0.0478, 0.0100), (0.0462, 0.0108)], "acero_cepillado", 90 / lib.FINO)
                 with o.en(0.0580, 0.0060, 0.0024):
                     o.revolucion([(0.0024, 0), (0.0024, 0.0060), (0.0011, 0.0068), (0.0008, 0.0104), (0, 0.0108)], "acero_cepillado", 12 / lib.FINO)
-            m = 30 if o.fino else 0
-            for k in range(m):                                     # corona de flamitas
-                with o.en(rz=360 * k / m), o.en(0.0455, 0, 0.0105, ry=48):
-                    o.revolucion([(0, 0), (0.0017, 0.0024), (0.0015, 0.0066), (0, 0.0122 + 0.0016 * math.sin(k * 3.1))], "luz_vela", 5 / lib.FINO, suave=180)
-            if not m:
-                o.revolucion([(0.046, 0.0110), (0.0565, 0.0250)], "luz_vela", 12, suave=180)
+            if o.fino:                                             # corona de flamitas de gas: azules desde la salida, con la punta naranja
+                for k in range(30):
+                    with o.en(rz=12 * k), o.en(0.0455, 0, 0.0105, ry=48):
+                        o.revolucion([(0, 0), (0.0019, 0.0024), (0.0017, 0.0068), (0.0009, 0.0102), (0, 0.0126 + 0.0016 * math.sin(k * 3.1))], "luz_pantalla", 5 / lib.FINO, GAS, suave=180)
+            else:                                                  # de lejos, nueve lenguas con el mismo azul y la misma punta, por las dos caras
+                P, T = [], []
+                for q in range(9):
+                    for g, r, z in ((-20, 0.0465, 0.0105), (20, 0.0465, 0.0105), (9, 0.0525, 0.0180), (-9, 0.0525, 0.0180), (0, 0.0570, 0.0236 + 0.0016 * (q % 2))):
+                        w = math.radians(40 * q + g); P.append((r * math.cos(w), r * math.sin(w), z))
+                    T += [(5 * q + i, 5 * q + j, 5 * q + k) for a, b, c in ((0, 1, 2), (0, 2, 3), (3, 2, 4)) for i, j, k in ((a, b, c), (a, c, b))]
+                o.malla(P, T, "luz_pantalla", np.array([lib.color(GAS[k]) for _ in range(9) for k in (1, 1, 2, 2, 3)]), 180)
     for sx in (-1, 1):                                             # dos rejillas de hierro colado, cada una sobre dos fuegos
         with o.en(sx * 0.19, 0, 0.028):
             for y in (-0.272, 0.0, 0.272):

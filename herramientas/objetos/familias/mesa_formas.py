@@ -12,9 +12,15 @@ from lib import PI
 _RLR = "Ricardo López Reyero"
 
 
+def sobrio():
+    """1 en la versión fina de siempre; menos cuando la pieza va en un montaje con veinte cosas encima (`FINO` de 1.55 a 1.59 → 0.62 a 0.86: ver `_lleno` en
+    conjuntos/mesa.py): menos lados en lo redondo, que a esa cantidad no se distinguen, y casi el mismo perfil, que sí."""
+    return 0.62 + 6 * (lib.FINO - 1.55) if 1.54 < lib.FINO < 1.595 else 1.0
+
+
 def lados(o, normal, fino):
     """`seg` para que un torneado salga exactamente con `normal` lados, o con `fino` en la versión de cerca (en repisas llenas, tres cuartas partes)."""
-    n = fino if o.fino else normal
+    n = max(8, round(fino * sobrio())) if o.fino else normal
     if o.ligero:
         return max(6, round(n * 0.75)) / 0.62
     return n / lib.FINO if o.fino else n
@@ -22,7 +28,7 @@ def lados(o, normal, fino):
 
 def cuantos(o, normal, fino):
     """Los lados que de verdad salen con `lados(...)`."""
-    n = fino if o.fino else normal
+    n = max(8, round(fino * sobrio())) if o.fino else normal
     return max(6, round(n * 0.75)) if o.ligero else n
 
 
@@ -70,7 +76,7 @@ LEJOS = 1.9               # cuánto más burdo puede ser el perfil de la versió
 
 def perfil(o, puntos, fino=0.00016, normal=0.0012):
     """Perfil (radio, z) suave para `o.revolucion`. Un punto con tercer valor, (r, z, 1), es una arista: ahí la curva se corta y el punto nunca se quita."""
-    tol, sal, tramo = (fino * CERCA if o.fino else normal), [], []
+    tol, sal, tramo = (fino * CERCA / sobrio() ** 0.6 if o.fino else normal), [], []
     pts = [tuple(p) for p in puntos]
     for i, p in enumerate(pts):
         tramo.append(p[:2])
@@ -84,6 +90,52 @@ def perfil(o, puntos, fino=0.00016, normal=0.0012):
     if not o.fino and len(sal) > 3:                            # de lejos no se ven ni el canto del labio ni el aro del pie: se quedan sólo si cambian la silueta
         sal = _quita(np.array(sal), normal * LEJOS * (1.4 if o.ligero else 1.0))
     return [(max(0.0, float(r)), float(z)) for r, z in sal]
+
+
+def _curva(puntos):
+    """La curva entera de un perfil, sin quitarle nada (los puntos con tercer valor siguen siendo aristas)."""
+    sal, tramo = [], []
+    for i, p in enumerate(puntos):
+        tramo.append(tuple(p[:2]))
+        if (len(p) > 2 or i == len(puntos) - 1) and len(tramo) > 1:
+            q = [tuple(x) for x in _pasa(tramo, 10)]
+            sal += q[1:] if sal else q
+        if len(p) > 2:
+            tramo = [tuple(p[:2])]
+    return np.array(sal)
+
+
+def _reparte(pf, n):
+    """Cuántos lados lleva cada aro para que todos se separen lo mismo del círculo de verdad: `n` en la orilla, cinco en el tallo de una copa."""
+    R = max(r for r, _ in pf)
+    return [1 if r < 1e-7 else n if r > 0.80 * R else max(5, round(n * math.sqrt(r / R) + 0.2)) for r, _ in pf]
+
+
+def _cuenta(pf, m):
+    return sum(0 if a == b == 1 else b if a == 1 else a if b == 1 else a + b for a, b, p, q in zip(m[:-1], m[1:], pf[:-1], pf[1:]) if math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-9)
+
+
+def redondo(o, puntos, mat, seg, color_=None, normal=0.0024, suave=50.0, mas=1.0, orilla=2.0):
+    """Torneado de lejos: con los MISMOS triángulos que un `revolucion` de `seg` lados, busca la silueta que menos se separa de la de verdad.
+    Le quita lados al tallo y al fondo, que nadie cuenta, y se los da a la orilla y a la curva de la panza, que es donde se veían las esquinas.
+    `mas` = cuánto puede pasarse de esos triángulos; `orilla` = cuánto más pesa una esquina en la boca que una panza apenas corrida."""
+    seg = max(6, int(round(seg * 0.75))) if o.ligero else int(seg)
+    antes = perfil(o, puntos, normal=normal)
+    tope, curva, mejor = mas * _cuenta(antes, [1 if r < 1e-7 else seg for r, _ in antes]), _curva(puntos), None
+    R = curva[:, 0].max()
+    for i in range(26):
+        t = 0.00035 * 1.13 ** i
+        if t > normal * LEJOS * (1.4 if o.ligero else 1.0):   # nunca más burda que antes: se perdería el labio
+            break
+        pf = [(max(0.0, float(r)), float(z)) for r, z in _quita(curva, t)]
+        n = next((n for n in range(30, seg - 1, -1) if _cuenta(pf, _reparte(pf, n)) <= tope), 0)
+        if n:
+            falla = math.hypot(t, orilla * R * (1 - math.cos(PI / n)))
+            if mejor is None or falla < mejor[0] - 1e-9:
+                mejor = (falla, pf, n)
+    if mejor is None:                                          # ya era lo más que se podía: la misma silueta, sin los lados que le sobran al tallo
+        mejor = (0, antes, seg)
+    vuelta(o, mejor[1], mat, mejor[2], color_, suave, m=_reparte(mejor[1], mejor[2]))
 
 
 def radio_en(pf, z):
@@ -156,14 +208,16 @@ def _cremallera(a, ta, b, tb):
     return T
 
 
-def vuelta(o, pf, mat, n, color_=None, suave=50.0, minimo=12):
+def vuelta(o, pf, mat, n, color_=None, suave=50.0, minimo=12, m=None):
     """Torneado de cerca que reparte los lados donde se ven: `n` en la orilla y cada vez menos hacia el centro (el tallo de una copa, el fondo de un plato).
-    Con los mismos triángulos la orilla sale casi el doble de redonda. Las normales son las exactas del perfil, como en `revolucion`."""
-    if not o.fino:
+    Con los mismos triángulos la orilla sale casi el doble de redonda. Las normales son las exactas del perfil, como en `revolucion`.
+    `m` = los lados de cada aro, si ya vienen contados (ver `redondo`)."""
+    if not o.fino and m is None:
         return o.revolucion(pf, mat, n / 0.62 if o.ligero else n, color_, suave)
     pf = np.asarray(pf, dtype=float)
     R = pf[:, 0].max()
-    m = [1 if r < 1e-7 else max(minimo, int(math.ceil(n * (1.0 if r > 0.72 * R else 0.75 if r > 0.46 * R else 0.5 if r > 0.24 * R else 0.375) / 4 - 1e-9)) * 4) for r in pf[:, 0]]
+    n, minimo = (n * sobrio(), minimo if sobrio() == 1 else 8) if o.fino else (n, minimo)
+    m = m or [1 if r < 1e-7 else max(minimo, int(math.ceil(n * (1.0 if r > 0.72 * R else 0.75 if r > 0.46 * R else 0.5 if r > 0.24 * R else 0.375) / 4 - 1e-9)) * 4) for r in pf[:, 0]]
     d = np.diff(pf, axis=0)
     L = np.linalg.norm(d, axis=1)
     ns = np.stack([d[:, 1], -d[:, 0]], axis=1) / np.maximum(L, 1e-12)[:, None]
@@ -321,7 +375,7 @@ def pano_doblado(o, ancho, largo, capas, g, color_, mat="textil", holgura=0.0008
     """Servilleta o trapo planchado y doblado en acordeón: los lomos redondos al frente, cada capa un poco corrida y la tela con su aire.
     `bies` = color del hilo del dobladillo (de cerca se ve la costura a 7 mm de la orilla)."""
     paso = g + holgura
-    r, camino, lomo = paso / 2, [], 6 if o.fino else 3
+    r, camino, lomo = paso / 2, [], (6 if sobrio() == 1 else 4) if o.fino else 3
     for k in range(capas):
         z, ida = g / 2 + k * paso, k % 2 == 0
         a, b = (-largo / 2 + r, largo / 2 - r) if ida else (largo / 2 - r, -largo / 2 + r)
@@ -329,7 +383,7 @@ def pano_doblado(o, ancho, largo, capas, g, color_, mat="textil", holgura=0.0008
             a = -largo / 2 + 0.002
         if k == capas - 1:
             b = (largo / 2 - 0.005) if ida else -(largo / 2 - 0.005)
-        m = max(1, int(round(largo / 0.045))) if o.fino else 1
+        m = max(1, int(round(largo / 0.045 * sobrio()))) if o.fino else 1
         camino += [(a + (b - a) * i / m, z, k) for i in range(m + 1)]
         if k < capas - 1:
             s = 1 if ida else -1
@@ -415,17 +469,20 @@ def arenilla(fuerza=0.5, sem=0):
     return f
 
 
-def torno(o, puntos, mat, n=13, nf=36, color_=None, normal=0.0024, fino=0.00035, **k):
+def torno(o, puntos, mat, n=13, nf=36, color_=None, normal=0.0024, fino=0.00035, mas=0.83, **k):
     """`revolucion` con la curva suave de `perfil` y los lados que le tocan a cada versión."""
-    o.revolucion(perfil(o, puntos, fino, normal), mat, lados(o, n, nf), color_, **k)
+    if o.fino or set(k) - {"suave"} or isinstance(color_, (list, tuple)):
+        o.revolucion(perfil(o, puntos, fino, normal), mat, lados(o, n, nf), color_, **k)
+    else:
+        redondo(o, puntos, mat, n, color_, normal, mas=mas, **k)
 
 
-def gira(o, puntos, mat, n=13, nf=44, color_=None, normal=0.0024, fino=0.00016, suave=50.0):
+def gira(o, puntos, mat, n=13, nf=44, color_=None, normal=0.0024, fino=0.00016, suave=50.0, mas=0.83):
     """`torno` para lo pulido y lo vidriado: la misma silueta de lejos; de cerca, perfil más fino y los lados repartidos con `vuelta`."""
     if o.fino:
         vuelta(o, perfil(o, puntos, fino), mat, round(nf * 0.75) if o.ligero else nf, color_, suave)
     else:
-        o.revolucion(perfil(o, puntos, fino, normal), mat, lados(o, n, nf), color_, suave=suave)
+        redondo(o, puntos, mat, n, color_, normal, suave, mas)
 
 
 def mango(o, est, mat, color_=None, k=14, n=4, remate=(True, False), largo=0.8, suave=60.0, **lejos):

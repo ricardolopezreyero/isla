@@ -1151,14 +1151,26 @@ def servicio_mesa(P, x, y, z, r, angulos, estado="auto", mantel=True, giro=0.0, 
         conjunto(P, id_, px, py, za, rz=a + PI / 2, var=v)
 
 
+def mantel_redondo(P, x, y, z, r, caida=0.39, n=28):
+    """Mantel de lino de una mesa redonda: la cubierta, el canto matado y la caída en siete ondas, ninguna igual a la otra. `z` = la cubierta.
+    Son decenas de mesas: cada raya de la tela baja derecha de la orilla al dobladillo, y con eso basta para que caiga como tela."""
+    fase, onda = 2 * PI * azar(x, y, 7), []
+    for i in range(n):
+        onda.append(math.sin(2 * PI * 7 * i / n + 0.55) * (0.019 + 0.007 * math.sin(3 * 2 * PI * i / n + fase)) + 0.004 * math.sin(2 * PI * i / n + fase))
+    def aro(radio, alto, w=0.0):
+        F = [(x + (radio + w * o) * math.cos(fase + 2 * PI * i / n), y + (radio + w * o) * math.sin(fase + 2 * PI * i / n), z - alto - 0.18 * w * abs(o)) for i, o in enumerate(onda)]
+        return F + F[:1]
+    tira(P, [aro(r + 0.040, caida, 1.0), aro(r + 0.003, 0.010), aro(r - 0.006, 0.0)], "tela_blanca")
+    P.malla(aro(r - 0.006, 0.0)[:-1], [range(n)], "tela_blanca", suave=False)
+
+
 def mesa_redonda(P, x=0, y=0, z=0, r=0.55, sillas=2, mantel=True, vela=True, giro=0.4, silla_mat="nogal", servicio="auto", puestos=None, casual=False):
     """Mesa a 75 cm con mantel de lino y sillas. Con `servicio` (por omisión) la mesa se viste con objetos reales por
     medio de anclas `conjunto` (puestos, centro, platillos); con servicio=None quedan sólo unos platos simbólicos.
     `puestos` = ángulos de los comensales cuando las sillas se ponen aparte (bancas corridas)."""
     P.cilindro(x, y, z, z + 0.72, 0.045, "negro", seg=6, tapas=False)
     if mantel:
-        P.cilindro(x, y, z + 0.36, z + 0.75, r + 0.04, "tela_blanca", seg=20, r2=r, tapas=False)
-        P.disco(x, y, z + 0.75, r, "tela_blanca", seg=20)
+        mantel_redondo(P, x, y, z + 0.75, r)
     else:
         P.cilindro(x, y, z + 0.70, z + 0.75, r, "nogal", seg=12)
         P.cilindro(x, y, z, z + 0.02, 0.24, "negro", seg=8)
