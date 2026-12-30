@@ -31,7 +31,7 @@
     "VOZ_TOPE_VISITANTE": "2500",
     // Llaves y luces compartidas entre visitantes (/api/estados). "0" = apagado: cada aparato recuerda lo suyo. "1" = encendido
     // (antes: npx wrangler d1 migrations apply isla --remote). Topes diarios de cambios: en total y por visitante
-    "ESTADOS": "0",
+    "ESTADOS": "1",
     "ESTADOS_TOPE_DIA": "20000",
     "ESTADOS_TOPE_VISITANTE": "600"
   },
