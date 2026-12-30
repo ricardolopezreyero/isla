@@ -229,7 +229,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 
 | Pregunta | Orden |
 |---|---|
-| **¿Está todo bien?** (plano, vecindad, capas, mala red y velocidad en los dos equipos; 2 a 3 minutos) | `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` |
+| **¿Está todo bien?** (plano, vecindad, capas, mala red y velocidad en los dos equipos; 2 a 3 minutos) | `ISLA_GPU=1 bash herramientas/pruebas/todo.sh` |
 | ¿Se ve igual o mejor? | `ISLA_GPU=1 GENTE=0 node herramientas/pruebas/fotos.cjs <carpeta>` antes y después; `HORA=21` para la noche |
 | ¿Se movió algo que no debía? | `node herramientas/pruebas/vecindad.cjs` · `huella.cjs antes.json` y `huella.cjs despues.json antes.json` |
 | ¿Las mariposas, las aves y los búhos hacen lo suyo? (secciones, 15:33, noche) | `node herramientas/pruebas/fauna.cjs baja` |
@@ -263,7 +263,7 @@ El celular se **emula** en la computadora: sirve para comparar, no sustituye a u
 
 ## 6. Publicar
 
-1. `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` sin fallas y fotos revisadas a la altura de los ojos, de día y de noche.
+1. `ISLA_GPU=1 bash herramientas/pruebas/todo.sh` sin fallas y fotos revisadas a la altura de los ojos, de día y de noche.
 2. Si agregaste cosas al mundo: `ISLA_GPU=1 node herramientas/censo.cjs` (los números de la portada salen de ahí, nunca se escriben a mano) y, si cambió la forma de la isla, `node herramientas/maqueta.cjs` (la isla en 3D de la portada).
    Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada).
 3. Guardar en Git y subir.
