@@ -24,6 +24,6 @@ export const LUGARES = [
   { id: 'villa', nombre: 'Villa con alberca', al: 'a una villa con alberca', punto: () => junto(de('villa', 4), 19, 20, 200) },
   { id: 'spa', nombre: 'Spa', al: 'al spa', punto: () => junto(de('spa'), 22, 0, 180) },
   { id: 'marina', nombre: 'Marina', al: 'a la marina', punto: () => junto(de('club_nautico'), 26, 0, 180) },
-  { id: 'pista', nombre: 'Pista aérea', al: 'a la pista aérea', punto: () => { const p = de('pista'); return { e: p.e - 62, n: p.n - 80, rumbo: 20 }; } },
+  { id: 'pista', nombre: 'Pista aérea', al: 'a la pista aérea', punto: () => { const p = de('pista'); return { e: p.e - 42, n: p.n - 46, rumbo: 20, h: p.h }; } },
   { id: 'mirador', nombre: 'Mirador del cráter', al: 'al mirador del cráter', punto: () => junto(de('mirador'), 3, 180, 0) },
 ];
