@@ -1,8 +1,16 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **263 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **264 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
+
+## 2026-12-30
+
+### El mundo
+
+**07:52 UTC** — La isla completa desde el aire, al caer la tarde
+
+![La isla completa desde el aire, al caer la tarde](img/2026-12-30_0752_isla-desde-el-aire.jpg)
 
 ## 2026-12-29
 
