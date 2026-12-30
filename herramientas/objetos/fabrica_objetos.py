@@ -191,7 +191,7 @@ def main():
     for id_, reg in lib.CONJUNTOS.items():
         if reg["familia"] not in pedir:
             continue
-        info = dict(familia=reg["familia"], nombre=reg["nombre"], variantes=reg["variantes"], radio=reg["radio"], esencial=reg["esencial"], tris={}, kb={}, mats=[], donde=reg["donde"])
+        info = dict(familia=reg["familia"], nombre=reg["nombre"], variantes=reg["variantes"], radio=reg["radio"], esencial=reg["esencial"], tris={}, kb={}, mats=[], donde=reg["donde"], **({"tarde": True} if reg["tarde"] else {}))
         for v in reg["variantes"]:
             try:
                 c = lib.construye_conjunto(id_, v)

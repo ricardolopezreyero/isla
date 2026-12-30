@@ -11,13 +11,14 @@
 // llamada de dibujo de más; lo que se usa se arma en ese momento, pasa por `estrena` y se esconde al alejarse, pero no olvida cómo quedó.
 //   ?capa=usos,objetos,…   para probar sola          node herramientas/pruebas/usos.cjs   usa cada cosa una vez y la deshace
 import * as THREE from 'three';
-import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
+import { modelo as cargaGLB, tabla, respira } from '../nucleo/carga.js';
 import { anclasMundo, cuartoEn, aLocal } from '../nucleo/anclas.js';
 import { sorteo } from '../nucleo/sorteo.js';
 import { materialSuelto } from '../materiales/materiales.js';
 import { mando, ventanas, recortes } from '../materiales/mando.js';
 import { USOS, ASIENTOS, CAJONES } from './usos_tabla.js';
 import { creaObras } from './usos_obras.js';
+import { creaServicio } from './usos_servicio.js';
 import { Soplos } from './soplos.js';
 
 const RUTA = './modelos/objetos/', ALCANCE = 3.4, SE_VE = 15, CELDA = 8;
@@ -53,7 +54,7 @@ export async function monta(mundo) {
     dice(frases) { if (sinAvisos) return; if (!dicho) { dicho = document.createElement('div'); dicho.className = 'dicho'; dicho.setAttribute('role', 'status'); ui.append(dicho); } dicho.textContent = frases[r() * frases.length | 0]; dicho.classList.add('ve'); tDicho = 4.5; },
   };
   let lente = null, dicho = null, tDicho = 0;
-  const obras = creaObras(U);
+  const servicio = creaServicio(U), obras = { ...creaObras(U), ...servicio.obras };      // las del servicio (pedir y que te entreguen) viven aparte
   // Los cajones (programa, tablas y cosas) no bajan al entrar: hasta que caminas junto a un edificio que tenga
   let cajones = null, bajan = null, quitada = false;
   const pideCajones = () => bajan ??= import('./cajones.js').then(m => (cajones ??= quitada ? null : m.creaCajones(U))).catch(e => { console.error('[cajones]', e); setTimeout(() => { bajan = null; }, 10000); return null; });
@@ -123,16 +124,18 @@ export async function monta(mundo) {
   const general = mundo.interacciones, porSitio = new Map(); let fichas = null;
   const esAsiento = it => it.texto === 'Sentarse' || it.texto === 'Recostarse';
   /** Pasa a la rejilla los asientos que estén en la lista general. También sirve si una capa se vuelve a montar y los ofrece otra vez: el del mismo lugar se cambia, no se repite. */
+  const vistos = new WeakSet(), alDia = () => { if (fichas !== (capas.gente?.asientos || VACIO)) { fichas = capas.gente?.asientos || VACIO; conFicha.clear(); for (const a of fichas) conFicha.set(llave(a.pos), a); } };
+  function pasa(it) {
+    if (vistos.has(it)) return; vistos.add(it); const ficha = conFicha.get(llave(it.pos));
+    ponSilla({ pos: it.pos, ficha, tipo: ficha?.tipo || (it.texto === 'Recostarse' ? 'camastro' : 'silla'), rumbo: ficha?.rumbo, radio: it.radio, antes: it });
+  }
   function recogeAsientos() {
-    if (fichas !== (capas.gente?.asientos || VACIO)) { fichas = capas.gente?.asientos || VACIO; conFicha.clear(); for (const a of fichas) conFicha.set(llave(a.pos), a); }
-    let n = 0;
-    for (let i = 0; i < general.length; i++) {
-      const it = general[i]; if (!esAsiento(it)) { general[n++] = it; continue; }
-      const ficha = conFicha.get(llave(it.pos));
-      ponSilla({ pos: it.pos, ficha, tipo: ficha?.tipo || (it.texto === 'Recostarse' ? 'camastro' : 'silla'), rumbo: ficha?.rumbo, radio: it.radio, antes: it });
-    }
+    alDia(); let n = 0;
+    for (let i = 0; i < general.length; i++) { const it = general[i]; if (esAsiento(it)) pasa(it); else general[n++] = it; }
     general.length = n;
   }
+  // La primera vez son casi trece mil: se pasan por partes para no detener la imagen; al final sólo falta quitarlos de la lista
+  alDia(); for (let i = 0, k = 0; i < general.length; i++) if (esAsiento(general[i])) { pasa(general[i]); if (++k % 1500 === 0) await respira(); }
   recogeAsientos();
   if (!capas.gente) for (const a of await anclasMundo('asiento')) ponSilla({ pos: a.pos, tipo: a.tipo || 'silla', rumbo: a.rumbo, radio: 1.5 });
   function ponSilla(s) {
@@ -215,7 +218,7 @@ export async function monta(mundo) {
       if (!c) { n = 0; const l = []; objetos?.todos?.(ref => { if (c) return; if (!recetaDe(ref.clave).some(q => q.f.id === id && sirveAhi(q, ref))) return; l.length = 0; deConjunto(ref, l); for (const x of l) if (x.fila.id === id && n++ === cual) c = x; }); }
       return c;
     },
-    get moviendose() { return vivas.length + (cajones?.moviendose || 0); },
+    get moviendose() { return vivas.length + (cajones?.moviendose || 0); }, servicio,
     busca,
     actualiza(dt, t) {
       if (tDicho > 0 && (tDicho -= dt) <= 0) dicho.classList.remove('ve');
@@ -229,12 +232,12 @@ export async function monta(mundo) {
         o.cuadro?.(c, c.k * c.k * (3 - 2 * c.k), dt, t);
         if (c.k === c.meta && !(c.dira > 0) && !o.sigue?.(c)) { o.fin?.(c); vivas[i] = vivas[vivas.length - 1]; vivas.length--; }
       }
-      cajones?.actualiza(dt, t);
+      cajones?.actualiza(dt, t); servicio.actualiza(dt);
       mando.pulsa(); ventanas.pulsa();
       if (soplos.vivos || soplos.malla.visible) soplos.actualiza(dt, mundo.renderer.domElement.height, 0.35 + 0.65 * (1 - (mundo.amb.noche ?? 0))); else soplos.t += dt;
     },
     desmonta() {
-      quitada = true; cajones?.desmonta(); mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
+      quitada = true; cajones?.desmonta(); servicio.desmonta(); mando.limpia(); ventanas.limpia(); recortes.limpia(); for (const c of cosas.values()) { c.bucle?.quita(); c.d.suelto?.pon(); if (c.ref) c.ref.usos = null; }
       for (let i = general.length - 1; i >= 0; i--) if (general[i].uso || general[i].silla || general[i].deCajon) general.splice(i, 1);
       for (const s of sillas) if (s.antes) general.push(s.antes);
       for (const l of glb.values()) l.then(x => x.forEach(p => p.geo.dispose())); for (const g of cajitas.values()) g.dispose(); negro?.dispose(); soplos.mat.dispose(); lente?.remove(); dicho?.remove();

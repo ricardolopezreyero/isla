@@ -11,6 +11,18 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 MeshoptDecoder.useWorkers?.(Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)));   // se descomprime fuera del hilo que dibuja
 const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tablas = new Map(), imagenes = new Map();
+// Las imágenes que vienen dentro de un modelo se abren directo de sus bytes. (El cargador les hace una dirección temporal y ese trámite detiene el cuadro hasta 130 ms.)
+cargador.register(lector => {
+  const deFuera = lector.loadImageSource;
+  lector.loadImageSource = function (n, abre) {
+    const d = this.json.images[n]; if (d.bufferView === undefined || !abre.isImageBitmapLoader) return deFuera.call(this, n, abre);
+    if (this.sourceCache[n]) return this.sourceCache[n].then(t => t.clone());
+    return this.sourceCache[n] = this.getDependency('bufferView', d.bufferView).then(b => createImageBitmap(new Blob([b], { type: d.mimeType }), { colorSpaceConversion: 'none', ...abre.options })).then(foto => {
+      const t = new THREE.Texture(foto); t.needsUpdate = true; t.userData.mimeType = d.mimeType; return t;
+    });
+  };
+  return { name: 'imagen_directa' };
+});
 const CON_KTX2 = /tex\/(escaneo\/[^/]+\.webp|(?!via_lactea|agua_n)[^/]+\.jpg)$|impreso_[^/]+\.webp$/;   // la misma regla que en ktx2.mjs
 let ktx2 = null, aniso = 8, tarjeta = null, mundo = null, abierto = false, fila = Promise.resolve();
 
@@ -30,7 +42,23 @@ export async function preparaCarga(m) {
 }
 
 /** Trabajo para la gráfica, de uno en uno. Con el mundo ya abierto, uno por cuadro: subir diez texturas de golpe se nota. */
-function enTurno(f) { return fila = fila.then(async () => { try { f(); } catch (err) { console.error('[carga]', err); } if (abierto) await new Promise(r => requestAnimationFrame(r)); }); }
+function enTurno(f) { return fila = fila.then(async () => { try { await f(); } catch (err) { console.error('[carga]', err); } if (abierto) await new Promise(r => requestAnimationFrame(r)); }); }
+/** Un trabajo largo del procesador se parte con `await respira()`: con el mundo ya abierto, deja pasar un cuadro; antes, sigue de corrido. */
+export const respira = () => abierto ? new Promise(r => requestAnimationFrame(r)) : null;
+/** Sube una imagen a la gráfica. Una lámina grande de un jalón detiene la imagen (2560 × 2560: 110 ms); con el mundo abierto entra por franjas, una por cuadro. */
+const FRANJA = 6e5;                                                               // pixeles por cuadro
+async function sube(t) {
+  const { width: w, height: h } = t.image, f = t.source; if (!abierto || w * h < 1.5 * FRANJA || t.flipY || t.isCompressedTexture || t.isDataTexture || tarjeta.properties.get(t).__webglTexture) return tarjeta.initTexture(t);
+  f.dataReady = false; tarjeta.initTexture(t); f.dataReady = true;                  // primero, sólo el lugar
+  const gl = tarjeta.getContext(), { state } = tarjeta, alto = Math.max(1, Math.floor(FRANJA / w)), lugar = tarjeta.properties.get(t).__webglTexture;
+  const pone = () => { state.activeTexture(gl.TEXTURE0); state.bindTexture(gl.TEXTURE_2D, lugar); };
+  for (let y = 0; y < h; y += alto) {
+    if (y) await respira(); const n = Math.min(alto, h - y); pone();
+    state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); state.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, t.premultiplyAlpha); state.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); state.pixelStorei(gl.UNPACK_SKIP_ROWS, y);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, w, n, gl.RGBA, gl.UNSIGNED_BYTE, t.image); state.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+  }
+  if (t.generateMipmaps) { await respira(); pone(); gl.generateMipmap(gl.TEXTURE_2D); }
+}
 export const abreTelon = () => { abierto = true; };
 /** Espera a que estén en la gráfica las texturas ya pedidas, a lo más `tope` segundos (con internet lento se entra y van llegando). */
 export const texturasListas = tope => Promise.race([Promise.all([...imagenes.values()].map(f => f.llega)).then(() => new Promise(r => setTimeout(r, 0))).then(() => fila), new Promise(r => setTimeout(r, tope * 1000))]);
@@ -44,7 +72,7 @@ export async function estrena(objeto) {
   objeto.traverse(o => { for (const m of [o.material].flat()) if (m?.isShaderMaterial && !m.lights) { const f = tarjeta.properties.get(m); if (f.currentProgram) f.__version = m.version; } });
   await mundo.sombras?.adelanta(objeto)?.catch(err => console.error('[estrena] sombra', err));
   objeto.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k in m) { const t = m[k]; if (t?.isTexture && t.version > 0 && t.image && !t.isRenderTargetTexture && !subidas.has(t)) tx.add(t); } });
-  for (const t of tx) { subidas.add(t); await enTurno(() => tarjeta.initTexture(t)); }
+  for (const t of tx) { subidas.add(t); await enTurno(() => t.image?.width ? sube(t) : tarjeta.initTexture(t)); }
 }
 
 /** color: false en relieves y rugosidades · m: metros que cubre una repetición · volteada: false si el modelo cuenta la V de arriba abajo · repite: false para láminas */
@@ -60,14 +88,14 @@ export function textura(url, { color = true, m = 1, volteada = true, repite = tr
   t.userData.llega = f.llega.then(x => x && enTurno(() => {
     if (prensada) { t.mipmaps = x.mipmaps; t.format = x.format; t.type = x.type; }
     if (!f.puesta) { f.puesta = true; f.fuente.data = prensada ? { width: x.image.width, height: x.image.height } : x; f.fuente.needsUpdate = true; }
-    t.version++; tarjeta?.initTexture(t);
+    t.version++; return prensada || !tarjeta ? tarjeta?.initTexture(t) : sube(t);
   })).then(() => t);
   return t;
 }
 /** Lámina de quita y pon (mariposas de cada sección): ya subida a la gráfica cuando se entrega y NO se guarda; quien la pide la suelta con suelta(). La V va de arriba abajo. */
 export async function lamina(url, { anisotropia = aniso } = {}) {
   const foto = await imagen(new URL(url, document.baseURI).href, false), t = new THREE.Texture(foto); t.name = url.split('/').pop(); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = anisotropia; t.needsUpdate = true;
-  t.suelta = () => { t.dispose(); foto.close?.(); }; await enTurno(() => tarjeta.initTexture(t)); return t;
+  t.suelta = () => { t.dispose(); foto.close?.(); }; await enTurno(() => sube(t)); return t;
 }
 /** La imagen se abre fuera del hilo que dibuja (ImageBitmap): al llegar no detiene el cuadro. */
 async function imagen(dir, volteada) {
