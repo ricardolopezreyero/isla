@@ -353,7 +353,7 @@ class Nave:
             elif eje == "x": P.piso(p, q, fijo - h, fijo + h, z + hv, "nogal", abajo=True)
             else: P.piso(fijo - h, fijo + h, p, q, z + hv, "nogal", abajo=True)
 
-    def costado(s, per, lado, y0, y1, z, alto, bajo="nogal", sill=0.46, dintel=2.06, sep=0.13, paso=1.5, vano=True, cortina=None, cristal=True, baja=0.012):
+    def costado(s, per, lado, y0, y1, z, alto, bajo="nogal", sill=0.46, dintel=2.06, sep=0.13, paso=1.5, vano=True, cristal=True, baja=0.012):
         """Costado con ventanal: murete, repisa, parteluces y dintel, siguiendo la curva de la caseta. Afuera, el mar."""
         F = s.F; ys = per.ys(y0, y1, n=9, paso=paso); w = lambda y: per.ancho(y) - sep; ad = lado > 0
         L = lambda zz, d=0.0: [(lado * (w(y) + d), y, zz) for y in ys]
@@ -367,8 +367,19 @@ class Nave:
             x = lado * (w(y) + 0.06); F.caja(x - 0.05, x + 0.05, y - 0.022, y + 0.022, z + sill, z + dintel, "casco", sin="zZ")
         if cristal: banda(F, L(z + sill, 0.09), L(z + dintel, 0.09), "vidrio_interior", suave=False)
         s.hoja_c([(lado * w(y), y) for y in ys], z, z + alto)
-        if cortina:
-            for ya, yb in cortina: K.cortina(F, ya, yb, lado * (w((ya + yb) / 2) - 0.07), z + 0.03, z + alto - 0.02, eje="y", fondo=0.05)
+
+    def cortinas(s, per, lado, y0, y1, z, alto, zona, baja=0.09, corta=(), motor=1, sep=0.13):
+        """Cortinas de motor del piso al plafón, pegadas al ventanal. Donde la caseta se curva van en tramos rectos: cada uno se separa del cristal a lo más 6 cm.
+        `corta` = dónde hay que partirlas porque algo llega hasta el muro (la celosía)."""
+        w = lambda y: per.ancho(y) - sep - 0.07; ini = max(y0, per.ya + per.r); y1 -= 0.02
+        def comba(a, b): return max(w(a + (b - a) * i / 12) - (w(a) + (w(b) - w(a)) * i / 12) for i in range(13))
+        cortes = [ini, *corta, y1]
+        for a, b in zip(cortes, cortes[1:]):
+            n = next(n for n in range(1, 9) if all(comba(a + (b - a) * i / n, a + (b - a) * (i + 1) / n) < 0.06 for i in range(n)))
+            for i in range(n):
+                p, q = a + (b - a) * i / n + (-0.09 if i else 0.015), a + (b - a) * (i + 1) / n + (0.09 if i < n - 1 else -0.015); m = 0.075 * (i % 2)      # entre tramos se traslapan, uno delante del otro: cerradas no dejan rendija
+                (xp, xq) = (lado * (w(p) - m), lado * (w(q) - m)); L = math.hypot(xq - xp, q - p)
+                K.cortinaje(s.F, _entre(xp, xq), _entre(p, q), z + 0.03, L, alto - baja - 0.055, rz=math.atan2(-lado * (q - p), lado * (xp - xq)), zona=zona, telas=("cortina",), motor=motor)
 
     def cuarto(s, x0, x1, y0, y1, z, alto, zona, piso="duela", raso=True, cajillo=0.34, focos=None, per=None, baja=0.10, dibujo=None):
         """Piso, plafón con luz indirecta y ficha del cuarto (para que desde adentro sólo se dibujen sus cosas)."""
@@ -887,7 +898,8 @@ def nivel_principal(s):
     F.piso(-w, w, ya, com - 0.05, z + alto - 0.012, "plafon", abajo=True); cubierta(F, lambda y: w + 0.02, [ya, com - 0.05], z + alto - 0.09, "plafon", huecos=[(-w + 0.1, w - 0.1, ya + 0.1, com - 0.1)], abajo=True)
     for a, b in ((ya + 0.1, sal), (sal, com - 0.1)): s.charola(-w + 0.1, w - 0.1, a, b, z + alto, "salon", cajillo=0.55)
     K.focos(F, [(x, y) for x in (-w * 0.8, w * 0.8) for y in [ya + 0.8 + i * (com - ya - 1.6) / 5 for i in range(6)]], z + alto - 0.094, d=0.10); F.ancla("luz", 0, _entre(ya, sal), z + 1.5, zona="salon", tipo="indirecta"); F.ancla("luz", 0, _entre(sal, com), z + 1.45, zona="salon", tipo="colgante")
-    for lado in (1, -1): s.costado(per, lado, ya, com - 0.05, z, alto, baja=0.09, cortina=[(ya + 0.05, ya + 0.75), (sal - 0.35, sal + 0.35), (com - 0.75, com - 0.10)])
+    for lado in (1, -1): s.costado(per, lado, ya, com - 0.05, z, alto, baja=0.09); s.cortinas(per, lado, ya, com - 0.05, z, alto, "salon", corta=(sal,), motor=lado)
+    K.mando(F, w - 0.36, com - 0.05, z, rz=PI, zona="salon", de=("cortina",)); K.mando(F, w - 0.52, ya + 0.42, zp, rz=PI / 2, zona="salon", de=("cortina",), pie=True)      # una junto al comedor y otra al entrar de popa
     ys = _entre(ya, sal) + 0.45
     if not G_:
         s.mueble(F, K.sofa, w - 0.62, ys, zp, largo=3.3, rz=PI / 2, tela="lino", cojines=()); K.vestir_sofa(F, w - 0.62, ys, zp, 3.3, rz=PI / 2)
@@ -933,12 +945,13 @@ def nivel_principal(s):
     s.muro("x", ba, xb - 0.05, w, z, alto, mat=(None, "nogal"))
     K.izquierda(F, xb - 0.05, ba - 0.01, ba + 0.05, z, z + alto, "nogal"); K.frente(F, -w, xb - 0.05, ba + 0.001, z + alto - 0.24, z + alto, "interior")      # remates del paso al vestidor
     s.cuarto(-w, w, ba, fin, z, alto, "recamara", piso="moqueta", per=per, raso="charola", baja=0.09)
-    for lado in (1, -1): s.costado(per, lado, ba + (0.05 if lado > 0 else 0), fin, z, alto, baja=0.09, cortina=[(ba + 0.08, ba + 0.7), (fin - 0.62, fin - 0.05)])
+    for lado in (1, -1): s.costado(per, lado, ba + (0.05 if lado > 0 else 0), fin, z, alto, baja=0.09); s.cortinas(per, lado, ba + 0.05, fin, z, alto, "recamara", motor=lado)
     q = per.con(-0.60); qs = q.ys(ba + 0.5, fin - 0.45, paso=1.2)          # cenefa tejida: dos hilos que siguen la curva del cuarto
     for d, g in ((0.0, 0.07), (0.11, 0.02)):
         for lado in (1, -1): banda(F, [(lado * (q.ancho(y) - d - g), y, zp + 0.003) for y in qs], [(lado * (q.ancho(y) - d), y, zp + 0.003) for y in qs], "tapete_fibra", adentro=lado > 0, suave=False)
         F.piso(-q.ancho(qs[-1]) + d, q.ancho(qs[-1]) - d, qs[-1] - d - g, qs[-1] - d, zp + 0.003, "tapete_fibra")
     xc = _entre(xb, w) - 0.2; cama(s, xc, ba + 0.05 + 1.19, zp, k=1.0, zona="recamara", cabecera=3.2, banco=True, var="ABCD"[s.cual]); K.tapete(F, xc - 1.7, xc + 1.7, ba + 1.3, ba + 3.2, zp)
+    K.mando(F, xb - 0.05, ba - 0.52, z, rz=PI / 2, zona="recamara", de=("cortina",)); K.mando(F, xc + 1.42, ba + 1.5, zp, rz=PI / 2, zona="recamara", de=("cortina",), pie=True)      # al llegar del vestidor y a un paso de la cama
     K.focos(F, [(x, y) for x in (-w * 0.45, 0, w * 0.45) for y in (ba + 0.36, fin - 0.36)], z + alto - 0.094, d=0.10); K.apagador(F, xb - 0.05, ba - 0.3, z, rz=PI / 2, zona="recamara"); F.ancla("luz", xc, ba + 2.6, z + 1.5, zona="recamara", tipo="indirecta")
     xs = -per.ancho(fin - 1.2) + 1.0; s.mueble(F, K.sillon, xs, fin - 1.15, zp, rz=-0.9, tela="tela_arena", choca=(0.1, 0.1)); s.mueble(F, K.mesa_lateral, xs + 0.72, fin - 0.6, zp, r=0.22, alto=0.5); K.conjunto(F, "mesita", xs + 0.72, fin - 0.6, zp + 0.5, var="ABCD"[(s.cual + 1) % 4])
     if G_:
@@ -994,7 +1007,8 @@ def nivel_alto(s):
     # El tiro llega más afuera que esta caseta en el yate chico: el mamparo lo sigue
     s.cuarto(-w, w, ya, com - 0.05, z, alto, "mirador", piso="duela", raso=False); cubierta(F, lambda y: w + 0.02, [ya, com - 0.05], z + alto - 0.09, "plafon", huecos=[(-w + 0.1, w - 0.1, ya + 0.1, com - 0.1)], abajo=True); s.charola(-w + 0.1, w - 0.1, ya + 0.1, com - 0.1, z + alto, "mirador", cajillo=0.5); F.ancla("luz", 0, _entre(ya, com), z + 1.5, zona="mirador", tipo="indirecta")
     K.focos(F, [(x, y) for x in (-w * 0.82, w * 0.82) for y in (ya + 0.9, _entre(ya, com), com - 0.8)], z + alto - 0.094, d=0.10)
-    for lado in (1, -1): s.costado(per, lado, ya, com - 0.05, z, alto, baja=0.09, cortina=[(ya + 0.05, ya + 0.7), (com - 0.72, com - 0.1)])
+    for lado in (1, -1): s.costado(per, lado, ya, com - 0.05, z, alto, baja=0.09); s.cortinas(per, lado, ya, com - 0.05, z, alto, "mirador", motor=lado)
+    K.mando(F, w - 0.32, com - 0.05, z, rz=PI, zona="mirador", de=("cortina",)); K.mando(F, w - 0.46, ya + 0.38, zp, rz=PI / 2, zona="mirador", de=("cortina",), pie=True)
     gx = w - 1.45 if not G_ else w - 1.8; s.muro("x", com, -w, w, z, alto, vanos=[(hall - 1.0 if not G_ else hall - 1.12, hall - 0.06, 2.10)], mat=("nogal", "interior"))
     s.mueble(F, K.vitrina, gx, com - 0.05, zp, rz=PI, ancho=1.7, alto=2.06); s.mueble(F, K.barra_villa, gx, com - 1.70, zp, rz=PI, largo=2.0 if not G_ else 2.6, bancos=3 if not G_ else 4, conj="villa_bar", piedra="marmol_verde", var=K.trio("ABC"), choca=(0.0, 0.42)); K.apagador(F, hall + 0.10, com - 0.05, z, rz=PI, zona="mirador")
     ys = ya + 2.45 if not G_ else ya + 3.0; Ls = 2.8 if not G_ else 3.4; s.mueble(F, K.sofa, -w + 0.62, ys, zp, largo=Ls, rz=-PI / 2, tela="tela_arena", cojines=()); K.vestir_sofa(F, -w + 0.62, ys, zp, Ls, rz=-PI / 2)
