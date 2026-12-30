@@ -681,14 +681,15 @@ def _cojin(o, k, w, h, g, c, vivo=None, mat="textil", bordado=None, flecos=None)
                     continue
                 for q in range(9):
                     t = (q - 4) / 4.5; e = 0.1 * (1 - abs(t)); x = a0 + 0.07 * t
-                    o.tubo([sup(x, b0 - e, 1, -0.0002), sup(x, b0, 1, 0.0016), sup(x, b0 + e, 1, -0.0002)], 0.0011, mat, 3, mezcla(bordado[0], "#ffffff", 0.10 * (q % 2)), tapas=False)
+                    o.tubo([sup(x, b0 - e, 1, 0.0002), sup(x, b0, 1, 0.0016), sup(x, b0 + e, 1, 0.0002)] if abs(b0) < 0.5 else [sup(x, b0 + e * r, 1, 0.0022 + 0.0014 * (1 - abs(r))) for r in (-1, -0.5, 0, 0.5, 1)], 0.0011, mat, 3, mezcla(bordado[0], "#ffffff", 0.10 * (q % 2)), tapas=False)
     if flecos:
         m = 26 if o.fino else 9
         for s in (-1, 1):
             for i in range(m):
                 p = sup(s, (i - (m - 1) / 2) * 1.84 / (m - 1)); j = F.azar(i, s + 2) - 0.5
                 pts = [(p[0] - s * 0.002, 0, p[2]), (p[0] + s * 0.022, 0.004 * j, p[2] - 0.003), (p[0] + s * 0.044, 0.010 * j, p[2] - 0.012 - 0.006 * j)]
-                o.tubo(pts if o.fino else pts[::2], [0.0016, 0.002, 0.0013] if o.fino else 0.0034, mat, 4 if o.fino else 3, mezcla(flecos, "#000000", 0.12 * (i % 2)), tapas=False)
+                if o.fino: pts = [(p[0] - s * 0.002, 0, p[2]), (p[0] + s * 0.009, 0.003 * j, p[2] - 0.004), (p[0] + s * 0.016, 0.006 * j, p[2] - 0.019), (p[0] + s * (0.018 + 0.004 * j), 0.010 * j, max(0.004 - p[2] * 0, p[2] - 0.040 - 0.006 * j))]      # caen por su peso
+                o.tubo(pts if o.fino else pts[::2], [0.0016, 0.002, 0.0019, 0.0013] if o.fino else 0.0034, mat, 4 if o.fino else 3, mezcla(flecos, "#000000", 0.12 * (i % 2)), tapas=False)
 
 
 def _reg_cojin(k, id_, nombre, w, h, g, c, vivo, mat, bordado, flecos):
@@ -1069,7 +1070,7 @@ def caja_hueso(o):
         for sx, w, h in ((1, 0.168, 0.0018), (0, 0.0018, 0.108)):
             for s in (-1, 1):
                 with o.en(0 if sx else s * 0.084, s * 0.054 if sx else 0, 0): o.lamina(w, h, "satinado", "#33261e")
-    with o.en(0, 0.0705, 0.0535, rx=-90): F.torno(o, [(0.006, 0), (0.0055, 0.001), (0.003, 0.0025), (0.0042, 0.006), (0, 0.008)], "laton", 9)
+    with o.en(0, 0.0705, 0.0535, rx=-90): F.torno(o, [(0.006, 0), (0.0055, 0.001), (0.003, 0.0025), (0.0042, 0.006), (0, 0.008)] if not o.fino else [(0.0064, 0), (0.0064, 0.0007), (0.0050, 0.0013), (0.0028, 0.0026), (0.0030, 0.0042), (0.0042, 0.0060), (0.0038, 0.0077), (0.0020, 0.0088), (0, 0.0091)], "laton", 9 if not o.fino else 18, n=1 if not o.fino else 2)
 
 
 @sala("portarretratos", "Pareja de portarretratos", "librero, consola y escritorio", 300)
@@ -1092,9 +1093,10 @@ def difusor_varitas(o):
     _cuerpo(o, [(0.033, 0.004), (0.0345, 0.008), (0.0345, 0.046), (0, 0.046)], "liquido", 12, "#a8662a")
     with o.en(0, 0, 0.090): F.torno(o, [(0.0155, 0), (0.0158, 0.002), (0.0158, 0.011), (0.0148, 0.0125), (0.0125, 0.0125), (0.0125, 0.003)], "laton", 12)
     for i in range(7):
-        with o.en(0, 0, 0.012, rz=i * 51.4, rx=7.5 + 3 * (i % 2) + F.azar(i) * 2):
+        with o.en(0, 0, 0.012, rz=i * 51.4, rx=7.5 + 3 * (i % 2) + F.azar(i) * 2 if not o.fino else 3.6 + 1.3 * (i % 2) + 1.4 * F.azar(i)):
             o.cilindro(0.0016, 0.225 + 0.012 * F.azar(i, 2), "madera_obj", 4, ("#cdb184", "#b8986a")[i % 2])
-    with o.en(0, 0, 0): _de_pie(o, 0.03, 0.022, "tarjeta_sello", 0.0385, 0.022)
+    if o.fino: F.rotulo(o, 0.034, 0.024, 0.0385, ATLAS.uv("tarjeta_sello"), IMP, 0.021)
+    else: _de_pie(o, 0.03, 0.022, "tarjeta_sello", 0.0385, 0.022)
 
 
 @sala("reloj_mesa", "Reloj de latón para mesa", "escritorio, librero y buró", 420, (0.13, 0.05, 0.14))
@@ -1143,11 +1145,11 @@ def lentes_lectura(o):
 @sala("escultura_nudo", "Nudo escultórico de madera clara", "mesa de centro y librero", 620)
 def escultura_nudo(o):
     """Nudo de trébol tallado en una pieza: grueso donde respira y delgado donde cruza."""
-    m = 150 if o.fino else 40; P, R = [], []
+    m = 118 if o.fino else 40; P, R = [], []
     for i in range(m):
         t = 2 * PI * i / m; q = 0.05 + 0.028 * math.cos(3 * t)
         P.append((q * math.cos(2 * t), 0.052 * math.sin(3 * t) * 0.8, 0.0935 + q * math.sin(2 * t))); R.append(0.0148 + 0.0022 * math.cos(3 * t + 0.6))
-    o.tubo(P, R, "madera_obj", 7, "#c9b69a", cerrado=True, suave=180)
+    o.tubo(P, R, "madera_obj", 8 if o.fino else 7, "#c9b69a", cerrado=True, suave=180)
 
 
 # — Plantas de interior con hojas de verdad (sustituyen a las láminas cruzadas cuando se ven de cerca) —

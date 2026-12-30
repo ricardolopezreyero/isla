@@ -101,9 +101,9 @@ def brochas_maquillaje(o):
     for i in range(6):
         g = (1.25, 0.8, 1.0, 0.55, 1.1, 0.7)[i]; c = ("#b98a78", "#4a3830", "#cdb09c", "#3a2c26", "#8a6a58", "#d9c2ae")[i]
         with o.en(0.013 * math.cos(i), 0.013 * math.sin(i), 0.012, rz=i * 60, rx=-(8 + 3 * (i % 2))):
-            F.hilo(o, [(0, 0, 0), (0, 0, 0.03), (0, 0, 0.085), (0, 0, 0.108 + 0.012 * (i % 3))], [0.0022, 0.0038 * g ** 0.3, 0.0034, 0.0030 + 0.0016 * g], "satinado", 6, "#232325" if i % 3 else "#8a5a38", 1)
+            F.hilo(o, [(0, 0, 0), (0, 0, 0.03), (0, 0, 0.085), (0, 0, 0.108 + 0.012 * (i % 3))], [0.0022, 0.0038 * g ** 0.3, 0.0034, 0.0030 + 0.0016 * g if not o.fino else (0.0030 + 0.0012 * g) * (0.70 if i % 2 else 1.0)], "satinado", 6, "#232325" if i % 3 else "#8a5a38", 1)
             with o.en(0, 0, 0.104 + 0.012 * (i % 3)):
-                r = 0.0050 + 0.0030 * g; F.torno(o, [(0.0034 + 0.0016 * g, 0), (r * 0.86, 0.006), (r, 0.019), (r * 0.97, 0.024)], "laton", 9, sy=0.72 if i % 2 else 1.0)
+                r = 0.0050 + 0.0030 * g; F.torno(o, [(0.0034 + 0.0016 * g + (0.0007 if o.fino else 0), 0), (r * 0.86, 0.006), (r, 0.019), (r * 0.97, 0.024)], "laton", 9, sy=0.72 if i % 2 else 1.0)
                 with o.en(0, 0, 0.0235):                                                # el pelo: nace junto, se abre y remata en domo
                     L = 0.022 + 0.014 * g; m = 40 if o.fino else 9
                     f = lambda u, v, r=r, L=L, i=i: (lambda a, rr: (rr * math.cos(a), rr * math.sin(a) * (0.72 if i % 2 else 1.0), L * v - (0.0010 * (1 if int(u * m) % 2 else 0) if o.fino else 0) * v))(2 * PI * u, r * (0.95 + 0.75 * math.sin(PI * 0.5 * min(1, v * 1.5))) * math.sqrt(max(0.0, 1 - max(0.0, (v - 0.52) / 0.48) ** 2.2)))
@@ -125,8 +125,11 @@ def busto_collar(o):
         for z, s in ((0.212, 1), (0.0, -1)):
             w, d = med(z); k = 30 if o.fino else 12; P = [(0, 0, z + 0.004 * s)] + [(w * math.cos(2 * PI * i / k), d * math.sin(2 * PI * i / k), z) for i in range(k)]; T = np.array([(0, 1 + i, 1 + (i + 1) % k) for i in range(k)]); o.malla(np.array(P), T if s > 0 else T[:, [0, 2, 1]], "madera_obj", "nogal", 180)
         m = 33 if o.fino else 15
-        for i in range(m):                                                              # cae del cuello al pecho en una curva suave
-            t = i / (m - 1); a = PI * (0.02 + 0.96 * t); z = 0.150 - 0.070 * math.sin(PI * t) ** 1.25; p = sup(a, z, 0.0030); medio = abs(t - 0.5) < 0.01
+        cae = lambda t: sup(PI * (0.02 + 0.96 * t), 0.150 - 0.070 * math.sin(PI * t) ** 1.25, 0.0030); ts = [i / (m - 1) for i in range(m)]
+        if o.fino:                                                                      # perla con perla: repartidas por el largo del hilo, no por el ángulo
+            q = np.linspace(0, 1, 400); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.array([cae(t) for t in q]), axis=0), axis=1))]); m = 2 * int(L[-1] / 0.0088 / 2) + 1; ts = [float(np.interp(L[-1] * i / (m - 1), L, q)) for i in range(m)]
+        for i, t in enumerate(ts):                                                      # cae del cuello al pecho en una curva suave
+            p = cae(t); medio = i == m // 2
             with o.en(*p): o.esfera(0.0070 if medio else 0.0042 if o.fino else 0.0062, "brillo", 7 if o.fino else 5, 5 if o.fino else 3, "#2f7f72" if medio else mezcla("#efe6d6", "#e8d6c8", F.azar(i)), sz=1.35 if medio else 1, z=-0.004 if medio else 0)
 
 
@@ -214,8 +217,16 @@ def _prenda(o, x, largo, hombro, c, vuelo=0.0, mangas=0.0, mat="textil", grueso=
                 for a_, b_ in (((0.30, 0.20), (0.30, 0.34)), ((0.30, 0.34), (0.62, 0.34)), ((0.62, 0.34), (0.62, 0.20)), ((0.30, 0.20), (0.62, 0.20))): F.puntadas(o, [fr(a_[0] + (b_[0] - a_[0]) * q, a_[1] + (b_[1] - a_[1]) * q) for q in np.linspace(0, 1, 9)], "textil", sombra, 0.003, 0.005, 0.0009, 0.0002, (1, 0, 0))
         elif tipo == "saco":
             so = mezcla(c, "#ffffff", 0.07)
+            if o.fino:                                                                  # el forro que se ve en el escote, el cuello y la solapa de muesca
+                F.tela(o, lambda u, v: (lambda p: (p[0] + 0.0008, p[1], p[2]))(fr((2 * u - 1) * (0.17 - 0.15 * (v - 0.03) / 0.405), v)), np.linspace(0, 1, 7), (0.03, 0.06, 0.10, 0.14, 0.226, 0.312, 0.398, 0.435), "satinado", mezcla(c, "#000000", 0.42))
+                for s in (-1, 1):
+                    for v0, v1, an in ((0.03, 0.135, lambda v: 0.13 + 0.05 * v), (0.125, 0.435, lambda v: 0.012 + 0.275 * (1 - v) ** 0.62 * (0.80 + 0.20 * min(1, v / 0.06)))):
+                        def sol(u, v, s=s, v0=v0, v1=v1, an=an):
+                            V = v0 + (v1 - v0) * v; p = fr(s * (0.17 - 0.15 * (V - 0.03) / 0.405 + an(v) * u), V - (0.012 * u if v0 > 0.1 else 0) * (1 - v)); return (p[0] + 0.0014 + 0.0040 * (1 - u) ** 2 * math.sin(PI * min(1, u * 4 + 0.05) / 2) + (0.0012 if v0 > 0.1 else 0), p[1], p[2])
+                        F.tela(o, sol, np.linspace(0, 1, 8), np.linspace(0, 1, 5 if v0 < 0.1 else 13), mat, so, voltea=s < 0)
+                        F.hilo(o, [sol(1, v) for v in np.linspace(0, 1, 12)], 0.0008, mat, 3, mezcla(c, "#000000", 0.16), 1)
             for s in (-1, 1):                                                           # solapas y bolsas de tapa
-                F.tela(o, lambda u, v, s=s: (lambda p, q: (p[0] + 0.0045 * (1 - abs(2 * u - 1)) + 0.0015, p[1], p[2]))(fr(s * (0.16 - 0.14 * v + (0.05 + 0.20 * math.sin(PI * min(1, 0.15 + v * 0.85)) ** 1.3) * u), 0.035 + 0.40 * v), 0), np.linspace(0, 1, 7 if o.fino else 3), np.linspace(0, 1, 14 if o.fino else 4), mat, so, voltea=s < 0)
+                if not o.fino: F.tela(o, lambda u, v, s=s: (lambda p, q: (p[0] + 0.0045 * (1 - abs(2 * u - 1)) + 0.0015, p[1], p[2]))(fr(s * (0.16 - 0.14 * v + (0.05 + 0.20 * math.sin(PI * min(1, 0.15 + v * 0.85)) ** 1.3) * u), 0.035 + 0.40 * v), 0), np.linspace(0, 1, 7 if o.fino else 3), np.linspace(0, 1, 14 if o.fino else 4), mat, so, voltea=s < 0)
                 F.tela(o, lambda u, v, s=s: (lambda p: (p[0] + 0.0025, p[1], p[2]))(fr(s * (0.34 + 0.36 * u), 0.66 + 0.055 * v)), np.linspace(0, 1, 5 if o.fino else 2), (0, 1), mat, so, voltea=s < 0)
             for q in (0.46, 0.56):
                 p = fr(-0.03, q)
@@ -283,7 +294,7 @@ def _zapato(o, largo, c, pie=1, suela="#3a2a1e", mocasin=True):
         s, q = (1, 1 - 2 * u) if u < 0.5 else (-1, 2 * u - 1); b = (1 - q) * tope(v) * PI / 2; w, cx = _planta(v, W * 0.97 - den, largo, pie)
         return (s * w * math.cos(b) ** 0.75 + cx, (v - 0.5) * (largo - 2 * den), 0.0095 + alza(v) + (H(v) - den * 0.3) * math.sin(b) ** 0.82)
     vs = [0, 0.03, 0.2, 0.34, 0.46, 0.62, 0.80, 0.95, 1] if not o.fino else list(0.5 - 0.5 * np.cos(PI * np.linspace(0, 1, 24)))
-    lado = np.linspace(0, 0.5, 9 if o.fino else 4)
+    lado = np.linspace(0, 0.4999999999, 9 if o.fino else 4)                                  # sin llegar a 0.5: ahí brinca al otro lado y tapa la garganta
     for us in (lado, 1 - lado[::-1]):
         F.tela(o, f, us, vs, "cuero", lambda u, v: mezcla(c, "#120a06", 0.28 * max(0, (v - 0.84) / 0.16) + 0.20 * max(0.0, 1 - v / 0.12) + 0.22 * (1 - min(1, 8 * min(u, 1 - u)))), voltea=False)
         F.tela(o, lambda u, v: f(u, v, 0.0022), us, [v for v in vs if v < 0.52], "cuero", "#b89a78", voltea=True)
@@ -369,7 +380,9 @@ def bolso_mano(o):
     us = np.linspace(0, 1, 65 if o.fino else 17); vs = [0, 0.02, 0.06] + list(np.linspace(0.12, 1, 14)) if o.fino else [0, 0.05, 1]
     F.tela(o, lambda u, v: (lambda p: (p[0] * (0.965 if v == 0 else 1), p[1] * (0.93 if v == 0 else 1), p[2] - (0.004 if v == 0 else 0)))(f(u, v)), us, vs, "cuero", lambda u, v: mezcla(c, osc, 0.45 * max(0, 1 - v * 9) + 0.10 * v))
     F.tela(o, lambda u, v: (lambda p: (p[0] * (1 - 0.98 * v), p[1] * (1 - 0.98 * v), p[2] - 0.010 * v))(f(u, 1.0)), us, (0, 0.5, 1) if o.fino else (0, 1), "cuero", lambda u, v: mezcla(c, "#1a100a", 0.75 * v))
-    F.tela(o, lambda u, v: (lambda x, t: (x * 0.80, (0.022 - 0.045 * (1 - min(1, t * 4)) if t < 0.25 else 0.0245 + (f(0.25, 1.0 - 0.60 * (t - 0.25) / 0.75)[1] - 0.0205) * 1.0 + 0.0), (H + 0.0095 if t < 0.25 else H + 0.0095 - (0.118 * (t - 0.25) / 0.75) * (1 - 0.30 * abs(x / 0.098) ** 2.5))))((2 * u - 1) * (0.100 + 0.010 * v), v), np.linspace(0, 1, 25 if o.fino else 7), np.linspace(0, 1, 17 if o.fino else 6), "cuero", mezcla(c, "#ffffff", 0.05), voltea=True)      # la solapa
+    sol = (lambda u, v: (lambda x, t: (x * 0.80 * (1 - 0.07 * max(0.0, 1 - t * 9) ** 2), (0.022 - 0.045 * (1 - min(1, t * 4)) if t < 0.25 else 0.0245 + (f(0.25, 1.0 - 0.60 * (t - 0.25) / 0.75)[1] - 0.0205) * 1.0 + 0.0), (H + 0.0095 - (0.012 * max(0.0, 1 - t * 9) if o.fino else 0) if t < 0.25 else H + 0.0095 - (0.118 * (t - 0.25) / 0.75) * (1 - 0.30 * abs(x / 0.098) ** 2.5))))((2 * u - 1) * (0.100 + 0.010 * v), v))
+    F.tela(o, sol, np.linspace(0, 1, 25 if o.fino else 7), np.linspace(0, 1, 17 if o.fino else 6), "cuero", mezcla(c, "#ffffff", 0.05), voltea=True)      # la solapa
+    if o.fino: F.hilo(o, [sol(0, v) for v in np.linspace(0.27, 1, 9)] + [sol(u, 1) for u in np.linspace(0.06, 0.94, 14)] + [sol(1, v) for v in np.linspace(1, 0.27, 9)], 0.0013, "cuero", 4, osc, 1)      # su canto ribeteado
     with o.en(0, 0.0565, 0.100, rx=-90):                                                # broche de media vuelta
         F.bloque(o, 0.030, 0.022, 0.0028, 0.005, "laton", None, 0.0009, 2)
         with o.en(0, 0, 0.0026): F.torno(o, [(0.0046, 0), (0.0046, 0.004), (0, 0.0045)], "laton", 8) if o.fino else None
@@ -381,8 +394,13 @@ def bolso_mano(o):
     with o.en(0.066, 0.002, H + 0.060):
         o.esfera(0.013, "seda", 9, 6, se[0], sx=1.0, sy=0.9, sz=0.85, z=0)
         for g, L, k in ((20, 0.145, 0), (62, 0.105, 1)):
-            with o.en(rz=g):
-                F.tela(o, lambda u, v, L=L, k=k: ((2 * u - 1) * (0.006 + 0.030 * v ** 0.8) + 0.004 * math.sin(v * 7 + k), 0.010 + 0.022 * math.sin(PI * min(1, v * 0.62)) + 0.007 * math.sin((2 * u - 1) * 6 + v * 5) * v, -L * v - 0.010 * (2 * u - 1) * v), np.linspace(0, 1, 17 if o.fino else 5), F.franjas(12 if o.fino else 4, (0.80, 0.90)), "seda", lambda u, v: se[1] if v > 0.90 else se[2] if v > 0.80 else se[0])
+            with o.en(rz=0 if o.fino else g):
+                def cae(p, g=math.radians(g), k=k):                                          # de cerca descansa sobre la solapa, no la atraviesa
+                    if not o.fino: return p
+                    x, y, z = p[0] * math.cos(g) - p[1] * math.sin(g), p[0] * math.sin(g) + p[1] * math.cos(g), p[2]; al = H + 0.060 + z
+                    q = min(1.0, max(0.0, (H + 0.034 - al) / 0.026)); y = y * (1 - q) + q * (0.0105 + f(0.25, max(0.0, min(1.0, (al - 0.004) / H)))[1] + 0.0085 * k + 0.24 * y + 0.0012 * math.sin(x * 210 + z * 30))
+                    return (x, y, z)
+                F.tela(o, lambda u, v, L=L, k=k: cae(((2 * u - 1) * (0.006 + 0.030 * v ** 0.8) + 0.004 * math.sin(v * 7 + k), 0.010 + 0.022 * math.sin(PI * min(1, v * 0.62)) + 0.007 * math.sin((2 * u - 1) * 6 + v * 5) * v, -L * v - 0.010 * (2 * u - 1) * v)), np.linspace(0, 1, 17 if o.fino else 5), F.franjas(12 if o.fino else 4, (0.80, 0.90)), "seda", lambda u, v: se[1] if v > 0.90 else se[2] if v > 0.80 else se[0])
     if o.fino:
         F.puntadas(o, [f(u, 0.05) for u in np.linspace(0.02, 0.48, 40)], "cuero", "#d9c39a", 0.003, 0.005, 0.0009, 0.0006, (0, 1, 0))
         with o.en(-0.070, 0.006, H + 0.020, rx=8, rz=10):
@@ -430,7 +448,11 @@ def binoculares(o):
     for z, h in ((0.024, 0.012), (0.082, 0.010)):                                       # los puentes y la rueda de enfoque
         with o.en(0, 0, z): F.bloque(o, 0.040, 0.016, h, 0.004, "satinado", "#1f1f21", 0.0022, 1, fondo=True)
     with o.en(0, 0, 0.030): F.torno(o, [(0.0060, 0), (0.0060, 0.018), (0.0100, 0.020), (0.0104, 0.022), (0.0104, 0.038), (0.0100, 0.040), (0.0056, 0.042), (0.0056, 0.066)], "laton", 10)
-    F.hilo(o, [(-0.062, 0, 0.088), (-0.076, 0.006, 0.070), (-0.092, 0.022, 0.028), (-0.096, 0.050, 0.0040), (-0.066, 0.088, 0.0030), (-0.010, 0.102, 0.0030), (0.040, 0.092, 0.0048), (0.082, 0.070, 0.0030), (0.102, 0.040, 0.0045), (0.090, 0.016, 0.030), (0.074, 0.005, 0.070), (0.062, 0, 0.088)], 0.0060, "cuero", 4, "#6a452c", 1, aplasta=0.26)
+    if o.fino:                                                                          # de dónde cuelga la correa: perno y argolla de cada lado
+        for s in (-1, 1):
+            with o.en(s * 0.0565, 0, 0.086, ry=90 * s): F.torno(o, [(0.0034, -0.002), (0.0034, 0.0016), (0.0018, 0.0022), (0.0018, 0.0040), (0.0030, 0.0052), (0, 0.0062)], "laton", 12)
+            with o.en(s * 0.0600, 0, 0.0815, rz=90): F.aro(o, 0.0056, 0.0009, "laton", 16, 5, de_pie=True)
+    F.hilo(o, [(-0.062, 0, 0.088) if not o.fino else (-0.0606, 0, 0.0765), (-0.076, 0.006, 0.070), (-0.092, 0.022, 0.028), (-0.096, 0.050, 0.0040), (-0.066, 0.088, 0.0030), (-0.010, 0.102, 0.0030), (0.040, 0.092, 0.0048), (0.082, 0.070, 0.0030), (0.102, 0.040, 0.0045), (0.090, 0.016, 0.030), (0.074, 0.005, 0.070), (0.062, 0, 0.088) if not o.fino else (0.0606, 0, 0.0765)], 0.0060, "cuero", 4, "#6a452c", 1, aplasta=0.26)
 
 
 @rcm("escalera_toallas", "Escalera de teca con toallas", "recargada en el muro del baño", 840, None)
@@ -523,6 +545,7 @@ def palomitas(o):
             P = [(-(w0 + (w1 - w0) * z) + 2 * (w0 + (w1 - w0) * z) * t, w0 + (w1 - w0) * z, z * alto(t)) for z in (0, 1) for t in ts]; U = [(u1 - (u1 - u0) * t, v1 - (v1 - v0) * z) for z in (0, 1) for t in ts]; q = m + 1
             T = np.array([t for i in range(m) for t in ((i, q + i + 1, i + 1), (i, q + i, q + i + 1))]); o.malla(np.array(P), T, IMP, None, 0, np.array(U))
             o.malla(np.array([(x, y - 0.0012, z) for x, y, z in P]), T[:, [0, 2, 1]], "papel", "#f1ebdd", 0)
+            if o.fino: o.tubo([(w0, w0, 0), (w1, w1, h)], 0.0007, "papel", 4, "#9a2420", tapas=False)      # el doblez de la esquina
     n = 36 if o.fino else 14
     for i in range(n):                                                                  # cada una reventó a su modo: tres o cuatro lóbulos y su cascarita
         a, r = i * 2.39996, 0.048 * math.sqrt((i + 0.4) / n); z = h - 0.008 + 0.034 * (1 - (r / 0.056) ** 2); c = mezcla("#f1e4bd", "#fbf6e6", F.azar(i))
@@ -652,7 +675,7 @@ def _pluma(o, c="#1f1f22"):
 def portaplumas(o):
     F.bloque(o, 0.18, 0.08, 0.022, 0.007, "piedra_obj", "#4d5b56", 0.003, 2)
     with o.en(0.05, 0, 0.0205, rx=24):
-        _cuerpo(o, [(0.0075, 0), (0.0095, 0.004), (0.0085, 0.010), (0.0115, 0.024), (0.0125, 0.0265), (0.0112, 0.0270), (0.0085, 0.018)], "laton", 11)
+        _cuerpo(o, [(0.0075, 0), (0.0095, 0.004), (0.0085, 0.010), (0.0115, 0.024), (0.0125, 0.0265), (0.0112, 0.0270), (0.0085, 0.018)] if not o.fino else [(0.0112, -0.002), (0.0112, 0.0012), (0.0092, 0.003), (0.0084, 0.008), (0.0092, 0.016), (0.0112, 0.0235), (0.0126, 0.0262), (0.0128, 0.0275), (0.0118, 0.0282), (0.0106, 0.0274), (0.0090, 0.022), (0.0072, 0.014)], "laton", 11 if not o.fino else 24)
         F.hilo(o, [(0, 0, 0.012), (0, 0, 0.035), (0, 0, 0.080), (0, 0, 0.128), (0, 0, 0.152), (0, 0, 0.1545)], [0.0036, 0.0054, 0.0062, 0.0052, 0.0036, 0.0018], "brillo", 8, "#1f1f22", 1)
         with o.en(0, 0, 0.066): o.cilindro(0.0066, 0.0026, "laton", 10, fondo=True)
     with o.en(-0.045, 0, 0.0215):
@@ -746,7 +769,9 @@ def mapa_enrollado(o):
         with o.en(0, 0, z): F.torno(o, [(0.1048, 0), (0.1064, 0.0015), (0.1064, 0.0165), (0.1048, 0.018)], "cuero", 22, mezcla(c, "#000000", 0.35))
     if o.fino:
         for z in (0.0305, 0.0435, 0.3325, 0.3455): F.puntadas(o, [(0.1066 * math.cos(a), 0.1066 * math.sin(a), z) for a in np.linspace(0, 2 * PI, 60)], "textil", "#d9c39a", 0.0045, 0.0075, 0.0011, 0.0, (0, 0, 1))
-        for z in range(9): o.tubo([(0, 0.1052, 0.052 + z * 0.032), (0.0045, 0.1060, 0.066 + z * 0.032), (-0.0045, 0.1060, 0.080 + z * 0.032)], 0.0009, "textil", 3, "#d9c39a")
+        o.tubo([(0, 0.1047, 0.050), (0, 0.1047, 0.326)], 0.0009, "cuero", 4, mezcla(c, "#000000", 0.45), tapas=False)      # la unión de la piel, cerrada con puntada cruzada
+        for z in range(18):
+            for s in (-1, 1): o.tubo([(-0.0048 * s, 0.1046, 0.055 + z * 0.015), (0, 0.1060 + 0.0004 * s, 0.0605 + z * 0.015), (0.0048 * s, 0.1046, 0.066 + z * 0.015)], 0.0008, "textil", 3, "#d9c39a", tapas=False)
     for i in range(5):
         r, L, cc = 0.020 + 0.004 * F.azar(i), 0.50 + 0.05 * (i % 3), ("#ddd0ae", "#ece4d0", "#d6c8a6", "#e8dfc9", "#cfd8d6")[i]
         with o.en(0.047 * math.cos(i * 1.26), 0.047 * math.sin(i * 1.26), 0.019, rx=4.5 * math.sin(i * 2), ry=4.5 * math.cos(i * 2), rz=i * 70):

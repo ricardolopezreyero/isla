@@ -434,7 +434,8 @@ def saco_carbon(o):
         return (x - math.copysign(0.020 * t * (1 - t) * 2, x) * (abs(math.sin(a)) < 0.4), y + math.copysign(k, y), 0.002 + 0.424 * v)
     us, vs = (np.linspace(0, 1, 73), np.linspace(0, 1, 34)) if o.fino else ([0, 0.04, 0.10, 0.18, 0.25, 0.32, 0.40, 0.46, 0.5, 0.54, 0.60, 0.75, 0.90, 0.96, 1], [0, 0.05, 0.35, 0.62, 0.84, 1])
     F.tela(o, f, us, vs, "papel", lambda u, v: mezcla(c, "#7a6040", 0.14 * F.azar(int(u * 24), int(v * 11)) if o.fino else 0), suave=30 if o.fino else 55)
-    F.calca(o, f, 0.375, 0.125, 0.16, 0.60, IMP, ATLAS.uv("et_carbon"), 4, 3, -0.0022, voltea=True)
+    def parejo(s, v): x = 0.84 - 1.68 * s; return f(math.acos(math.copysign(abs(x) ** 2.78, x)) / (2 * PI), v)      # la etiqueta avanza por el ancho del papel, no por el ángulo
+    F.calca(o, parejo, 0.0, 1.0, 0.16, 0.60, IMP, ATLAS.uv("et_carbon"), 4, 3, 0.0022)
     with o.en(0, 0.0045, 0.402): F.bloque(o, 0.312, 0.012, 0.046, 0.003, "papel", "#9f8258", 0.003, 1, fondo=True)
     if o.fino:
         for z in (0.418, 0.436): F.puntadas(o, [(-0.150, 0.0108, z), (0.150, 0.0108, z)], "papel", "#ece2cb", 0.0065, 0.0100, 0.0016, 0, (0, 1, 0))

@@ -136,7 +136,7 @@ def velero_modelo(o):
     """Balandro de astillero: casco tingladillo, cubierta de duela, botavara, velas con viento y su jarcia."""
     F.bloque(o, 0.2, 0.06, 0.016, 0.005, "madera_obj", "nogal", 0.003, 1)
     for x in (-0.055, 0.055):
-        with o.en(x, 0, 0.0155): F.torno(o, [(0.0062, 0), (0.0062, 0.002), (0.0026, 0.004), (0.0026, 0.0350), (0.0052, 0.0390), (0.0052, 0.0450)], "laton", 8)
+        with o.en(x, 0, 0.0155): F.torno(o, [(0.0062, 0), (0.0062, 0.002), (0.0026, 0.004), (0.0026, 0.0350 + (0.0078 if o.fino and x > 0 else 0)), (0.0052, 0.0390 + (0.0078 if o.fino and x > 0 else 0)), (0.0052, 0.0450 + (0.0078 if o.fino and x > 0 else 0))], "laton", 8)
     B = lambda v: 0.0335 * math.sin(PI * min(1, 0.17 + 0.83 * v)) ** 0.72 * (1 if v > 0.02 else 0.96); S = lambda v: 0.098 + 0.020 * (2 * v - 0.86) ** 2 + 0.007 * v ** 3; D = lambda v: 0.040 * math.sin(PI * min(1, 0.24 + 0.72 * v)) ** 0.8; X = lambda v: -0.155 + 0.325 * v
     vs = np.linspace(0, 0.995, 34) if o.fino else [0, 0.18, 0.45, 0.72, 0.9, 0.995]; us = np.linspace(0, 1, 29 if o.fino else 8)
     esc = lambda u: 0.0009 * (1 - (abs(2 * u - 1) * 7) % 1) if o.fino else 0

@@ -127,6 +127,12 @@ def costilla(o, cont, zs, uv, mat, c=None, suave=180.0):
     o.malla(np.array([(x, y, z) for z in zs for x, y in p]), T, mat, c, suave, U)
 
 
+def rotulo(o, w, h, R, uv, mat, z=0.0):
+    """Etiqueta pegada a un frasco redondo de radio R, viendo a +Y; `z` = dónde empieza."""
+    a = w / 2 / R; n = 9 if o.fino else 3
+    costilla(o, [(R * math.sin(a - 2 * a * i / (n - 1)), R * math.cos(a - 2 * a * i / (n - 1))) for i in range(n)], (z, z + h), uv, mat)
+
+
 def aligera(pf, tol):
     """Cuáles puntos hacen falta para que la línea no se aparte más de `tol` (Douglas-Peucker). Sirve para perfiles y para caminos."""
     p = np.asarray(pf, dtype=float); queda, pila = {0, len(p) - 1}, [(0, len(p) - 1)]
@@ -378,7 +384,7 @@ def abierto(o, w, l, g, tapa, pasta="#5a3a26", mat="papel"):
         xs = [lado * W * (i / m) ** 1.5 for i in range(m + 1)]; zs = [alto(x / W + lado * 1e-9) for x in xs]; q = m + 1
         T = np.array([t for i in range(m) for t in ((i, i + 1, q + i + 1), (i, q + i + 1, q + i))])
         o.malla(np.array([(x, y, z) for y in (-h, h) for x, z in zip(xs, zs)]), T if lado > 0 else T[:, [0, 2, 1]], tapa[0], None, 180, np.array([(um + (u1 - u0) / 2 * x / W, v) for v in (v1, v0) for x in xs]))
-        P = np.array([(x, y, z) for y in (-h, h) for x, zz in zip(xs, zs) for z in (0.003, zz - 0.0002)] + [(xs[-1], y, z) for y in (-h, h) for z in (0.003, zs[-1] - 0.0002)]); q = 2 * (m + 1)
+        P = np.array([(x, y, z) for y in (-h, h) for x, zz in zip(xs, zs) for z in (0.003, zz)] + [(xs[-1], y, z) for y in (-h, h) for z in (0.003, zs[-1])]); q = 2 * (m + 1)
         T = np.array([t for i in range(m) for a in [2 * i] for t in ((a, a + 2, a + 3), (a, a + 3, a + 1), (q + a, q + a + 3, q + a + 2), (q + a, q + a + 1, q + a + 3))] + [(2 * q, 2 * q + 2, 2 * q + 3), (2 * q, 2 * q + 3, 2 * q + 1)])
         o.malla(P, T if lado > 0 else T[:, [0, 2, 1]], "papel", lambda P: np.stack([mezcla("#d9ccb0", "#f3ebd8", min(1, max(0, (p[2] - 0.003) / g))) for p in P]), 20)
     if o.fino:                                                                          # la hoja levantada, con su misma impresión
