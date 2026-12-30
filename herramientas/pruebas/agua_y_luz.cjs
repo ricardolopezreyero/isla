@@ -18,6 +18,8 @@ const arma = () => {
   T.apunta = p => { const y = j.pos.y + j.ojos, dx = p.x - j.pos.x, dz = p.z - j.pos.z; j.rumbo = Math.atan2(dx, -dz); j.incl = Math.atan2(p.y - y, Math.hypot(dx, dz)); };
   /** Mira una tecla y la pica, como el visitante. Devuelve lo que decía. */
   T.pica = async k => { T.apunta(k.pos); mundo.paso(0); mundo.paso(0); const it = B.mira(); if (!it || it.tecla !== k) { T.mal.push(`apuntando a «${k.texto()}» sale ${it ? '«' + it.texto() + '»' : 'nada'}`); return ''; } const t = it.texto(); it.accion(); await T.pasa(0.3); return t; };
+  /** El agua se dibuja por primera vez hasta que la tarjeta gráfica la preparó (nada entra en frío). Aquí el tiempo corre de golpe: hay que esperarla. */
+  T.lista = async q => { for (let i = 0; i < 1200 && !q.lista; i++) { mundo.paso(0); await ya(50); } T.si(!!q.lista, `${q.clase}: el agua nunca se dibujó`); };
   T.mueble = (clase, pieza, n = 0) => C.agua.lista.filter(m => m.clase === clase && m.a.pieza.id === pieza)[n];
   T.lejos = async () => { j.libre = true; j.pos.set(-3000, 200, -3000); await T.pasa(1); };
 };
@@ -31,7 +33,7 @@ const arma = () => {
     const m = T.mueble('regadera', 'suite'), [P, Q] = m.tableros; await T.frente(P, 0.9); const x = k => k.pos.clone().project(mundo.camara).x;
     T.si(P.lado > 0 && x(P.teclas[0]) < x(Q.teclas[0]), 'la presión no quedó a la izquierda y la temperatura a la derecha');
     const caudal = [], sale = [], textos = [];
-    for (let i = 0; i < 3; i++) { textos.push(await T.pica(P.teclas[0])); await T.pasa(5); caudal.push(m.caudal); sale.push(m.v0); T.si(P.piezas.slice(3, 6).filter(p => p.brillo > 1).length === i + 1, `con presión ${i + 1} no hay ${i + 1} luces`); }
+    for (let i = 0; i < 3; i++) { textos.push(await T.pica(P.teclas[0])); if (!i) await T.lista(m); await T.pasa(5); caudal.push(m.caudal); sale.push(m.v0); T.si(P.piezas.slice(3, 6).filter(p => p.brillo > 1).length === i + 1, `con presión ${i + 1} no hay ${i + 1} luces`); }
     T.si(caudal[0] > 0.2 && caudal[1] > caudal[0] + 0.2 && caudal[2] > caudal[1] + 0.2 && sale[2] > sale[1] && sale[1] > sale[0], `los tres niveles no se distinguen: ${caudal.map(v => v.toFixed(2))}`);
     T.si(textos[0] === 'Abrir el agua' && textos[1] === 'Más presión', `dice «${textos}»`); await T.pica(P.teclas[0]); T.si(m.p === 3, 'pasa de 3');
     const vapores = []; for (let i = 0; i < 3; i++) { await T.pica(Q.teclas[0]); await T.pasa(9); vapores.push(m.vaho); } T.si(vapores[0] < vapores[1] && vapores[1] < vapores[2] && m.temp === 6, `el vapor no sube con lo caliente: ${vapores.map(v => v.toFixed(2))}`);
@@ -45,10 +47,10 @@ const arma = () => {
     for (const [clase, pieza] of [['lavabo', 'suite'], ['tarja', 'villa_3'], ['tarja', 'restaurante'], ['tina', 'suite']]) {
       const q = T.mueble(clase, pieza); if (!q) { dice.faltan = [...(dice.faltan || []), `${clase} en ${pieza}`]; continue; }
       const t = q.tableros[0]; await T.frente(t, clase === 'tina' ? 0.6 : 0.62); T.si(x(t.teclas[0]) < x(t.teclas[2]), `${clase}: la caliente no quedó a la izquierda`);
-      const g = []; for (let i = 0; i < 3; i++) { await T.pica(t.teclas[0]); await T.pasa(1.5); g.push(q.caudal); } T.si(q.c === 3 && q.f === 0 && g[0] < g[1] && g[1] < g[2], `${clase} de ${pieza}: la caliente no sube por escalones (${g.map(v => v.toFixed(2))})`); T.si(t.piezas[1].rx > 0.3 && t.piezas[7].rx < -0.3, `${clase}: la palanquita no subió`);
+      const g = []; for (let i = 0; i < 3; i++) { await T.pica(t.teclas[0]); if (!i) await T.lista(q); await T.pasa(1.5); g.push(q.caudal); } T.si(q.c === 3 && q.f === 0 && g[0] < g[1] && g[1] < g[2], `${clase} de ${pieza}: la caliente no sube por escalones (${g.map(v => v.toFixed(2))})`); T.si(t.piezas[1].rx > 0.3 && t.piezas[7].rx < -0.3, `${clase}: la palanquita no subió`);
       await T.pica(t.teclas[2]); T.si(q.f === 1 && q.c === 3, `${clase}: la fría movió otra cosa`); for (let i = 0; i < 3; i++) await T.pica(t.teclas[1]); await T.pica(t.teclas[3]); await T.pasa(2); T.si(!q.abierto && q.flujo < 0.05, `${clase} de ${pieza}: no cerró`);
     }
-    { const q = T.mueble('tina', 'villa_3'); await T.frente(q.tableros[0], -1.15); await T.pica(q.tableros[0].teclas[0]); await T.pica(q.tableros[0].teclas[0]); await T.pica(q.tableros[0].teclas[0]); await T.pasa(75); T.si(q.nivel === 1 && q.abierto, 'la tina llena se cerró sola'); q.tableros[0].teclas[4].accion(); T.si(q.vacia, 'no quita el tapón'); }
+    { const q = T.mueble('tina', 'villa_3'); await T.frente(q.tableros[0], -1.15); await T.pica(q.tableros[0].teclas[0]); await T.pica(q.tableros[0].teclas[0]); await T.pica(q.tableros[0].teclas[0]); await T.lista(q); await T.pasa(75); T.si(q.nivel === 1 && q.abierto, 'la tina llena se cerró sola'); q.tableros[0].teclas[4].accion(); T.si(q.vacia, 'no quita el tapón'); }
     // ── Casas del árbol y muchas abiertas a la vez ──
     { const q = T.mueble('regadera', 'casa1'); T.si(!!q && A.lista.filter(m => m.a.pieza.tipo === 'casa_arbol').length === 6, 'falta la regadera de alguna casa del árbol'); }
     { const l = A.lista.filter(m => m.clase === 'regadera' && m.a.pieza.id === 'ala_1' && Math.abs(m.pos.y - A.lista.find(x => x.a.pieza.id === 'ala_1' && x.clase === 'regadera').pos.y) < 1).slice(0, 8); for (const q of l) E.pon(q.id, 20, 'yo'); j.libre = true; j.pos.copy(l[2].centro); await T.pasa(3); await new Promise(r => setTimeout(r, 300)); await T.pasa(2);
