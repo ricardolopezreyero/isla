@@ -30,6 +30,16 @@ def banda(P, a, b, mat, suave=True, adentro=False):
     hoja(P, list(a) + list(b), [((i, n + i, n + i + 1, i + 1) if adentro else (i, i + 1, n + i + 1, n + i)) for i in range(n - 1)], mat, suave)
 
 
+def cristal(P, a, b, adentro=False, tramo=4.8):
+    """Ventanal: como `banda`, con la textura parada (0 en el antepecho, 1 en el dintel) para que de noche se adivine el cuarto encendido."""
+    n = len(a); mi = P._mi("vidrio_yate"); vs = P._anota([P.bm.verts.new(p) for p in list(a) + list(b)]); u = [0.0]
+    for p, q in zip(a, a[1:]): u.append(u[-1] + math.dist(p, q) / tramo)
+    for i in range(n - 1):
+        c = (i, n + i, n + i + 1, i + 1) if adentro else (i, i + 1, n + i + 1, n + i)
+        f = P.bm.faces.new([vs[k] for k in c]); f.material_index = mi; f.smooth = True; f[P._fija] = 1; f[P._uvf] = 1
+        for lazo, k in zip(f.loops, c): lazo[P._uv].uv = (u[k % n], 1.0 if k >= n else 0.0)
+
+
 class Perfil:
     """Planta de una caseta o una losa: costados rectos, popa con esquinas redondas y proa en óvalo."""
 
@@ -139,7 +149,7 @@ class Nave:
             L = []
             for t in ts:
                 y = yt + (s.y_proa(1.0) - yt) * t; zz = s.regala(y) if z is None else z; y = yt + (s.y_proa(zz) - yt) * t
-                L.append((s.w_casco(t, zz) + sep, y, zz))
+                L.append((s.w_casco(t, zz) + sep * min(1.0, (1 - t) * 12), y, zz))      # el cintillo se afila en la roda
             return L
         niveles = [(-1.5, 0), (-0.7, 0), (0.0, 0), (0.20, 0), (0.34, 0), (1.15, 0), (1.95, 0), (z1 - 0.32, 0), (z1 - 0.26, 0.035), (None, 0.035)]
         L = [linea(z, e) for z, e in niveles]
@@ -156,7 +166,7 @@ class Nave:
             a, b = [(lado * x, y, z) for x, y, z in borde], [(lado * x, y, z) for x, y, z in dentro]
             if lado > 0: banda(B, a, b, "teca", suave=False)
             else: banda(B, b, a, "teca", suave=False)
-            c = [(x, y, z1) for x, y, _ in b]
+            c = [(lado * min(abs(x), max(0.0, s.ancho_casco(y, z1) - 0.12)), y, z1) for x, y, _ in b]      # al pie llega justo a la teca
             if lado > 0: banda(B, c, b, "casco", adentro=True)
             else: banda(B, c, b, "casco")
         # Ventanas largas del casco (camarotes) y ojos de buey de proa
@@ -203,10 +213,10 @@ class Nave:
     def ventana_casco(s, y0, y1, z_a, z_b):
         n = max(2, round((y1 - y0) / 1.0)); ys = [y0 + (y1 - y0) * i / n for i in range(n + 1)]; c = 0.16
         for lado in (1, -1):
-            for q, m, e0, e1 in ((0.012, "vidrio_yate", 0, 0),):
+            for q in (0.012,):
                 a = [(lado * (s.ancho_casco(y, z_a) + q), y, z_a) for y in ys]; b = [(lado * (s.ancho_casco(y, z_b) + q), y, z_b) for y in ys]
                 a[0] = (lado * (s.ancho_casco(y0 + c, z_a) + q), y0 + c, z_a); b[-1] = (lado * (s.ancho_casco(y1 - c, z_b) + q), y1 - c, z_b)
-                banda(s.B, a, b, m, adentro=lado < 0)
+                cristal(s.B, a, b, adentro=lado < 0)
             for z in (z_a, z_b):
                 a = [(lado * (s.ancho_casco(y, z) + 0.013), y, z - 0.018) for y in ys]; b = [(lado * (s.ancho_casco(y, z) + 0.013), y, z + 0.018) for y in ys]; banda(s.D, a, b, "acero", adentro=lado < 0)
 
@@ -338,18 +348,18 @@ def obra(s):
     tx0, tx1, ty0, ty1 = M["tiro"]; ex0, ex1 = M["ancla"]; sy0, sy1 = M["sube"]; qx0, qx1, qy0 = M["sol"]
     c1, c2, l2, l3 = M["casa1"], M["casa2"], M["losa2"], M["losa3"]
     # Cubierta principal: teca de borda a borda; adentro de la caseta queda bajo los pisos finos
-    ys = [yt + i * (M["yb"] - 0.7 - yt) / 26 for i in range(27)]; w1 = lambda y: max(0.0, s.ancho_casco(y, z1) - 0.10)
+    ys = [yt + i * (M["yb"] - 0.25 - yt) / 26 for i in range(27)]; w1 = lambda y: max(0.0, s.ancho_casco(y, z1) - 0.10)
     h1 = [(tx0, tx1, ty0 + 0.35, ty1)]
     cubierta(B, w1, ys, z1, "teca_cubierta", huecos=h1); cubierta(C, w1, ys, z1, "teca", huecos=h1)
     # Losas voladas de las cubiertas de arriba: canto blanco en bisel, plafón y teca encima
     hueco2 = [(ex0 - 0.04, ex1 + 0.04, sy0 - 0.35, sy1), (tx0, tx1, ty0 + 0.35, ty1)]
     for per, z, hs, tapa in ((l2, z2, hueco2, "teca_cubierta"), (l3, z3, [], "teca_cubierta")):
-        yy = per.ys(n=11); ch = per.con(-0.42, 0.35, 0, -0.55); yb = [ch.ya + (y - per.ya) * (ch.yf - ch.ya) / (per.yf - per.ya) for y in yy]
+        yy = per.ys(n=11); ch = per.con(-0.42, 0.35, 0, -0.55); yb = [ch.ya + (y - per.ya) * (ch.yf - ch.ya) / (per.yf - per.ya) for y in yy]; yb[-1] = ch.yf
         cubierta(B, lambda y: per.ancho(y) - 0.05, yy, z, tapa, huecos=hs); cubierta(C, per.ancho, yy, z, "teca", huecos=hs)
         cubierta(B, ch.ancho, yb, z - e, "casco", huecos=hs, abajo=True)
         lin = lambda p, v, zz: [(x, y, z_) for x, y, z_ in p.linea(v, zz)]
         a, b, c, d = lin(ch, yb, z - e), lin(per, yy, z - 0.13), lin(per, yy, z + 0.035), lin(per.con(-0.05), yy, z + 0.035)
-        n = min(len(a), len(b)); banda(B, a[:n], b[:n], "casco"); banda(B, b, c, "casco"); m = min(len(c), len(d)); banda(B, c[:m], d[:m], "casco", suave=False)
+        assert len(a) == len(b) == len(c) == len(d), "el canto de la losa quedó recorrido"; banda(B, a, b, "casco"); banda(B, b, c, "casco"); banda(B, c, d, "casco", suave=False)
         for y, u in ((per.ya, 1),):                                                    # canto de popa
             w = per.ancho(y); K.atras(B, -w, w, y, z - 0.13, z + 0.035, "casco"); hoja(B, [(-ch.ancho(yb[0]), yb[0], z - e), (ch.ancho(yb[0]), yb[0], z - e), (w, y, z - 0.13), (-w, y, z - 0.13)], [(0, 1, 2, 3)], "casco", suave=False)
         for x0, x1, y0, y1 in hs:                                                      # forro de los huecos de escalera
@@ -362,12 +372,12 @@ def obra(s):
         q = lambda h: per.con(-0.05 * h, 0, -0.35 * tiro * h / 2.0, -tiro * h / 2.0)
         yy = per.ys(n=10); esc = lambda p: [p.ya + (y - per.ya) * (p.yf - p.ya) / (per.yf - per.ya) if y > per.yc else p.ya + (y - per.ya) * (p.yc - p.ya) / (per.yc - per.ya) for y in yy]
         def L(h, d=0.0): p = q(h).con(d); v = [min(y, p.yf) for y in _mapa(per, p, yy)]; return p.linea(v, z + h)
-        cosidas(B, L(0), L(0.44), "casco"); cosidas(B, L(0.44, -0.035), L(2.08, -0.035), "vidrio_yate"); cosidas(B, L(2.08), L(alto + 0.02), "casco"); cosidas(B, L(0.44, 0.0), L(0.44, -0.035), "casco"); cosidas(B, L(0.44, -0.03), L(0.462, -0.03), "acero")
+        cosidas(B, L(0), L(0.44), "casco"); cristal(B, L(0.44, -0.035), L(2.08, -0.035)); cosidas(B, L(2.08), L(alto + 0.02), "casco"); cosidas(B, L(0.44, 0.0), L(0.44, -0.035), "casco"); cosidas(B, L(0.44, -0.03), L(0.462, -0.03), "acero")
         s.hoja_c([(x, y) for x, y, _ in per.con(-0.06, 0, 0, -0.10).linea(per.con(-0.06, 0, 0, -0.10).ys(n=8), 0)], z, z + alto)
         # popa de la caseta: cancel corredizo de piso a techo con el claro abierto al centro
         v, w = (1.05 if s.grande else 0.95), per.ancho(per.ya); hv = 2.14
         for lado in (1, -1):
-            a, b = sorted((lado * v, lado * (w - 0.12))); K.atras(B, a, b, per.ya + 0.05, z + 0.05, z + hv, "vidrio_yate"); K.frente(s.F, a, b, per.ya + 0.07, z + 0.05, z + hv, "vidrio_interior")
+            a, b = sorted((lado * v, lado * (w - 0.12))); cristal(B, [(a, per.ya + 0.05, z + 0.05), (b, per.ya + 0.05, z + 0.05)], [(a, per.ya + 0.05, z + hv), (b, per.ya + 0.05, z + hv)]); K.frente(s.F, a, b, per.ya + 0.07, z + 0.05, z + hv, "vidrio_interior")
             for x in (a, (a + b) / 2, b): D.caja(x - 0.03, x + 0.03, per.ya, per.ya + 0.10, z, z + hv, "acero", sin="zZ")
             c, d = sorted((lado * (w - 0.12), lado * w)); K.atras(B, c, d, per.ya, z, z + alto, "casco"); s.hoja_c([(a, per.ya + 0.06), (b, per.ya + 0.06)], z, z + alto); D.caja(a, b, per.ya, per.ya + 0.10, z, z + 0.05, "acero", sin="zxX")
         K.atras(B, -w, w, per.ya, z + hv, z + alto, "casco"); D.piso(-w, w, per.ya, per.ya + 0.12, z + hv, "casco", abajo=True); K.frente(s.F, -w, w, per.ya + 0.12, z + hv, z + alto, "interior")
@@ -890,7 +900,7 @@ def tripulacion(s):
     va(0, s.y_timon, z2 + 0.012, 0, "capit", "manos_cintura", "binoculares:8 radio toma_nota:7 senala_alla mira_alrededor", True)
     lb = 2.2 if G_ else 1.7; va(-(c1.w - 0.45 - lb / 2) + 0.35, c1.ya - 0.80, z1, 180, "bartender", "", "coctelera seca_copa:9 sirve limpia_barra:6 coctelera saluda", True)
     L = 4.3 if G_ else 2.9; va(0.0, (sal + com) / 2 - 0.10 - L / 2 - 0.46, z1 + 0.012, 0, "meser", "", "pone_mesa:7 pone_mesa:6 se_inclina sirve mira_alrededor")          # termina de poner la cena
-    x0, x1 = hall + 0.05, w; xi = (x1 - 0.65 + x0) / 2 - 0.05 + (0.1 if G_ else 0); va((xi + (0.5 if G_ else 0.43) + x1 - 0.65) / 2, (com + core) / 2 + 0.25, z1 + 0.012, 90, "chef", "", "corta:8 prueba corta:7 huele_rico beso_chef toma_nota:6")
+    x0, x1 = hall + 0.05, w; xi = (x1 - 0.65 + x0) / 2 - 0.05 + (0.1 if G_ else 0); va((xi + (0.5 if G_ else 0.43) + x1 - 0.65) / 2 - 0.16, (com + core) / 2 + 0.25, z1 + 0.012, 90, "chef", "", "corta:8 prueba corta:7 huele_rico beso_chef toma_nota:6")
     xb = min(hall - 0.09, 99) + 0.32; xc = _entre(xb, w) - 0.2; va(xc - 1.09 - 0.42, ba + 1.75, z1 + 0.012, -90, "camarista", "", "tiende:8 tiende:7 se_sacude_ropa lleva_toallas:9 tiende:8")
     y = c1.yf + 2.9; va(-(s.ancho_casco(y, s.regala(y)) - 0.62), y, z1, 90, "mariner", "", "pule:9 pule:8 se_tapa_sol pule:9 senala_alla")                                    # pule la tapa de teca de la proa
     va(0.55 if not G_ else 2.35, M["yt"] + 1.0, z0 + 0.012, 180, "instructor", "manos_cintura brazos_cruzados", "explica saluda asi_de_grande olas pulgar_arriba")

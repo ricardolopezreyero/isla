@@ -109,7 +109,7 @@ export async function monta(mundo) {
   const frenteEn = (q, a) => { const g = (q.rz || 0) * Math.PI / 180; return -(a.x - q.x) * Math.sin(g) + (a.y - q.y) * Math.cos(g); };
 
   /** Lista de anclas de un modelo lista para recorrerse: posición local, radio y a qué cuarto pertenece. */
-  function plantillaDe(anclas) {
+  function plantillaDe(anclas, barco) {
     const cuartos = anclas.cuarto, lista = [];
     let radio = 0, alcance = 0;
     for (const a of anclas.conjunto) {
@@ -120,10 +120,10 @@ export async function monta(mundo) {
       let fuera = false, balcon = false;                        // ¿se ve desde fuera del cuarto? (puerta o terraza)
       if (q) { balcon = frenteEn(q, a) > q.y1 - 2.1; fuera = balcon || /^(placa|puerta|pasillo)_/.test(a.id); }
       const r = oculto ? 0 : info.radio * nivel.radio;
-      lista.push({ a, info, c, oculto, piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
+      lista.push({ a, info, c, oculto, menudo: !!barco && !/^yate_(nombre|tapete|bienvenida)|salvavidas/.test(a.id), piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
       if (!oculto) radio = Math.max(radio, Math.hypot(a.x, a.y) + r * 1.12); else alcance = Math.max(alcance, Math.hypot(a.x, a.y));
     }
-    return { cuartos, lista, radio, alcance: Math.max(radio, alcance) };
+    return { cuartos, lista, radio, barco, alcance: Math.max(radio, alcance) };
   }
   /** Qué variante le toca a la ancla `i` de un edificio («pieza» = la letra que esa pieza trae en data/mundo.json: el nombre de cada yate). */
   const varianteDe = (par, i) => { const { a, info } = par.plantilla.lista[i], vs = info.variantes, v = a.var === 'pieza' ? par.p.letra : a.var; return vs.includes(v) ? v : vs[(par.k * 7 + i * 13 + (i >> 2)) % vs.length]; };
@@ -288,7 +288,7 @@ export async function monta(mundo) {
     };
   }
 
-  const candidatos = [], _l = {};
+  const candidatos = [], _l = {}, MENUDO2 = 12 * 12;
   function revisa(cam) {
     turno++; candidatos.length = 0;
     const c0x = Math.floor((cam.x - radioMax) / CELDA), c1x = Math.floor((cam.x + radioMax) / CELDA), c0z = Math.floor((cam.z - radioMax) / CELDA), c1z = Math.floor((cam.z + radioMax) / CELDA);
@@ -301,9 +301,10 @@ export async function monta(mundo) {
       }
     }
     for (const par of parcelas) {
-      const { lista, cuartos, radio } = par.plantilla, l = aLocal(par.p, cam, _l);
+      const { lista, cuartos, radio, barco: B } = par.plantilla, l = aLocal(par.p, cam, _l);
       if (l.x * l.x + l.y * l.y > radio * radio) continue;
       const aqui = cuartoEn(cuartos, l), enTerraza = aqui >= 0 && frenteEn(cuartos[aqui], l) > cuartos[aqui].y1 - 2.1;
+      const desdeElMuelle = !!B && (l.x < B[0] || l.x > B[3] || l.y < B[1] || l.y > B[4]);        // sin subir al yate: su letrero y lo grande, sí; copas y cojines, sólo de cerca
       for (let i = 0; i < lista.length; i++) {
         const t = lista[i], a = t.a;
         if (t.oculto) continue;
@@ -316,6 +317,7 @@ export async function monta(mundo) {
           if (dz < -0.5 || dz > 3.1) continue;
           if (!t.fuera) r2 = frenteEn(cuartos[t.c], l) < cuartos[t.c].y0 ? Math.min(t.dentro2, 30) : t.dentro2;   // desde el pasillo sólo se asoma el recibidor
         }
+        if (desdeElMuelle && t.menudo) r2 = Math.min(r2, MENUDO2);
         const dx = a.x - l.x, dy = a.y - l.y, dz = a.z - l.z, d2 = dx * dx + dy * dy + dz * dz;
         let it = par.vivos.get(i);
         if (d2 >= r2 * (it?.manijas ? 1.25 : 1)) continue;
@@ -341,7 +343,7 @@ export async function monta(mundo) {
     D.piezas.forEach((p, k) => {
       const mo = modeloDe(p), anclas = idx[mo]?.anclas;
       if (!anclas?.conjunto?.length) return;
-      if (!plantillas.has(mo)) plantillas.set(mo, plantillaDe(anclas));
+      if (!plantillas.has(mo)) plantillas.set(mo, plantillaDe(anclas, /^yate/.test(mo) ? idx[mo].caja : null));
       const plantilla = plantillas.get(mo);
       parcelas.push({ p, k, plantilla, m: matrizDe(p.e, p.n, p.h, p.mira), vivos: new Map() });
       total += plantilla.lista.reduce((n, t) => n + !t.oculto, 0);

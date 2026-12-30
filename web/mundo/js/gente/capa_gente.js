@@ -28,6 +28,7 @@ import { creaMovimiento } from './movimiento.js';
 const RUTA = './modelos/gente/';
 const VER = 150, SOLTAR = 170;        // metros: a partir de dónde se dibuja / se deja de dibujar a quien camina
 const VER_QUIETO = 95;                // quien está sentado o de pie se dibuja desde más cerca
+const VER_ADENTRO = 26, VER_YATE = 60;  // en los yates: quien está tras el cristal ahumado sólo se dibuja desde a bordo; la tripulación de cubierta, desde el muelle
 const GESTOS2 = 45 * 45;              // (m²) hasta aquí se mueven las manos; más lejos sólo quedan las posturas de cuerpo entero
 // Qué tan concurrido está cada lugar (probabilidad de que un grupo de asientos esté ocupado)
 const GANAS = { restaurante: 0.8, club_playa: 0.8, alberca: 0.5, lobby: 0.55, horizonte: 0.4, spa: 0.3, club_nautico: 0.45, suite: 0.3, tienda: 0.3, mirador: 0.6,
@@ -99,7 +100,7 @@ export async function monta(mundo) {
     a.ocupado = true;
     const o = nueva(RECOSTADOS.has(a.tipo) ? 'recostado' : 'sentado');
     o.pos.copy(a.pos); mira(o, a.rumbo);
-    o.staff = false; o.lugar = a.lugar; o.adentro = !!a.zona && a.zona !== 'club';
+    o.staff = false; o.lugar = a.lugar; o.adentro = !!a.zona && a.zona !== 'club'; if (/^yate/.test(a.lugar)) o.hasta = o.adentro ? VER_ADENTRO : VER_YATE;
     if (o.modo === 'sentado') { if (!juntos.has(a.mesa)) juntos.set(a.mesa, []); juntos.get(a.mesa).push(o); }
   }
   // La llegada: lo primero que ve quien entra tiene que estar vivo. Se ocupan los camastros y sillas más
@@ -201,7 +202,7 @@ export async function monta(mundo) {
     }
   }
   // La tripulación de los yates: cada modelo dice dónde trabaja cada quien y qué hace ahí (ancla «puesto», yates.py)
-  for (const a of await anclasMundo('puesto')) if (a.clave || !baja) puesto(a.pos.x, -a.pos.z, a.pos.y, a.rumbo, 'yates', new RegExp('^' + a.oficio), { fijo: true, tarea: tareaDe(a) });
+  for (const a of await anclasMundo('puesto')) if (a.clave || !baja) puesto(a.pos.x, -a.pos.z, a.pos.y, a.rumbo, 'yates', new RegExp('^' + a.oficio), { fijo: true, tarea: tareaDe(a), hasta: /^(club)?$/.test(cuartoDe(a)) ? VER_YATE : VER_ADENTRO });
   // meseros entre las mesas: en el pasillo que queda entre dos mesas vecinas
   if (!baja) {
     let k = 0;
@@ -234,7 +235,7 @@ export async function monta(mundo) {
   { const ll = llegada;
     if (ll) { const q = THREE.MathUtils.degToRad(ll.rumbo - 8), e = ll.e + Math.sin(q) * 3.8, n = ll.n + Math.cos(q) * 3.8; puesto(e, n, altura(e, n) + 0.6, ll.rumbo + 180 - 8, 'recepcion', /anfitri/, { anfitrion: true }); } }
   for (const s of puestos) {
-    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion, tarea: s.tarea || null });
+    const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion, tarea: s.tarea || null, hasta: s.hasta || 0 });
     o.pos.set(s.e, s.h ?? altura(s.e, s.n) + 0.05, -s.n); mira(o, s.rumbo);
   }
   // el equipo que va y viene por las calles (no cuenta contra el cupo de huéspedes)
@@ -499,7 +500,7 @@ export async function monta(mundo) {
           if (o.s > o.ruta.largo - 2) { o.s = o.ruta.largo - 2; o.dir = -1; } else if (o.s < 2) { o.s = 2; o.dir = 1; }
         }
         const d2 = o.d2 = tmp.copy(o.pos).distanceToSquared(cam);
-        const lim = o.quieto ? VER_QUIETO : VER;
+        const lim = o.hasta || (o.quieto ? VER_QUIETO : VER);
         let ver = o.visible ? d2 < (lim + 20) * (lim + 20) : d2 < lim * lim;
         if (o.horario && !(o.horario === 'noche' ? noche : manana)) ver = false;
         if (o.modo === 'camina' && atento) { /* se queda donde está */ }

@@ -86,7 +86,7 @@ export async function monta(mundo) {
   }
   const REBOTE = n ? 0.62 : 1.5;
   let espera = 0, cerca = [], aqui = null, nivelR = 0;
-  const _c = new THREE.Color();
+  const _c = new THREE.Color(), DE_DIA = new THREE.Color(0xfff1e0);      // de día, las lámparas de a bordo son casi blancas: con sol afuera, lo cálido se ve naranja
   return {
     anclas: anclas.length, apagadores: apagadores.length, ESCENAS,
     /** Escena de luz del cuarto donde está el visitante (o null si no está en ninguno). */
@@ -105,7 +105,7 @@ export async function monta(mundo) {
     actualiza(dt, t = 0) {
       const k = mundo.amb.luces;
       { // la luz de las lámparas rebota en el cuarto y rellena las sombras (también en calidad baja, que no lleva lámparas reales)
-        const e = aqui ? escenaDe(aqui) : ESCENAS[0], n1 = (aqui ? nivelDe(aqui) : k) * REBOTE; nivelR += (n1 - nivelR) * Math.min(1, dt * 6); _c.setHex(e.color); const d = 1.0 * (1 - k); ponLampara(_c); mundo.horno?.pon(k, aqui ? +aqui.split(':')[0] : -1, aqui ? nivelR / REBOTE : k); ponRebote(_c.r * nivelR + d, _c.g * nivelR + d * 0.95, _c.b * nivelR + d * 0.87); }   // de día, lo que devuelven muros y plafones claros al fondo del cuarto
+        const e = aqui ? escenaDe(aqui) : ESCENAS[0], n1 = (aqui ? nivelDe(aqui) : k) * REBOTE; nivelR += (n1 - nivelR) * Math.min(1, dt * 6); _c.setHex(e.color); if (aqui && e.nivel === null && minimo(aqui)) _c.lerp(DE_DIA, 0.8 * (1 - k)); const d = 1.0 * (1 - k); ponLampara(_c); mundo.horno?.pon(k, aqui ? +aqui.split(':')[0] : -1, aqui ? nivelR / REBOTE : k); ponRebote(_c.r * nivelR + d, _c.g * nivelR + d * 0.95, _c.b * nivelR + d * 0.87); }   // de día, lo que devuelven muros y plafones claros al fondo del cuarto
       if (mundo.techos) mundo.amb.bajoTecho = Math.min(1, (1 - mundo.techos.claridad(mundo.camara.position)) * 1.6) * (1 - 0.75 * k);      // lo lee revelado.js: un cuarto blanco se expone más claro, como lo haría un fotógrafo
       espera -= dt;
       if (espera <= 0) {

@@ -1,19 +1,27 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Capa de espejos: cada espejo que un modelo declara (ancla `espejo`: baños, lobby, restaurante, entradas) refleja
 // de verdad cuando el visitante se acerca. Dibujar un reflejo es volver a dibujar el mundo, así que sólo los
-// espejos más cercanos y de frente están «vivos»; los demás conservan su material de espejo normal.
+// espejos más cercanos y de frente están «vivos»; los demás conservan su material de espejo normal. Los de otro piso no cuentan
+// (hay losa en medio), y en los yates, con un baño junto al otro, sólo los del cuarto donde uno está o a cuya puerta se asoma.
 // El cuerpo del visitante (capa de dibujo 1) sí sale en el reflejo aunque vaya en primera persona.
 //   ?espejo=prueba  pone un espejo de cuerpo entero frente al punto de llegada (para revisar)
 import * as THREE from 'three';
 import { Espejo } from './espejo.js';
-import { anclasMundo } from '../nucleo/anclas.js';
+import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { CAPA_CUERPO } from '../gente/capa_yo.js';
 
 const ALCANCE = 11;          // metros: más lejos, el espejo no gasta
+const PUERTA = 2.6;          // metros: desde la puerta de un baño de yate ya se ve su espejo
+const _l = {}, _p = new THREE.Vector3();
 
 export async function monta(mundo) {
   const vivos = mundo.calidad.nombre === 'baja' ? 0 : mundo.calidad.nombre === 'media' ? 1 : 2;
-  const espejos = (await anclasMundo('espejo')).map(a => ({ pos: a.pos, frente: a.frente, ancho: a.ancho || 0.9, alto: a.alto || 1.8 }));
+  const idx = await indiceModelos();
+  const espejos = (await anclasMundo('espejo')).map(a => {
+    const e = { pos: a.pos, frente: a.frente, ancho: a.ancho || 0.9, alto: a.alto || 1.8, pieza: a.pieza, cuartos: null, cuarto: -1 };
+    if (/^yate/.test(a.modelo)) { e.cuartos = idx[a.modelo].anclas.cuarto; e.cuarto = cuartoEn(e.cuartos, aLocal(a.pieza, _p.copy(a.pos).addScaledVector(a.frente, 0.4), _l), 0.15); }
+    return e;
+  });
   const lado = mundo.calidad.nombre === 'alta' ? 1024 : 640;
   const cristales = [];
   for (let i = 0; i < vivos; i++) {
@@ -43,7 +51,8 @@ export async function monta(mundo) {
       const cerca = [];
       for (const e of espejos) {
         const dx = cam.x - e.pos.x, dy = cam.y - e.pos.y, dz = cam.z - e.pos.z, d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > ALCANCE * ALCANCE) continue;
+        if (d2 > ALCANCE * ALCANCE || Math.abs(dy) > 1.9 + e.alto / 2) continue;
+        if (e.cuartos && d2 > PUERTA * PUERTA && cuartoEn(e.cuartos, aLocal(e.pieza, cam, _l)) !== e.cuarto) continue;
         const delante = (dx * e.frente.x + dz * e.frente.z) / Math.sqrt(d2 + 1e-6);
         if (delante < 0.12) continue;
         cerca.push([d2 / (0.3 + delante), e]);
