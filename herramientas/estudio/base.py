@@ -249,11 +249,9 @@ class Pieza:
         """Refleja en X toda la pieza (o sólo un grupo). Las anclas se reflejan con ella."""
         vs = list(self.bm.verts) if grupo is None else self.cierra(grupo)
         bmesh.ops.scale(self.bm, vec=(-1, 1, 1), verts=vs)
-        mios = set(vs)
-        self._anclas = [(c, p, q, {**d, "lado": -d["lado"]} if "lado" in d and p in mios else d) for c, p, q, d in self._anclas]      # el motor de una cortina cambia de punta
         bmesh.ops.reverse_faces(self.bm, faces=list({f for v in vs for f in v.link_faces}))
         dentro = None if grupo is None else set(vs)
-        for _, a, _, datos in self._anclas:                      # lo que tiene mano derecha e izquierda cambia de lado
+        for _, a, _, datos in self._anclas:                      # lo que tiene mano derecha e izquierda cambia de lado, una sola vez (regadera, lavabo, motor de la cortina)
             if "lado" in datos and (dentro is None or a in dentro):
                 datos["lado"] = -datos["lado"]
 
