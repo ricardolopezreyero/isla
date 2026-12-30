@@ -213,6 +213,9 @@ const TIPOS = {
   regadera: { tex: 'regadera', ref: 1.6, vol: 0.55, tope: 2 }, llave: { tex: 'llave', ref: 1.0, vol: 0.42, tope: 2 }, llenado: { tex: 'llenado', ref: 1.3, vol: 0.5, tope: 1 }, desague: { tex: 'desague', ref: 1.0, vol: 0.42, tope: 2 },
   laguna: { tex: 'alberca', ref: 6, vol: 0.5, tope: 1, tono: 0.78 }, burbujas: { tex: 'burbujas', ref: 3, vol: 0.3, tope: 2, sub: true },
   propulsor: { tex: 'propulsor', ref: 2.5, vol: 0.5, tope: 1, sub: true },
+  // Máquinas (edificios/capa_servicios.js): sólo se oyen junto a ellas
+  chiller: { tex: 'ventila', ref: 1.6, vol: 0.42, tope: 2, tono: 0.8 }, compresor: { tex: 'ventila', ref: 1.0, vol: 0.34, tope: 2 }, motor: { tex: 'ventila', ref: 0.9, vol: 0.32, tope: 2, tono: 1.18 },
+  trafo: { tex: 'trafo', ref: 0.8, vol: 0.34, tope: 1 }, bombeo: { tex: 'bombeo', ref: 1.4, vol: 0.42, tope: 1 },
   disco: { tex: 'disco', ref: 1.8, vol: 0.62, tope: 1, fiel: true }, bocina: { tex: 'bocina', ref: 1.8, vol: 0.62, tope: 1, fiel: true }, secadora: { tex: 'secadora', ref: 0.8, vol: 0.45, tope: 1 }, tele: { tex: 'arrecife', ref: 1.2, vol: 0.4, tope: 1 }, jacuzzi: { tex: 'jacuzzi', ref: 2.2, vol: 0.55, tope: 1 }, hervor: { tex: 'hervor', ref: 0.8, vol: 0.4, tope: 1 }, arrecife: { tex: 'arrecife', ref: 6, vol: 0.35, tope: 2, sub: true },
 };
 const DE_CUEVA = new Set(['gotas', 'agua', 'cascada', 'fuente', 'viento']);

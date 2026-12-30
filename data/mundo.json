@@ -21,6 +21,7 @@
   "horizonte": {"plano": [96, 138], "jardin": 150},
   "club_nautico": {"plano": [20, 36], "jardin": 55},
   "staff": {"plano": [20, 34], "jardin": 0},
+  "patio_servicio": {"plano": [40, 64], "jardin": 40},
   "mirador": {"plano": [9, 16], "jardin": 0}
  },
  "piezas": [
@@ -151,6 +152,7 @@
   {"id": "staff_4", "tipo": "staff", "e": 666.558, "n": 988.213, "mira": 34},
   {"id": "staff_5", "tipo": "staff", "e": 723.992, "n": 946.942, "mira": 34},
   {"id": "staff_6", "tipo": "staff", "e": 778.877, "n": 902.338, "mira": 34},
+  {"id": "patio_servicio", "tipo": "patio_servicio", "e": 900, "n": 930, "mira": 34},
   {"id": "mirador", "tipo": "mirador", "e": 77.827, "n": 32.927, "mira": 196}
  ],
  "caminos": [
@@ -170,7 +172,9 @@
   {"nombre": "A Villa Horizonte", "ancho": 5, "por": [[0, 1570], ["horizonte", 0, -33]], "tramos": 40},
   {"nombre": "Camino norte", "ancho": 4, "por": [[-713.96, 792.94], [0, 1570]], "tramos": 60, "luz": false},
   {"nombre": "Enlace este", "ancho": 4, "por": [[1310.2, -45.75], [1296.99, -228.69]], "tramos": 40},
-  {"nombre": "Calzada del aeropuerto", "ancho": 7, "por": [[1299.24, -159.53], ["pista", -82.5, 0]], "tramos": 30, "puente": 2.95}
+  {"nombre": "Calzada del aeropuerto", "ancho": 7, "por": [[1299.24, -159.53], ["pista", -82.5, 0]], "tramos": 30, "puente": 2.95},
+  {"nombre": "Camino de servicio", "ancho": 4, "por": [[1251.0, 782.0], ["patio_servicio", 90, -1.8], ["patio_servicio", 35.4, -1.8]], "cada": 8, "luz": false},
+  {"nombre": "Del patio de servicio a las casas del personal", "ancho": 3.5, "por": [["patio_servicio", -36.4, -1.8], ["patio_servicio", -80, -1.8], ["staff_6", 0, 14], ["staff_5", 0, 14], ["staff_4", 0, 14]], "cada": 8, "luz": false}
  ],
  "actividades": [
   {"id": "voli", "tipo": "voli", "e": -32, "n": -1322, "claro": 8, "mira": 0, "hora": [8, 20], "desde": "baja"},

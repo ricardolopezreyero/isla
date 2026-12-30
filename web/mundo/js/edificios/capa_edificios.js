@@ -7,7 +7,7 @@ import { D } from '../nucleo/datos.js';
 import * as THREE from 'three';
 import { cargaModelo, siembra, matrizDe } from '../nucleo/modelos.js';
 import { Lotes } from '../nucleo/lotes.js';
-import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
+import { indiceModelos, modeloDe, modelosDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { preparaMateriales, actualizaMateriales } from '../materiales/materiales.js';
 
 
@@ -74,16 +74,16 @@ async function siembraCuartos(mundo, piezas) {
 
 export const monta = mundo => montaPiezas(mundo, p => mundo.cerca(p.e, p.n), true);
 
-/** Pone las piezas que cumplan `cuales`. `reloj`: además lleva el pulso de los materiales (agua que corre, luces de noche). */
-export async function montaPiezas(mundo, cuales, reloj = false) {
-  const piezas = D.piezas.filter(cuales);
+/** Pone las piezas que cumplan `cuales`. `reloj`: además lleva el pulso de los materiales (agua que corre, luces de noche). `servicios`: y la azotea y
+ *  las máquinas de TODA la isla (modelos `servicio_*`): son de detalle, así que entran con el telón ya abierto y no hacen esperar a nadie. */
+export async function montaPiezas(mundo, cuales, reloj = false, servicios = false) {
+  const piezas = D.piezas.filter(cuales), idx = await indiceModelos();
   preparaMateriales(mundo.renderer);
   const porModelo = new Map();
   const pon = (modelo, m) => { if (!porModelo.has(modelo)) porModelo.set(modelo, []); porModelo.get(modelo).push(m); };
 
   for (const p of piezas) {
-    const modelo = modeloDe(p);
-    pon(modelo, matrizDe(p.e, p.n, p.h, p.mira));
+    pon(modeloDe(p), matrizDe(p.e, p.n, p.h, p.mira));
     if (p.tipo === 'marina') {                       // yates atracados en los dedos del muelle
       const sitios = [[-19, 52.5, 90], [20, 52.5, -90], [-18, 82.5, 90], [19, 112.5, -90], [-20, 112.5, 90], [18, 142.5, -90], [0, 172, 0]];
       sitios.forEach(([x, y, giro], i) => { const [e, n] = local(p, x, y); pon('yate', matrizDe(e, n, 0, p.mira + giro, 0.82 + (i % 3) * 0.09)); });
@@ -93,9 +93,11 @@ export async function montaPiezas(mundo, cuales, reloj = false) {
     }
   }
 
+  if (servicios) for (const p of D.piezas) { const s = modelosDe(p, 0, idx)[1]; if (s) pon(s[0], matrizDe(p.e, p.n, p.h, p.mira)); }
+
   const sembrados = [];
   for (const [modelo, ms] of porModelo) {
-    try { sembrados.push(await siembra(mundo, modelo, ms, { radioDet: ms.length > 10 ? 170 : 320 })); }
+    try { sembrados.push(await siembra(mundo, modelo, ms, { radioDet: modelo.startsWith('servicio_') ? 90 : ms.length > 10 ? 170 : 320 })); }
     catch (err) { console.error(`[edificios] ${modelo}`, err); }
   }
 

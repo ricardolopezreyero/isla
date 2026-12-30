@@ -16,6 +16,7 @@ corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
 corre "Las pláticas están bien escritas" node herramientas/pruebas/platicas.mjs
 corre "La gente juega, platica y se mueve" node herramientas/pruebas/convive.cjs
 corre "Lo que se puede usar, se usa" node herramientas/pruebas/usos.cjs
+corre "Cada techo y cada máquina, completos y conectados" node herramientas/pruebas/servicios.cjs
 corre "El equipo de buceo funciona" node herramientas/pruebas/buceo.cjs baja
 corre "Los números de la portada están al día" node herramientas/censo.cjs revisa
 corre "Mariposas, aves y búhos" node herramientas/pruebas/fauna.cjs baja

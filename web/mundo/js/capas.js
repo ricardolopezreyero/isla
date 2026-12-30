@@ -26,6 +26,7 @@ export const CAPAS = [
   { nombre: 'brisa', sombra: 'no', texto: 'Abriendo las celosías a la brisa…', ruta: 'edificios/capa_brisa.js' },
   { nombre: 'agua', sombra: 'no', texto: 'Abriendo las llaves del agua…', ruta: 'edificios/capa_agua.js' },
   { nombre: 'lejos', sombra: 'fija', despues: true, texto: '', ruta: 'edificios/capa_lejos.js' },
+  { nombre: 'servicios', sombra: 'no', afuera: true, despues: true, texto: '', ruta: 'edificios/capa_servicios.js' },
   { nombre: 'gente', sombra: 'viva', despues: true, texto: 'Invitando a los huéspedes…', ruta: 'gente/capa_gente.js' },
   { nombre: 'fauna', sombra: 'viva', despues: true, texto: 'Soltando mariposas y pájaros…', ruta: 'naturaleza/capa_fauna.js' },
   { nombre: 'yo', sombra: 'viva', despues: true, texto: 'Preparando tu personaje…', ruta: 'gente/capa_yo.js' },

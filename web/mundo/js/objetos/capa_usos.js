@@ -97,7 +97,8 @@ export async function monta(mundo) {
         const m = new THREE.Matrix4().multiplyMatrices(ref.m, q.lugar); return cosa(`${ref.id}:${q.f.id}:${q.marca}`, q, ref, m, centroDe(q).applyMatrix4(m));
       });
     }
-    for (const c of ref.usos) sal.push(c);
+    const yo = mundo.jugador.pos;
+    for (const c of ref.usos) if (!ref.grande || c.pos.distanceToSquared(yo) < ALCANCE * ALCANCE) sal.push(c);      // de un patio de máquinas, sólo lo que queda a la mano
   }
   // Anclas que no son conjuntos: ventiladores, fuegos y los ventanales de los cuartos del hotel
   const fijas = new Map();                                             // «cx,cz» → cosas

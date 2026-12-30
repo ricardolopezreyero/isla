@@ -22,7 +22,7 @@
 import * as THREE from 'three';
 import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
-import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
+import { indiceModelos, modelosDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { matrizDe } from '../nucleo/modelos.js';
 import { material } from '../materiales/materiales.js';
 
@@ -120,7 +120,8 @@ export async function monta(mundo) {
       let fuera = false, balcon = false;                        // ¿se ve desde fuera del cuarto? (puerta o terraza)
       if (q) { balcon = frenteEn(q, a) > q.y1 - 2.1; fuera = balcon || /^(placa|puerta|pasillo)_/.test(a.id); }
       const r = oculto ? 0 : info.radio * nivel.radio;
-      lista.push({ a, info, c, oculto, piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
+      const k = info.caja || [0, 0, 0, 0, 0, 0], ancho = Math.hypot(Math.max(-k[0], k[3]), Math.max(-k[1], k[4]));      // un patio de máquinas es un solo conjunto de varios metros
+      lista.push({ a, info, c, oculto, grande: ancho > 2.5 ? ancho : 0, piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
       if (!oculto) radio = Math.max(radio, Math.hypot(a.x, a.y) + r * 1.12); else alcance = Math.max(alcance, Math.hypot(a.x, a.y));
     }
     return { cuartos, lista, radio, alcance: Math.max(radio, alcance) };
@@ -199,7 +200,7 @@ export async function monta(mundo) {
 
   // ── Usar un objeto ─────────────────────────────────────────────────────────────────────────
   const _c = {};
-  const refDe = (par, i) => { let ref = (par.refs ??= new Map()).get(i); if (!ref) { const a = par.plantilla.lista[i].a; par.refs.set(i, ref = { clave: `${a.id}.${varianteDe(par, i)}`, id: `${par.k}.${i}`, par, i, m: matrizEn(par, a), oculto: par.plantilla.lista[i].oculto }); } return ref; };
+  const refDe = (par, i) => { let ref = (par.refs ??= new Map()).get(i); if (!ref) { const a = par.plantilla.lista[i].a; par.refs.set(i, ref = { clave: `${a.id}.${varianteDe(par, i)}`, id: `${par.k}.${i}`, par, i, m: matrizEn(par, a), oculto: par.plantilla.lista[i].oculto, grande: par.plantilla.lista[i].grande }); } return ref; };
   const refSuelta = it => it.ref ??= { clave: it.clave, id: `s${it.pos.x.toFixed(1)}_${it.pos.y.toFixed(1)}_${it.pos.z.toFixed(1)}`, it, m: it.m };
   /** Recorre los conjuntos a menos de `radio` metros de `pos` (los de otro cuarto no cuentan): cada({ clave: «id.variante», id, m }).
    *  La referencia es estable durante toda la visita y sirve para `aparta`. */
@@ -211,7 +212,7 @@ export async function monta(mundo) {
       const aqui = cuartoEn(cuartos, l);
       for (let i = 0; i < lista.length; i++) {
         const t = lista[i], a = t.a, dx = a.x - l.x, dy = a.y - l.y, dz = a.z - l.z;
-        if (dx * dx + dy * dy > r2 || dz > 2.4 || dz < -2.2 || (t.c >= 0 && t.c !== aqui)) continue;
+        if (dx * dx + dy * dy > (t.grande ? (radio + t.grande) ** 2 : r2) || dz > 2.4 || dz < -2.2 || (t.c >= 0 && t.c !== aqui)) continue;
         cada(refDe(par, i));
       }
     }
@@ -338,14 +339,14 @@ export async function monta(mundo) {
   // Anclas de todos los edificios del plano
   try {
     const idx = await indiceModelos(), plantillas = new Map();
-    D.piezas.forEach((p, k) => {
-      const mo = modeloDe(p), anclas = idx[mo]?.anclas;
-      if (!anclas?.conjunto?.length) return;
+    D.piezas.forEach((p, k0) => { for (const [mo, k] of modelosDe(p, k0, idx)) {
+      const anclas = idx[mo]?.anclas;
+      if (!anclas?.conjunto?.length) continue;
       if (!plantillas.has(mo)) plantillas.set(mo, plantillaDe(anclas));
       const plantilla = plantillas.get(mo);
       parcelas.push({ p, k, plantilla, m: matrizDe(p.e, p.n, p.h, p.mira), vivos: new Map() });
       total += plantilla.lista.reduce((n, t) => n + !t.oculto, 0);
-    });
+    } });
   } catch (err) { console.error('[objetos] anclas', err); }
 
   // Lo que otras capas dejaron dicho (`conjuntos` en lo que devuelve su `monta`)

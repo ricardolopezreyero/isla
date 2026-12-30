@@ -1,5 +1,6 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Capa de brisa: en la isla el clima es perfecto y no hay un solo aparato de aire acondicionado. Hay ventiladores de
+// Capa de brisa: en la isla manda la brisa. El aire acondicionado existe, pero central, callado y escondido (docs/19): no se ve
+// un solo aparato en los cuartos y sólo ayuda cuando el viento descansa. Lo que se ve son ventiladores de
 // techo de teca que giran despacio (anclas `ventilador`), celosías sobre las puertas y visillos que se mecen (eso lo hace
 // el material `velo`). Aquí se dibujan sólo los ventiladores cercanos: 800 cuartos cuestan lo que cuestan seis.
 import * as THREE from 'three';
