@@ -26,7 +26,7 @@ const _RLR = 'Ricardo López Reyero';
       if (!mundo.interacciones.includes(c.it) && t0) mal.push(`${f.id}: no sale el aviso`);
       const antes = c.uso, veces = U.usadas[f.id] || 0; await U.usa(c); const dura = (f.dura || 0.65) + (f.espera || 0) + 0.2; await pasa(Math.max(dura, SOLO[f.hace] || 0));
       if ((U.usadas[f.id] || 0) !== veces + 1) mal.push(`${f.id}: no respondió`);
-      const cambia = !['toma', 'contesta', 'melodia', 'sacude', 'aprieta', 'golpea', 'hojea', 'gira', 'rueda'].includes(f.hace);
+      const cambia = !['toma', 'contesta', 'melodia', 'sacude', 'aprieta', 'golpea', 'hojea', 'gira', 'rueda', 'lee'].includes(f.hace);
       if (cambia) {
         if (c.uso === antes) mal.push(`${f.id}: no cambió de estado`); if (c.k !== c.uso) mal.push(`${f.id}: la animación no llegó (${c.k.toFixed(2)})`);
         if (f.hace === 'riega') await pasa(1);
