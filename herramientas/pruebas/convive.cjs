@@ -47,7 +47,7 @@ const VISTAS = { voli: [-25, 1.9, -1331, -32, -1322, 1.3], disco: [34, 1.8, -134
       const G = V.g, sillas = G.asientos.filter(a => a.fogata != null), c = sillas[0].pos, j = mundo.jugador, h0 = mundo.amb.hora, cuenta = () => sillas.filter(a => a.ocupado).length, n = {};
       j.pos.set(c.x + 3, c.y, c.z + 3); V.ojo = [c.x + 3, c.y + 1.6, c.z + 3, c.x, c.y + 0.8, c.z];      // la cámara la lleva V.ojo
       for (const h of [21, 12]) { mundo.amb.fijaHora(h); await V.pasa(4); n[h] = cuenta(); }
-      mundo.amb.fijaHora(h0); const cena = G.personas.filter(o => !o.staff && o.lugar === 'restaurante');
+      mundo.amb.fijaHora(h0); const cena = G.personas.filter(o => o.viste && !o.staff && o.lugar === 'restaurante');
       return { lugares: sillas.length, noche: n[21], dia: n[12], cena: cena.length, iguales: cena.length - new Set(cena.map(o => o.viste.camisa + o.viste.abajo)).size };
     });
     dice(f.noche >= (calidad === 'baja' ? 3 : 5) && f.dia === 0 && f.noche < f.lugares, `fogatas de la arena: ${f.noche} sentados a las 21 y ${f.dia} a mediodía, de ${f.lugares} lugares`); dice(f.cena > 5 && !f.iguales, `en el restaurante, ${f.cena} huéspedes y ${f.iguales} con ropa repetida`);

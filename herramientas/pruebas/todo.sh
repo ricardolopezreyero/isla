@@ -32,6 +32,7 @@ corre "El servidor de llaves y luces" node herramientas/pruebas/estados.mjs
 corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
 corre "Las pláticas están bien escritas" node herramientas/pruebas/platicas.mjs
 corre "La gente juega, platica y se mueve" node herramientas/pruebas/convive.cjs
+corre "Con poca gente, completas; en el gentío, ligeras; y el equipo, de uniforme" node herramientas/pruebas/gentio.cjs "$SALIDA/fotos" alta
 corre "Lo que se puede usar, se usa" node herramientas/pruebas/usos.cjs
 corre "La comida se come, se acaba y se recoge" node herramientas/pruebas/platillos.cjs
 corre "Las bebidas se toman, se acaban y se recogen" node herramientas/pruebas/bebidas.cjs baja
