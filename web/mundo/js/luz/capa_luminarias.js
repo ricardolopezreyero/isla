@@ -50,7 +50,7 @@ export async function monta(mundo) {
       ${CONO}
       void main() { vec2 o = ( vP.xz - vec2( uCopas[ 0 ], uCopas[ 1 ] ) ) * uCopas[ 2 ]; float lejos = smoothstep( 0.40, 0.49, max( abs( o.x ), abs( o.y ) ) ), r = length( vU ); if ( lejos <= 0.0 || r > 1.0 ) discard;
         float alto = vB.x, d2 = alto * alto + r * r * vB.y * vB.y, e = conoDe( vA, alto, alto, d2 ) * vB.z * ( 0.86 * alto * inversesqrt( d2 ) + 0.14 ) * lejos * uK;
-        gl_FragColor = vec4( ( vA.w > 0.5 ? vec3( uCopaC[ 3 ], uCopaC[ 4 ], uCopaC[ 5 ] ) * uCopaC[ 6 ] : vec3( uCopaC[ 0 ], uCopaC[ 1 ], uCopaC[ 2 ] ) ) * e ${baja ? '' : '* vec3( 0.86, 1.0, 1.35 )'}, 0.0 ); }`,
+        gl_FragColor = vec4( ( vA.w > 0.5 ? vec3( uCopaC[ 3 ], uCopaC[ 4 ], uCopaC[ 5 ] ) * uCopaC[ 6 ] : vec3( uCopaC[ 0 ], uCopaC[ 1 ], uCopaC[ 2 ] ) ) * e ${baja ? '' : '* vec3( 1.45, 0.92, 0.50 )'}, 0.0 ); }`,
   }), tope); charcos.count = n;
   const acuesta = (() => { const m = new THREE.Matrix4(), ex = new THREE.Vector3(), ey = new THREE.Vector3(), ez = new THREE.Vector3();
     return (l, i) => {
