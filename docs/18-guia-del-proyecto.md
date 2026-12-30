@@ -136,7 +136,7 @@ y se queda como lo dejaste durante toda la visita. Es un solo sistema: todo entr
 
 - **Agregar un uso es copiar un renglón** de `usos_tabla.js`: qué objeto, qué dice el aviso, qué obra lo mueve y qué suena. Todas las copias de ese objeto en la isla responden desde ese momento.
 - **No cuesta si nadie usa nada.** Cada cuarto de segundo se pregunta sólo por lo que hay a 3 metros. Al usar algo se saca esa copia de su lote, se arma su pieza suelta (pasa por `estrena`) y se esconde a los 15 metros sin olvidar cómo quedó.
-- **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco.
+- **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco. Las de afuera van por circuito: `mundo.capas.luminarias.pon(zona, 0…1)`, y `null` las devuelve a la hora ([zonas](19-cielo-oscuro.md)).
 
 ### Los cajones y lo que guardan
 
@@ -270,7 +270,7 @@ data/mundo.json            EL MUNDO: piezas, caminos y tamaños. Se edita a mano
 web/mundo/js/
   main.js · capas.js         arranque y lista de capas
   nucleo/                    contrato de capas, carga, lotes, choques, jugador, lugares, ajustes, sorteo
-  luz/                       sol y cielo, sombras, luz horneada, cámara, espejos
+  luz/                       sol y cielo, sombras, luz horneada, luminarias, cámara, espejos
   suelo/ mar/ naturaleza/    terreno, caminos, playa, rocas · mar y arrecife (115 especies en mar/especies.js) · plantas, pasto, animales
   edificios/ objetos/        edificios, casas del árbol, agua y brisa · objetos chicos y arte
   gente/ sonido/ interfaz/   personas y pláticas · sonido espacial · botones y fichas

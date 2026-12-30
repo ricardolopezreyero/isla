@@ -733,8 +733,8 @@ const RECETAS = {
     return m;
   },
   // Agua de alberca: turquesa, viva, deja ver el mosaico; de noche se enciende desde abajo
-  agua_alberca: () => agua(col(0.04, 0.60, 0.74), 0.80, 0.22, 0.24, 5, 1),
-  agua_jacuzzi: () => agua(col(0.10, 0.66, 0.76), 0.74, 0.5, 0.34, 1.6, 4),
+  agua_alberca: () => agua(col(0.04, 0.60, 0.74), 0.80, 0.22, 0.12, 5, 1),
+  agua_jacuzzi: () => agua(col(0.10, 0.66, 0.76), 0.74, 0.5, 0.19, 1.6, 4),
   agua_tina: () => agua(col(0.30, 0.70, 0.74), 0.55, 0.12, 0.0, 2.5, 0.4),
   // Luces: de día casi apagadas, de noche encendidas (cálidas, 2700 K)
   luz_calida: () => luz('luz_calida', col(0.93, 0.90, 0.84), col(1.0, 0.62, 0.30), 0.05, 2.4, {}, 'int'),

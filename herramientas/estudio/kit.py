@@ -432,6 +432,16 @@ def lampara_pie(P, x=0, y=0, z=0, zona=None, alto=1.6, ancla=True):
 AL_AIRE = ("terraza", "azotea", "gala", "bar_agua", "bar_alberca", "jardin", "muelle")      # zonas sin muros: ahí la luz sólo puede ir hacia abajo
 
 
+def repisa_luz(P, x, y, z, ancho, rz=0.0, vuelo=0.09, mat="nogal"):
+    """Ceja con la luz escondida abajo, para bañar un botellero o un mostrador al aire libre: la fuente mira al piso
+    y desde enfrente sólo se ve la madera. (x, y) = pie del muro; rz = hacia dónde ve (0 = +Y); z = canto de arriba."""
+    c, s = math.cos(rz), math.sin(rz); p = lambda u, v, h: (x + u * c - v * s, y + u * s + v * c, z + h); a = ancho / 2
+    P.quad(p(-a, 0, 0), p(a, 0, 0), p(a, vuelo, 0), p(-a, vuelo, 0), mat)                                        # canto de arriba
+    P.quad(p(a, vuelo, -0.055), p(-a, vuelo, -0.055), p(-a, vuelo, 0), p(a, vuelo, 0), mat)                      # frente, más bajo que la luz
+    P.quad(p(-a, vuelo, -0.055), p(a, vuelo, -0.055), p(a, vuelo - 0.012, -0.055), p(-a, vuelo - 0.012, -0.055), mat)
+    P.quad(p(-a, vuelo - 0.012, -0.055), p(a, vuelo - 0.012, -0.055), p(a, vuelo - 0.012, -0.018), p(-a, vuelo - 0.012, -0.018), mat)
+    P.quad(p(-a, vuelo - 0.012, -0.018), p(a, vuelo - 0.012, -0.018), p(a, 0, -0.018), p(-a, 0, -0.018), "luz_botellero")
+
 def luminaria(P, tipo, x, y, z, rz=0.0, alto=None, fuerza=None, dibuja=None, zona="terraza"):
     """Una luminaria de la familia de cielo oscuro. Aquí sólo se dice cuál y dónde: el cuerpo, la luz y el charco los pone la web
     (web/mundo/js/luz/luminarias.js, tabla TIPOS). (x, y, z) = su base si va parada, o la boca de la copa si cuelga; rz = hacia dónde ve;

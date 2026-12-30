@@ -20,7 +20,7 @@ export const TIPOS = {
   luna:     { boca: 0.00, sale: 0.00, abre: 44, piso: 1.7, copa: true,  nombre: 'Luz de luna (en rama o pérgola)' },
   banador:  { boca: 0.00, sale: 0.00, abre: 48, piso: 1.5, copa: true,  nombre: 'Bañador desde el alero' },
   escalon:  { boca: 0.00, sale: 0.05, abre: 70, piso: 1.5, copa: true,  nombre: 'Luz de escalón con párpado' },
-  senal:    { boca: 0.24, sale: 0.00, abre: 80, piso: 2.4, copa: true,  nombre: 'Señal con visera (pista y muelle)' },
+  senal:    { boca: 0.41, sale: 0.00, abre: 80, piso: 11, copa: true,  nombre: 'Señal con visera (pista y muelle)' },
   capelo:   { boca: 0.20, sale: 0.00, abre: 72, piso: 1.3, copa: true,  fuego: true, nombre: 'Vela con capelo' },
   farolillo:{ boca: 0.34, sale: 0.00, abre: 72, piso: 1.4, copa: true,  fuego: true, nombre: 'Farol de piso con capelo' },
   antorcha: { boca: 0.42, sale: 0.00, abre: 62, piso: 1.5, copa: true,  fuego: true, nombre: 'Antorcha con sombrerete' },
@@ -127,9 +127,9 @@ const FORMAS = {
   escalon: () => ({
     metal: [caja(0, 0.035, -0.006, 0.15, 0.075, 0.012), caja(0, 0.066, -0.030, 0.15, 0.010, 0.055, LATON, -0.30), caja(-0.072, 0.045, -0.024, 0.006, 0.050, 0.036), caja(0.072, 0.045, -0.024, 0.006, 0.050, 0.036)],
     luz: [tinta(new THREE.PlaneGeometry(0.12, 0.024).rotateX(Math.PI / 2 - 0.3).translate(0, 0.057, -0.026), gris(0.7))] }),
-  senal: () => ({                                            // baliza de piso: techo ancho, cuatro patas y la luz pegada al techo
+  senal: () => { const f = {                                            // baliza de piso: techo ancho, cuatro patas y la luz pegada al techo
     metal: [caja(0, 0.02, 0, 0.26, 0.04, 0.26, OSCURO), torno([[0.055, 0.04, BRONCE], [0.045, 0.24, BRONCE]], 8), torno([[0.165, 0.235, OSCURO], [0.172, 0.225, LATON], [0.172, 0.25, LATON], [0.14, 0.285, BRONCE], [0, 0.305, BRONCE]], 12)],
-    luz: [torno([[0.160, 0.238, gris(0.03)], [0.140, 0.262, gris(0.8)], [0.060, 0.262, gris(0.8)], [0.046, 0.250, gris(0.1)]], 12)] }),
+    luz: [torno([[0.160, 0.238, gris(0.03)], [0.140, 0.262, gris(0.8)], [0.060, 0.262, gris(0.8)], [0.046, 0.250, gris(0.1)]], 12)] }; for (const g of [...f.metal, ...f.luz]) g.scale(1.7, 1.7, 1.7); return f; },
   capelo: () => {                                            // plato, tres varillas, vela y un capelo de latón más ancho que el plato
     const patas = [0, 1, 2].map(k => { const a = k * 2.0944 + 0.5; return tinta(new THREE.CylinderGeometry(0.0032, 0.0032, 0.20, 5).translate(Math.cos(a) * 0.066, 0.108, Math.sin(a) * 0.066), LATON); });
     return { metal: [torno([[0.074, 0, OSCURO], [0.080, 0.006, BRONCE], [0.080, 0.014, LATON], [0.070, 0.016, BRONCE], [0.028, 0.018, BRONCE], [0.027, 0.085, [0.80, 0.70, 0.52]], [0, 0.087, [0.80, 0.70, 0.52]]], 14), ...patas,

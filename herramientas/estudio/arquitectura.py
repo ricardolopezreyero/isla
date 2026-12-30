@@ -861,7 +861,7 @@ def alberca():
     for a in range(4):
         ang = a * K.PI / 2
         D.panel(bx - 0.612 * math.sin(ang), by + 0.612 * math.cos(ang), z + 0.75, z + 1.75, 1.1, "botellas", rz=ang, uv=True)
-        D.panel(bx - 0.606 * math.sin(ang), by + 0.606 * math.cos(ang), z + 0.68, z + 0.75, 1.1, "luz_botellero", rz=ang)
+        K.repisa_luz(D, bx - 0.6 * math.sin(ang), by + 0.6 * math.cos(ang), z + 1.82, 1.1, rz=ang)
     for i in range(6):
         a = i * K.PI / 3
         Ls.cilindro(bx + 2.55 * math.cos(a), by + 2.55 * math.sin(a), z + 0.56, z + 3.3, 0.09, "madera_oscura", seg=6, tapas=False)
@@ -909,10 +909,11 @@ def alberca():
     Ls.caja(-35.2, -34.4, -5.5, 5.5, z, z + 1.06, "piedra_muro", sin="z"); Ls.caja(-35.35, -34.2, -5.65, 5.65, z + 1.06, z + 1.12, "nogal")
     Ls.caja(-36.9, -36.6, -6.5, 6.5, z, z + 2.6, "piedra_muro", sin="z")
     for k in range(3):
-        D.panel(-36.596, 0, z + 1.13 + k * 0.46, z + 1.53 + k * 0.46, 11.2, "luz_botellero", rz=-K.PI / 2)
-        D.caja(-36.6, -36.36, -5.6, 5.6, z + 1.09 + k * 0.46, z + 1.13 + k * 0.46, "luz_botellero", sin="x")
+        K.repisa_luz(D, -36.6, 0, z + 1.13 + k * 0.46, 11.2, rz=-K.PI / 2, vuelo=0.25)                  # cada repisa baña a la de abajo; el muro queda de madera
+        D.panel(-36.596, 0, z + 1.13 + k * 0.46, z + 1.53 + k * 0.46, 11.2, "nogal", rz=-K.PI / 2)
         for j in range(11):                                    # botellas de verdad (fábrica de objetos)
             K.conjunto(D, "repisa_botellas", -36.48, -5.0 + j, z + 1.13 + k * 0.46, rz=-K.PI / 2, var="ABDCBAEDCBF"[(j + k * 4) % 11])
+    K.repisa_luz(D, -36.6, 0, z + 2.56, 11.2, rz=-K.PI / 2, vuelo=0.25)
     for i in range(8):
         K.taburete(D, -33.6, -4.9 + i * 1.4, z, rz=K.PI / 2)
         K.conjunto(D, "barra_puesto_playa", -34.22, -4.9 + i * 1.4, z + 1.12, rz=K.PI / 2)
@@ -1298,7 +1299,7 @@ def club_playa():
     for a in range(8):
         ang = a * K.PI / 4 + K.PI / 8
         D.panel(1.0 * math.cos(K.PI / 8) * -math.sin(ang) * 1.012, 1.0 * math.cos(K.PI / 8) * math.cos(ang) * 1.012, z + 1.15, z + 2.15, 0.74, "botellas", rz=ang, uv=True)
-        D.panel(1.0 * math.cos(K.PI / 8) * -math.sin(ang) * 1.008, 1.0 * math.cos(K.PI / 8) * math.cos(ang) * 1.008, z + 1.09, z + 1.15, 0.74, "luz_botellero", rz=ang)
+        K.repisa_luz(D, -math.cos(K.PI / 8) * math.sin(ang), math.cos(K.PI / 8) * math.cos(ang), z + 2.22, 0.74, rz=ang)
     for i in range(8):
         a = i * K.PI / 4
         Ls.cilindro(6.5 * math.cos(a), 6.5 * math.sin(a), z, z + 3.4, 0.13, "madera_oscura", seg=8, tapas=False)
@@ -1456,7 +1457,7 @@ def pista():
         B.caja(s * (A - 1.2), s * (A - 0.75), -L + 5, L - 5, 0.0, 0.015, "blanco_pintura")
         for k in range(6):
             B.caja(-A + 3 + k * 6.6, -A + 6 + k * 6.6, s * (L - 40), s * (L - 10), 0.0, 0.015, "blanco_pintura")
-        for y in range(int(-L), int(L) + 1, 60):
+        for y in range(int(-L), int(L) + 1, 30):
             K.luminaria(D, "senal", s * (A + 1), y, 0.0, zona="pista")                                      # baliza ámbar con visera: se ve desde la pista, no desde arriba
     # Plataforma y terminal (lado oeste, hacia la isla)
     B.caja(-A - 110, -A - 6, -60, 60, -12, -0.02, "concreto")

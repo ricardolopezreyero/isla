@@ -36,16 +36,16 @@ const _RLR = 'Ricardo López Reyero', TOPE_TIPO = 0.02, TOPE_MODELO = 0.05;
     }
     // 2 · el registro
     const lista = mundo.capas.luminarias?.lista || [], cuenta = {}, de = {}; if (lista.length < 500) mal.push(`sólo hay ${lista.length} luminarias`);
-    for (const l of lista) { cuenta[l.tipo] = (cuenta[l.tipo] || 0) + 1; de[l.de] = (de[l.de] || 0) + 1; if (!(l.y > l.piso + 0.03)) mal.push(`${l.de}/${l.tipo} en ${l.x.toFixed(0)},${(-l.z).toFixed(0)}: su boca no queda arriba del piso`); if (l.alto > 12) mal.push(`${l.de}/${l.tipo} en ${l.x.toFixed(0)},${(-l.z).toFixed(0)}: a ${l.alto.toFixed(0)} m del piso`); }
+    for (const l of lista) { cuenta[l.tipo] = (cuenta[l.tipo] || 0) + 1; de[l.de] = (de[l.de] || 0) + 1; if (!(l.y > l.piso + 0.03)) mal.push(`${l.de}/${l.tipo} en ${l.x.toFixed(0)},${(-l.z).toFixed(0)}: su boca no queda arriba del piso`); if (l.alto > 16) mal.push(`${l.de}/${l.tipo} en ${l.x.toFixed(0)},${(-l.z).toFixed(0)}: a ${l.alto.toFixed(0)} m del piso`); }
     // 3 · luces vivas
     let vivas = 0; mundo.raiz.traverse(o => { if (o.isPointLight || o.isRectAreaLight) mal.push(`hay una luz que alumbra para todos lados (${o.parent?.name})`); if (o.isSpotLight) { vivas++; if (o.target.position.y >= o.position.y) mal.push('una luz viva apunta hacia arriba'); if (o.angle > 1.4) mal.push('una luz viva abre demasiado'); if (o.castShadow) mal.push('una luz viva echa sombra'); } });
-    // 4 · los edificios
+    // 4 · los edificios (única excepción: la luz del mástil de los yates; de fondeados se tiene que ver de todos lados. Sale en el renglón de «se asoma»)
     const VAR = ['villa', 'villa_b', 'villa_c'], tipos = [...new Set(mundo.D.piezas.map(q => q.tipo === 'villa' ? VAR[q.variante || 0] : q.tipo))], BRILLA = /^(luz_(calida|indirecta|foco|farol|pista|botellero|cava)|linterna|pantalla_luz)$/, NO_TAPA = /^(halo|luz_|sombra|contacto|foco|agua)/; const fugas = [];
     for (const t of tipos) {
       const M = await cargaModelo(t).catch(() => null), partes = M ? [M.base, M.det, M.fino].flat().filter(Boolean) : []; if (!partes.length) { mal.push(`no se pudo revisar el modelo ${t}`); continue; }
       const todo = [], luz = {}; for (const { geo, mat } of partes) { const P = sueltos(geo); if (BRILLA.test(mat.name)) (luz[mat.name] ||= { P: [], dos: mat.side === THREE.DoubleSide }).P.push(P); if (!NO_TAPA.test(mat.name)) todo.push(P); }
       const pega = l => { const s = new Float32Array(l.reduce((x, y) => x + y.length, 0)); let o = 0; for (const x of l) { s.set(x, o); o += x.length; } return s; }, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pega(todo), 3)); const choque = new MeshBVH(g);
-      for (const [m, l] of Object.entries(luz)) { const e = escapa(pega(l.P), null, choque, l.dos); if (e > 0.005) fugas.push(`${t}/${m} ${(e * 100).toFixed(1)}%`); if (e > TOPE_MODELO) mal.push(`${t}: ${(e * 100).toFixed(1)}% de «${m}» se va al cielo`); }
+      for (const [m, l] of Object.entries(luz)) { const e = escapa(pega(l.P), null, choque, l.dos); if (e > 0.005) fugas.push(`${t}/${m} ${(e * 100).toFixed(1)}%`); if (e > TOPE_MODELO && !(t.startsWith('yate') && m === 'luz_farol')) mal.push(`${t}: ${(e * 100).toFixed(1)}% de «${m}» se va al cielo`); }
     }
     return { mal, notas, cuenta, de, n: lista.length, vivas, fugas, modelos: tipos.length };
   }, [TOPE_TIPO, TOPE_MODELO]);

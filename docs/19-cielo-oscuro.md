@@ -17,7 +17,7 @@ Una sola mano: bronce envejecido, filo de latón, luz de vela (2 200 a 2 700 K).
 | `luna` | cañón corto con párpado largo | donde cuelgue | bajo marquesinas y pérgolas |
 | `banador` | riel metido bajo un alero: se ve una ranura | alero | listo para usarse |
 | `escalon` | placa con párpado en el peralte | 10 cm | todas las escalinatas de afuera |
-| `senal` | baliza con visera, ámbar | 0.24 m | orillas de la pista |
+| `senal` | baliza con visera, ámbar | 0.41 m | orillas de la pista |
 | `copa` | campana cerrada, colgante | donde cuelgue | casas del árbol |
 | `capelo` · `farolillo` | vela bajo un sombrero de latón, de mesa y de piso | 0.20 · 0.34 m | playa, rincones, casas, terrazas |
 | `antorcha` | fuego con sombrerete de cobre | — | fogatas de la playa, senderos, villas |
@@ -45,6 +45,8 @@ Una sola mano: bronce envejecido, filo de latón, luz de vela (2 200 a 2 700 K).
 | Terminal del aeropuerto | plafón encendido de 36 × 64 m tras el cristal | líneas de luz |
 | Escalinatas | sin luz | luz de escalón con párpado |
 | Albercas y jacuzzis | paneles a media altura, muy fuertes | en las albercas, a ras del fondo; en todas, casi a la tercera parte |
+| Botelleros de los bares al aire libre | banda de luz que se veía de frente | escondida bajo una ceja de madera |
+| Yates | — | sus cubiertas las lleva el proyecto de yates; la luz del mástil se queda visible de todos lados, como en cualquier barco fondeado |
 | Interiores | indirecta en cajillo, lámparas de lino | se quedan: están bajo losa |
 | Camino norte | sin faroles | se queda así, a propósito: es el sendero de la selva |
 | Velas de mesa, estrellas del mapa, luciérnagas | — | se quedan |
@@ -59,10 +61,22 @@ Una sola mano: bronce envejecido, filo de latón, luz de vela (2 200 a 2 700 K).
 - De lejos, el mismo cono se pinta acostado sobre el terreno y aclara el color que ya tiene el piso.
 - La luz no echa sombra propia ni sabe de muros: las de pared (`aplique`, `escalon`) no alumbran del otro lado, y ninguna pasa dos metros abajo de su piso.
 
+## Circuitos
+
+Cada luminaria trae su `zona`, y `mundo.capas.luminarias.zonas` las da todas. `pon(zona, 0)` apaga el circuito completo, `pon(zona, 1)` lo prende y
+`pon(zona, null)` lo devuelve a su cuarto o a la hora. La lámpara apagada se queda en su lugar, oscura; su charco y su brillo se van con ella.
+
+| Dónde | Zona |
+|---|---|
+| Caminos | `camino:<nombre del camino>:<tramo>`, un tramo cada 150 m |
+| Playa | `playa:club`, `playa:poniente`, `playa:oriente`, `playa:fogatas` |
+| Rincones del jardín, casas del árbol, esculturas | `rincon:<número>`, `casa:<id>`, `arte:jardin` |
+| Edificios | `<número de la pieza>:<zona>`, igual que las lámparas de `capa_luces.js`: `terraza`, `azotea`, `llegada`, `lobby`, `escalinata`, `fuego`, `cabina`, `pista`, `paseo`, `dedo_1o` … |
+
 ## Agregar una luz
 
-1. **En una capa de JavaScript:** `{ tipo: 'bolardo', x, y, z, giro }` a la lista `luminarias` que devuelve la capa. `y` es su base, o la boca si cuelga.
-2. **En un edificio:** `K.luminaria(D, "aplique", x, y, z, rz=…, alto=3.0)`; `alto` son los metros de la boca al piso. `K.linterna`, `K.farol`, `K.brasero`,
+1. **En una capa de JavaScript:** `{ tipo: 'bolardo', x, y, z, giro, zona }` a la lista `luminarias` que devuelve la capa. `y` es su base, o la boca si cuelga.
+2. **En un edificio:** `K.luminaria(D, "aplique", x, y, z, rz=…, alto=3.0, zona="llegada")`; `alto` son los metros de la boca al piso. `K.linterna`, `K.farol`, `K.brasero`,
    `K.antorcha` y los colgantes de terraza ya la declaran solos. Luego, fábrica y `luz.py` de ese edificio.
 3. **Un tipo nuevo:** su renglón en `TIPOS` y su dibujo en `FORMAS`: metal cerrado por arriba y la fuente adentro.
 4. `node herramientas/pruebas/luces.cjs`. Falla si algo de afuera mira al cielo o no tiene tapa.
