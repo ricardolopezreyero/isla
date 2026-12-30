@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
 import { pixeles } from '../nucleo/red.js';
 import { respira } from '../nucleo/carga.js';
+import { audio } from '../nucleo/audio.js';
 
 import { TAU, SR, lerp, lim, suave, azarDe, blanco, rosa, marron, TEX, lista, pide, textura } from './taller.js';
 
@@ -300,23 +301,23 @@ export async function monta(mundo) {
   const bufer = nombre => { if (!bufs.has(nombre)) { const x = textura(nombre), b = ctx.createBuffer(1, x.length, SR); b.copyToChannel(x, 0); bufs.set(nombre, b); } return bufs.get(nombre); };
   const panner = (ref, x, y, z, cono) => { const p = ctx.createPanner(); p.panningModel = baja ? 'equalpower' : 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = ref; p.rolloffFactor = 1; p.maxDistance = 10000; p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; return p; };
 
+  // Reverberación: un impulso inventado (ruido que se apaga y se va opacando, con unos primeros rebotes). Se calcula al montar: el primer gesto no espera
+  const eco = [], hz = audio()?.sampleRate || 48000, nI = 2.6 * hz | 0, ri = azarDe(99);
+  for (let c = 0; c < 2; c++) {
+    await respira(); const d = new Float32Array(nI); let lpv = 0, e = 0;
+    for (let i = 0; i < nI; i++) { const t = i / hz, k = 0.5 * Math.exp(-t * 6) + 0.06; lpv += ((ri() * 2 - 1) - lpv) * k; d[i] = lpv * Math.exp(-t / 0.42) * Math.min(1, t / 0.012); e += d[i] * d[i]; }
+    for (const [ms, a] of [[11, 0.5], [19 + c * 4, -0.38], [31 - c * 3, 0.3], [47 + c * 5, -0.22]]) d[ms * hz / 1000 | 0] += a * 0.05;
+    const kk = 1 / Math.sqrt(e); for (let i = 0; i < nI; i++) d[i] *= kk;
+    eco.push(d);
+  }
+
   function arranca() {
     if (ctx || fallo) return ctx;
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      ctx = new AC({ latencyHint: 'interactive' });
-    } catch (err) { fallo = err; console.warn('[sonido] este navegador no deja crear el audio:', err); return null; }
+    ctx = audio(); if (!ctx) { fallo = true; return null; }
     const g = () => ctx.createGain();
     M = { mundo: g(), filtro: ctx.createBiquadFilter(), aire: g(), sub: g(), subEsp: g(), propio: g(), envio: g(), rev: ctx.createConvolver(), revG: g(), comp: ctx.createDynamicsCompressor(), tope: ctx.createDynamicsCompressor(), maestro: g(), ambiente: g() };
     M.filtro.type = 'lowpass'; M.filtro.frequency.value = 20000; M.filtro.Q.value = 0.4;
-    // Reverberación: un impulso inventado (ruido que se apaga y se va opacando, con unos primeros rebotes)
-    const nI = 2.6 * ctx.sampleRate | 0, imp = ctx.createBuffer(2, nI, ctx.sampleRate), ri = azarDe(99);
-    for (let c = 0; c < 2; c++) {
-      const d = imp.getChannelData(c); let lpv = 0, e = 0;
-      for (let i = 0; i < nI; i++) { const t = i / ctx.sampleRate, k = 0.5 * Math.exp(-t * 6) + 0.06; lpv += ((ri() * 2 - 1) - lpv) * k; d[i] = lpv * Math.exp(-t / 0.42) * Math.min(1, t / 0.012); e += d[i] * d[i]; }
-      for (const [ms, a] of [[11, 0.5], [19 + c * 4, -0.38], [31 - c * 3, 0.3], [47 + c * 5, -0.22]]) d[ms * ctx.sampleRate / 1000 | 0] += a * 0.05;
-      const kk = 1 / Math.sqrt(e); for (let i = 0; i < nI; i++) d[i] *= kk;
-    }
+    const imp = ctx.createBuffer(2, eco[0].length, ctx.sampleRate); eco.forEach((d, c) => imp.copyToChannel(d, c)); eco.length = 0;
     M.rev.buffer = imp; M.envio.gain.value = 0.07; M.revG.gain.value = 0.9;
     M.mundo.gain.value = GAN; M.sub.gain.value = 0; M.subEsp.gain.value = 0; M.propio.gain.value = 0.8; M.ambiente.gain.value = GAN;
     M.comp.threshold.value = -15; M.comp.knee.value = 12; M.comp.ratio.value = 6; M.comp.attack.value = 0.004; M.comp.release.value = 0.22;
