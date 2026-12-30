@@ -8,8 +8,10 @@
 #   centro_*   origen = centro de la mesa, sobre la cubierta; +X apunta al primer comensal
 #   barra_*    origen = sobre la barra, en el canto del lado del cliente; +Y hacia el cantinero
 #   repisa_*   origen = sobre la repisa, pegado al muro; +Y hacia el frente (quien mira)
+import contextlib
 import math
 
+import lib
 from lib import conjunto
 
 _RLR = "Ricardo López Reyero"
@@ -22,6 +24,21 @@ def _mano(c, var, id_, x, y, z=0.0, rz=0.0, giro=1.2, corre=0.0015, **k):
         q = math.sin((ord(var) * 12.9898 + sum(map(ord, id_)) * 0.731 + n * 78.233 + x * 31.7)) * 43758.5453
         return 2 * (q - math.floor(q)) - 1
     c.pon(id_, x + corre * azar(1), y + corre * azar(2), z, rz=rz + giro * azar(3), **k)
+
+
+@contextlib.contextmanager
+def _lleno(por=1.55):
+    """En la versión fina, las piezas de aquí adentro salen más sobrias (ver `sobrio` en familias/mesa_formas.py): un puesto de gala trae
+    diecisiete cosas y en la mesa hay varios. En la mano, sola, cada pieza sigue siendo la más lisa."""
+    if lib.FINO <= por:
+        yield
+        return
+    antes = lib.FINO, lib._cache
+    lib.FINO, lib._cache = por, lib._cache_fino.setdefault(por, {})
+    try:
+        yield
+    finally:
+        lib.FINO, lib._cache = antes
 
 
 def _base(c, base="plato_base", plato="plato_llano"):
@@ -66,20 +83,21 @@ def puesto_cena(c, var):
 @conjunto("puesto_gala", "Puesto de gala con plato de pan y tres copas", variantes="AB", radio=30, esencial=True,
           donde="mesas para dos, bancas y mesas largas (necesita 70 cm de ancho)")
 def puesto_gala(c, var):
-    z = _base(c, base="plato_base_laton" if var == "B" else "plato_base", plato="plato_presentacion" if var == "B" else "plato_llano")
-    _cubiertos(c, var, pescado=var == "B")
-    if var == "A":
-        c.pon("servilleta_piramide", 0, 0.005, z + 0.007)
-    else:
-        c.pon("servilleta_doblada", 0, 0, z + 0.0195, rz=0)
-        c.pon("carta", 0.0, 0.0, z + 0.036, rz=-9, s=0.62)
-    _mano(c, var, "tenedor_postre", 0.01, 0.185, 0, rz=-90)
-    _mano(c, var, "cuchara_postre", -0.01, 0.212, 0, rz=90)
-    c.pon("plato_pan", -0.225, 0.175, 0)
-    c.pon("cuchillo_mantequilla", -0.215, 0.18, 0.014, rz=-55)
-    c.pon("copa_agua", 0.125, 0.2, 0)
-    c.pon("copa_tinto", 0.2, 0.155, 0)
-    c.pon("copa_blanco", 0.265, 0.1, 0)
+    with _lleno(1.55 if var == "B" else 1.577):                # con la carta y el pescado, B trae tres cosas más
+        z = _base(c, base="plato_base_laton" if var == "B" else "plato_base", plato="plato_presentacion" if var == "B" else "plato_llano")
+        _cubiertos(c, var, pescado=var == "B")
+        if var == "A":
+            c.pon("servilleta_piramide", 0, 0.005, z + 0.007)
+        else:
+            c.pon("servilleta_doblada", 0, 0, z + 0.0195, rz=0)
+            c.pon("carta", 0.0, 0.0, z + 0.036, rz=-9, s=0.62)
+        _mano(c, var, "tenedor_postre", 0.01, 0.185, 0, rz=-90)
+        _mano(c, var, "cuchara_postre", -0.01, 0.212, 0, rz=90)
+        c.pon("plato_pan", -0.225, 0.175, 0)
+        c.pon("cuchillo_mantequilla", -0.215, 0.18, 0.014, rz=-55)
+        c.pon("copa_agua", 0.125, 0.2, 0)
+        c.pon("copa_tinto", 0.2, 0.155, 0)
+        c.pon("copa_blanco", 0.265, 0.1, 0)
 
 
 @conjunto("centro_mesa", "Centro de mesa", variantes="ABCD", radio=34, esencial=True,
