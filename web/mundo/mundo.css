@@ -325,6 +325,8 @@ button.pl-fila:hover { background: #ffffff10; border-color: transparent; }
 /* El botón vive en la esquina de siempre: lo demás de ese lado se sube */
 body:has(.platica) .tarjeta { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 66px); } body.con-platica .tarjeta { display: none; }
 body:has(.platica) .ch-panel { bottom: 84px; }
+/* Con un mapa o Ajustes abiertos, el chat espera detrás (lo que pide respuesta sí se ve) */
+body:has(#ui > .mapa:not(.oculto)) :is(.pl-panel, .pl-boton, .pl-letreros) { visibility: hidden !important; }
 @media (max-width: 720px) { body:has(.platica) .tarjeta { bottom: auto; } }
 @media (max-width: 640px) { .pl-boton { left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); } .pl-panel { left: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); height: 46vh; height: 46dvh; } .pl-avisos { left: 12px; width: calc(100vw - 24px); } body:has(.platica) .ch-panel { bottom: 76px; } }
 @media (prefers-reduced-motion: reduce) { .pl-panel, .pl-aviso, .pl-burbuja, .pl-puntos i { animation: none !important; } }

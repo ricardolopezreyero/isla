@@ -7,23 +7,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import * as K from '../../web/mundo/js/social/cifrado.js';
-import { creaPlatica } from '../../web/mundo/js/social/platica.js';
-import { firma, servidor } from './_pase.mjs';
+import { firma, servidor, visitantes } from './_pase.mjs';
 const _RLR = 'Ricardo López Reyero', { jwks, pase } = await firma(), { base, TMP, prende, apaga, limpia } = await servidor(jwks);
 let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); }, ya = ms => new Promise(r => setTimeout(r, ms));
 const hasta = async (f, ms = 6000) => { for (const t = Date.now(); Date.now() - t < ms; await ya(40)) { const v = f(); if (v) return v; } return f(); };
-/** Un llavero como el de la página, pero en memoria. */
-async function llavero(codigo = K.codigoNuevo()) {
-  const a = await K.estrena(); a.sellado = await K.sella(a.cruda, codigo, a.kid); delete a.cruda; let c = {};
-  return { invitado: K.azar(32), codigo, actual: a, privadas: new Map([[a.kid, a.privada]]), async agrega(k, u, p) { this.privadas.set(k, p); }, conoce: async () => c, guardaConoce(x) { c = x; } };
-}
-let nip = 0;
-async function persona(nombre, x, { l, conPase, origen = base.replace('127.0.0.1', 'localhost'), espera = true } = {}) {
-  l ||= await llavero(); const oidos = [], ip = `10.0.${nip >> 8}.${nip++ & 255}`, donde = [x, 2, 0, 0, 0, 0];
-  const p = creaPlatica({ enchufa: () => new WebSocket(base.replace('http', 'ws') + '/api/plaza', { headers: { origin: origen, 'cf-connecting-ip': ip } }), api: (r, o = {}) => fetch(base + r, { ...o, headers: { ...o.headers, origin: origen } }), llavero: l, nombre: () => nombre, avatar: () => 'v60', pase: () => conPase || '', pos: () => donde, alOir: (m, g) => oidos.push([m.texto, g]) });
-  if (process.env.VERBOSO) { const d = p.linea.pide; p.linea.pide = (t, m) => d(t, m).catch(e => { console.log('  ·', nombre, t, e.motivo); throw e; }); }
-  p.l = l; p.oidos = oidos; p.va = nx => { donde[0] = nx; p.mueve(donde); }; p.entra(); if (espera) { await Promise.race([p.ya, ya(8000)]); await p.respalda(); } return p;
-}
+const { llavero, persona } = visitantes(base);
 const junta = async (a, b) => { const r = await a.pide(b.yo.id); if (r.estado === 'pedido') { await hasta(() => b.solicitudes.size); await b.responde(a.yo.id, true); } await hasta(() => a.con.includes(b.yo.id) && b.con.includes(a.yo.id)); return r.estado; };
 const textos = (p, g) => p.renglones(g).filter(r => r.tipo === 'msg').map(r => r.m.borrado ? '[borrado]' : r.m.cerrado ? '[cerrado]' : r.m.texto), dobla = (p, g) => p.renglones(g).filter(r => r.tipo === 'doblez');
 

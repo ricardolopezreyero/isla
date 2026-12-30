@@ -13,6 +13,7 @@ import { abreLlavero } from './llavero.js';
 import { apiCruda, enchufa } from '../nucleo/red.js';
 import { gustos } from '../nucleo/gustos.js';
 import { gesto } from '../gente/molde_gente.js';
+import { haz } from '../gente/gestos.js';
 
 const _RLR = 'Ricardo López Reyero', PIE = 0, CAMINA = 1, NADA = 2, SENTADO = 3, VUELA = 4, BUCEA = 5, RECOSTADO = 6;
 const ADIVINA = 4, NOMBRE_A = 32, ROTULOS = 24, PIDE_A = 3.4, AIRE = 0.72;      // segundos que se le sigue la caminata sin saber de alguien · metros a los que se lee su nombre · cuántos nombres a la vez · desde dónde se le habla · lo menos que quedan dos cuerpos
@@ -70,6 +71,7 @@ export async function monta(mundo) {
   function habla(x, m) {
     if (!x) return; const txt = m.texto || (m.audio ? 'Te mandó un audio' : m.fotos?.length > 1 ? `Te mandó ${m.fotos.length} fotos` : 'Te mandó una foto'), s = m.audio && gustos.lee('oye', true) ? Math.min(60, m.audio.dura || 2) : Math.min(14, 0.6 + txt.length * 0.062);
     x.b.textContent = txt; x.b.classList.remove('oculto'); x.boca = m.texto || m.audio ? s : 0; x.muestra = Math.max(4, s + 2.2);
+    if (x.o?.obj && x.o.modo === 'acompana' && !x.o.anda && x.d < 20) haz(x.o, /jaja|jeje/i.test(txt) ? 'rie' : /^\W*(hola|adi[oó]s|buen[oa]s)/i.test(txt) ? 'saluda' : MANOS[turno++ % MANOS.length]);
   }
 
   // ── Hablarle a quien se tiene enfrente ──
@@ -115,6 +117,7 @@ export async function monta(mundo) {
       api.vecino = mejor; if (mejor) toque.pos.copy(mejor.pos); else toque.pos.set(0, -9999, 0);
     },
   };
+  const MANOS = ['explica', 'explica_ambas', 'palmas_arriba']; let turno = 0;
   const HABLA = { habla: true }, CALLA = { habla: false }, porCerca = (a, b) => a.d - b.d;
   p.entra(); return api;
 }
