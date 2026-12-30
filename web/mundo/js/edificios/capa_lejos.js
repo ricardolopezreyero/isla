@@ -3,4 +3,8 @@
 // capa_edificios.js, con su mismo código: sólo llegan después de abrir el telón, para entrar rápido. Con ellos llegan las azoteas y las máquinas
 // de todos los edificios (modelos servicio_*, de herramientas/estudio/azoteas.py).
 import { montaPiezas } from './capa_edificios.js';
-export const monta = mundo => montaPiezas(mundo, p => !mundo.cerca(p.e, p.n), false, true);
+export async function monta(mundo) {
+  const lejos = await montaPiezas(mundo, p => !mundo.cerca(p.e, p.n), { servicios: true });
+  const resto = await montaPiezas(mundo, p => mundo.cerca(p.e, p.n), { entra: mundo.comienzo, resto: true });        // lo de cerca que al entrar no se alcanzaba a ver: camarotes, muebles…
+  return { sembrados: [...lejos.sembrados, ...resto.sembrados], actualiza(dt, t) { lejos.actualiza(dt, t); resto.actualiza(dt, t); } };
+}

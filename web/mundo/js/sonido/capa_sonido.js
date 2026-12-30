@@ -289,7 +289,7 @@ export async function monta(mundo) {
     const k = Math.ceil(((r.ancho || 3) / 2 + 0.4) / 2), marca = (e, n) => { const i = Math.round(e / 2), j = Math.round(n / 2); for (let a = -k; a <= k; a++) for (let b = -k; b <= k; b++) calle.add((i + a) * 8192 + (j + b)); };
     for (let q = 0; q + 1 < r.pts.length; q++) { const [e0, n0] = r.pts[q], [e1, n1] = r.pts[q + 1], m = Math.max(1, Math.ceil(Math.hypot(e1 - e0, n1 - n0) / 1.5)); for (let u = 0; u <= m; u++) marca(lerp(e0, e1, u / m), lerp(n0, n1, u / m)); }
   }
-  const madera = D.piezas.filter(p => ['marina', 'club_nautico', 'club_playa'].includes(p.tipo));
+  const madera = D.piezas.filter(p => ['marina', 'muelle_llegada', 'club_nautico', 'club_playa'].includes(p.tipo));
 
   // Texturas: se calculan en otro hilo desde que se monta la capa, para que el primer sonido no espere
   const cola = ['rosa', 'blanco', 'marron', 'hojas', 'alberca', 'fuente', 'fuego', 'grillos0', 'grillos1', 'grillos2', 'viento', 'murmullo', 'charla', 'marina', 'submarino', 'gotas', 'cascada', 'arrecife', 'burbujas', 'fiesta'];
@@ -537,7 +537,7 @@ export async function monta(mundo) {
     const x = j.pos.x, z = j.pos.z, h = suelo(x, z);
     let piso;
     if (j.nadando || (h < -0.08 && j.pos.y < 0.15)) piso = 'agua';
-    else if (j.pos.y > h + 0.22) piso = madera.some(p => Math.hypot(p.e - x, -p.n - z) < (p.tipo === 'marina' ? 190 : 22)) && j.pos.y < 6 ? 'madera' : 'piedra';
+    else if (j.pos.y > h + 0.22) piso = madera.some(p => Math.hypot(p.e - x, -p.n - z) < (p.tipo === 'marina' ? 190 : p.tipo === 'muelle_llegada' ? 100 : 22)) && j.pos.y < 8 ? 'madera' : 'piedra';
     else if (calle.has(Math.round(x / 2) * 8192 + Math.round(-z / 2))) piso = 'piedra';
     else piso = arena(x, z) > 0.3 ? 'arena' : 'pasto';
     Z.piso = piso; Z.pasos = (Z.pasos || 0) + 1;

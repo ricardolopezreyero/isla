@@ -3,6 +3,9 @@
 # Los modelos .glb: abrirlos y comprimirlos (Meshopt). Todas las fábricas terminan aquí y todas las herramientas leen con `abre`.
 #   python3 herramientas/estudio/glb.py            comprime los que falten (los ya comprimidos ni los toca)
 #   python3 herramientas/estudio/glb.py villa.glb  sólo ése, y dice cuánto pesa
+#   python3 herramientas/estudio/glb.py --parte     reparte los edificios pesados en archivos: lo que se ve de lejos (villa.glb), sus muebles
+#                                                   (villa.det.glb) y lo de adentro (villa.fino.glb), para bajar cada cosa hasta que hace falta.
+#                                                   `abre("villa.glb")` los vuelve a juntar: ninguna herramienta se entera
 # Las medidas se redondean a una rejilla fina y siempre la misma (medio milímetro en edificios, un octavo en lo chico) y se
 # empacan. Al abrirlos en el navegador salen números normales: ninguna capa se entera de que venían comprimidos.
 #   necesita: pip install numpy meshoptimizer
@@ -15,6 +18,7 @@ from meshoptimizer import simplifier
 _RLR = "Ricardo López Reyero"
 MOD = Path(__file__).resolve().parents[2] / "web/mundo/modelos"
 EXT = "KHR_meshopt_compression"
+PARTES, APARTE = ("det", "fino"), 140_000                    # lo que puede ir en su propio archivo · desde cuántos bytes conviene
 TIPO = {5120: "i1", 5121: "u1", 5122: "<i2", 5123: "<u2", 5125: "<u4", 5126: "<f4"}
 N = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 # a qué rejilla se redondea cada cosa, en potencias de dos (−11 = medio milímetro)
@@ -50,8 +54,32 @@ def _junta(j, trozos):
     return struct.pack("<4sIIII", b"glTF", 2, 28 + len(x) + len(B), len(x), 0x4E4F534A) + x + struct.pack("<II", len(B), 0x004E4942) + bytes(B)
 
 
+def hojas(ruta):
+    """Los archivos en que está repartido un modelo: el suyo y, si los tiene, los de sus partes."""
+    ruta = Path(ruta); return [ruta, *(p for q in PARTES if (p := ruta.with_name(f"{ruta.stem}.{q}.glb")).exists())]
+
+
+def huella(ruta):
+    """Todos sus bytes, para saber si el modelo cambió."""
+    return b"".join(p.read_bytes() for p in hojas(ruta))
+
+
 def abre(ruta):
-    """(json, bytes) de un .glb, ya descomprimido: se lee como cualquier glTF sencillo."""
+    """(json, bytes) de un .glb entero, ya descomprimido: se lee como cualquier glTF sencillo."""
+    (j, B), *mas = [_abre(p) for p in hojas(ruta)]
+    for k, C in mas:
+        B += b"\0" * (-len(B) % 4); n = {q: len(j[q]) for q in ("bufferViews", "accessors", "materials", "meshes", "nodes")}
+        for v in k["bufferViews"]: v["byteOffset"] += len(B)
+        for a in k["accessors"]: a["bufferView"] += n["bufferViews"]
+        for m in k["meshes"]:
+            for p in m["primitives"]: p["attributes"] = {c: i + n["accessors"] for c, i in p["attributes"].items()}; p["indices"] += n["accessors"]; p["material"] += n["materials"]
+        for d in k["nodes"]: d["mesh"] += n["meshes"]
+        for q in n: j[q] += k[q]
+        j["scenes"][0]["nodes"] += [i + n["nodes"] for i in k["scenes"][0]["nodes"]]; B += C; j["buffers"][0]["byteLength"] = len(B)
+    return j, B
+
+
+def _abre(ruta):
     j, B = _crudo(Path(ruta).read_bytes())
     if EXT not in j.get("extensionsUsed", []): return j, B
     sal = bytearray()
@@ -170,6 +198,43 @@ def comprime(ruta):
     return len(crudo), len(sal)
 
 
+def parte(ruta):
+    """Reparte un edificio ya comprimido en sus archivos (los bloques pasan tal cual: la forma no cambia ni medio milímetro). Una parte sólo se
+    aparta si pesa más de APARTE y si queda algo que se vea sin ella. Devuelve qué partes tiene."""
+    ruta = Path(ruta); j, B = _crudo(ruta.read_bytes()); G = {}
+    for i, d in enumerate(j["nodes"]):
+        if "mesh" not in d or "children" in d: return [p.name.split(".")[1] for p in hojas(ruta)[1:]]
+        G.setdefault(next((q for q in PARTES if f"__{q}" in d["name"]), ""), []).append(i)
+    ext = lambda v: v.get("extensions", {}).get(EXT, v)
+    def saca(nodos):
+        k = {q: json.loads(json.dumps(v)) for q, v in j.items() if q not in ("bufferViews", "accessors", "materials", "meshes", "nodes", "scenes", "buffers")}; k["buffers"] = [{}]; T = []; de = {}
+        def pasa(q, i, listo=lambda x: x):
+            if (q, i) not in de: x = listo(json.loads(json.dumps(j[q][i]))); k.setdefault(q, []).append(x); de[q, i] = len(k[q]) - 1
+            return de[q, i]
+        def vista(v): e = ext(v); T.append(B[e.get("byteOffset", 0):e.get("byteOffset", 0) + e["byteLength"]]); return v
+        def medida(a): a["bufferView"] = pasa("bufferViews", a["bufferView"], vista); return a
+        def malla(m):
+            for p in m["primitives"]: p["attributes"] = {c: pasa("accessors", i, medida) for c, i in p["attributes"].items()}; p["indices"] = pasa("accessors", p["indices"], medida); p["material"] = pasa("materials", p["material"])
+            return m
+        def nodo(d): d["mesh"] = pasa("meshes", d["mesh"], malla); return d
+        k["scenes"] = [{**j["scenes"][0], "nodes": [pasa("nodes", i, nodo) for i in nodos]}]
+        return _junta(k, T)
+    sal = {q: saca(n) for q, n in G.items() if q}; sal = {q: s for q, s in sal.items() if len(s) > APARTE} if "" in G else {}
+    if not sal: return [p.name.split(".")[1] for p in hojas(ruta)[1:]]
+    ruta.write_bytes(saca([i for q, n in G.items() if q not in sal for i in n]))
+    for q, s in sal.items(): ruta.with_name(f"{ruta.stem}.{q}.glb").write_bytes(s)
+    return [p.name.split(".")[1] for p in hojas(ruta)[1:]]
+
+
+def reparte():
+    """Los edificios de modelos/indice.json: los parte y anota ahí en qué partes quedaron."""
+    f = MOD / "indice.json"; D = json.loads(f.read_text())
+    for n in D:
+        q = parte(MOD / f"{n}.glb"); D[n].pop("partes", None)
+        if q: D[n]["partes"] = q; print(n, q, [p.stat().st_size // 1024 for p in hojas(MOD / f"{n}.glb")], "KB")
+    f.write_text(json.dumps(D, ensure_ascii=False, separators=(",", ":")).replace('},"', '},\n"'))
+
+
 def todos(rutas=None):
     rutas = sorted(rutas or MOD.rglob("*.glb"))
     with ProcessPoolExecutor() as ex: r = list(ex.map(comprime, rutas, chunksize=8))
@@ -177,6 +242,7 @@ def todos(rutas=None):
 
 
 if __name__ == "__main__":
+    if "--parte" in sys.argv: sys.exit(reparte())
     rutas, r = todos([p if (p := Path(a)).exists() else MOD / a for a in sys.argv[1:]])
     g = {}
     for p, (a, b) in zip(rutas, r): x = g.setdefault(p.parent.name, [0, 0, 0]); x[0] += 1; x[1] += a; x[2] += b

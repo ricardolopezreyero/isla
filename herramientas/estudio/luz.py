@@ -143,8 +143,8 @@ def hornea(nombre):
 
 
 def firma(nombre, ind):
-    h = hashlib.sha1((MOD / f"{nombre}.glb").read_bytes())
-    for m in sorted({a["modelo"] for a in ind[nombre]["anclas"].get("modulo", [])}): h.update((MOD / f"{m}.glb").read_bytes())
+    h = hashlib.sha1(glb.huella(MOD / f"{nombre}.glb"))
+    for m in sorted({a["modelo"] for a in ind[nombre]["anclas"].get("modulo", [])}): h.update(glb.huella(MOD / f"{m}.glb"))
     h.update(json.dumps([ind[nombre]["anclas"].get("luz"), CAJAS[nombre], PASO, RAYOS, REBOTES, ORILLA, SUELO, CLARO, FUERZA, PASA] + ([MINIMO[nombre], 2] if nombre in MINIMO else [])).encode()); return h.hexdigest()[:12]
 
 

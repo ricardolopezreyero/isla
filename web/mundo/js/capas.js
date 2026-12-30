@@ -13,6 +13,7 @@ export const CAPAS = [
   { nombre: 'caminos', sombra: 'fija', texto: 'Tendiendo calles y encendiendo faroles…', ruta: 'suelo/capa_caminos.js' },
   { nombre: 'playa', sombra: 'fija', texto: 'Acomodando palapas y camastros…', ruta: 'suelo/capa_playa.js' },
   { nombre: 'botones', sombra: 'no', texto: 'Poniendo los apagadores…', ruta: 'objetos/capa_botones.js' },
+  { nombre: 'portales', sombra: 'fija', texto: 'Colgando los mapas gigantes…', ruta: 'objetos/capa_portales.js' },
   { nombre: 'luces', sombra: 'no', texto: 'Encendiendo las luces…', ruta: 'luz/capa_luces.js' },
   { nombre: 'arena', sombra: 'no', afuera: true, texto: 'Dejando huellas en la orilla…', ruta: 'suelo/capa_arena.js' },
   { nombre: 'arte', sombra: 'fija', texto: 'Colgando la colección…', ruta: 'objetos/capa_arte.js' },

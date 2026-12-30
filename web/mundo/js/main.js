@@ -2,6 +2,7 @@
 // Arranque del mundo caminable. Aquí sólo se arma y se echa a andar: cada parte del mundo es una capa (lista en capas.js,
 // contrato en nucleo/capa.js), los pesos por calidad están en nucleo/ajustes.js y dónde va cada edificio en data/mundo.json.
 //   ?hora=18.5  ?lugar=playa  ?pos=e,n,rumbo  ?cam=e,n,h,rumbo,inclinación  ?calidad=alta|media|baja  ?ui=0
+//   ?llegada=1 (repite la entrada de la primera vez) o 0   ?sitio=0 (no recuerda ni usa dónde se quedó)
 //   ?nubes=0|1|2 (sin nubes, ligeras, finas)   ?solo=terreno,mar   ?sin=vegetacion,gente   ?panel=1 (ajustes en vivo, para trabajar)
 import { adelantaResto, sueltaAdelanto } from './nucleo/red.js';
 import * as THREE from 'three';
@@ -17,6 +18,10 @@ import { estados } from './nucleo/estados.js';
 import { comparte } from './nucleo/compartido.js';
 import { audio } from './nucleo/audio.js';
 import { LUGARES } from './nucleo/lugares.js';
+import { comienzo, regresa, asienta, recuerda } from './nucleo/sitio.js';
+import { avance, cifras, abre as abrePantalla } from './interfaz/pantalla.js';
+import { instalaViaje } from './interfaz/viaje.js';
+import { llegada, tocaLlegada } from './interfaz/llegada.js';
 import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
@@ -27,8 +32,6 @@ import { Horneada } from './luz/horneada.js';
 import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
 
 const q = new URLSearchParams(location.search), calidad = eligeCalidad(q);
-const estado = document.getElementById('estado'), barra = document.getElementById('barra');
-const avance = (txt, f) => { if (estado) estado.textContent = txt; if (barra) barra.style.width = Math.round(f * 100) + '%'; };
 
 function creaRenderer(conRevelado) {
   const r = new THREE.WebGLRenderer({ canvas: document.getElementById('lienzo'), antialias: !conRevelado, powerPreference: 'high-performance', reversedDepthBuffer: true, preserveDrawingBuffer: q.has('captura') });
@@ -56,17 +59,18 @@ async function montaCapas(montador, segunda = false) {
 const CERCA = 780;                                          // metros a la redonda que deben estar puestos al abrir el telón
 /** ¿Ese punto del mapa queda cerca de donde se aparece? Lo cercano se carga antes de entrar; lo demás, enseguida. */
 function zonaDeLlegada() {
-  const pos = (q.get('cam') || q.get('pos'))?.split(',').map(Number), p = pos ? { e: pos[0], n: pos[1] } : (LUGARES.find(l => l.id === q.get('lugar')) || LUGARES[0]).punto();
+  const p = comienzo(q);
   return (e, n) => Math.hypot(e - p.e, n - p.n) < CERCA;
 }
 
-/** Dónde aparece el caminante: ?cam (cámara libre), ?pos, ?lugar, o la llegada. */
+/** Dónde aparece el caminante: ?cam (cámara libre), ?pos, ?lugar, donde se quedó la última vez o el muelle de llegada (nucleo/sitio.js). */
 function colocaCaminante({ capas, jugador, camara }) {
   // Lugares que aportan las capas: no salen en el mapa, pero se llega con ?lugar=<id>
   for (const capa of Object.values(capas)) for (const s of capa?.sitios || []) if (s?.id && Number.isFinite(s.e) && !LUGARES.some(l => l.id === s.id)) LUGARES.push({ id: s.id, nombre: s.nombre || s.id, secreto: true, punto: () => s });
   const pos = q.get('pos')?.split(',').map(Number), cam = q.get('cam')?.split(',').map(Number);
   if (pos) jugador.coloca(pos[0], pos[1], pos[2] || 0);
-  else { const p = (LUGARES.find(l => l.id === q.get('lugar')) || LUGARES[0]).punto(); jugador.coloca(p.e, p.n, p.rumbo, undefined, p.alto); }
+  else if (comienzo(q).de === 'guardado') regresa(jugador, comienzo(q));
+  else { const p = (LUGARES.find(l => l.id === q.get('lugar')) || LUGARES[0]).punto(); jugador.coloca(p.e, p.n, p.rumbo, p.h, p.alto); }
   if (cam) {
     jugador.libre = true;
     jugador.pos.set(cam[0], cam[2], -cam[1]);
@@ -80,7 +84,7 @@ function colocaCaminante({ capas, jugador, camara }) {
 async function inicia() {
   avance('Leyendo el plano de la isla…', 0.05);
   const datos = cargaDatos(); audio();                      // la salida de sonido se pide aquí, mientras baja el plano: después congelaría el paseo
-  await datos;
+  await datos; cifras(D);
   instalaTono(); if (calidad.nubes) instalaSombraNubes(); if (!q.has('sintechos')) instalaTechos(); if (!q.has('sincopas')) instalaCopas();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const conRevelado = calidad.revelado && !q.has('sinrevelado'), renderer = creaRenderer(conRevelado), lienzo = renderer.domElement;
@@ -88,10 +92,10 @@ async function inicia() {
   const amb = new Ambiente(raiz, renderer, calidad, q.has('captura')), colisiones = new Colisiones(), jugador = new Jugador(camara, lienzo, colisiones);
   // El mundo: lo que toda capa recibe. `raiz` = la escena completa; `escena` = lo mismo aquí, y en cada capa su propio grupo.
   // interacciones: cosas que se accionan con E / toque cuando el caminante está cerca ({ pos:Vector3, radio, texto, accion() })
-  const mundo = { THREE, raiz, escena: raiz, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [], revelado: null, cerca: zonaDeLlegada() };
+  const mundo = { THREE, raiz, escena: raiz, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [], revelado: null, cerca: zonaDeLlegada(), comienzo: comienzo(q) };
   mundo.techos = techos(calidad.nombre);                    // otra capa puede sumar los suyos: mundo.techos.agrega(volumen, e, n, h, mira)
   if (!q.has('sinhorno')) mundo.horno = mundo.techos.horno = new Horneada(renderer, calidad.nombre);   // la luz ya calculada de cada edificio
-  mundo.revelado = conRevelado ? new Revelado(renderer, camara, q) : null; mundo.estrena = estrena;
+  mundo.revelado = conRevelado ? new Revelado(renderer, camara, q) : null; mundo.estrena = estrena; instalaViaje(mundo);
   await preparaCarga(mundo);
   estados.abre(q); mundo.estados = estados;                 // cómo quedó cada llave, apagador y lámpara
   const montador = mundo.montador = new Montador(mundo, CAPAS);
@@ -101,7 +105,7 @@ async function inicia() {
 
   await montaCapas(montador);
   colisiones.construye();
-  if (q.has('hora')) amb.fijaHora(parseFloat(q.get('hora')));
+  if (q.has('hora')) amb.fijaHora(parseFloat(q.get('hora'))); else if (Number.isFinite(mundo.comienzo.hora)) amb.fijaHora(mundo.comienzo.hora);
   colocaCaminante(mundo);
 
   const ui = montaUI(mundo);
@@ -111,14 +115,14 @@ async function inicia() {
   });
 
   const { revelado } = mundo;
-  let ojo = 1, cuadros = 0, lento = 1 / 60;
+  let ojo = 1, cuadros = 0, lento = 1 / 60, entrada = null;
   const reloj = new THREE.Timer();
 
   /** Un cuadro del mundo. Las pruebas lo llaman a mano (mundo.paso) para que cada captura salga idéntica. */
   const paso = mundo.paso = dt => {
     renderer.info.reset(); mundo.cuadro++;
     mundo.reloj.dt = dt; const t = mundo.reloj.t += dt;
-    jugador.actualiza(dt);
+    jugador.actualiza(dt); entrada?.actualiza(dt); mundo.viaje.actualiza(dt);
     amb.actualiza(camara.position, t);
     mundo.techos.actualiza(dt, camara.position);
     montador.actualiza(dt, t);
@@ -157,11 +161,13 @@ async function inicia() {
   for (let k = 1; k <= 8; k++) { jugador.rumbo = rumbo + k * Math.PI / 4; paso(0); avance('Encendiendo el atardecer…', 0.9 + k / 80); await new Promise(r => setTimeout(r, 0)); }
   jugador.rumbo = rumbo; paso(0);
   abreTelon(); mundo.corre(true);
-  avance('Listo', 1); document.body.classList.add('listo'); window.__listo = true; adelantaResto();
+  if (tocaLlegada(q, mundo.comienzo)) entrada = mundo.entrada = llegada(mundo);
+  avance('Listo', 1); abrePantalla(q.has('captura') || (navigator.webdriver && !entrada)); window.__listo = true; adelantaResto();
 
-  // Segunda tanda, ya caminando: cada capa se arma escondida, compila y aparece
+  // Segunda tanda, ya caminando (y ya que se llegó: el vuelo va sin tropiezos): cada capa se arma escondida, compila y aparece
+  if (entrada) { await entrada.termina; entrada = null; ui.ponHora?.(amb.hora); } recuerda(mundo);
   await porPartes.listo;                                    // primero lo de aquí cerca que haya quedado escondido
-  await montaCapas(montador, true); colisiones.construye(); window.__completo = true; sueltaAdelanto(); comparte(mundo);
+  await montaCapas(montador, true); colisiones.construye(); asienta(mundo); window.__completo = true; sueltaAdelanto(); comparte(mundo);
   if (q.has('panel')) import('./desarrollo/panel.js').then(m => m.montaPanel(mundo)).catch(err => console.error('[panel]', err));
 }
 

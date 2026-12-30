@@ -5,7 +5,7 @@
 //   ?yo=v56        qué cuerpo usa (de los que hace el Avatar: gente/generador.js)
 //   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
 import * as THREE from 'three';
-import { moldea } from './molde_gente.js';
+import { adelantaDetalle, moldea } from './molde_gente.js';
 import { dotaFino, esFino, mueveFino } from './fino.js';
 import { comun, cuerpoDe, generadas } from './generador.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
@@ -31,7 +31,8 @@ export async function monta(mundo) {
   // El cuerpo se carga sin detener la entrada al mundo
   (async () => {
     const hay = await generadas(), ficha = hay.find(f => f.id === pide) || hay.find(f => !f.uniforme); if (!ficha) return;      // quien traía un cuerpo de los de antes estrena uno; si el Avatar no contesta, hoy no se ve a sí mismo
-    const gltf = await cuerpoDe(ficha.id), obj = gltf.scene, c = ficha.tintables;
+    const gltf = await cuerpoDe(ficha.id); await adelantaDetalle();                                    // la trama de piel y tela, en pedacitos: de golpe congelaba la imagen
+    const obj = gltf.scene, c = ficha.tintables;
     moldea(gltf, ficha, { mundo, anisotropia: 8, camisa: c.camisa, abajo: c.pantalon });
     obj.traverse(m => {
       m.layers.set(CAPA_CUERPO);
@@ -81,6 +82,8 @@ export async function monta(mundo) {
   const api = {
     get vista() { return vista; },
     get sentado() { return !!sentado; },
+    /** Dónde estaba parado antes de sentarse (o null si no está sentado): ahí vuelve si cierra la página (nucleo/sitio.js). */
+    get dePie() { return sentado?.de || null; },
     get cuerpo() { return yo.obj; },
     vistas: VISTAS,
     ponVista(v) {

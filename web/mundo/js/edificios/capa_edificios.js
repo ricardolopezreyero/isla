@@ -72,11 +72,12 @@ async function siembraCuartos(mundo, piezas) {
   };
 }
 
-export const monta = mundo => montaPiezas(mundo, p => mundo.cerca(p.e, p.n), true);
+export const monta = mundo => montaPiezas(mundo, p => mundo.cerca(p.e, p.n), { reloj: true, entra: mundo.comienzo });
 
 /** Pone las piezas que cumplan `cuales`. `reloj`: además lleva el pulso de los materiales (agua que corre, luces de noche). `servicios`: y la azotea y
- *  las máquinas de TODA la isla (modelos `servicio_*`): son de detalle, así que entran con el telón ya abierto y no hacen esperar a nadie. */
-export async function montaPiezas(mundo, cuales, reloj = false, servicios = false) {
+ *  las máquinas de TODA la isla (modelos `servicio_*`): son de detalle, así que entran con el telón ya abierto y no hacen esperar a nadie.
+ *  `entra` y `resto`: qué parte de cada edificio se baja antes de abrir y cuál después (ver `siembra`, en nucleo/modelos.js). */
+export async function montaPiezas(mundo, cuales, { reloj = false, servicios = false, entra = null, resto = false } = {}) {
   const piezas = D.piezas.filter(cuales), idx = await indiceModelos();
   preparaMateriales(mundo.renderer);
   const porModelo = new Map();
@@ -94,11 +95,12 @@ export async function montaPiezas(mundo, cuales, reloj = false, servicios = fals
 
   const sembrados = [];
   for (const [modelo, ms] of porModelo) {
-    try { sembrados.push(await siembra(mundo, modelo, ms, /^yate/.test(modelo) ? { radioDet: 70, radioFino: 6, porCaja: true } : { radioDet: modelo.startsWith('servicio_') ? 90 : ms.length > 10 ? 170 : 320 })); }
+    try { sembrados.push(await siembra(mundo, modelo, ms, { entra, resto, ...(/^yate/.test(modelo) ? { radioDet: 70, radioFino: 6, porCaja: true } : { radioDet: modelo.startsWith('servicio_') ? 90 : ms.length > 10 ? 170 : 320 }) })); }
     catch (err) { console.error(`[edificios] ${modelo}`, err); }
   }
 
-  try { const c = await siembraCuartos(mundo, piezas); if (c) sembrados.push(c); } catch (err) { console.error('[edificios] cuartos', err); }
+  const alas = entra ? piezas.filter(p => (Math.hypot(p.e - entra.e, p.n - entra.n) < 170) !== resto) : piezas;                        // los cuartos se ven a 48 m de su ala
+  try { const c = await siembraCuartos(mundo, alas); if (c) sembrados.push(c); } catch (err) { console.error('[edificios] cuartos', err); }
 
   let espera = 0;
   return {

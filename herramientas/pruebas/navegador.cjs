@@ -24,7 +24,7 @@ async function delAvatar(p) {
   const D = process.env.AVATAR_DIR; if (!D) return; const cors = { 'access-control-allow-origin': '*' };
   await p.route('https://avatar.capitaltorreon.com/isla/**', r => { const f = path.join(D, new URL(r.request().url()).pathname.replace(/^\/isla\/(2\/)?/, '')); if (D === 'caido') return r.abort(); if (!fs.existsSync(f)) return r.fulfill({ status: 404, headers: cors }); r.fulfill({ body: fs.readFileSync(f), headers: { ...cors, 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream' } }); });
 }
-async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes, pronto = false } = {}) {
+async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes, pronto = false, ui = 0 } = {}) {
   tope *= +process.env.PACIENCIA || 1;                              // PACIENCIA=4: cuatro veces más tiempo para abrir, en una máquina ocupada
   const srv = process.env.ISLA_URL ? null : await sirve(), base = process.env.ISLA_URL || `http://127.0.0.1:${srv.address().port}`;
   const nav = await lanza();
@@ -33,7 +33,7 @@ async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil
   pagina.on('console', m => { if (m.type() === 'error' && !/favicon|api\/|avatar\.capitaltorreon/.test(m.text() + m.location().url)) errores.push((m.text() + (/Failed to load/.test(m.text()) ? ' ' + m.location().url : '')).slice(0, 300)); });
   await delAvatar(ctx); if (antes) await antes(pagina, ctx);
   const t0 = Date.now();
-  await pagina.goto(`${base}/mundo/?ui=0&${consulta}`);
+  await pagina.goto(`${base}/mundo/?ui=${ui}&${consulta}`);
   await pagina.waitForFunction('window.__listo || window.__error', null, { timeout: tope });
   const carga = (Date.now() - t0) / 1000; if (!pronto) await pagina.waitForFunction('window.__completo || window.__error', null, { timeout: tope });   // pronto: no esperar la segunda tanda
   return { nav, ctx, pagina, errores, carga, cierra: async () => { await nav.close(); srv?.close(); } };
