@@ -26,11 +26,11 @@ const reloj = h => `${Math.floor(h + 1e-6)}:${String(Math.round((h - Math.floor(
   const ZONAS = Object.keys(W);
   const secciones = {};
   for (const z of ZONAS) {
-    const r = await pagina.evaluate(async z => {
+    const r = await pagina.evaluate(async ([z, vueltas]) => {
       const f = mundo.capas.fauna, H = f.partes.habitat, e = H.enj, iz = f.partes.secciones.nombres.indexOf(z); let l = null, mejor = 0; for (let i = 0; i < e.fijas; i += 7) { if (H.suelo(e.x[i], e.z[i]) < 0.6) continue; const p = f.partes.secciones.pesos(e.x[i], e.z[i])[iz]; if (p > mejor + 0.01) { mejor = p; l = [e.x[i] + 1.5, -e.z[i] + 1.5]; } } if (!l) return { en: 'sin lugar', mias: 0, vivas: 0, ids: [], enFlor: 0 };      // el corazón de la sección
-      mundo.lleva(l[0], l[1], 1.7, 10); mundo.paso(0.05); for (let q = 0; q < 30; q++) { mundo.anda(20, 0.05); await new Promise(s => setTimeout(s, 60)); if (f.partes.mariposas.lam.some(x => x.zona === z)) { if (q > 6) break; } }
+      mundo.lleva(l[0], l[1], 1.7, 10); mundo.paso(0.05); for (let q = 0; q < vueltas; q++) { mundo.anda(20, 0.05); await new Promise(s => setTimeout(s, 60)); if (f.partes.mariposas.lam.some(x => x.zona === z)) { if (q > 6) break; } }
       const v = f.partes.mariposas.vivas.filter(m => m.estado !== 'nueva'), suyas = new Set(f.partes.mariposas.datos.secciones[z].map(e => e.id)); return { en: f.seccion(l[0], -l[1]), vivas: v.length, mias: v.filter(m => suyas.has(m.e.id)).length, ids: [...new Set(v.map(m => m.e.id))], enFlor: v.filter(m => m.ancla?.tipo === 'flores').length };
-    }, z);
+    }, [z, 30 * (+process.env.PACIENCIA || 1)]);      // en una máquina ocupada las alas tardan más en bajar
     secciones[z] = r; ve(r.en === z && r.vivas >= 6 && r.mias >= r.vivas * 0.6, `${z}${r.en === z ? '' : ' (salió ' + r.en + ')'}: ${r.vivas} a la vista, ${r.mias} de la sección, ${r.ids.length} especies distintas, ${r.enFlor} con su flor`);
   }
   const aire = await pagina.evaluate(async () => { const f = mundo.capas.fauna, o = []; mundo.lleva(0, -1130, 1.7, 14, Math.PI); mundo.paso(0.05); for (const h of [6.9, 9, 12, 14.9, 15.2, 15.35, 15.5, 15.55, 15.6, 15.75, 15.95, 17, 19]) { mundo.amb.fijaHora(h); mundo.anda(60, 0.1); const v = f.vuelo(); o.push([h, v.cielo, v.calendario, v.enAire, Object.keys(v.porEspecie).filter(k => v.porEspecie[k]).length]); } return o; });
