@@ -147,9 +147,9 @@ def secadora_pelo(o):
     o.tubo([(0.030 * math.sin(q * PI) * (1 - 0.3 * q), 0.057 - 0.040 * q ** 1.5, 0.036 - 0.034 * math.sin(q * PI) ** 0.8 + 0.022 * q) for q in t], 0.0030, "satinado", 6, "#2b2f33", tapas=False)
 
 
-@objeto("espejo_aumento", "Espejo de aumento de brazo", "lavabo", medidas=(0.222, 0.124, 0.316), donde="lavabo o muro del baño", max_tris=650, v=3)
+@objeto("espejo_aumento", "Espejo de aumento de brazo", "lavabo", medidas=(0.222, 0.124, 0.316), donde="lavabo o muro del baño", max_tris=650, v=4)
 def espejo_aumento(o):
-    o.revolucion(ralo(o, [(0, 0.001), (0.056, 0.001), (0.060, 0), (0.0625, 0.0025), (0.0615, 0.0060), (0.052, 0.0095), (0.016, 0.0125), (0.0095, 0.0180), (0.0066, 0.032), (0.0060, 0.100), (0.0080, 0.106), (0.0080, 0.1130), (0.0052, 0.1160)], 0, 1, 3, 9, 10, 11), "laton", 15, suave=60)
+    o.revolucion(ralo(o, [(0, 0.001), (0.056, 0.001), (0.060, 0), (0.0625, 0.0025), (0.0615, 0.0060), (0.052, 0.0095), (0.016, 0.0125), (0.0095, 0.0180), (0.0066, 0.032), (0.0060, 0.100), (0.0080, 0.106), (0.0080, 0.1130), (0.0052, 0.1160)], 0, 1, 3, 9, 10, 11), "laton", 18, suave=60)
     n = 7 if not o.fino else 14                                    # horquilla que abraza el aro, con sus dos perillas
     o.tubo([(0.1015 * math.cos(a), -0.002, 0.215 + 0.1015 * math.sin(a)) for a in np.linspace(PI, 2 * PI, 2 * n + 1)], 0.0034, "laton", 5)
     for s in (-1, 1):
@@ -182,26 +182,26 @@ def panuelos_caja(o):
 def _frasco_tapa(o, r, h, dentro):
     """Frasco de vidrio soplado con pared, fondo grueso y labio; tapa de latón torneada con perilla."""
     dentro(o)
-    o.revolucion(ralo(o, [(0, 0.0010), (r * 0.84, 0.0010), (r * 0.94, 0), (r, 0.0045), (r, h - 0.0045), (r * 0.965, h - 0.0010), (r * 0.93, h), (r * 0.915, h - 0.0020)], 1, 5) + ([(r * 0.925, 0.0085), (r * 0.85, 0.0060), (0, 0.0058)] if o.fino else []), "cristal", 14)
+    o.revolucion(ralo(o, [(0, 0.0010), (r * 0.84, 0.0010), (r * 0.94, 0), (r, 0.0045), (r, h - 0.0045), (r * 0.965, h - 0.0010), (r * 0.93, h), (r * 0.915, h - 0.0020)], 1, 5) + ([(r * 0.925, 0.0085), (r * 0.85, 0.0060), (0, 0.0058)] if o.fino else []), "cristal", 16 if r < 0.04 else 18)
     with o.en(0, 0, h):
-        o.revolucion(ralo(o, [(r * 0.90, -0.004), (r * 1.03, 0.0002), (r * 1.045, 0.0022), (r * 1.03, 0.0048), (r * 0.90, 0.0076), (r * 0.52, 0.0108), (r * 0.16, 0.0128), (0.0040, 0.0150), (0.0038, 0.0175), (0.0068, 0.0200), (0.0078, 0.0235), (0.0064, 0.0270), (0, 0.0285)], 0, 2, 5, 7), "laton", 14, suave=62)
+        o.revolucion(ralo(o, [(r * 0.90, -0.004), (r * 1.03, 0.0002), (r * 1.045, 0.0022), (r * 1.03, 0.0048), (r * 0.90, 0.0076), (r * 0.52, 0.0108), (r * 0.16, 0.0128), (0.0040, 0.0150), (0.0038, 0.0175), (0.0068, 0.0200), (0.0078, 0.0235), (0.0064, 0.0270), (0, 0.0285)], 0, 2, 7), "laton", 16 if r < 0.04 else 18, suave=62)
 
 
-@objeto("frasco_algodon", "Frasco con bolitas de algodón", "lavabo", medidas=(0.092, 0.092, 0.13), donde="lavabo, tocador", max_tris=1300, v=3)
+@objeto("frasco_algodon", "Frasco con bolitas de algodón", "lavabo", medidas=(0.092, 0.092, 0.13), donde="lavabo, tocador", max_tris=1300, v=4)
 def frasco_algodon(o):
     def d(o):
         for i in range(12):
             a, k = i * 2.4 + (i // 4) * 0.5, i // 4
             with o.en(0.0215 * math.cos(a), 0.0215 * math.sin(a), 0.005 + k * 0.0265 + 0.004 * (i % 3), rz=i * 50, rx=i * 23):
-                nu, nv = (10, 7) if o.fino else (7, 5)
+                nu, nv = (10, 7) if o.fino else (7, 5) if i % 4 else (6, 5)
                 o.rejilla(lambda u, v, i=i: tuple(0.0165 * (1 + 0.09 * math.sin(u * 12.566 + i) * math.sin(v * 7 + i * 2)) * q for q in (math.cos(2 * PI * u) * math.sin(PI * v), math.sin(2 * PI * u) * math.sin(PI * v), -math.cos(PI * v))), nu, nv, "rizo", "#fdfcf9")
     _frasco_tapa(o, 0.044, 0.100, d)
 
 
-@objeto("frasco_cotonetes", "Frasco con cotonetes", "lavabo", medidas=(0.077, 0.077, 0.125), donde="lavabo, tocador", max_tris=860, v=3)
+@objeto("frasco_cotonetes", "Frasco con cotonetes", "lavabo", medidas=(0.077, 0.077, 0.125), donde="lavabo, tocador", max_tris=860, v=4)
 def frasco_cotonetes(o):
     def d(o):
-        for i in range(17 if o.fino else 16):
+        for i in range(17 if o.fino else 14):
             a, r = i * 2.4, 0.0066 * math.sqrt(i); x, y = r * math.cos(a), r * math.sin(a); h = 0.074 + 0.004 * math.sin(i * 5)
             q = (x * 1.10 + 0.002 * math.sin(i * 7), y * 1.10 + 0.002 * math.cos(i * 4), h)
             o.tubo([(x, y, 0.007), q], 0.0013, "madera_obj", 3, "#d8b98a", tapas=False)
@@ -269,7 +269,7 @@ def peine_cepillo(o):
         o.malla(P, T, "madera_obj", "olivo", 30)
 
 
-@objeto("perfumes", "Dos perfumes", "lavabo", medidas=(0.13, 0.05, 0.115), donde="lavabo, tocador", max_tris=940, v=2)
+@objeto("perfumes", "Dos perfumes", "lavabo", medidas=(0.13, 0.05, 0.115), donde="lavabo, tocador", max_tris=940, v=3)
 def perfumes(o):
     """Uno cuadrado de vidrio grueso con tapa negra, y una gota esmerilada con tapón de perla: el líquido se ve adentro."""
     with o.en(-0.034, 0, 0):
@@ -282,11 +282,11 @@ def perfumes(o):
             losa(o, 0.028, 0.0008, 0.030, "papel", HUESO, re=0.0003, canto=0.0003, n=1)
         cara(o, "et_perfume", 0.0270, 0.0290, y=0.0162, z=0.0205)
     with o.en(0.036, 0.006, 0):
-        o.revolucion([(0, 0.0008), (0.018, 0.0008), (0.0215, 0), (0.0255, 0.0030), (0.0280, 0.0110), (0.0272, 0.0200), (0.0220, 0.0320), (0.0140, 0.0425), (0.0092, 0.0500), (0.0084, 0.0560)], "vidrio_color", 14, ["#7fb9c0"] * 6 + ["#a9cdd2", "#c9e0e2", "#d9ebec", "#d9ebec"], suave=80)
+        o.revolucion([(0, 0.0008), (0.018, 0.0008), (0.0215, 0), (0.0255, 0.0030), (0.0280, 0.0110), (0.0272, 0.0200), (0.0220, 0.0320), (0.0140, 0.0425), (0.0092, 0.0500), (0.0084, 0.0560)], "vidrio_color", 19, ["#7fb9c0"] * 6 + ["#a9cdd2", "#c9e0e2", "#d9ebec", "#d9ebec"], suave=80)
         with o.en(0, 0, 0.055):
             o.revolucion([(0.0096, 0), (0.0092, 0.0024), (0.0086, 0.0050), (0.0092, 0.0068), (0.0060, 0.0084)], "laton", 12, suave=60)
             with o.en(0, 0, 0.0074):
-                o.esfera(0.0125, "brillo", 12, 7, "#f1ebdc")
+                o.esfera(0.0125, "brillo", 15, 8, "#f1ebdc")
 
 
 @objeto("neceser", "Neceser de lona", "lavabo", medidas=(0.240, 0.115, 0.13), donde="lavabo, repisa", max_tris=760, v=3)
@@ -483,9 +483,9 @@ def jalador_vidrio(o):
     o.tubo(curva([(0, 0.020, 0.044), (0, 0.021, 0.10), (0, 0.022, 0.170), (0, 0.020, 0.195), (0, 0.010, 0.2045), (0, 0.001, 0.200), (0, -0.0015, 0.190)], 3 if o.fino else 2), 0.0072, "acero_cepillado", 7)
 
 
-@objeto("sales_bano", "Frasco de sales con cucharita", "tina", medidas=(0.10, 0.095, 0.15), donde="puente de la tina, banquito", max_tris=780, v=3)
+@objeto("sales_bano", "Frasco de sales con cucharita", "tina", medidas=(0.10, 0.095, 0.15), donde="puente de la tina, banquito", max_tris=780, v=4)
 def sales_bano(o):
-    n, m = (30, 9) if o.fino else (16, 4)                          # las sales: monte de granos, con capas de lavanda
+    n, m = (30, 9) if o.fino else (14, 3)                          # las sales: monte de granos, con capas de lavanda
 
     def sal(u, v):
         a = 2 * PI * u; r = 0.0436 * (1 - v) ** 0.8; j = (0.0011 * math.sin(round(a * 13) * 2.7 + v * 31) + 0.0009 * math.sin(round(a * 7) * 1.9 - v * 47)) * min(1, (1 - v) * 3)
@@ -498,9 +498,9 @@ def sales_bano(o):
             a, v = i * 2.39996, (g.random() * 0.92) if i < 55 else 0.0; x, y, z = sal(a / (2 * PI) % 1, v); z = z if i < 55 else (0.0283, 0.0483)[i % 2] + g.uniform(-0.0012, 0.0012); d = g.uniform(0.0011, 0.0021); k = 1.0 if i < 55 else 1.004
             with o.en(x * k, y * k, z, rz=g.uniform(0, 90), rx=g.uniform(-40, 40)):
                 o.caja(d, d * 0.8, d * 0.7, "comida", ("#ffffff", "#fbf8ff", "#ece4f5", "#d9cbea")[i % 4])
-    o.revolucion(ralo(o, [(0, 0.001), (0.038, 0.001), (0.042, 0), (0.0455, 0.0035), (0.0462, 0.0100), (0.0462, 0.0940), (0.0440, 0.1035), (0.0392, 0.1110), (0.0380, 0.1160), (0.0380, 0.1210), (0.0405, 0.1222), (0.0400, 0.1245), (0.0375, 0.1245)], 1, 3, 9, 11), "cristal", 15, suave=60); etiqueta(o, "et_sales", 0.0464, 0.020, 0.085, ang=90)
+    o.revolucion(ralo(o, [(0, 0.001), (0.038, 0.001), (0.042, 0), (0.0455, 0.0035), (0.0462, 0.0100), (0.0462, 0.0940), (0.0440, 0.1035), (0.0392, 0.1110), (0.0380, 0.1160), (0.0380, 0.1210), (0.0405, 0.1222), (0.0400, 0.1245), (0.0375, 0.1245)], 1, 3, 9, 11), "cristal", 17, suave=60); etiqueta(o, "et_sales", 0.0464, 0.020, 0.085, ang=90)
     with o.en(0, 0, 0.1185):
-        o.revolucion([(0.0350, 0), (0.0372, 0.0060), (0.0385, 0.0255), (0.0365, 0.0285), (0, 0.0290)], "mate", 15, "corcho", suave=45)
+        o.revolucion([(0.0350, 0), (0.0372, 0.0060), (0.0385, 0.0255), (0.0365, 0.0285), (0, 0.0290)], "mate", 18, "corcho", suave=45)
         if o.fino:                                                 # poros del corcho
             for i in range(46):
                 a = i * 2.39996
@@ -663,22 +663,22 @@ def bote_pedal(o):
         o.tubo([(0, -0.1012, 0.020), (0, -0.1012, 0.228)], 0.0007, "satinado", 3, "#cfc6b4", tapas=False)
 
 
-@objeto("telefono_bano", "Teléfono de muro del baño", "sanitario", medidas=(0.075, 0.068, 0.215), donde="muro junto al sanitario, a 0.75 m", max_tris=510, v=2)
+@objeto("telefono_bano", "Teléfono de muro del baño", "sanitario", medidas=(0.075, 0.068, 0.215), donde="muro junto al sanitario, a 0.75 m", max_tris=510, v=3)
 def telefono_bano(o):
     MA = "#efe9dc"
     with o.en(0, 0.0, 0.1075, rx=-90):                             # base de muro: placa con cantos redondos
         losa(o, 0.072, 0.210, 0.022, "brillo", MA, re=0.018, canto=0.005, n=3)
-    cara(o, "telefono", 0.040, 0.048, y=0.0224, z=0.080)
+    hx = -0.0155; cara(o, "telefono", 0.0300, 0.0377, x=0.0190, y=0.0224, z=0.086)      # auricular a un lado y las teclas al otro: así se ven y se alcanzan
     for z in (0.034, 0.181):                                       # cunas
-        with o.en(0, 0.020, z, rx=-90):
-            losa(o, 0.040, 0.020, 0.013, "brillo", mezcla(MA, "#000000", 0.05), re=0.008, canto=0.003, n=2)
+        with o.en(hx, 0.020, z, rx=-90):
+            losa(o, 0.036, 0.020, 0.013, "brillo", mezcla(MA, "#000000", 0.05), re=0.008, canto=0.003, n=2)
     A = []
     for z, y, w, h in ((0.007, 0.047, 0.008, 0.006), (0.010, 0.0455, 0.0165, 0.0115), (0.030, 0.0450, 0.0190, 0.0125), (0.052, 0.0475, 0.0170, 0.0105), (0.075, 0.0530, 0.0130, 0.0085), (0.107, 0.0555, 0.0122, 0.0080), (0.140, 0.0530, 0.0130, 0.0085), (0.163, 0.0475, 0.0170, 0.0105), (0.185, 0.0450, 0.0190, 0.0125), (0.205, 0.0455, 0.0165, 0.0115), (0.208, 0.047, 0.008, 0.006)):
-        A.append([(w * math.copysign(abs(math.cos(a)) ** 0.75, math.cos(a)), y + h * math.copysign(abs(math.sin(a)) ** 0.75, math.sin(a)), z) for a in np.linspace(0, 2 * PI, 15 if o.fino else 8)[:-1]])
+        A.append([(hx + w * math.copysign(abs(math.cos(a)) ** 0.75, math.cos(a)), y + h * math.copysign(abs(math.sin(a)) ** 0.75, math.sin(a)), z) for a in np.linspace(0, 2 * PI, 15 if o.fino else 8)[:-1]])
     A = A if o.fino else [A[k] for k in (0, 1, 2, 4, 5, 6, 8, 9, 10)]
     lofta(o, A, "brillo", MA, 75)
     t = np.linspace(0, 1, 90 if o.fino else 22)                    # cordón en espiral, de la bocina a la base
-    o.tubo([(0.020 + 0.016 * math.sin(q * PI) + 0.0042 * math.cos(q * (62 if o.fino else 22)), 0.040 - 0.026 * q + 0.0042 * math.sin(q * (62 if o.fino else 22)), 0.013) for q in t], 0.0013, "brillo", 3, "#d8cfba", tapas=False)
+    o.tubo([(hx + 0.034 * q + 0.012 * math.sin(q * PI) + 0.0042 * math.cos(q * (62 if o.fino else 22)), 0.040 - 0.026 * q + 0.0042 * math.sin(q * (62 if o.fino else 22)), 0.013) for q in t], 0.0013, "brillo", 3, "#d8cfba", tapas=False)
 
 
 @objeto("revistero_fibra", "Revistero de fibra", "sanitario", medidas=(0.35, 0.197, 0.289), donde="junto al sanitario, tina o sillón", max_tris=900, v=2)
@@ -721,10 +721,10 @@ def bascula(o):
                 o.extrusion(rect_redondo(a, 0.150 - 0.012 * k, a * 0.48, 5), 0.0004, "acero_cepillado")
 
 
-@objeto("gancho_doble", "Gancho doble de latón", "sanitario", medidas=(0.079, 0.073, 0.054), donde="muro del baño, a 1.75 m", max_tris=640, v=3)
+@objeto("gancho_doble", "Gancho doble de latón", "sanitario", medidas=(0.079, 0.073, 0.054), donde="muro del baño, a 1.75 m", max_tris=640, v=4)
 def gancho_doble(o):
     with o.en(0, 0, 0.055 - 0.018, rx=-90):
-        o.revolucion([(0.0240, 0), (0.0246, 0.0018), (0.0236, 0.0044), (0.0185, 0.0062), (0.0120, 0.0076), (0.0078, 0.0110), (0, 0.0118)], "laton", 14, suave=60)
+        o.revolucion([(0.0240, 0), (0.0246, 0.0018), (0.0236, 0.0044), (0.0185, 0.0062), (0.0120, 0.0076), (0.0078, 0.0110), (0, 0.0118)], "laton", 18, suave=60)
     for s in (-1, 1):
         o.tubo(curva([(0, 0.006, 0.038), (s * 0.008, 0.024, 0.026), (s * 0.018, 0.042, 0.013), (s * 0.028, 0.056, 0.014), (s * 0.0325, 0.062, 0.030), (s * 0.0335, 0.064, 0.050)], 5 if o.fino else 2), 0.0046, "laton", 7, tapas=False)
         with o.en(s * 0.0335, 0.0642, 0.046):

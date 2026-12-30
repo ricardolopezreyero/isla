@@ -131,7 +131,10 @@ def cama_detalle(c, var):
     if var == "A":                                                 # desayuno en la cama
         c.pon("charola_cama", 0.38, 0.20, z - 0.004, rz=180 - 4)
         with c.en(0.38, 0.20, z + 0.211, rz=180 - 4):
-            c.pon("plato_llano", -0.10, -0.03, 0); c.pon("cafe_servido", 0.17, 0.05, 0); c.pon("copa_agua", 0.24, -0.09, 0, s=0.8)
+            c.pon("plato_llano", -0.10, -0.03, 0)
+            if "loza" in c.partes:                                 # aquí el plato va sin su hilo de platino, que sólo sale en la fina: así las dos versiones llevan los mismos materiales
+                del c.partes["loza"]; c.puestos[-1][2].pop("loza", None)
+            c.pon("cafe_servido", 0.17, 0.05, 0); c.pon("copa_agua", 0.24, -0.09, 0, s=0.8)
             c.pon("flor_hibisco", -0.22, 0.10, 0); c.pon("servilleta_doblada", -0.24, -0.06, 0, rz=90, s=0.8); c.pon("frutero_cuarto", -0.10, -0.03, 0.012, s=0.62)
     elif var == "B":                                               # bienvenida
         c.pon("tarjeta_bienvenida", 0.0, 0.28, z, rz=0); c.pon("chocolates_almohada", 0.14, 0.33, z); c.pon("flor_plumeria", -0.13, 0.34, z, rz=30); c.pon("flor_plumeria", -0.18, 0.28, z, rz=80, s=0.8)
