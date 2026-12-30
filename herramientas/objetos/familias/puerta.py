@@ -48,8 +48,10 @@ def bisagra(o, t):
     _nudos(o, t)
     with o.en(w / 2, y0, 0, rx=-90):                                 # ala sobre la cara de la hoja, con cuatro tornillos
         placa(o, w, h, g, w * 0.16, [(a * w + w * 0.06, b * h) for a in (-0.12, 0.26) for b in (-0.34, 0.34)], rt)
-    with o.en(0.0022, y0 - e + 0.002, 0, ry=-90):                       # y la que abraza el canto: se ve con la puerta abierta
-        placa(o, h, 2 * e - 0.010, 0.0020, 0.004, [(a * h, 0) for a in (-0.36, 0, 0.36)], rt, False)
+    with o.en(w / 2, y0 - 2 * e, 0, rx=90):                           # la misma por la otra cara: abraza la hoja y va atornillada de lado a lado
+        placa(o, w, h, g, w * 0.16, [(a * w + w * 0.06, b * h) for a in (-0.12, 0.26) for b in (-0.34, 0.34)], rt)
+    with o.en(0.0022, y0 - e, 0, ry=-90):                       # y la que abraza el canto: se ve con la puerta abierta
+        placa(o, h, 2 * e + g, 0.0020, 0.002, [(a * h, 0) for a in (-0.36, 0, 0.36)], rt, False)
 
 
 def ala(o, t):
@@ -72,10 +74,10 @@ def cerrojo(o, t):
     with o.en(-0.0006, 0, 0.072 * m, ry=90): _frente_chapa(o, t)
     for z in PERNOS:
         with o.en(0.0016, 0, z * m, ry=90):
-            o.cilindro(r * 1.32, 0.0014, "satinado", 14, NEGRO); o.cilindro(r, 0.021 * m, "acero_pulido", 14, bisel=0.0026)
+            o.cilindro(r * 1.32, 0.0014, "satinado", 14, NEGRO); o.cilindro(r, 0.021 * m, "acero_cepillado", 14, bisel=0.0026)
     with o.en(0.0016, 0, -0.095 * m):                                     # pestillo: la cuña que hace «clac»
         a, b, k = 0.011 * m, 0.016 * m, 0.0095 * min(m, 1.6)
-        with o.en(0, 0, -b): o.extrusion([(0, -k), (a, k * 0.55), (a, k), (0, k)], 2 * b, "acero_pulido", fondo=True)
+        with o.en(0, 0, -b): o.extrusion([(0, -k), (a, k * 0.55), (a, k), (0, k)], 2 * b, "acero_cepillado", fondo=True)
 
 
 def contra(o, t, fuera=1):
@@ -146,7 +148,7 @@ def pieza(id_, nombre, sub, donde, tope, f):
 
 NOMBRE = {"A": "de cuarto y villa", "B": "de puerta ancha", "C": "de puerta alta", "D": "del portón de 5 metros"}
 for _k, _t in TALLAS.items():
-    pieza(f"puerta_bisagra_{_k.lower()}", f"Bisagra maciza {NOMBRE[_k]}", "bisagras", "cinco en cada puerta", 950, lambda o, t=_t: bisagra(o, t))
+    pieza(f"puerta_bisagra_{_k.lower()}", f"Bisagra maciza {NOMBRE[_k]}", "bisagras", "cinco en cada puerta", 1200, lambda o, t=_t: bisagra(o, t))
     pieza(f"puerta_ala_{_k.lower()}", f"Ala de marco {NOMBRE[_k]}", "bisagras", "en la jamba, frente a cada bisagra", 300, lambda o, t=_t: ala(o, t))
     pieza(f"puerta_chapa_{_k.lower()}", f"Chapa de cinco pernos {NOMBRE[_k]}", "chapas", "en el canto de la puerta", 2700, lambda o, t=_t: chapa(o, t))
     pieza(f"puerta_pasiva_{_k.lower()}", f"Manija de la hoja que recibe {NOMBRE[_k]}", "chapas", "en la segunda hoja de una puerta doble", 2700, lambda o, t=_t: chapa(o, t, False))

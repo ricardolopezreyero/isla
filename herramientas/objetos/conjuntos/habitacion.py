@@ -32,9 +32,9 @@ def puerta_herrajes(c, var):
     for g, y in ((0, 0.024), (180, -0.024)):
         c.pon("mirilla", -0.38, y, 0.49, rz=g)
     if var != "D":
-        c.pon("tarjeton_arreglar" if var == "B" else "tarjeton_no_molestar", -0.055, -0.064 if var != "C" else 0.064, -0.270, rz=180 if var != "C" else 0)
+        c.pon("tarjeton_arreglar" if var == "B" else "tarjeton_no_molestar", -0.055, -0.082 if var != "C" else 0.082, -0.268, rz=180 if var != "C" else 0)
     if var in "BD":
-        c.pon("llavero_borla", -0.10, 0.060, -0.040, ry=-80)
+        c.pon("llavero_borla", -0.085, 0.082, -0.040, ry=-80)
 
 
 @conjunto("pasillo_puerta", "Lo que espera afuera de la puerta", variantes=V4, radio=12, donde="piso del pasillo, frente a la puerta")

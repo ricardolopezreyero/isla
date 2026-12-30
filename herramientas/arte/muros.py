@@ -118,7 +118,7 @@ def curador(nombre, idx, objs):
     for k, (lib, piso, marco) in enumerate(paredes):
         s = acomoda_sala(lib, piso, nombre, marco, r); porg = {}
         for x in s: porg.setdefault(x[6] % 1000 if x[6] < 100 else x[6] if x[6] < 200 else 200, []).append(x)
-        grupos += [np.array(v) for v in porg.values()]
+        grupos += [np.array(v) for v in porg.values() if not any(en_puerta(an, x) for x in v)]
     # De más grande a más chico, con aire entre grupos y un tope por edificio (y de 3 grupos por cuarto en el hotel)
     grupos.sort(key=lambda g: -(g[:, 4] * g[:, 5] ** 2).sum() * (0.6 + 0.8 * r.random())); van, n, por = [], 0, {}
     for g in grupos:
@@ -128,6 +128,17 @@ def curador(nombre, idx, objs):
     sal = []
     for i, (g, _, _) in enumerate(van): sal += [[*map(float, x[:6]), i] for x in g]
     return sal, [[round(float(q[0]), 3), round(float(q[1]), 3), round(float(q[2]), 3), round(math.degrees(math.atan2(-c[3][0], c[3][1])), 1)] for q, c in ped]
+
+
+def en_puerta(an, q):
+    """¿El punto q (x, y, z) cae sobre la hoja abierta de una puerta? En una puerta no se cuelga nada."""
+    c = an.get("conjunto", []); bis = [a for a in c if a["id"] == "puerta_bisagra"]
+    for h in (a for a in c if a["id"] == "puerta_chapa"):
+        if abs(q[2] - h["z"]) > 4: continue
+        b = min(bis, key=lambda a: math.hypot(a["x"] - h["x"], a["y"] - h["y"]) + 9 * (abs((a["rz"] - h["rz"] + 180) % 360 - 180) > 1) + abs(a["z"] - h["z"]) * 0.01)
+        dx, dy = b["x"] - h["x"], b["y"] - h["y"]; L2 = dx * dx + dy * dy; t = max(0.0, min(1.0, ((q[0] - h["x"]) * dx + (q[1] - h["y"]) * dy) / L2))
+        if math.hypot(q[0] - h["x"] - t * dx, q[1] - h["y"] - t * dy) < 0.22: return True
+    return False
 
 
 def cuarto(cs, p):

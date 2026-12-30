@@ -19,16 +19,16 @@ console.log(`${hojas} hojas en ${Object.keys(total).length} modelos: ${Object.en
   if (process.argv[2] === 'fotos') {
     const dir = process.argv[3] || 'puertas', { abre } = require('./navegador.cjs'); fs.mkdirSync(dir, { recursive: true });
     const { pagina, cierra } = await abre({ consulta: 'calidad=alta&captura=1&gente=0', ancho: 1200, alto: 1500, tope: 600000 }), solo = process.argv[4]?.split(',');
-    for (const n of Object.keys(total)) for (const [que, d, lado, alto, f] of [['entera', 2.6, 0.5, 1.45, 60], ['fuera', 2.6, -0.5, 1.45, 60], ['bisagra', 0.62, 0.62, 1.55, 40], ['chapa', 0.62, 0.55, 1.35, 42]]) {
+    for (const n of Object.keys(total)) for (const [que, dx, dy, mira, sube, f] of [['entera', 0.85, -1.0, 0.45, 0, 66], ['bisagra', 0.40, -0.26, 0, 0.14, 40], ['perno', -0.30, 0.42, 0, 0.14, 44], ['chapa', 0.55, 0, 1, 0.24, 42]]) {
       if (solo && !solo.includes(n)) continue;
-      const ok = await pagina.evaluate(async ([n, que, d, lado, alto, f]) => {
-        const p = mundo.D.piezas.find(p => p.tipo === n || p.modelo === n), I = (await (await fetch('./modelos/indice.json')).json())[n]; let M = null; const V = mundo.THREE.Vector3, id = que === 'bisagra' ? 'puerta_bisagra' : 'puerta_chapa', c = I.anclas.conjunto.filter(a => a.id === id), a = que === 'bisagra' ? c[2] : c[0], h = I.anclas.conjunto.filter(a => a.id === 'puerta_bisagra')[2];
-        if (p) M = q => { const g = p.mira * Math.PI / 180, x = q.x * (p.variante === 1 ? -1 : 1); return new V(p.e + x * Math.cos(g) + q.y * Math.sin(g), p.h + q.z, -(p.n - x * Math.sin(g) + q.y * Math.cos(g))); };
-        else { const ed = mundo.capas.edificios; for (const [t, J] of Object.entries(await (await fetch('./modelos/indice.json')).json())) { const u = J.anclas?.modulo?.find(m => m.id === n || m.que === n); if (u) return 'modulo de ' + t; } return Object.keys(ed || {}).join(); }
-        const P = M(a), H = M(h), E = new V().subVectors(H, P).setY(0).normalize(), N = new V(-E.z, 0, E.x), j = mundo.jugador; if (que === 'fuera') N.negate(); mundo.corre(false); j.libre = true;
-        const C = que === 'entera' || que === 'fuera' ? new V().addVectors(P, H).multiplyScalar(0.5) : (que === 'bisagra' ? H : P), ojo = C.clone().addScaledVector(N, d * 0.86).addScaledVector(E, (que === 'chapa' ? -1 : 1) * lado * (que === 'bisagra' ? 0.5 : 0.8)); ojo.y = p.h + a.z - (que === 'bisagra' ? 0 : 1.02) + alto; if (que === 'bisagra') ojo.y = H.y + 0.15;
-        j.pos.copy(ojo); const ve = new V().subVectors(new V(C.x, que === 'entera' || que === 'fuera' ? ojo.y - 0.25 : (que === 'bisagra' ? H.y : P.y + 0.05), C.z), ojo).normalize(); j.rumbo = Math.atan2(ve.x, -ve.z); j.incl = Math.asin(ve.y); mundo.camara.fov = f; mundo.camara.updateProjectionMatrix(); mundo.amb.fijaHora(11); return true;
-      }, [n, que, d, lado, alto, f]);
+      const ok = await pagina.evaluate(async ([n, que, dx, dy, mira, sube, f]) => {      // dx, dy: del perno, a lo largo del vano y hacia donde abre
+        const p = mundo.D.piezas.find(p => p.tipo === n), I = (await (await fetch('./modelos/indice.json')).json())[n], V = mundo.THREE.Vector3; if (!p) return 'no hay en el mapa';
+        const g = p.mira * Math.PI / 180, e = p.variante === 1 ? -1 : 1, M = q => new V(p.e + q.x * e * Math.cos(g) + q.y * Math.sin(g), p.h + q.z, -(p.n - q.x * e * Math.sin(g) + q.y * Math.cos(g)));
+        const c = I.anclas.conjunto, chapa = c.find(a => a.id === 'puerta_chapa'), ala = c.filter(a => a.id === 'puerta_ala').sort((a, b) => Math.hypot(a.x - chapa.x, a.y - chapa.y, (a.z - chapa.z - 0.3) * 3) - Math.hypot(b.x - chapa.x, b.y - chapa.y, (b.z - chapa.z - 0.3) * 3))[0];
+        const P = M(chapa), A = M(ala), r = ala.rz * Math.PI / 180, X = M({ x: ala.x + Math.cos(r), y: ala.y + Math.sin(r), z: ala.z }).sub(A).normalize(), L = new V().subVectors(P, A).setY(0), w = L.length(), N = L.clone().addScaledVector(X, -L.dot(X)).normalize(), k = que === 'entera' ? w : Math.max(1, w * 0.85), j = mundo.jugador;
+        const C = que === 'chapa' ? P.clone() : A.clone().addScaledVector(L, mira); const ojo = que === 'chapa' ? P.clone().addScaledVector(N, 0.42 * k).addScaledVector(X, 0.42 * k) : A.clone().addScaledVector(X, dx * k).addScaledVector(N, dy * k); ojo.y = C.y + sube * k; if (que === 'entera') { ojo.y = P.y + 0.6 * w; C.y = P.y + 0.12 * w; }
+        mundo.corre(false); j.libre = true; j.pos.copy(ojo); const ve = C.sub(ojo).normalize(); j.rumbo = Math.atan2(ve.x, -ve.z); j.incl = Math.asin(ve.y); mundo.camara.fov = f; mundo.camara.updateProjectionMatrix(); mundo.amb.fijaHora(11); return true;
+      }, [n, que, dx, dy, mira, sube, f]);
       if (ok !== true) { console.log(n, ok); break; }
       for (let i = 0; i < 5; i++) { await pagina.evaluate(() => { for (let k = 0; k < 12; k++) mundo.paso(1 / 30); }); await pagina.waitForTimeout(500); }
       await pagina.screenshot({ path: path.join(dir, `${n}_${que}.jpg`), quality: 86, type: 'jpeg' }); console.log('foto', n, que);
