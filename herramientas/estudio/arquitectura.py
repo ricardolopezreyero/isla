@@ -767,7 +767,7 @@ def lobby():
         K.taburete(D, -3 + i * 3, -11.0, z, rz=0)
     for sx, v in ((-2.3, "A"), (2.3, "B")):
         K.conjunto(D, "resort_recepcion", sx, -9.85, z + 1.12, var=v)
-    K.apagador(D, 7.4, -11.9, z, rz=0, zona="lobby")
+    K.apagador(D, 7.64, -11.9, z, rz=0, zona="lobby")
     # Salas de estar
     for sx in (-1, 1):
         K.sala_interior(D, sx * 11.9, -6.6, z, rz=sx * -K.PI / 2, largo=3.2, zona="lobby", acento="tela_turquesa")
