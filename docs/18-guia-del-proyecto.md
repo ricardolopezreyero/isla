@@ -49,6 +49,7 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | **Qué hay en un cajón** (o de qué va forrado) | su renglón en `objetos/contenido_cajones.py` | `python3 herramientas/objetos/cajones.py` y `node herramientas/pruebas/usos.cjs cajones` |
 | Una cosa nueva para los cajones | su `@pieza` en `objetos/familias/cajon_*.py`, y nombrarla en el renglón del cajón | `python3 herramientas/objetos/fabrica_objetos.py --familia cajon` y la misma prueba. Si trae etiqueta impresa, además `node herramientas/materiales/ktx2.mjs` (la versión de celular) |
 | **Una puerta** (hoja, marco, bisagras, chapa) | hoja y medidas: `PUERTAS`, `puerta`, `portada` y `corrediza` en `estudio/kit.py`; herrajes: `objetos/familias/puerta.py` (tallas A–D) | `$PY herramientas/objetos/fabrica_objetos.py --familia puerta`, `$PY herramientas/estudio/fabrica.py` con los edificios que la llevan, `luz.py` y `node herramientas/pruebas/puertas.cjs` (revisa 5 bisagras, 5 pernos y contra; con `fotos <carpeta>` las retrata) |
+| **Una cortina, una persiana o un ventanal corredizo** | `cortinaje`, `persiana`, `ventanal` y `mando` (la botonera) en `estudio/kit.py`; dónde van: la función del edificio en `estudio/arquitectura.py`; velocidad y palabras: `objetos/capa_vanos.js` | `$PY herramientas/estudio/fabrica.py <edificio>`, `node herramientas/pruebas/vanos.cjs` y, si cambió cómo se mueven, `vanos.cjs prueba` |
 | **Un mueble nuevo con cajones** | dale `clase` a sus `frentes` (o llama `guarda`) en `estudio/kit.py`, y un renglón a esa clase en `objetos/contenido_cajones.py` | `$PY herramientas/estudio/fabrica.py --cajones`, `cajones.py` (avisa cuál quedó sin contenido) y la prueba |
 | Lo que dice el aviso, cuánto se abre, los colores del forro | `CAJONES`, al final de `objetos/usos_tabla.js` | la misma prueba |
 | Volver a colgar los cuadros de un edificio | — | `python3 herramientas/arte/muros.py villa` |
@@ -141,6 +142,16 @@ y se queda como lo dejaste durante toda la visita. Es un solo sistema: todo entr
 - **Agregar un uso es copiar un renglón** de `usos_tabla.js`: qué objeto, qué dice el aviso, qué obra lo mueve y qué suena. Todas las copias de ese objeto en la isla responden desde ese momento.
 - **No cuesta si nadie usa nada.** Cada cuarto de segundo se pregunta sólo por lo que hay a 3 metros. Al usar algo se saca esa copia de su lote, se arma su pieza suelta (pasa por `estrena`) y se esconde a los 15 metros sin olvidar cómo quedó.
 - **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco.
+
+### Cortinas, persianas y ventanales
+
+Cada vano declara un ancla `vano` y cada cuarto **dos** botoneras (`mando`): una junto a la ventana y otra junto a la cama o la entrada. Un botón abre
+del todo y el otro cierra del todo; picarle mientras corre lo detiene, y picarle otra vez en el tope lo deja a la mitad. No suenan. Con la tela cerrada el
+cuarto queda en penumbra (`TAPA` en `materiales/mando.js`), el cristal cerrado no se atraviesa y un ventanal nunca aprieta a quien va pasando.
+Lo que corre tiene que ir en `cortina`, `velo`, `persiana`, `vidrio_corre` o `bronce_corre`: son los únicos materiales que saben moverse, y lo hacen
+en el sombreador, sin una sola llamada de dibujo más. Hasta 12 vanos movidos se ven a la vez, los más cercanos.
+Para verlos sin cargar la isla: `node herramientas/pruebas/vanos.cjs estudio <carpeta> villa` retrata cada cuarto abierto, con velo, a la mitad, cerrado, su
+motor y sus dos botoneras. Y una sola `fabrica.py` a la vez: dos al mismo tiempo se pisan `indice.json` y un cuarto se queda con sus botones de antes.
 
 ### Los cajones y lo que guardan
 

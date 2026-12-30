@@ -28,7 +28,7 @@ CAJAS = {
 # A bordo la luz nunca se apaga del todo: bajo cubierta no hay ventanas. {tipo: nivel mínimo de sus lámparas, a cualquier hora}. Con el apagador sí se puede.
 MINIMO = {"yate": 0.55, "yate_b": 0.55, "yate_c": 0.55, "yate_insignia": 0.55}
 # Cuánta luz devuelve cada material (0 negro, 1 blanco). Se busca por el principio del nombre.
-CLARO = {"estuco": .74, "interior": .74, "plafon": .80, "blanco": .80, "ceramica": .75, "marmol_verde": .15, "marmol": .72, "sabana": .8, "tela_blanca": .78, "lino": .7, "cortina": .65, "casco_azul": .05, "casco_grafito": .06, "casco_perla": .55, "casco": .82, "moqueta": .42, "pantalla_lino": .7,
+CLARO = {"estuco": .74, "interior": .74, "plafon": .80, "blanco": .80, "ceramica": .75, "marmol_verde": .15, "marmol": .72, "sabana": .8, "tela_blanca": .78, "lino": .7, "cortina": .65, "persiana": .6, "casco_azul": .05, "casco_grafito": .06, "casco_perla": .55, "casco": .82, "moqueta": .42, "pantalla_lino": .7,
          "travertino": .60, "caliza": .60, "zellige": .6, "azulejo": .55, "piedra_oscura": .12, "piedra_volcanica": .12, "piedra_muro": .38, "laja": .35, "mosaico": .4,
          "nogal": .16, "madera_oscura": .09, "madera_clara": .42, "teca": .30, "duela": .34, "deck": .28, "lambrin": .22, "celosia": .25, "paja": .22, "ratan": .35, "tapete": .45,
          "tela_arena": .5, "tela": .3, "bronce": .25, "negro": .04, "laca_negra": .04, "tierra": .12, "hoja": .15, "barro": .3, "agua": .12, "pantalla_mar": .1}
