@@ -80,7 +80,7 @@ export class Nubes {
     // Dos bóvedas a la vista y una en obra. Cada una recuerda desde dónde y cuándo se calculó
     this.bov = [0, 1, 2].map(() => ({ rt: blanco(a.lado, a.lado), sombra: blanco(256, 256, { format: THREE.RedFormat }), ojo: new THREE.Vector3(), t: 0, s: 0, hora: -99, cb: new THREE.Vector2(1.02, 1) }));
     this.tiempo = blanco(a.mapa, a.mapa, { type: THREE.HalfFloatType });
-    this.ruido = new THREE.WebGL3DRenderTarget(a.ruido, a.ruido, a.ruido, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false });
+    this.ruido = new THREE.WebGL3DRenderTarget(a.ruido, a.ruido, a.ruido, { minFilter: THREE.LinearMipmapNearestFilter, magFilter: THREE.LinearFilter, depthBuffer: false, generateMipmaps: false });
     for (const k of ['wrapS', 'wrapT', 'wrapR']) this.ruido.texture[k] = THREE.RepeatWrapping;
     this.reflejo = blanco(a.reflejo, a.reflejo, { type: THREE.HalfFloatType, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });      // con versiones borrosas: el mar lo lee así, por el oleaje
     this.semilla = blanco(a.lado / 4, a.lado / 4);                        // la primera bóveda es chica, para abrir pronto; se suelta en cuanto llega la completa
@@ -101,7 +101,7 @@ export class Nubes {
     const antes = renderer.getRenderTarget(), lista = new THREE.Scene(); for (const m of [this.mR, this.mT, this.mB, this.mS, this.mRef, this.mSV]) { const x = new THREE.Mesh(g, m); x.frustumCulled = false; lista.add(x); }
     renderer.setRenderTarget(this.tiempo); const listos = renderer.compileAsync(lista, this.lente); renderer.setRenderTarget(antes);
     // …y el ruido se hornea a ratitos mientras se baja lo demás. Si el mundo abre antes, _ruido termina lo que falte
-    const hornea = () => { if (this.capas >= a.ruido) return; const q = renderer.getRenderTarget(); this._ruido(8); renderer.setRenderTarget(q); setTimeout(hornea, 4); }; listos.then(hornea).catch(() => {});
+    const hornea = () => { if (this.capas >= a.ruido) return; const q = renderer.getRenderTarget(); this._ruido(8); renderer.setRenderTarget(q); setTimeout(hornea, 4); }; listos.then(() => { this._calienta(); setTimeout(hornea, 4); }).catch(() => {});
   }
 
   /** Lo que se ve: una esfera que lee la bóveda. */
@@ -205,6 +205,13 @@ export class Nubes {
 
   /** La bóveda en obra pasa a la vista; la más vieja queda libre para la siguiente. */
   _entrega(paso) { const libre = this.vieja; this.vieja = this.nueva; this.nueva = this.obra; this.obra = libre; this.k = -1; this.pasoMezcla = paso; this.mezcla = paso ? 0 : 1; }
+
+  /** Usa cada programa una vez, en un solo punto, mientras se baja el mundo: muchas gráficas lo terminan de armar hasta que se usa, y si no la pausa saldría al abrir. */
+  _calienta() {
+    if (this.nacio) return; const q = this.r.getRenderTarget();
+    for (const [m, rt] of [[this.mT, this.tiempo], [this.mS, this.bov[0].sombra], [this.mB, this.semilla], [this.mSV, this.sombraViva]]) { rt.scissorTest = true; rt.scissor.set(0, 0, 1, 1); this._pasa(m, rt); rt.scissorTest = false; }
+    this._pasa(this.mRef, this.reflejo); this.r.setRenderTarget(q);
+  }
 
   /** Hornea hasta `cuantas` rebanadas del ruido. Con la última se sacan sus versiones borrosas: sin ellas, las nubes lejanas salen con grano. */
   _ruido(cuantas = Infinity) {

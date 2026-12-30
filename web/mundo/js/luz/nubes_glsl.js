@@ -86,7 +86,7 @@ export const BOVEDA = lados => /* glsl */`${PLEGADO}${FORMA}
       s1 = min(s1, LEJOS); float fino = 0.0, s = s0 + giro * max(${lados.fino[0].toFixed(1)}, s0 * ${lados.fino[1].toFixed(5)}); float dio = 0.0, denA = 0.0; bool adentro = false; int vacios = 0;
       for (int k = 0; k < ${lados.pasos}; k++) {
         if (s > s1 || pasa < 0.015) break;
-        vec3 p = uOjo + d * s; float alt = y + d.y * s + a * s * s, corto = max(${lados.fino[0].toFixed(1)}, s * ${lados.fino[1].toFixed(5)}) * (1.0 + float(k) * 0.011) * (y > uBase && s < 7000.0 ? 0.6 : 1.0), hf, g, b, nivel = clamp(log2(s / 9000.0) * 1.25 + 0.5, -3.3, 4.5);          // qué tan borroso se lee el ruido: según lo que mide un punto de la bóveda a esa distancia
+        vec3 p = uOjo + d * s; float alt = y + d.y * s + a * s * s, corto = max(${lados.fino[0].toFixed(1)}, s * ${lados.fino[1].toFixed(5)}) * (1.0 + float(k) * 0.011) * (y > uBase && s < 7000.0 ? 0.6 : 1.0), hf, g, b, nivel = clamp(log2(s / 9000.0) * 1.25 + giro, -3.3, 4.5);          // qué tan borroso se lee el ruido: según lo que mide un punto de la bóveda a esa distancia
         float n = nubeEn(p, alt, nivel, adentro ? 1 : 0, hf, g, b);
         if (g > -0.12 && !adentro) { adentro = true; vacios = 0; s -= max(dio - corto, 0.0); dio = 0.0; continue; }         // la encontró a zancadas: regresa y entra a pasitos
         if (n > 0.0) {
