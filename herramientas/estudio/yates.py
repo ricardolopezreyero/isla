@@ -522,7 +522,6 @@ def obra(s):
     for lado in (1, -1): x0, x1 = sorted((lado * (ex1 + 0.05), lado * (s.ancho_casco(yt + 0.05, z1) - 0.05))); B.caja(x0, x1, yt - 0.02, yt + 0.12, z1 - 0.02, z1 + 0.96, "casco", sin="z"); s.hoja_c([(x0, yt + 0.05), (x1, yt + 0.05)], z1 - 0.05, z1 + 1.2)
     K.conjunto(D, "yate_nombre", 0, yt - 0.022, z1 + (0.10 if not s.grande else 0.02), rz=PI, var="pieza", esc=1.0 if not s.grande else 1.32)
     k = 1.0 if not s.grande else 1.32; zt_ = z1 + 0.925; D.caja(-1.32 * k, 1.32 * k, yt - 0.115, yt - 0.04, zt_, zt_ + 0.022, "acero"); D.piso(-1.30 * k, 1.30 * k, yt - 0.105, yt - 0.070, zt_ - 0.002, "luz_cortesia", abajo=True)      # regleta tapada por arriba que baña el nombre
-    D.quad((-1.30 * k, yt - 0.062, zt_ - 0.80), (1.30 * k, yt - 0.062, zt_ - 0.80), (1.30 * k, yt - 0.062, zt_ - 0.01), (-1.30 * k, yt - 0.062, zt_ - 0.01), "luz_degradada", uv=((0, 0), (1, 0), (1, 1), (0, 1)))
     for per, z, claros in ((l2, z2, []), (l3, z3, [(qx0, qx1)])):
         p = per.con(-0.13, 0.13, 0, -0.13); L = [(x, y) for x, y, _ in p.linea(p.ys(n=9, paso=2.4), 0)]; s.baranda(L, z)
         xs = [-p.ancho(p.ya)] + [q for c in claros for q in c] + [p.ancho(p.ya)]
@@ -770,7 +769,7 @@ def nivel_bajo(s):
     K.focos(D, [(x, y) for x in (-wb * 0.6, 0, wb * 0.6) for y in (yt + 1.0, yb - 1.0)], z + 2.217, d=0.11)
     # Cajillos de luz pegados a los tres muros y el lavado que dejan en la madera: van en la base para que el club se vea encendido desde el muelle
     zz = z + 2.206; g = 0.16; B.piso(-wb + 0.01, -wb + g, yt + 0.1, yb - 0.02, zz, "luz_indirecta", abajo=True); B.piso(wb - g, wb - 0.01, yt + 0.1, yb - 0.02, zz, "luz_indirecta", abajo=True); B.piso(-wb + g, wb - g, yb - g, yb - 0.02, zz, "luz_indirecta", abajo=True)
-    k = ((0, 0), (1, 0), (1, 1), (0, 1)); za = z + 0.55
+    k = ((0, 0.02), (1, 0.02), (1, 0.98), (0, 0.98)); za = z + 0.55      # sin tocar la orilla de la imagen: ahí se repite y dibuja una raya
     B.quad((-wb, yb - 0.012, za), (wb, yb - 0.012, za), (wb, yb - 0.012, zz), (-wb, yb - 0.012, zz), "luz_degradada", uv=k); B.quad((-wb + 0.012, yt + 0.1, za), (-wb + 0.012, yb, za), (-wb + 0.012, yb, zz), (-wb + 0.012, yt + 0.1, zz), "luz_degradada", uv=k); B.quad((wb - 0.012, yb, za), (wb - 0.012, yt + 0.1, za), (wb - 0.012, yt + 0.1, zz), (wb - 0.012, yb, zz), "luz_degradada", uv=k)
     B.quad((-wb, yt - 0.6, z + 0.020), (wb, yt - 0.6, z + 0.020), (wb, yb, z + 0.020), (-wb, yb, z + 0.020), "luz_degradada", uv=k)      # y lo que cae en la teca
     for x0, x1, z0_, z1_ in ((-wb + 0.05, wb - 0.05, z + 2.10, z + 2.135), (-wb + 0.05, -wb + 0.085, z + 0.10, z + 2.10), (wb - 0.085, wb - 0.05, z + 0.10, z + 2.10)): K.atras(B, x0, x1, yb - 0.016, z0_, z1_, "luz_indirecta")      # marco de luz del muro del fondo
@@ -1077,7 +1076,7 @@ FLOTA = {
     "yate": (M41, "casco", 0, {"nogal": "madera_clara", "laton": "acero", "bronce": "acero", "marmol_verde": "marmol", "capitone": "lino", "madera_oscura": "madera_clara"}),
     "yate_b": (M41, "casco_perla", 1, {"tela_turquesa": "tela_coral", "marmol_verde": "marmol", "bronce": "laton", "capitone": "lino"}),
     "yate_c": (M41, "casco_grafito", 2, {"nogal": "madera_oscura", "tela_turquesa": "tela_coral", "marmol_verde": "piedra_oscura", "marmol": "piedra_oscura", "laton": "bronce", "lino": "tela_arena", "capitone": "tela_arena", "duela": "madera_oscura"}),
-    "yate_insignia": (M58, "casco_azul", 0, {"tela_turquesa": "terciopelo", "bronce": "laton", "capitone": "lino"}),
+    "yate_insignia": (M58, "casco_azul", 0, {"tela_turquesa": "tela_marina", "bronce": "laton", "capitone": "lino"}),
 }
 
 

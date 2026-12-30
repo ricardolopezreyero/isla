@@ -688,7 +688,7 @@ const RECETAS = {
   teca_cubierta: () => S({ color: col(1, 1, 1), map: t('teca_cubierta', () => pinta(CHICO ? 512 : 1024, 0.96, tecaCubierta)), roughness: 0.72, envMapIntensity: 0.8 }),
   vidrio_yate: () => { const m = luz('vidrio_yate', col(0.050, 0.056, 0.060), col(1.0, 0.86, 0.70), 0.0, 0.62, { metalness: 0.55, roughness: 0.06, envMapIntensity: 1.5, emissiveMap: t('ventanal_noche', () => pinta([CHICO ? 512 : 1024, 192], 1, ventanalNoche, true, true)) }, 'int', 0.30); m.userData.pasaLuz = true; return m; },
   vidrio_interior: () => S({ color: col(0.62, 0.74, 0.76), metalness: 1, roughness: 0.04, transparent: true, opacity: 0.13, depthWrite: false, envMapIntensity: 1.2, side: THREE.DoubleSide }),
-  moqueta: () => { const tx = t('moqueta', () => pinta(CHICO ? 256 : 512, 0.84, moqueta)); return lana(S({ color: col(0.98, 0.74, 0.48), map: tx, bumpMap: tx, bumpScale: 2.6, roughness: 1, envMapIntensity: 0.5 })); },      // tono miel a propósito: la luz que entra del mar es azul y lo empareja
+  moqueta: () => { const tx = t('moqueta', () => pinta(CHICO ? 256 : 512, 0.84, moqueta)); return lana(S({ color: col(0.92, 0.80, 0.66), map: tx, bumpMap: tx, bumpScale: 2.6, roughness: 1, envMapIntensity: 0.5 })); },      // tono miel a propósito: la luz que entra del mar es azul y lo empareja
   luz_cortesia: () => luz('luz_cortesia', col(0.90, 0.86, 0.78), CALIDO, 0.0, 2.6),
   luz_submarina: () => { const m = suma('luz_submarina', t('resplandor', () => pinta(128, 1, resplandor, true, true)), 1.5); m.emissive.copy(col(0.05, 0.80, 0.86)); m.userData.orden = 3; return m; },
   pantalla_puente: () => { const tx = t('pantallas_puente', () => pinta([1024, 256], 1, pantallasPuente, true, true)); return luz('pantalla_puente', col(0.05, 0.05, 0.05), col(1, 1, 1), 0.75, 0.62, { emissiveMap: tx, roughness: 0.15 }); },
@@ -713,6 +713,7 @@ const RECETAS = {
   pano_verde: () => tela(col(0.10, 0.27, 0.20)),
   terciopelo: () => tela(col(0.15, 0.28, 0.36), { roughness: 0.8 }),
   tela_olivo: () => tela(col(0.36, 0.38, 0.24)),
+  tela_marina: () => tela(col(0.075, 0.185, 0.40)),
   laca_negra: () => S({ color: col(0.012, 0.012, 0.014), roughness: 0.06, metalness: 0.1, envMapIntensity: 1.6 }),
   cuero_miel: () => S({ color: col(0.50, 0.27, 0.12), roughness: 0.46, side: THREE.DoubleSide }),
   cuero_negro: () => S({ color: col(0.05, 0.045, 0.045), roughness: 0.42, side: THREE.DoubleSide }),
