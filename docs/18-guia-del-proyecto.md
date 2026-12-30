@@ -86,6 +86,8 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | **A qué hora vuela cada ave** (el máximo del día es a las 15:33) | `naturaleza/calendario.js`, y nada más ahí | `fauna.cjs` |
 | Dónde vive cada búho · cada cuánto ululan | `buhos` en `data/aves.json` (especie, este, norte) y luego `aves.py` · `naturaleza/buhos.js` | `fauna.cjs` |
 | Los pajaritos, los colibríes, las luciérnagas | `naturaleza/pajaritos.js` · `colibries.js` · `luciernagas.js` | `fauna.cjs` |
+| **Un búho**: su cuerpo · su cara, sus ojos y sus plumas sueltas | `torso`, `cabeza`, `pluma` y `pie` en `data/aves.json`; cómo se arma, `naturaleza/cuerpo_buho.js` · `fauna/caras_buho.py` (se corre con `fauna/aves.py`) | `fauna.cjs` y retratos con `capas.fauna.retrata(…)` |
+| Qué parvadas pasan cerca a las 15:33 (distancia y lado) | la segunda tabla de `naturaleza/calendario.js` | `fauna.cjs` (cuenta las que caben en un cuadro) |
 | Cómo se articula y se pinta un ave de cerca | `naturaleza/plumas.js` | retratos con `capas.fauna.retrata(…)` |
 | Quién vive aquí, su historia y su oficio | `EQUIPOS` en `estudio/personas.py` | `python3 herramientas/estudio/personas.py` |
 | Dónde está y qué hace cada quien | `gente/capa_gente.js` | nada |

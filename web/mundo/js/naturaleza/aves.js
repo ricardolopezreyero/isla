@@ -28,15 +28,18 @@ export function aves(mundo, H, V, k) {
     grupos.push(g); return g;
   };
   for (const [e, n, ratos, ruta, alto, pausa, forma] of DE_SIEMPRE) nuevo(e, cuantas(n, k), ruta, alto, { fragata: 80, gaviota: 38, golondrina: 34, aguila: 120 }[e] || 60, pausa, forma, h => enRato(ratos, h));
-  for (const [e, n, antes, despues, radio, alto, forma] of DE_LAS_TRES_TREINTA_Y_TRES) { const m = cuantas(n, k); nuevo(e, m, 'gira', alto, radio, 0, forma, (h, i) => enLaHora(antes, despues, i, m, h)); }
+  for (const [e, n, antes, despues, radio, alto, forma, delante, lado] of DE_LAS_TRES_TREINTA_Y_TRES) { const m = cuantas(n, k); Object.assign(nuevo(e, m, 'gira', alto, radio, 0, forma, (h, i) => enLaHora(antes, despues, i, m, h)), { delante, aun: lado * Math.PI / 180 }); }
 
-  let enAire = 0, dormidas = 0; const cuenta = {};
+  let enAire = 0, dormidas = 0, ax = 0, az = 0; const cuenta = {};
   /** El centro de la parvada en este cuadro; false si todavía descansa. */
   function camino(g, dt, t, kc, dCosta, grande) {
     const vel = g.e.vuelo[0], cerca = g.ruta === 'costa' && dCosta > 620 ? 'cruza' : g.ruta;
     if (g.ruta === 'gira') {
-      let ox = ojo.x, oz = ojo.z; if (g.lectura.length > 1) { ox += frente.x * g.radio * 0.55; oz += frente.z * g.radio * 0.55; }                 // las de la hora grande dan su vuelta más bien del lado que miras if (g.pausa === 0 && g.voz !== 'golondrina' && g.radio && (g.esp === 'gaviota' || g.esp === 'fragata' || g.esp === 'aguila') && dCosta < 700 && g.lectura.length === 1) { puntoCosta(kc, 25, P); ox = P.x; oz = P.z; }
-      if (!g.activo || (ox - g.cx) ** 2 + (oz - g.cz) ** 2 > 640000) { g.cx = ox; g.cz = oz; g.activo = true; for (const m of g.m) m.nuevo = true; } const q = Math.min(1, dt * 0.12); g.cx += (ox - g.cx) * q; g.cz += (oz - g.cz) * q; g.ang += g.sent * vel / g.radio * dt; return true;
+      let ox = ojo.x, oz = ojo.z; if (g.delante) { const an = Math.atan2(frente.x, frente.z) - g.aun; ox += Math.sin(an) * g.delante; oz += Math.cos(an) * g.delante; g.meta = an; }                 // las de la hora grande dan su vuelta delante de quien mira, cada una a su distancia
+      if (!g.activo || (ox - g.cx) ** 2 + (oz - g.cz) ** 2 > 640000) { g.cx = ox; g.cz = oz; g.ori = g.meta || 0; g.activo = true; for (const m of g.m) m.nuevo = true; }
+      // La vuelta te sigue sin prisa: si volteas o caminas, las aves se van arrimando, nunca brincan
+      const dx = ox - g.cx, dz = oz - g.cz, paso = Math.min(dt * 0.12, dt * (5 / (Math.hypot(dx, dz) + 1e-6) + 0.03)); g.cx += dx * paso; g.cz += dz * paso; if (g.delante) g.ori += lim(vuelta(g.meta - g.ori), -dt * 0.12, dt * 0.12);
+      g.ang += g.sent * vel * (g.delante ? 0.72 : 1) / g.radio * dt; return true;
     }
     if (!g.activo) {
       g.espera -= dt * (grande > 0.3 ? 50 : 1); if (g.espera > 0) return false; g.tipo = cerca; for (const m of g.m) m.nuevo = true;
@@ -50,7 +53,7 @@ export function aves(mundo, H, V, k) {
   }
   /** Dónde va un ave a `atras` metros de la punta y `lado` metros a un costado. */
   function punto(g, atras, lado, t, m, v) {
-    if (g.ruta === 'gira') { const a = g.ang - g.sent * atras / g.radio, vivo = g.forma === 'enjambre' ? 1 : g.forma === 'suelta' ? 0.4 : 0, r = g.radio * (1 + 0.20 * Math.sin(a * 2 + g.fi) + 0.09 * Math.sin(a * 3 + g.fi * 2)) + lado + vivo * 14 * Math.sin(t * 0.55 * m.f + m.az * 40); return v.set(g.cx + Math.cos(a) * r, g.alto + 0.10 * g.alto * Math.sin(a * 2 + g.fi) + vivo * 0.35 * g.alto * Math.sin(t * 0.8 * m.f + m.az * 60), g.cz + Math.sin(a) * r); }
+    if (g.ruta === 'gira') { const a = g.ang - g.sent * atras / g.radio, vivo = g.forma === 'enjambre' ? 1 : g.forma === 'suelta' ? 0.4 : 0, r = g.radio * (1 + 0.20 * Math.sin(a * 2 + g.fi) + 0.09 * Math.sin(a * 3 + g.fi * 2)) + lado + vivo * 14 * Math.sin(t * 0.55 * m.f + m.az * 40); if (g.delante) { const x = Math.cos(a) * r, y = Math.sin(a) * r * 0.55, s = Math.sin(g.ori), c = Math.cos(g.ori); return v.set(g.cx + x * c + y * s, g.alto * (1 + 0.16 * Math.sin(a * 2 + g.fi)) + vivo * 0.35 * g.alto * Math.sin(t * 0.8 * m.f + m.az * 60), g.cz - x * s + y * c); } return v.set(g.cx + Math.cos(a) * r, g.alto + 0.10 * g.alto * Math.sin(a * 2 + g.fi) + vivo * 0.35 * g.alto * Math.sin(t * 0.8 * m.f + m.az * 60), g.cz + Math.sin(a) * r); }
     if (g.tipo === 'costa') { puntoCosta(g.kc - g.dir * atras / g.paso, g.fuera + lado, v); v.y = g.alto; return v; }
     const u = g.u - atras / g.largo, dx = (g.b.x - g.a.x) / g.largo, dz = (g.b.z - g.a.z) / g.largo, s = Math.sin(u * TAU + g.fi) * 34 + lado; return v.set(lerp(g.a.x, g.b.x, u) + dz * s, g.alto, lerp(g.a.z, g.b.z, u) - dx * s);
   }
@@ -68,7 +71,7 @@ export function aves(mundo, H, V, k) {
         m.alab += (lim(-giro * Math.min(1, dt * 6) / Math.max(dt, 1e-3) * vel / 9.8, -0.85, 0.85) - m.alab) * Math.min(1, dt * 3); m.cab += (lim((y - m.y) / Math.max(l, 0.02), -0.6, 0.6) - m.cab) * Math.min(1, dt * 3);
       }
       const c = (t + (g.forma === 'fila' ? -m.i * 0.34 + 40 : m.az * ciclo * 3)) % ciclo, aletea = pr < 0.9 || m.cab > 0.14 || c < bate ? 1 : 0; m.amp += ((aletea ? amp : 0) - m.amp) * Math.min(1, dt * 3.5); m.fase += dt * TAU * hz * m.f; m.x = P.x; m.y = y; m.z = P.z;
-      const chico = suave(0, 0.12, pr), quieta = 1 - m.amp / amp, diedro = { fragata: 0.06, aguila: 0.03, pelicano: 0.05, tucan: 0.0 }[g.esp] ?? 0.08, recoge = g.esp === 'tucan' || g.esp === 'golondrina' ? quieta * 0.35 : 0; V.pon(g.esp, m.x, y, m.z, m.yaw, m.cab * 0.8, m.alab, m.k * chico * (1 + 1.2 * suave(20, 110, Math.hypot(m.x - ojo.x, y - ojo.y, m.z - ojo.z))), m.fase, m.amp, recoge, diedro * quieta + 0.04);
+      const chico = suave(0, 0.12, pr), quieta = 1 - m.amp / amp, diedro = { fragata: 0.06, aguila: 0.03, pelicano: 0.05, tucan: 0.0 }[g.esp] ?? 0.08, recoge = g.esp === 'tucan' || g.esp === 'golondrina' ? quieta * 0.35 : 0; V.pon(g.esp, m.x, y, m.z, m.yaw, m.cab * 0.8, m.alab, m.k * chico * (1 + 1.35 * suave(6, 82, Math.hypot(m.x - ojo.x, y - ojo.y, m.z - ojo.z))), m.fase, m.amp, recoge, diedro * quieta + 0.04);
       if (pr >= 0.5) { enAire++; cuenta[g.esp] = (cuenta[g.esp] || 0) + 1; } if (!visto) { visto = true; g.pos.set(m.x, y, m.z); }
     }
     if (!visto) g.pos.y = -999;
@@ -88,7 +91,8 @@ export function aves(mundo, H, V, k) {
     /** Que pasen ya todas las que descansan (pruebas). */
     llama() { for (const g of grupos) g.espera = 0; },
     actualiza(dt, t, h, noche) {
-      mundo.camara.getWorldDirection(frente); frente.y = 0; frente.normalize(); enAire = 0; dormidas = 0; for (const q in cuenta) cuenta[q] = 0; const kc = costaCerca(ojo.x, ojo.z), dCosta = Math.abs(Math.hypot(ojo.x, ojo.z) - costa[kc].rr), dia = despiertas(h), grande = horaGrande(h);
+      mundo.camara.getWorldDirection(frente); frente.y = 0; frente.normalize(); enAire = 0; dormidas = 0; for (const q in cuenta) cuenta[q] = 0; if ((ojo.x - ax) ** 2 + (ojo.z - az) ** 2 > 900) for (const g of grupos) if (g.delante) g.activo = false; ax = ojo.x; az = ojo.z;          // brincaste a otro lugar: allá también están
+      const kc = costaCerca(ojo.x, ojo.z), dCosta = Math.abs(Math.hypot(ojo.x, ojo.z) - costa[kc].rr), dia = despiertas(h), grande = horaGrande(h);
       if (dia) for (const g of grupos) vuela(g, dt, t, h, kc, dCosta, grande); else for (const g of grupos) { g.vuela = g.activo = false; g.pos.y = -999; }
       if ((espera -= dt) <= 0) { espera = 0.8; garzasCerca.length = 0; for (const g of garzas) if ((g._d = (g.x - ojo.x) ** 2 + (g.z - ojo.z) ** 2) < 176400 && garzasCerca.length < 8) garzasCerca.push(g); H.plantas('ramas', ojo.x, ojo.z, 60, arboles); for (const v of PERCHEROS) if (v.planta < 0 || v.pos.distanceToSquared(ojo) > 95 * 95) acomoda(v); }
       const o = V.pose;
