@@ -7,7 +7,7 @@ const _RLR = 'Ricardo López Reyero';
 // nombre: [ojo x, y sobre el piso, n, a dónde mira x, n, altura]
 const VISTAS = { voli: [-25, 1.9, -1331, -32, -1322, 1.3], disco: [34, 1.8, -1342, 34, -1332, 1.2], ajedrez: [28, 2.2, -1256, 34, -1250, 0.7], domino: [-27, 1.7, -1239.5, -30, -1236, 0.8], picnic: [-7, 1.5, -1321.5, -10, -1318, 0.5], pintura: [17.5, 1.6, -1328, 14, -1325, 1], castillo: [5, 1.5, -1343, 2, -1340, 0.4], foto: [-6, 1.6, -1330, -2, -1326, 1], guitarra: [17, 1.6, -1311, 17, -1304, 0.7], cata: [46, 1.7, -1251, 46, -1246, 1.1], atardecer: [31, 1.6, -1339, 26, -1343, 1.1], trio: [-16, 1.6, -1286, -19, -1292, 1.1], fiesta: [6, 1.9, -1284, 0, -1291, 0.9], salsa: [-16, 1.7, -1307, -16, -1300, 1], calle: [4, 1.7, -1128, 0, -1160, 1.2], alberca: [-16, 1.7, -1160, 0, -1175, 1] };
 (async () => {
-  setTimeout(() => { console.error('se pasó del tiempo'); process.exit(3); }, 280000).unref();
+  setTimeout(() => { console.error('se pasó del tiempo'); process.exit(3); }, 280000 * (+process.env.PACIENCIA || 1)).unref();
   const [, , dir = '', calidad = 'media', hora = '17', cuales = ''] = process.argv; if (dir) fs.mkdirSync(dir, { recursive: true });
   const { pagina, cierra, errores, carga } = await abre({ consulta: `calidad=${calidad}&captura=1&gente=7&hora=${hora}&juega=todo&sin=${dir ? 'arte,cuevas,rocas,arrecife,espejos,pasto,brisa,agua,lejos,fauna,sonido,casas' + (process.env.ISLA_GPU ? '' : ',vegetacion,objetos') : 'arte,cuevas,rocas,arrecife,espejos,pasto,casas,objetos,brisa,agua,lejos,fauna,sonido,vegetacion'}&cerebro=local&voz=navegador`, ancho: dir ? 1100 : 480, alto: dir ? 640 : 280, tope: 300000, pronto: true });
   let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); };
