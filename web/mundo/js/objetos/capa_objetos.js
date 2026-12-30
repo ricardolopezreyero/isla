@@ -20,7 +20,7 @@
 // Para USAR un objeto (capa_usos.js): `cercanos` dice qué conjuntos hay alrededor y `aparta` saca un solo objeto de su conjunto
 // —la campanilla de la mesa, el coco de la charola— para moverlo suelto, mientras lo demás se sigue dibujando en su lote.
 import * as THREE from 'three';
-import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
+import { modelo as cargaGLB, tabla, telonAbierto } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
 import { indiceModelos, modelosDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { matrizDe } from '../nucleo/modelos.js';
@@ -166,9 +166,11 @@ export async function monta(mundo) {
     }
   }
 
+  const LUEGO = { listo: false, partes: [] };
   function modelo(clave) {
     let mo = modelos.get(clave);
     if (!mo) {
+      if (clave.startsWith('red_') && !telonAbierto()) { sucio = true; return LUEGO; }     // tubos y máquinas no hacen esperar a nadie: se piden con el telón ya abierto
       mo = { listo: false, partes: [] };
       modelos.set(clave, mo);
       cargaGLB(`${RUTA}${clave}.glb`).then(gltf => {

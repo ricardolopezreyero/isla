@@ -329,7 +329,7 @@ def _alberca(R):
     for i in range(3):
         R.linea("fuerza", f"cj.{'did'[i]}{i}", f"b{i}.fuerza", via=[(None, None, P + 2.44 + 0.05 * i)], ini="z", fin="xyz", sale=0.08, letra=i == 0)
     R.suelto("maq_bitacora", x0 - 0.62, y0 + 2.49, P + 1.25, 180).suelto("maq_extintor", x0 + 1.9, y0 + 2.49, P, 180).suelto("maq_planos", x0 + 0.35, y0 + 2.49, P + 1.35, 180)
-    R.suelto("maq_tapete", x0 - 1.2, y0 + 1.95, P, 0).suelto("maq_luminaria", x0 + 0.35, y0 + 2.49, P + 2.35, 180).suelto("maq_cubeta", x0 + 3.8, y0 + 1.6, P).suelto("maq_letrero_servicio", x0 + 1.75, y0 + 2.553, P + 1.5, 0)
+    R.suelto("maq_tapete", x0 - 1.2, y0 + 1.95, P, 0).suelto("maq_luminaria", x0 + 0.35, y0 + 2.49, P + 2.35, 180).suelto("maq_cubeta", x0 + 4.6, y0 - 1.5, P).suelto("maq_letrero_servicio", x0 + 1.75, y0 + 2.553, P + 1.5, 0)
 
 
 CUARTO_ALBERCA = dict(x=-29.0, y=-26.4, z=0.5)
@@ -395,7 +395,7 @@ def _central(R):
     R.linea("fuerza", "cja.d0", "ro1.fuerza", via=[(-16.4, None, None)], fin="yzx", entra=0.12).linea("fuerza", "cja.i0", "bm.fuerza", via=[(-19.5, None, None), (None, None, P + 2.95), (-23.25, None, None)], fin="yxz", letra=False)
     R.linea("fuerza", "cja.d1", "ro2.fuerza", via=[(-17.72, None, None), (None, None, P + 3.05), (None, -10.5, None), (-16.4, None, None)], ini="xyz", fin="zyx", sale=0.05, entra=0.3, letra=False)
     for q, x, z in (("maq_bitacora", -13.4, 1.4), ("maq_planos", -14.6, 1.5), ("maq_extintor", -12.5, 0.0)): R.suelto(q, x, -13.985, P + z)
-    R.suelto("maq_tapete", -18.0, -13.35, P).suelto("maq_luminaria", -16.0, -13.985, P + 3.0).suelto("maq_luminaria", -21.0, -13.985, P + 3.0).suelto("maq_letrero_servicio", -14.1, -5.047, P + 1.6).suelto("maq_banco_trabajo", -18.9, -9.0, P, -90).suelto("maq_casco", -14.9, -13.985, P + 1.5)
+    R.suelto("maq_tapete", -18.0, -13.35, P).suelto("maq_luminaria", -16.0, -13.985, P + 3.0).suelto("maq_luminaria", -21.0, -13.985, P + 3.0).suelto("maq_letrero_servicio", -14.1, -5.047, P + 1.6).suelto("maq_banco_trabajo", -24.58, -8.6, P, -90).suelto("maq_casco", -14.9, -13.985, P + 1.5)
     # — cisternas, red de agua potable y red contra incendio —
     R.zona("cisternas", -15.5, 5.0, P, "Cisternas y bombeo")
     for i in range(4): R.pon(f"ci{i}", "cisterna", -23.4 + 2.95 * i, 3.0, P)
@@ -465,7 +465,7 @@ def _central(R):
     for y in (-10.6, -8.6): R.suelto("maq_charola", 10.55, y, P + 3.815)
     R.suelto("maq_riesgo", 13.62, -13.985, P + 1.55).suelto("maq_caja_herramienta", 21.6, -10.2, P, 20)
     for i in range(3): R.suelto("maq_interruptor", 21.52 + 0.03 * i, -10.2, P + 0.30, 20)
-    R.suelto("maq_tapete", 14.9, -12.75, P).suelto("maq_tapete", 12.2, -12.75, P).suelto("maq_luminaria", 16.8, -13.985, P + 3.0).suelto("maq_tablero_herramienta", 9.02, -9.5, P + 1.2, -90).suelto("maq_letrero_servicio", 15.1, -5.047, P + 1.6).suelto("maq_banco_trabajo", 24.6, -7.4, P, 180).suelto("maq_escalera_tijera", 28.7, -7.2, P, 30)
+    R.suelto("maq_tapete", 14.9, -12.75, P).suelto("maq_tapete", 12.2, -12.75, P).suelto("maq_luminaria", 16.8, -13.985, P + 3.0).suelto("maq_tablero_herramienta", 9.02, -9.5, P + 1.2, -90).suelto("maq_letrero_servicio", 15.1, -5.047, P + 1.6).suelto("maq_banco_trabajo", 24.58, -7.3, P, 90).suelto("maq_escalera_tijera", 22.4, -6.2, P, 90)
     # — plantas de emergencia, diésel, transformador y residuos —
     R.zona("energia", 17.0, 6.5, P, "Plantas de emergencia y transformador")
     R.pon("pl1", "planta", 20.2, 3.4, P).pon("pl2", "planta", 20.2, 6.8, P).pon("td", "tanque_diesel", 14.0, 5.1, P).pon("tf", "transformador", 11.2, 10.8, P)
@@ -498,7 +498,7 @@ def _central(R):
     _calor(R, P)
     R.pon("ccl", "centro_carga", -26.565, -8.3, P + 1.25, 90, muro=True).pon("cjl", "caja_paso", -26.555, -8.3, P + 1.99, 90, muro=True)
     R.boca("luz_lav", -26.555, -8.3, P, "-z", "registro").linea("alimentador", "luz_lav", "ccl.ent", d=0.05, letra=False).linea("alimentador", "ccl.sal", "cjl.ent", d=0.05, sale=0.05, letra=False)
-    R.suelto("maq_letrero_servicio", -25.4, -5.047, P + 1.6).suelto("maq_mesa_doblado", -28.4, -8.9, P, 0).suelto("maq_carro_ropa", -30.9, -8.7, P, 82).suelto("maq_carro_ropa", -30.7, -10.2, P, 95).suelto("maq_carro_ropa", -26.1, -9.6, P, 8).suelto("maq_extintor", -26.505, -7.4, P, 90).suelto("maq_luminaria", -32.0, -13.985, P + 3.0).suelto("maq_cubeta", -27.0, -6.2, P)
+    R.suelto("maq_letrero_servicio", -25.4, -5.047, P + 1.6).suelto("maq_mesa_doblado", -32.2, -8.4, P).suelto("maq_carro_ropa", -30.0, -9.9, P, 82).suelto("maq_carro_ropa", -34.4, -9.7, P, 97).suelto("maq_carro_ropa", -34.5, -7.9, P, 6).suelto("maq_extintor", -26.505, -7.4, P, 90).suelto("maq_luminaria", -32.0, -13.985, P + 3.0).suelto("maq_cubeta", -27.0, -6.2, P)
     # el tablero general alimenta cada tablero del patio por ducto enterrado
     for a in ("luz_agua", "luz_bom", "luz_sop", "luz_ch0", "luz_ch1", "luz_ch2", "luz_bh", "luz_lav"):
         R.zona_ = R.bocas[a]["zona"]

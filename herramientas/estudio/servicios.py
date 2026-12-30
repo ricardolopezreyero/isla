@@ -327,6 +327,19 @@ class Red:
                         mal.append(f"{self.modelo}: el andador {p}→{q} pisa los paneles"); break
         return mal
 
+    def atraviesa(self, medidas):
+        """Avisa si algo parado en una nave se mete en un muro, choca con la puerta o quedó en la calle. `medidas` = {objeto: (ancho, fondo, alto)} en metros."""
+        mal, cosas = [], [(k, MAQ[m["tipo"]]["m"], m) for k, m in self.maq.items()] + [(q["que"], medidas[q["que"]], q) for q in self.sueltos if q["que"] in medidas and "puerta" not in q["que"] and not any(c in q["que"] for c in ("letrero", "extintor"))]
+        for n in self.naves:
+            for que, m, q in cosas:
+                a = math.radians(q["rz"]); w = (abs(m[0] * math.cos(a)) + abs(m[1] * math.sin(a))) / 2; d = (abs(m[0] * math.sin(a)) + abs(m[1] * math.cos(a))) / 2
+                if q["z"] > n["z"] + n["alto"] or q["y"] > n["y1"] + 0.5: continue
+                toca = q["x"] + w > n["x0"] and q["x"] - w < n["x1"] and q["y"] + d > n["y0"] and q["y"] - d < n["y1"]
+                dentro = q["x"] - w > n["x0"] - 0.08 and q["x"] + w < n["x1"] + 0.08 and q["y"] - d > n["y0"] - 0.40 and q["y"] + d < n["y1"] + 0.08
+                if toca and not dentro: mal.append(f"{self.modelo}: {que} atraviesa un muro de «{n['nombre']}» en ({q['x']:.2f}, {q['y']:.2f})")
+                if toca and q["z"] < n["z"] + 0.1 and abs(q["x"] - n["puerta"]) < w + 0.75 and q["y"] + d > n["y1"] - 1.2 and m[2] > 0.1: mal.append(f"{self.modelo}: {que} estorba la puerta de «{n['nombre']}»")
+        return mal
+
     def datos(self):
         r3 = lambda t: [round(float(c), 3) for c in t]
         return dict(
@@ -368,6 +381,10 @@ def main():
     redes, mal = todas(), []
     for r in redes.values():
         mal += r.revisa()
+    cat = RAIZ / "web/mundo/datos/catalogo.json"
+    if cat.exists():
+        medidas = {o["id"]: [c / 100 for c in o["medidas"]] for o in json.loads(cat.read_text())["objetos"]}
+        for r in redes.values(): mal += r.atraviesa(medidas)
     for m in mal:
         print("⚠ " + m)
     txt = json.dumps({k: r.datos() for k, r in redes.items()}, ensure_ascii=False, separators=(",", ":"))

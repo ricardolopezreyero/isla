@@ -31,7 +31,7 @@ export async function preparaCarga(m) {
 
 /** Trabajo para la gráfica, de uno en uno. Con el mundo ya abierto, uno por cuadro: subir diez texturas de golpe se nota. */
 function enTurno(f) { return fila = fila.then(async () => { try { f(); } catch (err) { console.error('[carga]', err); } if (abierto) await new Promise(r => requestAnimationFrame(r)); }); }
-export const abreTelon = () => { abierto = true; };
+export const abreTelon = () => { abierto = true; }, telonAbierto = () => abierto;
 /** Espera a que estén en la gráfica las texturas ya pedidas, a lo más `tope` segundos (con internet lento se entra y van llegando). */
 export const texturasListas = tope => Promise.race([Promise.all([...imagenes.values()].map(f => f.llega)).then(() => new Promise(r => setTimeout(r, 0))).then(() => fila), new Promise(r => setTimeout(r, tope * 1000))]);
 

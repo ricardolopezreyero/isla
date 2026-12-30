@@ -19,21 +19,22 @@ G = math.radians
 # Qué tan grande se ve de lejos cada máquina: (material, recorte por lado, recorte de frente, alto que cuenta). De cerca la tapa la de verdad.
 # BULTO: una caja que sale de su medida, metida (x, y) metros y a tal fracción de alto · REDONDA: un cilindro (material, radio, z0, z1, x, y)
 # A_MEDIDA: las que no son caja, pedazo por pedazo. Ninguna asoma de su máquina: si se cambia una, se cambia aquí su bulto.
+MARCO = "bronce_oscuro"                                            # un solo metal para paneles y herrajes de azotea: cada material distinto es un dibujo más
 BULTO = {"condensadora": ("blanco_laca", 0.05, 0.10, 0.96), "bomba_calor": ("blanco_laca", 0.05, 0.10, 0.96), "manejadora": ("blanco_laca", 0.06, 0.06, 0.96), "transferencia": ("blanco_laca", 0.05, 0.05, 0.98),
          "tablero_general": ("blanco_laca", 0.06, 0.08, 0.95), "rack_baterias": ("blanco_laca", 0.05, 0.08, 0.98), "rack_datos": ("negro", 0.05, 0.08, 0.98), "lavadora": ("blanco_laca", 0.06, 0.12, 0.96),
          "secadora": ("blanco_laca", 0.06, 0.12, 0.96), "bateria": ("blanco_laca", 0.04, 0.03, 0.96)}
-REDONDA = {"tanque_caliente": ("acero", 0.29, 0.10, 1.49, 0, 0), "tanque_inercia": ("acero", 0.50, 0.36, 1.96, 0, 0), "cisterna": ("estuco_arena", 1.14, 0.10, 2.50, 0, 0), "tanque_medios": ("vidrio_oscuro", 0.40, 0.34, 1.90, 0, 0),
+REDONDA = {"tanque_caliente": ("blanco_laca", 0.29, 0.10, 1.49, 0, 0), "tanque_inercia": ("blanco_laca", 0.50, 0.36, 1.96, 0, 0), "cisterna": ("estuco_arena", 1.14, 0.10, 2.50, 0, 0), "tanque_medios": ("vidrio_oscuro", 0.40, 0.34, 1.90, 0, 0),
            "filtro_arena": ("estuco_arena", 0.24, 0.20, 0.64, 0, 0), "hidroneumatico": ("vidrio_oscuro", 0.17, 0.30, 1.04, 0.12, -0.05)}
 A_MEDIDA = {
     "chiller": [(-2.35, 2.35, -0.36, 0.36, 1.27, 1.72, "negro"), (-2.35, 2.35, -0.68, 0.68, 1.72, 2.18, "negro"), (-2.46, 2.46, -1.06, 1.06, 2.21, 2.31, "blanco_laca"), (-1.6, 1.8, 0.26, 0.58, 0.44, 0.72, "negro"),
                 *[(x + 0.02, x + 0.48, -0.67, -0.43, 0.48, 0.76, "negro") for x in (-1.60, 0.0)]],
-    "unidad_frio": [(-0.50, 0.30, 0.08, 0.32, 0.08, 0.70, "acero")],
-    "extractor_cocina": [(-0.40, 0.40, -0.40, 0.40, 0.02, 0.34, "acero"), (-0.28, 0.28, -0.28, 0.28, 0.36, 0.90, "acero")],
+    "unidad_frio": [(-0.50, 0.30, 0.08, 0.32, 0.08, 0.70, "blanco_laca")],
+    "extractor_cocina": [(-0.40, 0.40, -0.40, 0.40, 0.02, 0.34, "blanco_laca"), (-0.28, 0.28, -0.28, 0.28, 0.36, 0.90, "blanco_laca")],
     "osmosis": [(-0.52, 1.78, y - 0.065, y + 0.065, z - 0.065, z + 0.065, "blanco_laca") for z in (0.98, 1.36, 1.74) for y in (-0.20, 0.20)],
     "reactor": [(-1.62, 1.62, -0.86, 0.86, 0.14, 2.16, "bronce_oscuro")],
     "transformador": [(-0.82, 0.82, 0.13, 0.76, 0.13, 1.42, "bronce_oscuro"), (-0.76, 0.76, -0.46, 0.13, 0.13, 1.26, "bronce_oscuro")],
     "planta": [(-2.2, 2.2, -0.65, 0.65, 0.05, 0.36, "negro"), (-2.2, 2.2, -0.73, 0.73, 0.36, 2.00, "estuco_arena")],
-    "tanque_diesel": [(-1.05, 1.05, -0.55, 0.55, 0.05, 0.34, "acero"), (-0.85, 0.85, -0.29, 0.29, 0.68, 1.28, "blanco_laca")],
+    "tanque_diesel": [(-1.05, 1.05, -0.55, 0.55, 0.05, 0.34, "blanco_laca"), (-0.85, 0.85, -0.29, 0.29, 0.68, 1.28, "blanco_laca")],
     "bomba_par": [(-0.76, 0.76, -0.56, 0.56, 0.10, 0.18, "negro"), *[(0.05, 0.50, y - 0.06, y + 0.06, 0.34, 0.46, "negro") for y in (-0.33, 0.33)]]}
 
 
@@ -82,7 +83,7 @@ def andador(B, R, z):
 
 
 def paneles(B, D, c, base=0.20, inclina=9.0, rieles=True):
-    """Campo solar: hileras de paneles de 1.13 × 1.85 m sobre sus rieles; la cara de abajo es negra (se ve si van sobre pérgola)."""
+    """Campo solar: hileras de paneles de 1.13 × 1.85 m sobre sus rieles; la cara de abajo es oscura (se ve si van sobre pérgola)."""
     w, h = 1.13, 1.85
     ch, sh = math.cos(G(inclina)) * h / 2, math.sin(G(inclina)) * h
     ancho = c["nx"] * 1.16
@@ -93,13 +94,13 @@ def paneles(B, D, c, base=0.20, inclina=9.0, rieles=True):
             x0 = c["x"] - ancho / 2 + i * 1.16 + 0.015; x1 = x0 + w
             B.quad((x0, y + ch, z0), (x0, y - ch, z1), (x1, y - ch, z1), (x1, y + ch, z0), "panel_solar", uv=[(0, 1), (0, 0), (1, 0), (1, 1)])
         X0, X1 = c["x"] - ancho / 2, c["x"] + ancho / 2
-        B.quad((X0, y - ch, z1 - 0.035), (X0, y + ch, z0 - 0.035), (X1, y + ch, z0 - 0.035), (X1, y - ch, z1 - 0.035), "negro")
-        B.quad((X0, y + ch, z0 - 0.035), (X0, y + ch, z0), (X1, y + ch, z0), (X1, y + ch, z0 - 0.035), "acero")
-        B.quad((X1, y - ch, z1 - 0.035), (X1, y - ch, z1), (X0, y - ch, z1), (X0, y - ch, z1 - 0.035), "acero")
+        B.quad((X0, y - ch, z1 - 0.035), (X0, y + ch, z0 - 0.035), (X1, y + ch, z0 - 0.035), (X1, y - ch, z1 - 0.035), MARCO)
+        B.quad((X0, y + ch, z0 - 0.035), (X0, y + ch, z0), (X1, y + ch, z0), (X1, y + ch, z0 - 0.035), MARCO)
+        B.quad((X1, y - ch, z1 - 0.035), (X1, y - ch, z1), (X0, y - ch, z1), (X0, y - ch, z1 - 0.035), MARCO)
         if rieles:
             for k in range(max(2, c["nx"] // 3 + 1)):
                 x = X0 + 0.3 + (ancho - 0.6) * k / max(1, max(2, c["nx"] // 3 + 1) - 1)
-                D.caja(x - 0.02, x + 0.02, y + ch - 0.35, y + ch - 0.31, c["z"], z0 + 0.01, "acero", sin="zZ"); D.caja(x - 0.02, x + 0.02, y - ch + 0.31, y - ch + 0.35, c["z"], z1 - 0.09, "acero", sin="zZ")
+                B.caja(x - 0.02, x + 0.02, y + ch - 0.35, y + ch - 0.31, c["z"], z0 + 0.01, MARCO, sin="zZ"); B.caja(x - 0.02, x + 0.02, y - ch + 0.31, y - ch + 0.35, c["z"], z1 - 0.09, MARCO, sin="zZ")
 
 
 def cerco(B, D, c):
@@ -140,7 +141,7 @@ def bultos(B, R):
             B.caja(-sx / 2 + rx, sx / 2 - rx, -sy / 2 + min(ry, 0.06), sy / 2 - ry, 0.05, sz * k, mat, sin="z")
         elif t in REDONDA:
             mat, r, z0, z1, x, y = REDONDA[t]
-            B.cilindro(x, y, z0, z1, r, mat, seg=10)
+            B.cilindro(-x if R.var == "B" else x, y, z0, z1, r, mat, seg=10)          # en el edificio en espejo, la máquina también lo está
         B.mueve_desde(g, (m["x"], m["y"], m["z"]), G(m["rz"]))
 
 
