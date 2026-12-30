@@ -84,10 +84,6 @@ export async function montaPiezas(mundo, cuales, reloj = false) {
   for (const p of piezas) {
     const modelo = modeloDe(p);
     pon(modelo, matrizDe(p.e, p.n, p.h, p.mira));
-    if (p.tipo === 'marina') {                       // yates atracados en los dedos del muelle
-      const sitios = [[-19, 52.5, 90], [20, 52.5, -90], [-18, 82.5, 90], [19, 112.5, -90], [-20, 112.5, 90], [18, 142.5, -90], [0, 172, 0]];
-      sitios.forEach(([x, y, giro], i) => { const [e, n] = local(p, x, y); pon('yate', matrizDe(e, n, 0, p.mira + giro, 0.82 + (i % 3) * 0.09)); });
-    }
     if (p.tipo === 'pista') {                        // jets en la plataforma
       for (const [x, y, giro] of [[-62, 34, 115], [-58, -6, 100], [-64, -44, 80]]) { const [e, n] = local(p, x, y); pon('avion', matrizDe(e, n, p.h, p.mira + giro)); }
     }
@@ -95,7 +91,7 @@ export async function montaPiezas(mundo, cuales, reloj = false) {
 
   const sembrados = [];
   for (const [modelo, ms] of porModelo) {
-    try { sembrados.push(await siembra(mundo, modelo, ms, { radioDet: ms.length > 10 ? 170 : 320 })); }
+    try { sembrados.push(await siembra(mundo, modelo, ms, /^yate/.test(modelo) ? { radioDet: 70, radioFino: 6, porCaja: true } : { radioDet: ms.length > 10 ? 170 : 320 })); }
     catch (err) { console.error(`[edificios] ${modelo}`, err); }
   }
 

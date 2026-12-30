@@ -33,11 +33,7 @@ export const USOS = [
   { id: 'ventilador', ancla: 'ventilador', hace: 'aspas', texto: ['Prender el ventilador', 'Apagar el ventilador'], suena: ['aspas', 'aspas'], radio: 1.9 },
 
   // ── Lo que se abre ──  (caja = lo que se borra del mueble pintado: el frente y su jaladera)
-  { id: 'cajon_buro', conjunto: ['buro_izq', 'buro_der'], hace: 'abre', texto: ['Abrir el cajón', 'Cerrar el cajón'], suena: ['cajon_abre', 'cajon_cierra'], en: [0, 0.24, -0.10], caja: [-0.2598, 0.205, -0.1755, 0.2598, 0.27, -0.0325], piezas: [{ que: 'uso_buro_hueco' }, { que: 'uso_buro_cajon', sale: 0.27 }] },
-  { id: 'cajon_juegos', conjunto: ['consola_tele'], salvo: ['suite', 'horizonte'], hace: 'abre', texto: ['Ver los juegos de mesa', 'Guardar los juegos'], suena: ['cajon_abre', 'cajon_cierra'], en: [0, 0.2, -0.22], caja: [-0.328, 0.165, -0.409, 0.328, 0.225, -0.035], piezas: [{ que: 'uso_consola_hueco' }, { que: 'uso_consola_cajon', sale: 0.25 }] },
-  { id: 'cajon_closet', conjunto: ['closet_vestido'], salvo: ['suite'], hace: 'abre', texto: ['Abrir el cajón del clóset', 'Cerrar el cajón del clóset'], suena: ['cajon_abre', 'cajon_cierra'], en: [0, 0.26, -0.11], caja: [-0.5385, 0.235, -0.2245, 0.5385, 0.29, -0.0085], piezas: [{ que: 'uso_closet_hueco' }, { que: 'uso_closet_cajon', sale: 0.30 }], dura: 0.9 },
-  { id: 'minibar', conjunto: ['minibar_cafe'], salvo: ['suite'], hace: 'abre', texto: ['Abrir el minibar', 'Cerrar el minibar'], suena: ['puerta_abre', 'puerta_cierra'], en: [-0.19, 0.24, -0.36], caja: [-0.4015, 0.212, -0.8345, 0.0215, 0.275, -0.0455], piezas: [{ que: 'uso_minibar_hueco' }, { que: 'uso_minibar_puerta', gira: 104, eje: [-0.402, 0.234] }], dura: 0.9 },
-  { id: 'refrigerador', conjunto: ['villa_cocina_prep'], hace: 'abre', texto: ['Abrir el refrigerador', 'Cerrar el refrigerador'], suena: ['puerta_abre', 'puerta_cierra'], en: [-1.59, 0.66, 0.9], radio: 1.9, caja: [-2.046, 0.585, 0.002, -1.134, 0.70, 1.676], piezas: [{ que: 'uso_refri_hueco' }, { que: 'uso_refri_izq', gira: 98, eje: [-2.046, 0.650] }, { que: 'uso_refri_der', gira: -98, eje: [-1.134, 0.650], tarda: 0.12 }], dura: 1.1 },
+  // Los cajones, puertas, minibares y refrigeradores van aparte, en CAJONES (al final de este archivo): los abre cajones.js
   { id: 'caja_fuerte', objeto: ['caja_fuerte'], hace: 'abre', texto: ['Abrir la caja fuerte', 'Cerrar la caja fuerte'], suena: ['caja_teclas', 'caja_cierra'], en: [0, 0.19, 0.12], quita: [-0.215, 0.150, 0.004, 0.215, 0.23, 0.232], espera: 0.95, piezas: [{ que: 'uso_caja_hueco' }, { que: 'uso_caja_puerta', gira: 105, eje: [-0.196, 0.184] }], dura: 0.8 },
   { id: 'cortinas', ancla: 'ventanal', hace: 'corre', texto: ['Cerrar las cortinas', 'Abrir las cortinas'], suena: ['cortina', 'cortina'], radio: 2.0, dura: 1.5 },
 
@@ -79,4 +75,34 @@ export const ASIENTOS = {
   silla: { texto: 'Sentarte en la silla' }, sillon: { texto: 'Sentarte en el sillón' }, sofa: { texto: 'Sentarte en el sofá' }, banco: { texto: 'Sentarte en el banco' }, banca: { texto: 'Sentarte en la banca' },
   cojin: { texto: 'Sentarte en el cojín' }, tronco: { texto: 'Sentarte en el tronco' }, cama: { texto: 'Acostarte en la cama', acostado: true }, camastro: { texto: 'Recostarte en el camastro', acostado: true },
   balinesa: { texto: 'Recostarte en la cama balinesa', acostado: true }, hamaca: { texto: 'Mecerte en la hamaca', acostado: true, mece: 1 }, jacuzzi: { texto: 'Meterte al jacuzzi' },
+};
+
+// ── Cajones y puertas de los muebles ─────────────────────────────────────────────────────────────────────────
+// Aquí sólo van las palabras, el sonido, cuánto se abre y de qué está forrado cada uno. DÓNDE hay un cajón sale del mueble (herramientas/estudio/
+// kit.py) y QUÉ guarda, de herramientas/objetos/contenido_cajones.py: un cajón nuevo no toca este archivo. Los abre cajones.js.
+const PUERTA = ['puerta_mueble', 'puerta_mueble_c'], FRIO = ['puerta_abre', 'puerta_cierra'];
+export const CAJONES = {
+  // A cuántos metros del centro de cada edificio se empieza a buscar (y se bajan las dos tablas)
+  hasta: { ala: 48, villa: 34, horizonte: 115, suite: 30, lobby: 50, spa: 50, restaurante: 65, club_nautico: 45 },
+  cajon: { texto: ['Abrir el cajón', 'Cerrar el cajón'], suena: ['cajon_abre', 'cajon_cierra'], dura: 0.85 },
+  // Lo que tiene puerta, por mueble: gira = grados que abre; radio = a cuántos metros se ofrece
+  puertas: {
+    otra: { texto: ['Abrir la puerta', 'Cerrar la puerta'], suena: PUERTA, gira: 104, dura: 0.8 },
+    closet_puerta: { texto: ['Abrir el clóset', 'Cerrar el clóset'], suena: PUERTA, gira: 96, dura: 1.0 },
+    minibar: { texto: ['Abrir el minibar', 'Cerrar el minibar'], suena: FRIO, gira: 104, dura: 0.9 },
+    refrigerador: { texto: ['Abrir el refrigerador', 'Cerrar el refrigerador'], suena: FRIO, gira: 98, dura: 1.0, radio: 1.9 },
+    cocina_alta: { texto: ['Abrir la alacena', 'Cerrar la alacena'], suena: PUERTA, gira: 102, dura: 0.8 },
+    cocina_tarja: { texto: ['Abrir la alacena', 'Cerrar la alacena'], suena: PUERTA, gira: 104, dura: 0.8 },
+    estacion_meseros: { texto: ['Abrir la alacena', 'Cerrar la alacena'], suena: PUERTA, gira: 104, dura: 0.8 },
+    bar_salon: { texto: ['Abrir la cava del bar', 'Cerrar la cava del bar'], suena: PUERTA, gira: 104, dura: 0.8 },
+    vitrina: { texto: ['Abrir la vitrina', 'Cerrar la vitrina'], suena: FRIO, gira: 100, dura: 0.9 },
+    asador: { texto: ['Abrir el mueble del asador', 'Cerrar el mueble del asador'], suena: PUERTA, gira: 104, dura: 0.8 },
+  },
+  // De qué va forrado cada cajón (el nombre que lleva en contenido_cajones.py). tabique: divisiones de madera; madera: la caja; claro + luz: refrigerador
+  forros: {
+    noche: { tela: 'terciopelo', color: '#3a4a66' }, vino: { tela: 'terciopelo', color: '#6e3040' }, botella: { tela: 'terciopelo', color: '#2c5344' }, rosa: { tela: 'terciopelo', color: '#b48488' },
+    arena: { tela: 'lino_cama', color: '#cabda6' }, marfil: { tela: 'lino_cama', color: '#e4dccd' }, lino: { tela: 'lino_cama', color: '#d9d2c4' },
+    nogal: { tela: 'madera_obj', color: '#ab9474', tabique: '#8a6a4a', madera: '#b29c7e' }, teca: { tela: 'madera_obj', color: '#a98e6c', madera: '#a08463' },
+    frio: { tela: 'satinado', color: '#eef0f0', madera: '#eef0f0', dentro: '#e9ecec', claro: true, luz: true, vidrio: true, canto: true },
+  },
 };

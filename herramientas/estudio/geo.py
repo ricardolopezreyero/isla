@@ -220,6 +220,13 @@ class Terreno:
         self.claro[i0:i1, j0:j1] = np.maximum(self.claro[i0:i1, j0:j1], suave(c + 6, c - 2, dist))
         return h
 
+    def draga(self, e, n, mira, medio, agua, r_in=9.0, r_out=25.0):
+        """Baja el fondo del mar alrededor de un barco: la franja de `medio` metros a cada lado de (e, n), con talud suave. Nunca toca la playa."""
+        a = np.radians(mira); u = np.array([np.sin(a), np.cos(a)]) * medio; rmax = medio + r_out + PASO
+        i0, i1, j0, j1 = (int(np.clip((v + MEDIA) / PASO, 0, self.k)) for v in (n - rmax, n + rmax + PASO, e - rmax, e + rmax + PASO))
+        H = self.H[i0:i1, j0:j1]; w = suave(r_out, r_in, _seg(self.E[i0:i1, j0:j1], self.N[i0:i1, j0:j1], (e - u[0], n - u[1]), (e + u[0], n + u[1]))) * (H < 0)
+        self.H[i0:i1, j0:j1] = np.minimum(H, H * (1 - w) - agua * w)
+
     def alt(self, e, n):
         """Altura bilineal en (e, n); acepta escalares o arreglos."""
         return self._bil(self.H, e, n)

@@ -22,12 +22,14 @@ export const DE_SIEMPRE = [
   ['aguila', 1, [[8.5, 12], [13.4, 17.3]], 'gira', 48, 0, 'suelta'],
 ];
 /**
- * Las que se suman para la hora grande: [especie, cuántas, minutos antes de las 15:33 en que empiezan a subir, minutos después en que baja la última, radio y alto de su vuelta, formación].
+ * Las que se suman para la hora grande: [especie, cuántas, minutos antes de las 15:33 en que empiezan a subir, minutos después en que baja la última,
+ *   ancho de su vuelta y alto (metros), formación, a cuántos metros al frente de quien mira la dan, y hacia qué lado (grados, + a la derecha)].
  * Suben y bajan de una en una: la última que sube lo hace justo antes de las 15:33 y la primera que baja, justo después. Por eso el máximo es a esa hora y a ninguna otra.
+ * Las vueltas son óvalos atravesados en la vista: tres parvadas cerca (guacamayas, loros y pelícanos, entre 20 y 45 metros) y las demás en capas hacia el fondo.
  */
 export const DE_LAS_TRES_TREINTA_Y_TRES = [
-  ['garza', 9, 33, 27, 64, 25, 've'], ['pelicano', 8, 31, 25, 82, 19, 'fila'], ['espatula', 12, 29, 26, 74, 33, 've'], ['fragata', 7, 28, 24, 66, 56, 'suelta'], ['guacamaya', 12, 26, 23, 46, 21, 'parejas'], ['gaviota', 13, 24, 22, 40, 16, 'suelta'],
-  ['tucan', 7, 22, 20, 52, 17, 'hilera'], ['loro', 14, 20, 19, 36, 19, 'nube'], ['aguila', 2, 18, 17, 88, 46, 'suelta'], ['loro', 14, 16, 15, 62, 28, 'nube'], ['golondrina', 30, 14, 12, 27, 11, 'enjambre'],
+  ['garza', 9, 33, 27, 34, 24, 've', 64, 10], ['pelicano', 8, 31, 25, 24, 15, 'fila', 38, -4], ['espatula', 12, 29, 26, 32, 25, 've', 58, -14], ['fragata', 7, 28, 24, 46, 44, 'suelta', 96, 10], ['guacamaya', 12, 26, 23, 17, 11, 'parejas', 28, 10], ['gaviota', 13, 24, 22, 38, 17, 'suelta', 56, 8],
+  ['tucan', 7, 22, 20, 21, 9, 'hilera', 38, -20], ['loro', 14, 20, 19, 15, 11, 'nube', 27, -13], ['aguila', 2, 18, 17, 40, 38, 'suelta', 90, -14], ['loro', 14, 16, 15, 36, 24, 'nube', 82, 20], ['golondrina', 30, 14, 12, 20, 9, 'enjambre', 27, 0],
 ];
 
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)), suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };

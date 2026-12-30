@@ -113,7 +113,7 @@ export class Multitud {
     for (const o of personas) {
       if (!o.visible || !o.obj) continue;
       this.lote.setGeometryIdAt(o.fila, this.geo.get(o.cuerpo + (o.d2 < fina * fina ? '.0' : '.1')));
-      const d = Math.sqrt(o.d2) - (o.completo ? 3 : 0) - (o.atento ? 100 : 0);       // con holgura para no ir y venir; con quien platicas, siempre completo
+      const d = Math.sqrt(o.d2) - (o.completo ? 3 : 0) - (o.atento ? 100 : 0) + (o.hasta ? 13 : 0);       // con holgura para no ir y venir; con quien platicas, siempre completo; la tripulación de los yates (trae `hasta`), a menos de 11 m
       if (d < hasta + 22) cerca.push([d, o]);
     }
     cerca.sort((a, b) => a[0] - b[0]);
