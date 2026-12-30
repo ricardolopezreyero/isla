@@ -3,7 +3,8 @@
 //   · riscos oscuros y mojados metidos en el mar al pie de los acantilados, con su espuma;
 //   · puntas de piedra que rematan las playas de las villas (nunca la playa principal, la marina ni la pista);
 //   · peñas en la orilla frente a algunas villas, como en la foto de referencia;
-//   · afloramientos con musgo en la selva y bloques sueltos en la ladera del volcán;
+//   · afloramientos con musgo y derrumbes: nacen donde la ladera se para, y lo suelto rueda cuesta abajo;
+//   · bajo el agua, pedregales al pie de las paredes y arcos de roca (lista ARCOS);
 //   · cantos rodados decorativos junto a las calles del jardín.
 // Las formas salen de una esfera tallada con planos de corte (caras de fractura) y un poco de relieve; todas las
 // rocas de una zona se hornean en UNA malla. Las grandes estorban el paso y se pueden pisar.
@@ -14,6 +15,7 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 import { D, altura, pol } from '../nucleo/datos.js';
 import { pixeles } from '../nucleo/red.js';
 import { material } from '../materiales/materiales.js';
+import { deBoca } from '../mar/fondo_traza.js';
 
 function azarDe(semilla) {
   let s = semilla >>> 0 || 1;
@@ -50,6 +52,9 @@ function forma(semilla, detalle, { cortes = 6, tapas = 0, hondo = [0.5, 0.85], r
 }
 
 
+/** Arcos de roca bajo el agua: [e, n, rumbo de pata a pata, ancho, alto, grueso] en metros. */
+const ARCOS = [[168, -1630, 80, 11, 6.5, 2.0], [96, -1650, 100, 9, 5.5, 1.7], [1160, -1318, 70, 10, 5.0, 1.8], [-1852, 270, 10, 10, 3.9, 1.6]];
+
 export async function monta(mundo) {
   const [mk, sv] = await Promise.all([pixeles('./datos/mascaras.png'), pixeles('./datos/selva.png')]);
   const { media } = D.meta, lado = 2 * media, cal = mundo.calidad.nombre, menos = cal === 'baja' ? 0.6 : cal === 'media' ? 0.8 : 1;
@@ -83,6 +88,7 @@ export async function monta(mundo) {
   const cercaMuelle = (e, n) => muelles.some(p => (p.e - e) ** 2 + (p.n - n) ** 2 < 150 * 150);
 
   // ── Horneado: todas las rocas de una celda de 520 m van a una sola malla ─────────────────────
+  const VE_FONDO = 190;                                                        // hasta dónde se ven las piedras del fondo (m): más allá las tapa el agua
   const CELDA = 520, lotes = new Map(), choque = { p: [], n: 0 }, piedras = [], espumas = [];
   const m4 = new THREE.Matrix4(), m3 = new THREE.Matrix3(), q4 = new THREE.Quaternion(), eu = new THREE.Euler(), v = new THREE.Vector3(), nn = new THREE.Vector3(), esc = new THREE.Vector3();
   const cuenta = { risco: 0, bloque: 0, canto: 0, guijarro: 0 };
@@ -91,12 +97,12 @@ export async function monta(mundo) {
    * Pone una roca. (e, n) mapa; yc centro; sx, sy, sz semiejes; tono [r, g, b]; musgo 0–1 (verde en lo que mira arriba).
    * choca: también estorba el paso y se puede pisar.
    */
-  function pon(tipo, e, n, yc, sx, sy, sz, { giro = r() * 6.283, vuelco = 0.22, tono = [1, 1, 1], musgo = 0, choca = false } = {}) {
+  function pon(tipo, e, n, yc, sx, sy, sz, { giro = r() * 6.283, vuelco = 0.22, tono = [1, 1, 1], musgo = 0, choca = false, fondo = false } = {}) {
     const fs = FORMAS[tipo], F = fs[Math.floor(r() * fs.length)];
     m4.compose(v.set(e, yc, -n), q4.setFromEuler(eu.set((r() - 0.5) * 2 * vuelco, giro, (r() - 0.5) * 2 * vuelco, 'YXZ')), esc.set(sx, sy, sz));
     m3.getNormalMatrix(m4);
-    const k = Math.floor(e / CELDA) * 4096 + Math.floor(n / CELDA);
-    let L = lotes.get(k); if (!L) lotes.set(k, L = { p: [], n: [], u: [], c: [] });
+    const lado = fondo ? CELDA / 2 : CELDA, ce = Math.floor(e / lado), cn = Math.floor(n / lado), k = (fondo ? 'f' : '') + ce + ',' + cn;
+    let L = lotes.get(k); if (!L) lotes.set(k, L = { p: [], n: [], u: [], c: [], fondo, e: (ce + 0.5) * lado, ne: (cn + 0.5) * lado });
     const t0 = 0.86 + r() * 0.28, P = [0, 0, 0, 0, 0, 0, 0, 0, 0], N = [0, 0, 0, 0, 0, 0, 0, 0, 0];
     for (let i = 0; i < F.nv; i += 3) {
       let fx = 0, fy = 0, fz = 0;
@@ -123,6 +129,7 @@ export async function monta(mundo) {
     }
   }
   const BASALTO = () => { const k = 0.52 + r() * 0.2; return [k * 0.84, k * 0.93, k * 1.02]; };
+  const FONDO = () => { const k = 0.50 + r() * 0.22; return [k * 0.52, k * 0.94, k * 0.86]; };      // piedra con costra viva; el agua se come el rojo
   const CLARA = () => { const k = 0.95 + r() * 0.3; return [k, k * 0.95, k * 0.86]; };
 
   /** Risco que sale del mar: base en el fondo, `sobre` metros fuera del agua. Devuelve su radio a flor de agua. */
@@ -211,21 +218,47 @@ export async function monta(mundo) {
     guijarros(be - s * 2, bn - c * 2, 6, 5, BASALTO);
   });
 
-  // ── 3) Tierra adentro: afloramientos con musgo en la selva y bloques en la ladera del volcán ──
+  // ── 3) Tierra adentro: afloramientos con musgo y derrumbes donde la ladera se para ───────────
+  const cuesta = (e, n) => { const x = (altura(e + 5, n) - altura(e - 5, n)) / 10, y = (altura(e, n + 5) - altura(e, n - 5)) / 10; return [x, y, Math.hypot(x, y)]; };      // hacia dónde sube y cuánto
   const PASO_S = 72;
   for (let n = -media + 120; n < media - 120; n += PASO_S) for (let e = -media + 120; e < media - 120; e += PASO_S) {
     r.en(e, n);
-    const ce = e + (r() - 0.5) * PASO_S, cn = n + (r() - 0.5) * PASO_S, h = altura(ce, cn);
-    if (h < 7) continue;
+    let ce = 0, cn = 0, gx = 0, gy = 0, pe0 = -1;
+    for (let i = 0; i < 4; i++) { const a = e + (r() - 0.5) * PASO_S, b = n + (r() - 0.5) * PASO_S, [x, y, p] = cuesta(a, b); if (p > pe0) { ce = a; cn = b; gx = x; gy = y; pe0 = p; } }      // de cuatro lugares, el más parado
+    const h = altura(ce, cn);
+    if (h < 4) continue;
     const ro = roca(ce, cn), se = selva(ce, cn), alto = h > 170;
     if (jardin(ce, cn) > 0.25 || arena(ce, cn) > 0.2) continue;
-    if (r() > (ro > 0.4 ? 0.5 : alto ? 0.36 : se > 0.4 ? 0.2 : 0.07) * menos) continue;
+    if (r() > (ro > 0.4 ? 0.30 : 0.05) * menos + Math.max(0, Math.min(1, (pe0 - 0.16) / 0.45)) * (alto ? 0.42 : 0.50) * menos) continue;
     if (enPieza(ce, cn, 12) || distCalle(ce, cn) < 5 || enVedado(ce, cn, 6)) continue;
     const m = 2 + (r() * 3 | 0), grande = (alto || ro > 0.4 ? 1.3 : 0.9) + r() * 1.5, musgo = alto ? 0.25 : 0.85, tono = () => { const k = 0.62 + r() * 0.25; return [k, k * 0.97, k * 0.92]; };
     for (let i = 0; i < m; i++) {
-      const a = r() * 6.283, d = i ? grande * (0.9 + r() * 1.6) : 0, pe = ce + Math.cos(a) * d, pn = cn + Math.sin(a) * d, rad = i ? 0.35 + r() * grande * 0.55 : grande;
-      if (enVedado(pe, pn, rad)) continue;
+      const a = r() * 6.283, d = i ? grande * (0.9 + r() * 1.6) : 0, rueda = i ? (2 + r() * 13) * Math.min(1, pe0 * 2.2) / Math.max(pe0, 0.05) : 0, pe = ce + Math.cos(a) * d - gx * rueda, pn = cn + Math.sin(a) * d - gy * rueda, rad = i ? 0.35 + r() * grande * 0.55 : grande;      // lo suelto acaba ladera abajo
+      if (enVedado(pe, pn, rad) || (i && (enPieza(pe, pn, 3) || distCalle(pe, pn) < 2))) continue;
       peña(rad > 0.6 ? 'bloque' : 'guijarro', pe, pn, rad, { tono: tono(), musgo, sale: 0.3 + r() * 0.3, vuelco: 0.35 });
+    }
+  }
+
+  // ── 3b) Bajo el agua: pedregales al pie de las paredes ───────────────────────────────────────
+  for (let n = -media + 60; n < media - 60; n += 56) for (let e = -media + 60; e < media - 60; e += 56) {
+    r.en('fondo', e, n);
+    let ce = 0, cn = 0, gx = 0, gy = 0, p0 = -1;
+    for (let i = 0; i < 4; i++) { const a = e + (r() - 0.5) * 56, b = n + (r() - 0.5) * 56, [x, y, p] = cuesta(a, b); if (p > p0) { ce = a; cn = b; gx = x; gy = y; p0 = p; } }
+    const h = altura(ce, cn);
+    if (h > -5 || h < -34 || p0 < 0.24 || r() > 0.42 * menos || deBoca(ce, -cn) < 60 || cercaMuelle(ce, cn)) continue;
+    const m = 2 + (r() * 3 | 0), g = 0.9 + r() * r() * 2.6;
+    for (let i = 0; i < m; i++) {
+      const baja = 3 + r() * 11, a = r() * 6.283, d = i * g * 0.7, pe = ce - gx / p0 * baja + Math.cos(a) * d, pn = cn - gy / p0 * baja + Math.sin(a) * d;
+      peña('bloque', pe, pn, i ? 0.4 + r() * g * 0.6 : g, { tono: FONDO(), sale: 0.3 + r() * 0.25, vuelco: 0.4, fondo: true });
+    }
+  }
+  // Arcos: dos patas y un lomo de bloques encajados; se pasa nadando por debajo
+  for (const [ae, an, rumbo, ancho, alto, grueso] of ARCOS) {
+    r.en('arco', ae, an);
+    const a = rumbo * Math.PI / 180, dx = Math.sin(a), dn = Math.cos(a), h0 = altura(ae - dx * ancho / 2, an - dn * ancho / 2), h1 = altura(ae + dx * ancho / 2, an + dn * ancho / 2), N = 16;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, t = Math.max(0, Math.min(Math.PI, Math.PI * u + (r() - 0.5) * 0.08)), x = -Math.cos(t) * ancho / 2, y = Math.pow(Math.max(0, Math.sin(t)), 0.72) * alto, g = grueso * (1.15 - 0.42 * Math.sin(t)) * (0.85 + r() * 0.3), w = (r() - 0.5) * 0.7;
+      pon('risco', ae + dx * x + dn * w, an + dn * x - dx * w, h0 + (h1 - h0) * u + y, g * 1.05, g * 0.95, g * (1.0 + r() * 0.3), { giro: a + r() * 0.6, vuelco: 0.3, tono: FONDO(), choca: true, fondo: true });
     }
   }
 
@@ -257,12 +290,14 @@ export async function monta(mundo) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, rMoj * 0.85);');
   };
   mat.customProgramCacheKey = () => 'roca-mojada';
+  const hondas = [];                                                           // lo del fondo del mar: sólo se dibuja de cerca y casi a flor de agua, y no da sombra
   for (const L of lotes.values()) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(L.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.n, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(L.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(L.c, 3));
     g.computeBoundingSphere();
-    const malla = new THREE.Mesh(g, mat); malla.castShadow = true; malla.receiveShadow = true; malla.matrixAutoUpdate = false;
+    const malla = new THREE.Mesh(g, mat); malla.castShadow = !L.fondo; malla.receiveShadow = true; malla.matrixAutoUpdate = false;
+    if (L.fondo) { malla.visible = false; hondas.push({ malla, x: L.e, z: -L.ne }); }
     grupo.add(malla);
   }
   if (choque.n) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(choque.p, 3)); mundo.colisiones.agrega(g); }
@@ -315,6 +350,7 @@ export async function monta(mundo) {
   return {
     piedras, total, cuenta,
     actualiza(dt, t) {
+      const p = mundo.camara.position; for (let i = 0; i < hondas.length; i++) { const o = hondas[i]; o.malla.visible = p.y < 25 && Math.max(Math.abs(p.x - o.x), Math.abs(p.z - o.z)) < CELDA / 4 + VE_FONDO; }
       if (espuma) { espuma.material.uniforms.uT.value = t; if (mundo.amb.luzAgua) espuma.material.uniforms.uLuz.value.copy(mundo.amb.luzAgua); }
     },
   };

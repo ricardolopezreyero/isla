@@ -32,9 +32,13 @@ Las rutas de JavaScript son dentro de `web/mundo/js/`; las de Python, dentro de 
 | Cambiar o agregar un camino | una línea de `caminos` en `data/mundo.json` | `python3 herramientas/mundo.py rehaz` |
 | Saber cómo se llama algo | — | `python3 herramientas/mundo.py lista villa` |
 | Cambiar la forma de la isla | `estudio/geo.py` | `python3 herramientas/mundo.py rehaz` |
+| **Cambiar el relieve** (lomas, barrancas, repisas, lava, dunas; terrazas, canales, cordones y pináculos del mar) | la tabla `AJUSTE` de `estudio/relieve.py`, en metros. Listas: `COLADAS` y `PINACULOS` | `python3 herramientas/mundo.py rehaz` |
+| Cómo se junta el relieve con un edificio o un camino | en `AJUSTE`: `talud`, `terraza`, `camino`, `corte` | `python3 herramientas/mundo.py rehaz` |
+| Un arco de roca bajo el agua | una línea de `ARCOS` en `suelo/capa_rocas.js` | nada |
 
-`rehaz` tarda unos 10 segundos. Avisa si algo quedó encimado, si un camino atraviesa un muro o si una pieza cayó al mar.
-El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto de camino escrito `["lobby", 0, -17.5]` está
+`rehaz` tarda unos 10 segundos (la primera vez después de tocar el relieve o `geo.py`, de 1 a 3 minutos: talla la isla con agua y derrumbes, y lo guarda en `herramientas/.cache`). Avisa si algo quedó encimado, si un camino atraviesa un muro o si una pieza cayó al mar.
+También avisa si algo flota o queda enterrado, si un yate se queda sin agua y si un camino queda muy parado (más de 20 %), ladeado o con escalón.
+El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. El relieve natural se pone al último, entre lo construido: bajo una pieza nunca cambia nada. Un punto de camino escrito `["lobby", 0, -17.5]` está
 **amarrado**: si el lobby se mueve, el camino lo sigue. Un punto `[1200, -45]` es fijo.
 
 ### Edificios, muebles y objetos

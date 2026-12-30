@@ -39,14 +39,16 @@ function despliega(b, k) {
   return a;
 }
 
-/** Altura del terreno (m) en coordenadas de mapa, bilineal. */
+/** Altura del terreno (m) en coordenadas de mapa: sobre los mismos dos triángulos con que se dibuja cada celda (terreno.js), así nada flota ni se hunde donde hay relieve. */
 export function altura(e, n) {
   const { media, paso } = D.meta, k = D.k;
   let fe = (e + media) / paso, fn = (n + media) / paso;
   if (fe < 0) fe = 0; else if (fe > k - 1.001) fe = k - 1.001;
   if (fn < 0) fn = 0; else if (fn > k - 1.001) fn = k - 1.001;
   const j = fe | 0, i = fn | 0, te = fe - j, tn = fn - i, H = D.H, a = i * k + j;
-  return H[a] * (1 - te) * (1 - tn) + H[a + 1] * te * (1 - tn) + H[a + k] * (1 - te) * tn + H[a + k + 1] * te * tn;
+  const b = H[a + 1], c = H[a + k];
+  if (te + tn <= 1) return H[a] + te * (b - H[a]) + tn * (c - H[a]);
+  const d = H[a + k + 1]; return d + (1 - te) * (c - d) + (1 - tn) * (b - d);
 }
 
 /** Altura en coordenadas de three.js (x, z). */
