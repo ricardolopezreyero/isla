@@ -479,7 +479,7 @@ export const CUADROS = {k};
 export const LUZ = [{f(luz)}];
 export const METAL = [{f(metal)}];
 // El centro de dos cuadros, para lo que arma la web: el cubierto y el bocado (capa_platillos.js)
-export const SITIO = {json.dumps({n: [round((CELDAS[n][0] + CELDAS[n][2] / 2) / LADO, 5), round((CELDAS[n][1] + CELDAS[n][2] / 2) / LADO, 5)] for n in ("acero", "lisa")})};
+export const SITIO = {json.dumps({n: [round((CELDAS[n][0] + CELDAS[n][2] / 2) / LADO, 5), round((CELDAS[n][1] + CELDAS[n][2] / 2) / LADO, 5)] for n in ("acero", "miga")})};
 """)
 
 

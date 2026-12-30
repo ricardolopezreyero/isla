@@ -4,6 +4,7 @@
 // Lo que hace que se antoje:
 //   · jugo: donde lo hay, la superficie brilla y el relieve se llena, como cuando escurre;
 //   · luz que se mete: queso, fruta, pescado y pan no se ven opacos; la orilla y la sombra se encienden con su propio color (tabla LUZ, por celda);
+//   · balance de blancos: a la sombra el cielo pinta todo de azul; aquí se le quita más de la mitad, y el lado oscuro se rellena, como con el cartón blanco de quien retrata comida;
 //   · nada de reflejo en las grietas: ahí manda la sombra propia, y por eso no parece plástico.
 // Es barato: una lectura de más por punto y nada que ordenar ni que transparentar.
 import * as THREE from 'three';
@@ -27,9 +28,11 @@ export function platillo() {
       .replace('#include <opaque_fragment>', `{ float aC = max( vColor.r, max( vColor.g, vColor.b ) ), cC = pow( 1.0 - clamp( dot( normal, normalize( vViewPosition ) ), 0.0, 1.0 ), 2.0 );
         outgoingLight -= ( reflectedLight.indirectSpecular ) * max( 1.0 - smoothstep( 0.02, 0.45, aC ), 0.6 * jugo ) * ( 1.0 - celdaC.g );
         vec3 luzC = ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) / max( diffuseColor.rgb, vec3( 0.03 ) ); float lC = min( dot( luzC, vec3( 0.333 ) ), 4.0 );
-        outgoingLight += diffuseColor.rgb * mix( vec3( 1.0 ), diffuseColor.rgb / max( 0.05, max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) ), 0.7 ) * lC * celdaC.r * ( 0.16 + 0.55 * cC ); }
+        outgoingLight += diffuseColor.rgb * mix( vec3( 1.0 ), diffuseColor.rgb / max( 0.05, max( diffuseColor.r, max( diffuseColor.g, diffuseColor.b ) ) ), 0.7 ) * lC * celdaC.r * ( 0.16 + 0.55 * cC );
+        vec3 cieloC = reflectedLight.indirectDiffuse / max( diffuseColor.rgb, vec3( 0.02 ) ); float cielC = dot( cieloC, vec3( 0.3, 0.55, 0.15 ) ); outgoingLight += ( vec3( 1.05, 1.0, 0.92 ) * cielC * ( 1.0 + 1.6 * ( 1.0 - smoothstep( 0.0, 0.55, cielC ) ) ) - cieloC ) * diffuseColor.rgb * 0.6;
+        outgoingLight += ( vec3( dot( reflectedLight.indirectSpecular, vec3( 0.3, 0.55, 0.15 ) ) ) - reflectedLight.indirectSpecular ) * 0.5 * ( 1.0 - celdaC.g ); }
         #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => 'platillo2';
+  m.customProgramCacheKey = () => 'platillo4';
   return m;
 }

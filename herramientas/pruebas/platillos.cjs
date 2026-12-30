@@ -18,7 +18,7 @@ const { puestos } = JSON.parse(fs.readFileSync(path.join(WEB, 'modelos/objetos/u
 if (ids.length < 45) mal.push(`sólo hay ${ids.length} platos`); console.log(`${ids.length} platos × 5 estados · ${Object.keys(donde).length} tienen lugar propio en ${new Set(Object.values(donde).flatMap(s => [...s])).size} conjuntos`);
 
 (async () => {
-  const { pagina, cierra, errores } = await abre({ consulta: 'solo=terreno,edificios,lejos,playa,objetos,yo,usos,platillos&calidad=media&captura=1&hora=13', ancho: 320, alto: 180, tope: 600000 });
+  const { pagina, cierra, errores } = await abre({ consulta: 'solo=terreno,edificios,lejos,playa,objetos,yo,sonido,usos,platillos&calidad=media&captura=1&hora=13', ancho: 320, alto: 180, tope: 600000 });
   const r = await pagina.evaluate(async () => {
     const nada = () => mundo.camara.updateMatrixWorld(); mundo.renderer.render = nada; if (mundo.revelado) mundo.revelado.dibuja = nada; mundo.corre(false);
     const P = mundo.capas.platillos, O = mundo.capas.objetos, L = P.lote, j = mundo.jugador, V = mundo.THREE.Vector3, mal = [], ya = t => new Promise(r => setTimeout(r, t)), dt = 0.1;

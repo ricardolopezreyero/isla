@@ -200,7 +200,7 @@ def puesto_servido_casual(c, var):
           donde="centro de las mesas para cuatro que están comiendo")
 def centro_servido(c, var):
     if var == "A":                                             # pan, vino y agua
-        c.pon("panera", 0.0, 0.1, 0, rz=20)
+        c.pon("panera", 0.0, 0.08, 0, rz=30, s=0.85)
         c.pon("botella_vino_tinto", -0.12, -0.06, 0, rz=200)
         c.pon("botella_agua_mesa", 0.12, -0.07, 0, rz=140)
         c.pon("vela_votiva", 0.0, -0.05, 0)
@@ -208,7 +208,7 @@ def centro_servido(c, var):
     elif var == "B":                                           # a la mexicana
         c.pon("guacamole", 0.02, 0.1, 0, rz=30, s=0.8)
         c.pon("salsas_mesa", 0.02, -0.12, 0, rz=8)
-        c.pon("canasta_totopos", -0.18, -0.06, 0, rz=180, s=0.8)
+        c.pon("canasta_totopos", -0.17, 0.0, 0, rz=90, s=0.7)
         c.pon("vela_votiva", 0.16, 0.0, 0)
         c.pon("botella_salsa", 0.2, 0.09, 0, rz=60)
     elif var == "D":                                           # paella al centro, para compartir
@@ -225,11 +225,11 @@ def centro_servido(c, var):
 def centro_servido_dos(c, var):
     c.pon("vela_votiva", 0, 0.0, 0)
     if var == "A":
-        c.pon("panera", 0.0, 0.2, 0, rz=90, s=0.9)
+        c.pon("panera", 0.0, 0.24, 0, rz=90, s=0.75)
         c.pon("botella_vino_tinto", 0.0, -0.15, 0, rz=250)
         c.pon("botella_agua_mesa", 0.02, -0.27, 0, rz=100)
     else:
-        c.pon("guacamole", 0.0, 0.19, 0, s=0.9)
+        c.pon("guacamole", 0.0, 0.2, 0, s=0.8)
         c.pon("salsas_mesa", 0.0, -0.2, 0, rz=90)
 
 
@@ -261,7 +261,7 @@ def centro_casual(c, var):
     elif var == "B":
         c.pon("cubeta_cervezas", 0, 0.02, 0, s=0.85)
         c.pon("plato_limones", 0.0, -0.17, 0)
-        c.pon("botanero", 0.15, 0.1, 0)
+        c.pon("botanero", 0.09, 0.18, 0, rz=90, s=0.85)
     else:
         c.pon("florero_mesa", 0, 0.02, 0)
         c.pon("vela_votiva", 0.1, -0.06, 0)
@@ -497,7 +497,7 @@ def puesto_desayuno(c, var):
     c.pon(plato, 0, 0, 0, rz=15)
     c.pon("tenedor_mesa", -0.19, -0.035, 0, rz=3); c.pon("cuchillo_mesa", 0.19, -0.02, 0, rz=-2)
     c.pon("cafe_servido", 0.17, 0.15, 0, rz=30)
-    c.pon("limonada" if var in "AB" else "copa_agua_servida", 0.06, 0.21, 0)
+    c.pon("limonada" if var in "AB" else "copa_agua_servida", 0.19, 0.26, 0)
     c.pon("servilleta_doblada", -0.27, -0.03, 0, s=0.9)
 
 

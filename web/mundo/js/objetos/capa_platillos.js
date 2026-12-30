@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { tabla } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
 import { sorteo } from '../nucleo/sorteo.js';
-import { haz, haciendo } from '../gente/gestos.js';
+import { haz, haciendo, suelta as baja } from '../gente/gestos.js';
 import { material } from '../materiales/materiales.js';
 import { SITIO } from '../materiales/comida_tabla.js';
 import { LotePlatillos } from './platillos_lote.js';
@@ -50,11 +50,11 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Qua
 
 /** El tenedor con su bocado (o el bocado solo, si eso se come con la mano): una malla, y sólo mientras le das la mordida. */
 function creaBocado() {
-  const P = [], N = [], U = [], C = [], I = [], a = SITIO.acero, l = SITIO.lisa;
+  const P = [], N = [], U = [], C = [], I = [], a = SITIO.acero, l = SITIO.miga;
   const caja = (x, y, z, w, h, d, uv, gira = 0) => { const g = new THREE.BoxGeometry(w, h, d).rotateX(gira).translate(x, y, z), n = P.length / 3; P.push(...g.attributes.position.array); N.push(...g.attributes.normal.array); for (let i = 0; i < 24; i++) { U.push(...uv); C.push(1, 1, 1, 0.1); } for (const i of g.index.array) I.push(i + n); };
   caja(0, 0.013, 0.145, 0.009, 0.0026, 0.115, a, 0.05); caja(0, 0.009, 0.072, 0.006, 0.0026, 0.05, a, 0.12); caja(0, 0.0035, 0.040, 0.021, 0.0022, 0.020, a, 0.22); for (const x of [-0.0085, -0.0028, 0.0028, 0.0085]) caja(x, 0.002, 0.012, 0.0024, 0.0020, 0.042, a, -0.06);
-  const cubierto = I.length, b = new THREE.IcosahedronGeometry(0.0145, 3), q = b.attributes.position, n0 = P.length / 3;
-  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = 1 + 0.16 * Math.sin(x * 420 + 1) * Math.cos(z * 380) + 0.10 * Math.sin(y * 610 + z * 300); P.push(x * 1.15 * k, y * 0.72 * k + 0.006, z * k + 0.004); N.push(x / 0.0145, y / 0.0145, z / 0.0145); U.push(...l); const s = 0.82 + 0.18 * Math.sin(x * 700 + y * 500); C.push(s, s, s, 0.75); I.push(n0 + i); }
+  const cubierto = I.length, b = new THREE.IcosahedronGeometry(0.0145, 4), q = b.attributes.position, n0 = P.length / 3;
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), k = 1 + 0.13 * Math.sin(x * 420 + 1) * Math.cos(z * 380) + 0.09 * Math.sin(y * 610 + z * 300) + 0.05 * Math.sin(x * 1100 + z * 900); P.push(x * 1.15 * k, y * 0.72 * k + 0.006, z * k + 0.004); N.push(x / 0.0145, y / 0.0145, z / 0.0145); U.push(l[0] + x * 3, l[1] + (z + y) * 2.4); const s = 0.80 + 0.20 * Math.sin(x * 700 + y * 500); C.push(s, s, s, 0.22); I.push(n0 + i); }
   const g = new THREE.BufferGeometry().setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Uint8BufferAttribute(C.map(v => v * 255), 4, true));
   const base = g.attributes.color.array.slice(), m = new THREE.Mesh(g, material('platillo')); Object.assign(m, { name: 'platillos:bocado', visible: false, frustumCulled: false, castShadow: false, matrixAutoUpdate: false }); m.raycast = () => {};
   m.userData.pinta = c => { const k = g.attributes.color; for (let i = n0; i < k.count; i++) { k.array[i * 4] = base[i * 4] * c.r; k.array[i * 4 + 1] = base[i * 4 + 1] * c.g; k.array[i * 4 + 2] = base[i * 4 + 2] * c.b; } k.needsUpdate = true; };
@@ -129,10 +129,10 @@ export async function monta(mundo) {
   /** Del plato a la boca: baja, pica (justo cuando cambia el plato), sube y desaparece. `u` = avance de la mordida (0 a 1). */
   function enMano(s, u) {
     const tenedor = !carta[s.que].mano, sentado = capas.yo?.sentado, pica = tramo(u, 0, 0.30), sube = tramo(u, 0.50, 0.72), va = tramo(u, 0.84, 1), lleva = u > 0.47 && u < 0.80;
-    _w.set(jugador.pos.x, jugador.pos.y + (sentado ? 1.16 : jugador.ojos), jugador.pos.z); _e.set(jugador.incl, -jugador.rumbo, 0); _q.setFromEuler(_e);          // los ojos en este mismo cuadro: la cámara se acomoda después que las capas
+    _w.set(jugador.pos.x, jugador.pos.y + (jugador.libre ? 0 : sentado ? 1.16 : jugador.ojos), jugador.pos.z); _e.set(jugador.incl, -jugador.rumbo, 0); _q.setFromEuler(_e);          // los ojos en este mismo cuadro: la cámara se acomoda después que las capas
     _v.set(0.17, -0.20, -0.34).applyQuaternion(_q).add(_w); _p.copy(s.pos); _p.y += Math.min(0.08, carta[s.que].caja[5] * s.esc * 0.8); _s.subVectors(_w, s.pos).setY(0).setLength(0.05); _p.add(_s);
-    _v.lerp(_p, pica); _v.y += 0.06 * Math.sin(Math.PI * pica); _s.set(0.015, -0.085, -0.20).applyQuaternion(_q).add(_w); _v.lerp(_s, sube); _v.y -= 0.35 * va;
-    _e.set(-0.75 + 0.55 * sube, -jugador.rumbo + 0.35 * (1 - sube), 0.12); _q2.setFromEuler(_e); const k = tenedor ? 1 : 1.9;
+    _v.lerp(_p, pica); _v.y += 0.06 * Math.sin(Math.PI * pica); _s.set(0.015, -0.115, -0.25).applyQuaternion(_q).add(_w); _v.lerp(_s, sube); _v.y -= 0.35 * va;
+    _e.set(-0.75 + 0.55 * sube, -jugador.rumbo + 0.35 * (1 - sube), 0.12); _q2.setFromEuler(_e); const k = tenedor ? 0.85 : 0.95;
     bocado.visible = tenedor ? u > 0.02 && u < 0.98 : lleva; bocado.userData.trozos(tenedor, lleva); bocado.matrix.compose(_v, _q2, _s.set(k, k, k)); bocado.matrixWorldNeedsUpdate = true;
     if (sono < 1 && u > 0.40) { sono = 1; if (tenedor) toca('cubierto', s.pos, 0.3); } if (sono < 2 && u > 0.76) { sono = 2; toca('mordida', _w, 0.45); }
   }
@@ -173,29 +173,29 @@ export async function monta(mundo) {
   }
   const pasa = (T, fase) => { T.fase = fase; T.t = 0; T.fallas = 0; T.dejo = false; }, mira = (T, p) => { T.o.giro = T.o.giro0 = Math.atan2(p.x - T.o.pos.x, p.z - T.o.pos.z); T.o.anda = false; };
   /** El plato entre la mesa (0) y las manos de quien lo lleva (1). */
-  function entre(T, u) { const { o, s } = T; matriz(s).decompose(_p, _q, _s); _q2.setFromAxisAngle(Y, o.obj?.rotation.y ?? o.giro); _v.set(0.02, 1.06, 0.36).applyQuaternion(_q2).add(o.pos); _p.lerp(_v, u); _p.y += 0.08 * Math.sin(Math.PI * u); _q.slerp(_q2, u); lote.mueve(T.h, _m.compose(_p, _q, _s)); }
+  function entre(T, u) { const { o, s } = T; matriz(s).decompose(_p, _q, _s); _q2.setFromAxisAngle(Y, o.obj?.rotation.y ?? o.giro); _v.set(0.02, 1.11, 0.36).applyQuaternion(_q2).add(o.pos); _p.lerp(_v, u); _p.y += 0.08 * Math.sin(Math.PI * u); _q.slerp(_q2, u); lote.mueve(T.h, _m.compose(_p, _q, _s)); }
   function suelta(T) {
-    const { o, s } = T; if (T.h) { lote.quita(T.h); T.h = null; } if (s.tarea === T) { s.tarea = null; s.ofrece = null; if (s.c.quien === o) consumos.recoge(s.c, null); } o.mandado = null;
+    const { o, s } = T; if (T.h) { lote.quita(T.h); T.h = null; } baja(o); if (s.tarea === T) { s.tarea = null; s.ofrece = null; if (s.c.quien === o) consumos.recoge(s.c, null); } o.mandado = null;
     if (o.modo === 'acompana') { o.anda = false; if (T.modo === 'camina' && T.ruta && gente.alPaseo(o, T.ruta, T.ss, T.dir, T.lado)) return; gente.mueve(o, T.casa, 180 - THREE.MathUtils.radToDeg(T.giro), 'pie'); }
   }
   function mandado(T, dt) {
     const { o, s } = T, c = s.c; T.t += dt; T.total += dt; if (o.modo !== 'acompana' || o.mandado !== T) { suelta(T); return false; } if (o.atento && T.fase !== 'ofrece') { o.anda = false; return true; }
     if (T.h && T.lleva) entre(T, 1);
-    if (T.fallas > 7 || T.total > 80) { if (T.fase !== 'casa') { if (T.h) { lote.quita(T.h); T.h = null; } if (s.tarea === T) { s.tarea = null; s.ofrece = null; consumos.recoge(c, null); } pasa(T, 'casa'); T.total = 40; } else if (!o.visible || !seVe(o.pos) || T.total > 110) { suelta(T); return false; } }
+    if (T.fallas > 7 || T.total > 80) { if (T.fase !== 'casa') { if (T.h) { lote.quita(T.h); T.h = null; } baja(o); if (s.tarea === T) { s.tarea = null; s.ofrece = null; consumos.recoge(c, null); } pasa(T, 'casa'); T.total = 40; } else if (!o.visible || !seVe(o.pos) || T.total > 110) { suelta(T); return false; } }
     switch (T.fase) {
-      case 'va': case 'lleva': if (anda(T, T.meta, dt, 0.2) || Math.hypot(o.pos.x - s.pos.x, o.pos.z - s.pos.z) < 0.68) { mira(T, s.pos); pasa(T, T.fase === 'va' ? 'levanta' : 'pone'); haz(o, 'sirve'); } break;
+      case 'va': case 'lleva': if (anda(T, T.meta, dt, 0.2) || Math.hypot(o.pos.x - s.pos.x, o.pos.z - s.pos.z) < 0.68) { mira(T, s.pos); pasa(T, T.fase === 'va' ? 'levanta' : 'pone'); haz(o, 'lleva_pieza'); } break;
       case 'levanta':
         if (!T.dejo && T.t > 0.9) { T.dejo = true; if (!s.h || s.mia) { suelta(T); return false; } T.h = s.h; toca('cubierto', s.pos, 0.25); }
-        if (T.h && !T.lleva) { entre(T, tramo(T.t, 0.9, 1.7)); if (T.t > 1.7) { T.lleva = true; consumos.retira(c); consumos.recoge(c, o); haz(o, 'lleva_pieza'); } }
+        if (T.h && !T.lleva) { entre(T, tramo(T.t, 0.9, 1.7)); if (T.t > 1.7) { T.lleva = true; consumos.retira(c); consumos.recoge(c, o); } }
         if (T.t > 2.4) { if (c.otro !== undefined || s.gente) { if (c.otro === undefined) consumos.pide(c, sigueCon(s)); consumos.recoge(c, o); pasa(T, 'regresa'); } else if (jugador.pos.distanceToSquared(s.pos) < 36) { s.sug ??= sigueCon(s); s.ofrece = T; pasa(T, 'ofrece'); o.giro = o.giro0 = Math.atan2(jugador.pos.x - o.pos.x, jugador.pos.z - o.pos.z); dice([`«¿Le traigo algo más? Hoy está muy bueno: ${nombre(s.sug)}».`, `«¿Se le antoja otra cosa? Le recomiendo: ${nombre(s.sug)}».`]); } else pasa(T, 'regresa'); }
         break;
       case 'ofrece': if (c.otro !== undefined || T.t > 9) { s.ofrece = null; consumos.recoge(c, c.otro !== undefined ? o : null); pasa(T, 'regresa'); } break;
-      case 'regresa': if (anda(T, T.casa, dt, 0.35)) { if (T.h) { lote.quita(T.h); T.h = null; T.lleva = false; } if (c.otro !== undefined && c.quien === o) pasa(T, 'prepara'); else { s.tarea = null; pasa(T, 'casa'); } } break;
+      case 'regresa': if (anda(T, T.casa, dt, 0.35)) { if (T.h) { lote.quita(T.h); T.h = null; T.lleva = false; } baja(o); if (c.otro !== undefined && c.quien === o) pasa(T, 'prepara'); else { s.tarea = null; pasa(T, 'casa'); } } break;
       case 'prepara': if (T.t > 5) { s.que = c.otro; T.h = lote.pon(s.que, 0, s.m); T.lleva = true; haz(o, 'lleva_pieza'); pasa(T, 'lleva'); } break;
       case 'pone':
         if (T.h && T.t > 0.9) { T.lleva = false; entre(T, 1 - tramo(T.t, 0.9, 1.8)); }
-        if (!T.dejo && T.t > 1.8) { T.dejo = true; if (T.h) { lote.quita(T.h); T.h = null; } s.tarea = null; consumos.repone(c, c.otro); if (!s.gente) dice([`«${nombre(s.que)}. Buen provecho».`, '«Con cuidado, el plato viene caliente».', '«Que lo disfrute».']); }
-        if (T.t > 3) pasa(T, 'casa'); break;
+        if (!T.dejo && T.t > 1.8) { T.dejo = true; baja(o); if (T.h) { lote.quita(T.h); T.h = null; } s.tarea = null; consumos.repone(c, c.otro); if (!s.gente) dice([`«${nombre(s.que)}. Buen provecho».`, '«Con cuidado, el plato viene caliente».', '«Que lo disfrute».']); }
+        if (T.t > 3) { if (!s.gente) haz(o, 'reverencia'); pasa(T, 'casa'); } break;
       case 'casa': if (anda(T, T.casa, dt, 0.25)) { suelta(T); return false; } break;
     }
     return true;
@@ -213,7 +213,7 @@ export async function monta(mundo) {
   }
 
   // ── Qué hay cerca ────────────────────────────────────────────────────────────────────────────
-  const cerca = [], porPoner = [], lejos2 = N.lejos * N.lejos, orden = (a, b) => a.d2 - b.d2;
+  const cerca = [], vistos = [], porPoner = [], lejos2 = N.lejos * N.lejos, orden = (a, b) => a.d2 - b.d2;
   function anota(s, cam) {
     s.d2 = s.pos.distanceToSquared(cam); if (s.d2 > lejos2 * (s.h ? 1.25 : 1)) return;
     if (s.aSuHora && !aLaMesa && !s.mia && !s.tarea && (!s.h || s.d2 > 64)) return;                                                             // fuera de hora no hay plato (y no se esfuma si lo estás viendo)
@@ -232,7 +232,8 @@ export async function monta(mundo) {
     cerca.sort(orden); const cupo = N.cuantos - 4; for (let i = cupo; i < cerca.length; i++) cerca[i].turno = -1;                              // lo que no cabe es lo más lejano
     for (const s of puestas) if (s.turno !== turno && !s.mia && !s.tarea) { if (s.gente) { s.gente.suPlato = null; s.gente = null; } quita(s); }
     porPoner.length = 0; for (let i = Math.min(cupo, cerca.length) - 1; i >= 0; i--) { const s = cerca[i]; if (!s.h && s.c.estado !== 'retirado' && !s.tarea) porPoner.push(s); }      // al revés: se van sacando del final, que es lo más cercano
-    reparte(); atiende(); ofrece(); lote.reparte(cerca);
+    reparte(); atiende(); ofrece();
+    vistos.length = 0; for (const T of tareas) if (T.h) { T.d2 = T.o.pos.distanceToSquared(cam); vistos.push(T); } for (const s of cerca) if (s.h) vistos.push(s); if (tareas.length) vistos.sort(orden); lote.reparte(vistos);      // lo que va en las manos también se ve fino
   }
   /** La lista general de lo que se puede usar lleva sólo lo que está a la mano. */
   function ofrece() {
@@ -268,7 +269,7 @@ export async function monta(mundo) {
       const soplos = capas.usos?.soplos;
       for (const s of puestas) {
         const e = estadoDe(s.c); if (s.h.e !== e) lote.estado(s.h, e);
-        if (soplos && e < 3 && s.d2 < 9 && carta[s.que].vapor && (s.humo -= dt) <= 0) { s.humo = 0.55 + 0.5 * azarDe(s.id, soplos.i); const a = azarDe(s.id, soplos.i + 7) * 6.28; soplos.sopla('vapor', s.pos.x + 0.05 * Math.cos(a), s.pos.y + 0.05, s.pos.z + 0.05 * Math.sin(a), 0, 0.085, 0, 1.7, 0.035, 0); }
+        if (soplos && e < 3 && s.d2 < 9 && carta[s.que].vapor && (s.humo -= dt) <= 0) { s.humo = 0.08; const a = Math.floor(t / 2.6) * 2.4 + s.pos.x; soplos.sopla('humo', s.pos.x + 0.035 * Math.cos(a), s.pos.y + carta[s.que].caja[5] * s.esc * 0.8, s.pos.z + 0.035 * Math.sin(a), 0, 0.09, 0, 1.3, 0.016, 0); }      // una hebra delgada que cambia de lugar, no nubecitas
       }
       lote.actualiza(t);
     },

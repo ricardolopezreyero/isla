@@ -138,7 +138,8 @@ def villa_terraza_centro(c, var):
     _p(c, "mantel_largo", 0, 0, 0, rz=90)
     _p(c, "jarra_talavera", 0.42, 0.0, 0.003); _p(c, "farol_mimbre", 0, 0, 0.003, s=0.85); _p(c, "farol_mimbre", -0.95, 0, 0.003, s=0.7); _p(c, "farol_mimbre", 0.95, 0, 0.003, s=0.7)
     _p(c, "guacamole", -0.45, 0, 0.003, s=0.9)
-    c.pon({"A": "paella", "B": "pizza_lena", "C": "pesca_talla"}[var], 0.68, 0, 0.003, rz=90 if var == "C" else 20, s=0.85)      # lo de compartir: aparece a la hora de comer (capa_platillos.js)
+    cual, x, y, rz, s = {"A": ("paella", 0.70, -0.06, 90, 0.75), "B": ("pizza_lena", 0.56, 0.16, 0, 0.75), "C": ("pesca_talla", 0.66, 0, 150, 0.85)}[var]
+    c.pon(cual, x, y, 0.003, rz=rz, s=s)      # lo de compartir: aparece a la hora de comer (capa_platillos.js)
 
 
 @conjunto("villa_antorcha", "Antorcha de la terraza", variantes="A", radio=34, donde="esquinas de la terraza, de piso")
