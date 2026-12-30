@@ -112,35 +112,34 @@ def centro_lineal(c, var):
 
 
 # ── Mesas servidas ──────────────────────────────────────────────────────────────────────────────────────
-#  variante → (platillo, bebida, cubiertos: «plato» = descansando en el plato, «lados» = sobre el mantel, «palillos»)
+#  variante → (platillo, bebida, cubiertos: «lados» = sobre el mantel, «carne», «sopa», «palillos»). El platillo y la bebida sólo apartan su lugar:
+#  los dibujan capa_platillos.js y capa_bebidas.js, que además los varían según la hora. Por eso los cubiertos van a los lados, no dentro del plato.
 SERVIDOS = {
-    "A": ("mole_pato", "copa_tinto_servida", "plato"), "B": ("rib_eye", "copa_tinto_servida", "carne"),
+    "A": ("mole_pato", "copa_tinto_servida", "lados"), "B": ("rib_eye", "copa_tinto_servida", "carne"),
     "C": ("ceviche_corvina", "copa_blanco_servida", "lados"), "D": ("tacos_camaron_pastor", "margarita", "lados"),
-    "E": ("pasta_tartufo", "copa_blanco_servida", "plato"), "F": ("burger_wagyu", "cerveza_servida", "lados"),
-    "G": ("sushi_omakase", "copa_blanco_servida", "palillos"), "H": ("chile_nogada", "copa_tinto_servida", "plato"),
-    "I": ("pulpo_olivo", "copa_rosado_servida", "plato"), "J": ("enchiladas_suizas", "agua_jamaica", "plato"),
-    "K": ("risotto", "copa_blanco_servida", "plato"), "L": ("lomo_saltado", "cerveza_servida", "plato"),
-    "M": ("costillas_bbq", "cerveza_servida", "lados"), "N": ("tiradito", "copa_blanco_servida", "plato"),
-    "O": ("carpaccio", "copa_tinto_servida", "plato"), "P": ("ramen", "agua_jamaica", "palillos"),
+    "E": ("pasta_tartufo", "copa_blanco_servida", "lados"), "F": ("burger_wagyu", "cerveza_servida", "lados"),
+    "G": ("sushi_omakase", "copa_blanco_servida", "palillos"), "H": ("chile_nogada", "copa_tinto_servida", "lados"),
+    "I": ("pulpo_olivo", "copa_rosado_servida", "lados"), "J": ("enchiladas_suizas", "agua_jamaica", "lados"),
+    "K": ("risotto", "copa_blanco_servida", "lados"), "L": ("lomo_saltado", "cerveza_servida", "lados"),
+    "M": ("costillas_bbq", "cerveza_servida", "lados"), "N": ("tiradito", "copa_blanco_servida", "lados"),
+    "O": ("carpaccio", "copa_tinto_servida", "lados"), "P": ("ramen", "agua_jamaica", "palillos"),
     "Q": ("lobster_roll", "copa_espumoso_servida", "lados"), "R": ("causa", "copa_blanco_servida", "lados"),
-    "S": ("ensalada_griega", "copa_rosado_servida", "plato"), "T": ("sopa_tortilla", "tequila_derecho", "sopa"),
+    "S": ("ensalada_griega", "copa_rosado_servida", "lados"), "T": ("sopa_tortilla", "tequila_derecho", "sopa"),
     "U": ("pozole", "cerveza_servida", "sopa"), "V": ("tacos_rib_eye_tuetano", "copa_tinto_servida", "lados"),
 }
 
 
 def _en_uso(c, modo):
-    if modo in ("plato", "carne"):                             # a medio comer: cubiertos apoyados en el plato
-        c.pon("tenedor_mesa", -0.092, -0.05, 0.021, rz=32, rx=-4)
-        c.pon("cuchillo_carne" if modo == "carne" else "cuchillo_mesa", 0.095, -0.055, 0.021, rz=-30, rx=-4)
-    elif modo == "sopa":
-        c.pon("cuchara_consome", 0.17, -0.02, 0, rz=-2)
-        c.pon("plato_limones", -0.2, 0.08, 0)
+    if modo == "sopa":
+        c.pon("cuchara_consome", 0.19, -0.02, 0, rz=-2)
+        c.pon("plato_limones", -0.22, 0.08, 0)
     elif modo == "palillos":
-        c.pon("palillos", 0.19, -0.03, 0)
-        c.pon("ramekin", 0.12, 0.1, 0, s=0.8)
+        c.pon("palillos", 0.205, -0.03, 0)
+        c.pon("tenedor_mesa", -0.2, -0.035, 0, rz=3)
+        c.pon("ramekin", 0.03, 0.2, 0, s=0.8)
     else:
-        c.pon("tenedor_mesa", -0.19, -0.035, 0, rz=3)
-        c.pon("cuchillo_mesa", 0.19, -0.02, 0, rz=-2)
+        c.pon("tenedor_mesa", -0.2, -0.035, 0, rz=3)
+        c.pon("cuchillo_carne" if modo == "carne" else "cuchillo_mesa", 0.2, -0.02, 0, rz=-2)
 
 
 @conjunto("puesto_servido", "Puesto servido: platillo, cubiertos en uso y copas a medias", variantes="ABCDEFGHIJKLMNOPQRSTUV", radio=26, esencial=True,
@@ -149,8 +148,8 @@ def puesto_servido(c, var):
     plato, bebida, modo = SERVIDOS[var]
     c.pon(plato, 0, 0, 0, rz=(ord(var) * 37) % 360 if plato not in ("sushi_omakase", "tacos_camaron_pastor", "burger_wagyu") else 0)
     _en_uso(c, modo)
-    c.pon("copa_agua_servida", 0.105, 0.19, 0)
-    c.pon(bebida, 0.185, 0.145, 0)
+    c.pon("copa_agua_servida", 0.105 if modo != "palillos" else 0.13, 0.2, 0)
+    c.pon(bebida, 0.2, 0.15, 0)
 
 
 @conjunto("puesto_postre", "Puesto de sobremesa: postre y café", variantes="ABCD", radio=26, esencial=True,
@@ -160,19 +159,24 @@ def puesto_postre(c, var):
                          "C": ("helado", "carajillo", "cuchara_postre"), "D": ("churros", "cafe_servido", None)}[var]
     c.pon(postre, 0, 0, 0, rz=20)
     if cub:
-        c.pon(cub, 0.075, -0.03, 0.017 if postre != "helado" else 0.0, rz=-35, rx=-3 if postre != "helado" else 0)
+        c.pon(cub, 0.165, -0.03, 0, rz=-3)
     c.pon(cafe, 0.175, 0.13, 0, rz=30)
     c.pon("copa_agua_servida", 0.06, 0.2, 0)
     c.pon("servilleta_usada", -0.2, 0.01, 0, rz=20)
 
 
-@conjunto("puesto_casual", "Puesto informal sobre madera", variantes="AB", radio=26, esencial=True,
+@conjunto("puesto_casual", "Puesto informal sobre madera", variantes="ABCD", radio=26, esencial=True,
           donde="asientos de mesas sin mantel: terrazas, alberca y bar de playa")
 def puesto_casual(c, var):
     if var == "A":
         c.pon("mantel_individual", 0, 0, 0)
         c.pon("rollo_cubiertos", 0.0, 0.0, 0.004, rz=-30)
         c.pon("vaso_agua", 0.12, 0.15, 0)
+    elif var in "CD":                                          # ya con su plato (los yates reparten las cuatro; villas y club piden A o B por su letra)
+        c.pon("mantel_individual" if var == "C" else "mantel_individual_cuero", 0, 0, 0)
+        c.pon("ceviche_acapulco" if var == "C" else "langosta", 0, 0, 0.004)
+        c.pon("tenedor_mesa", -0.2, -0.02, 0); c.pon("cuchillo_mesa", 0.2, -0.02, 0)
+        c.pon("limonada" if var == "C" else "copa_blanco_servida", 0.18, 0.17, 0)
     else:
         c.pon("mantel_individual_cuero", 0, 0.0, 0)
         c.pon("servilleta_doblada", 0, 0, 0.003, rz=0)
@@ -200,14 +204,13 @@ def centro_servido(c, var):
         c.pon("botella_vino_tinto", -0.12, -0.06, 0, rz=200)
         c.pon("botella_agua_mesa", 0.12, -0.07, 0, rz=140)
         c.pon("vela_votiva", 0.0, -0.05, 0)
-        c.pon("mantequillera", 0.17, 0.06, 0)
         c.pon("salero", -0.16, 0.05, 0); c.pon("pimentero", -0.13, 0.1, 0, s=0.8)
     elif var == "B":                                           # a la mexicana
-        c.pon("guacamole", 0.0, 0.085, 0, rz=30)
+        c.pon("guacamole", 0.02, 0.1, 0, rz=30, s=0.8)
         c.pon("salsas_mesa", 0.02, -0.12, 0, rz=8)
-        c.pon("canasta_totopos", -0.16, -0.02, 0, s=0.8)
+        c.pon("canasta_totopos", -0.18, -0.06, 0, rz=180, s=0.8)
         c.pon("vela_votiva", 0.16, 0.0, 0)
-        c.pon("botella_salsa", 0.13, 0.12, 0, rz=60)
+        c.pon("botella_salsa", 0.2, 0.09, 0, rz=60)
     elif var == "D":                                           # paella al centro, para compartir
         c.pon("paella", 0.0, 0.0, 0.0, rz=35, s=0.85)
         c.pon("cuchara_servir", 0.06, -0.02, 0.03, rz=120, rx=-8)
@@ -284,8 +287,9 @@ def barra_puesto(c, var):
         _trago(c, "martini", base="servilleta_coctel"); c.pon("botanero", -0.18, 0.2, 0)
     elif var == "E":                                           # quien cena en la barra
         c.pon("mantel_individual_cuero", 0, 0.17, 0)
-        c.pon("rollo_cubiertos", -0.12, 0.17, 0.003, rz=0, s=0.9)
-        c.pon("copa_agua", 0.15, 0.25, 0.003)
+        c.pon("carpaccio", 0.02, 0.17, 0.003, s=0.9)
+        c.pon("rollo_cubiertos", -0.18, 0.17, 0.003, rz=0, s=0.9)
+        c.pon("copa_agua_servida", 0.2, 0.26, 0)
     elif var == "F":                                           # pareja
         _trago(c, "negroni", -0.12); _trago(c, "mojito", 0.12, 0.18); c.pon("botanero", 0.0, 0.24, 0)
     elif var == "G":
@@ -302,9 +306,9 @@ def barra_puesto_playa(c, var):
     if var == "A":
         _trago(c, "paloma"); c.pon("botanero", 0.17, 0.2, 0)
     elif var == "B":
-        _trago(c, "michelada"); c.pon("plato_limones", -0.17, 0.2, 0)
+        _trago(c, "michelada", 0.2, 0.17); c.pon("tostadas_atun", 0.0, 0.16, 0, s=0.9); c.pon("plato_limones", -0.22, 0.2, 0, s=0.9)
     elif var == "C":
-        _trago(c, "coco_frio", y=0.17)
+        _trago(c, "coco_frio", -0.15, 0.18); c.pon("tacos_camaron_pastor", 0.1, 0.15, 0, s=0.9)
     elif var == "D":
         _trago(c, "mojito", -0.1); _trago(c, "limonada", 0.12, 0.2)
     elif var == "E":
@@ -481,7 +485,7 @@ def cocina_pase(c, var):
     c.pon("timbre", 0.52, 0.08, 0)
     c.pon("pincho_comandas", -0.55, 0.05, 0)
     if var == "A":
-        c.pon("cloche", 0.22, 0.0, 0.004)
+        c.pon("cloche", 0.22, 0.0, 0.014)
     if var != "B":
         c.pon("trapo_cocina", 0.6, -0.08, 0, rz=80, s=0.8)
 

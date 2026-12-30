@@ -13,7 +13,7 @@ _RLR = "Ricardo López Reyero"
 @conjunto("villa_azotea_mesa", "Mesa baja de la azotea al atardecer", variantes="ABC", radio=17, donde="mesa de centro de teca de 1.2 × 0.7 m")
 def villa_azotea_mesa(c, var):
     _p(c, "farol_mimbre", -0.4, 0.08, 0, s=0.8)
-    _p(c, "tabla_quesos" if var != "B" else "guacamole", 0.05, 0.08, 0, rz=10)
+    _p(c, "tabla_quesos" if var != "B" else "guacamole", -0.03, 0.08, 0, rz=10, s=0.85)
     _p(c, {"A": "copa_rosado_servida", "B": "margarita", "C": "copa_tinto_servida"}[var], 0.36, 0.16, 0); _p(c, {"A": "copa_rosado_servida", "B": "margarita", "C": "copa_tinto_servida"}[var], 0.3, -0.18, 0)
     _p(c, "bocina_portatil", -0.1, -0.22, 0, rz=12); _p(c, "cerillos", 0.12, -0.24, 0, rz=-20)
 
@@ -137,7 +137,8 @@ def villa_asador_bajo(c, var):
 def villa_terraza_centro(c, var):
     _p(c, "mantel_largo", 0, 0, 0, rz=90)
     _p(c, "jarra_talavera", 0.42, 0.0, 0.003); _p(c, "farol_mimbre", 0, 0, 0.003, s=0.85); _p(c, "farol_mimbre", -0.95, 0, 0.003, s=0.7); _p(c, "farol_mimbre", 0.95, 0, 0.003, s=0.7)
-    _p(c, "ceviche" if "ceviche" in OBJETOS and var == "A" else "guacamole", -0.45, 0, 0.003)
+    _p(c, "guacamole", -0.45, 0, 0.003, s=0.9)
+    c.pon({"A": "paella", "B": "pizza_lena", "C": "pesca_talla"}[var], 0.68, 0, 0.003, rz=90 if var == "C" else 20, s=0.85)      # lo de compartir: aparece a la hora de comer (capa_platillos.js)
 
 
 @conjunto("villa_antorcha", "Antorcha de la terraza", variantes="A", radio=34, donde="esquinas de la terraza, de piso")

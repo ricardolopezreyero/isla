@@ -134,6 +134,7 @@ def resort_playa_bandera(c, var):
 def resort_mesita_palapa(c, var):
     _p(c, {"A": "coco_frio", "B": "margarita", "C": "michelada"}[var], -0.24, 0.06, 0); _p(c, {"A": "limonada", "B": "agua_jamaica", "C": "coco_frio"}[var], 0.04, 0.25, 0)
     _p(c, "lentes_sol", -0.12, -0.22, 0, rz=25)
+    c.pon({"A": "coctel_camaron", "B": "guacamole", "C": "tacos_camaron_pastor"}[var], 0.23, -0.1, 0, rz=60, s=0.75)
 
 
 # ── Marina y club náutico ─────────────────────────────────────────────────────

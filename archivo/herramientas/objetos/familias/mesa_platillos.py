@@ -1,4 +1,5 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
+# ARCHIVADO en diciembre de 2026: los reemplaza herramientas/platillos/ (cada plato con sus cinco estados). Se conserva para consulta; ya no lo carga la fábrica.
 # Familia MESA, tercera parte: los platillos de la carta (web/mundo/datos/menu.json) ya emplatados, y los postres.
 # Cada platillo lleva su plato: se coloca tal cual en el centro del puesto. Tope: 600 triángulos por platillo.
 import math
@@ -564,3 +565,60 @@ def plato_fruta(o):
         _bolas(o, 6, 0.02, 0.006, 0.007, ("#3a2a6a", "#b0142a", "#c8143a"))
     with o.en(0, 0, 0.02):
         _hojas(o, 3, 0.02)
+
+
+# ── Lo que estaba en otros archivos ────────────────────────────────────────────────────────────────────
+
+
+# (de familias/mesa_bar.py)
+@objeto("panera", "Panera de mimbre con pan de la casa", "servicio", medidas=(0.26, 0.19, 0.086), donde="al centro de la mesa servida", max_tris=520)
+def panera(o):
+    o.revolucion([(0.09, 0), (0.1, 0.004), (0.128, 0.062), (0.13, 0.066), (0.124, 0.066), (0.1, 0.012), (0, 0.01)], "mimbre", 14, "#b08a52", sy=0.72)
+    o.revolucion([(0.132, 0.07), (0.12, 0.058), (0.06, 0.03), (0, 0.028)], "textil", 10, "blanco", sy=0.72, suave=180)
+    for x, y, r, c, sx in ((-0.05, 0.01, 0.034, "pan", 1.3), (0.045, 0.025, 0.036, "#b8743a", 1.0), (0.03, -0.04, 0.03, "#d9a05a", 1.5), (-0.03, -0.045, 0.028, "#a86a34", 1.0)):
+        with o.en(x, y, 0.028):
+            o.esfera(r, "comida", 8, 4, c, sx=sx, sz=0.8)
+
+
+# (de familias/mesa_bar.py)
+@objeto("canasta_totopos", "Canasta de totopos", "servicio", medidas=(0.2, 0.2, 0.1), donde="al llegar a la mesa, con el guacamole", max_tris=320)
+def canasta_totopos(o):
+    o.revolucion([(0.06, 0), (0.07, 0.004), (0.098, 0.055), (0.1, 0.058), (0.093, 0.058), (0.066, 0.008), (0, 0.006)], "mimbre", 12, "#a8824a")
+    o.revolucion([(0.094, 0.056), (0.05, 0.04), (0, 0.04)], "papel", 10, "#f3ecd8")
+    for i in range(9):
+        a = i * 2.4
+        with o.en(0.045 * math.cos(a), 0.045 * math.sin(a), 0.05 + 0.006 * (i % 3), rz=math.degrees(a), rx=35 + 9 * (i % 4)):
+            o.malla([(-0.028, 0, 0), (0.028, 0, 0), (0, 0.05, 0.004)], [(0, 1, 2), (0, 2, 1)], "comida", "#e0b455" if i % 2 else "#d49a3e", suave=0)
+
+
+# (de familias/mesa_bar.py)
+@objeto("botanero", "Botana de la casa", "bar", medidas=(0.11, 0.11, 0.05), donde="con cada trago en la barra", max_tris=340)
+def botanero(o):
+    _cuenco(o, 0.11, 0.04, mat="loza", seg=12, color_="#2c3a40", pie=0.55)
+    o.revolucion([(0.048, 0.03), (0.03, 0.04), (0, 0.044)], "comida", 10, "#b8823a")
+    for i in range(8):
+        a = i * 2.4
+        with o.en(0.028 * math.cos(a), 0.028 * math.sin(a), 0.038 + 0.003 * (i % 2)):
+            o.esfera(0.006, "comida", 5, 3, "#c99a4a" if i % 2 else "#8a5a2a", sx=1.5)
+
+
+# (de familias/villa_cocina.py)
+@coc("tabla_quesos", "Tabla de quesos, uvas y miel", "isla de la cocina y mesa de centro", 870, (0.48, 0.26, 0.068))
+def tabla_quesos(o):
+    o.extrusion(rect_redondo(0.48, 0.26, 0.05, 3), 0.018, "madera_obj", "olivo", bisel=0.003)
+    with o.en(-0.13, 0.03, 0.018):
+        o.revolucion([(0.06, 0), (0.062, 0.03), (0.055, 0.036), (0, 0.036)], "comida", 12, "#f0ead8", arco_=(40, 360))
+        o.revolucion([(0.0, 0.002), (0.06, 0.002), (0.06, 0.034), (0, 0.034)], "comida", 1, "#f6e6b0", arco_=(39, 41))
+    with o.en(0.02, 0.05, 0.018, rz=20):
+        o.extrusion([(0, -0.03), (0.1, 0), (0, 0.045)], 0.05, "comida", "#e8b84a")
+    for i in range(5):
+        with o.en(-0.03 + i * 0.018, -0.07, 0.018, rz=80, ry=24):
+            o.caja(0.035, 0.05, 0.003, "comida", "#efd9a4")
+    for i in range(14):
+        a, r = i * 2.4, 0.036 * math.sqrt(i / 14)
+        with o.en(0.15 + r * math.cos(a), 0.02 + 1.3 * r * math.sin(a), 0.018 + 0.016 * (i < 5)):
+            o.esfera(0.0105, "comida_brillo", 6, 4, "#5a2440" if i % 4 else "#7a3458")
+    with o.en(0.17, -0.075, 0.018):
+        _vaso(o, 0.045, 0.05, 0.04, 8, 0.006, "#d9921e", 0.7)
+    with o.en(-0.13, -0.085, 0.02, rz=95):
+        o.barrido([(-0.06, 0.004, 0.006, 0.006), (0, 0.004, 0.006, 0.006), (0.01, 0.003, 0.011, 0.002), (0.07, 0.003, 0.012, 0.0015)], "acero_pulido")

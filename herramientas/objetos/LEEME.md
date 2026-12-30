@@ -15,7 +15,8 @@ de aquí. Nada se descarga: todo es código (numpy + pillow). La idea en tres pa
 herramientas/objetos/
   lib.py                 primitivas de modelado, registro, atlas de impresos, escritor de GLB
   fabrica_objetos.py     el único comando
-  familias/mesa.py, mesa_bar.py, mesa_platillos.py     objetos (la familia es lo que va antes del primer «_»)
+  familias/mesa.py, mesa_bar.py     objetos (la familia es lo que va antes del primer «_»)
+  familias/platillos.py  la comida: se amasa aparte, en herramientas/platillos/; aquí sólo se registra (vivo=True: un conjunto le aparta el lugar y la capa lo pone)
   conjuntos/mesa.py      conjuntos de esa familia
 web/mundo/modelos/objetos/   <conjunto>.<variante>.glb · indice.json · muestrario.<familia>.glb · impreso_<familia>.webp
 web/mundo/datos/catalogo.json   el catálogo (lo muestra web/catalogo/)
@@ -99,7 +100,7 @@ Los lee `web/mundo/js/objetos/cajones.js`.
 - `medidas=(ancho X, fondo Y, alto Z)` reales. Si se omite, la fábrica mide y lo anota (útil para platillos).
 - `sub` = sección del catálogo; `donde` = dónde va (una frase); `v` = versión: súbela al mejorar el objeto.
 - **Topes de triángulos** (`max_tris`): cubierto ≤ 130 · plato ≤ 150 · copa/vaso ≤ 220 · botella ≤ 250 ·
-  textil ≤ 400 · bebida servida ≤ 480 · platillo emplatado ≤ 600 · mueble chico o aparato ≤ 800.
+  textil ≤ 400 · bebida servida ≤ 480 · platillo: tiene su propia fábrica (herramientas/platillos/) · mueble chico o aparato ≤ 800.
   Un puesto completo ronda 1 000–1 500. La capa dibuja a lo más 250 000 a la vez.
 - Para repisas con decenas de piezas: `c.pon("botella_ron", x, y, z, ligero=True)` usa la versión de menos
   segmentos (≈ −40 % de triángulos en todo lo que sea revolución).

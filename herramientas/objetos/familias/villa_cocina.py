@@ -116,27 +116,6 @@ def bloque_madera_cuchillos(o):
     o.caja(0.12, 0.16, 0.014, "madera_obj", "nogal")
 
 
-@coc("tabla_quesos", "Tabla de quesos, uvas y miel", "isla de la cocina y mesa de centro", 870, (0.48, 0.26, 0.068))
-def tabla_quesos(o):
-    o.extrusion(rect_redondo(0.48, 0.26, 0.05, 3), 0.018, "madera_obj", "olivo", bisel=0.003)
-    with o.en(-0.13, 0.03, 0.018):
-        o.revolucion([(0.06, 0), (0.062, 0.03), (0.055, 0.036), (0, 0.036)], "comida", 12, "#f0ead8", arco_=(40, 360))
-        o.revolucion([(0.0, 0.002), (0.06, 0.002), (0.06, 0.034), (0, 0.034)], "comida", 1, "#f6e6b0", arco_=(39, 41))
-    with o.en(0.02, 0.05, 0.018, rz=20):
-        o.extrusion([(0, -0.03), (0.1, 0), (0, 0.045)], 0.05, "comida", "#e8b84a")
-    for i in range(5):
-        with o.en(-0.03 + i * 0.018, -0.07, 0.018, rz=80, ry=24):
-            o.caja(0.035, 0.05, 0.003, "comida", "#efd9a4")
-    for i in range(14):
-        a, r = i * 2.4, 0.036 * math.sqrt(i / 14)
-        with o.en(0.15 + r * math.cos(a), 0.02 + 1.3 * r * math.sin(a), 0.018 + 0.016 * (i < 5)):
-            o.esfera(0.0105, "comida_brillo", 6, 4, "#5a2440" if i % 4 else "#7a3458")
-    with o.en(0.17, -0.075, 0.018):
-        _vaso(o, 0.045, 0.05, 0.04, 8, 0.006, "#d9921e", 0.7)
-    with o.en(-0.13, -0.085, 0.02, rz=95):
-        o.barrido([(-0.06, 0.004, 0.006, 0.006), (0, 0.004, 0.006, 0.006), (0.01, 0.003, 0.011, 0.002), (0.07, 0.003, 0.012, 0.0015)], "acero_pulido")
-
-
 @coc("tabla_pan", "Tabla con hogaza rebanada", "isla de la cocina", 420, (0.42, 0.24, 0.13))
 def tabla_pan(o):
     o.extrusion(rect_redondo(0.42, 0.24, 0.03, 3), 0.02, "madera_obj", "teca", bisel=0.003)

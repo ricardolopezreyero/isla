@@ -4,6 +4,7 @@
      Los datos salen de /mundo/datos/catalogo.json y las miniaturas se dibujan aquí mismo con los modelos de
      /mundo/modelos/objetos/muestrario.<familia>.glb y los materiales reales del mundo (mundo/js/materiales/materiales.js).
      Todo lo genera herramientas/objetos/fabrica_objetos.py.
+     La comida trae sus cinco estados (platillos.js): ?ver=burger_wagyu&estado=2
      Para revisar una pieza en grande: ?ver=<id>  ·  un conjunto: ?conjunto=<id>.<variante>  ·  &az=30&el=25&noche=1 -->
 <html lang="es">
 <head>
@@ -61,6 +62,7 @@ article small b { font-weight: 400; color: var(--oro); }
 #visor aside dt { color: var(--oro); letter-spacing: .12em; text-transform: uppercase; font-size: 10.5px; padding-top: 2px; }
 #visor aside dd { margin: 0; color: #f6f1e7e0; }
 #visor button { margin: 6px 8px 0 0; padding: 9px 18px; font: inherit; font-size: 13px; color: var(--papel); background: transparent; border: 1px solid var(--oro); border-radius: 999px; cursor: pointer; }
+#visor button.activo { background: var(--oro); color: #14100c; }
 @media (max-width: 760px) { #visor.abierto { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; } #visor aside { border-left: 0; border-top: 1px solid #ffffff18; } }
 </style>
 </head>
@@ -79,12 +81,13 @@ article small b { font-weight: 400; color: var(--oro); }
   <output id="cuantos"></output>
 </div>
 <main id="lista"></main>
-<div id="visor"><canvas id="lienzo"></canvas><aside><h2 id="v_nombre"></h2><p id="v_donde"></p><dl id="v_datos"></dl><button id="v_cerrar">Cerrar</button></aside></div>
+<div id="visor"><canvas id="lienzo"></canvas><aside><h2 id="v_nombre"></h2><p id="v_donde"></p><dl id="v_datos"></dl><div id="v_estados" hidden></div><button id="v_cerrar">Cerrar</button></aside></div>
 <script type="module">
 // RLR · Isla La Encantada — Ricardo López Reyero
 import * as THREE from 'three';
 import { modelo as cargaGLB } from '../mundo/js/nucleo/carga.js';
 import { material, actualizaMateriales } from '../mundo/js/materiales/materiales.js';
+import { platillo, botones } from './platillos.js';
 
 const $ = id => document.getElementById(id), q = new URLSearchParams(location.search);
 const norma = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -133,6 +136,7 @@ function muestrario(fam) {
 }
 /** El objeto suelto. Lo de los cajones viene de uno en uno (cajones/<id>.glb), sin bajar toda la familia. */
 async function sueltoDe(o) {
+  if (o.familia === 'platillos') return platillo(o.id, 0, viste, 'medio');
   if (o.familia !== 'cajon') return (await muestrario(o.familia)).get(o.id);
   if (!muestrarios.has(o.id)) muestrarios.set(o.id, cargaGLB(`${RUTA}cajones/${o.id}.glb`).then(g => viste(g.scene)));
   return muestrarios.get(o.id);
@@ -213,11 +217,15 @@ function grande() {
 }
 function muestra(ob, titulo, donde, datos) {
   enVisor = ob; visor.classList.add('abierto');
-  $('v_nombre').textContent = titulo; $('v_donde').textContent = donde || '';
+  $('v_estados').hidden = true; $('v_nombre').textContent = titulo; $('v_donde').textContent = donde || '';
   $('v_datos').innerHTML = datos.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   requestAnimationFrame(() => { grande(); setTimeout(() => { grande(); window.__listo = true; }, 700); });
 }
 async function abre(o) {
+  if (o.familia === 'platillos') {                                 // la comida: cinco estados
+    const e = Math.min(4, +(q.get('estado') ?? 0)); muestra(await platillo(o.id, e, viste), o.nombre, o.donde, [['Sección', o.sub], ['Medidas', o.medidas.join(' × ') + ' cm'], ['Triángulos', o.tris + ' de cerca'], ['Id', o.id]]);
+    return botones($('v_estados'), e, async n => { enVisor = await platillo(o.id, n, viste); grande(); });
+  }
   const ob = await sueltoDe(o); if (!ob) return;
   muestra(ob, o.nombre, o.donde, [['Sección', o.sub], ['Medidas', o.medidas.join(' × ') + ' cm'], ['Triángulos', o.tris], ['Materiales', o.materiales.join(', ').replace(/_/g, ' ')], ['Aparece en', o.conjuntos.length ? o.conjuntos.join(', ').replace(/_/g, ' ') : 'aún sin colocar'], ['Versión', o.v], ['Id', o.id]]);
 }

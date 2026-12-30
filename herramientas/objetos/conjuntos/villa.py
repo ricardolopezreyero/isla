@@ -252,7 +252,7 @@ def villa_cocina_repisa(c, var):
 @conjunto("villa_cocina_isla", "Isla de la cocina con fruta, quesos y agua fresca", variantes="ABC", radio=20, donde="isla de 2.6 × 1 m; origen al centro, los bancos en +Y")
 def villa_cocina_isla(c, var):
     _p(c, "frutero_tropical", -0.75 if var != "B" else 0.72, 0.05, 0)
-    _p(c, "tabla_quesos" if var != "C" else "tabla_pan", 0.0, 0.06, 0, rz=6)
+    _p(c, "tabla_quesos" if var != "C" else "tabla_pan", 0.0, 0.06, 0, rz=6)   # la tabla de quesos, viva: se va acabando
     _p(c, "jarra_limonada" if var != "C" else "jarra_talavera", 0.42, 0.16, 0); _p(c, "limonada", 0.56, 0.24, 0); _p(c, "limonada", 0.60, 0.08, 0)
     if var == "A":
         _p(c, "recetario", 0.95, -0.12, 0, rz=170); _p(c, "tabla_cortar", 0.35, -0.24, 0)

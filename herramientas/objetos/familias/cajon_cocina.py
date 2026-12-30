@@ -173,8 +173,8 @@ def rodillo(o):
             o.revolucion([(.0075, 0), (.0080, .004), (.0068, .012), (.0100, .032), (.0090, .046), (0, .049)], "madera_obj", 16, NOGAL)
 
 
-@pieza("tabla_quesos", "los cuchillos para queso", "Uno para el duro, uno para el suave y uno para el que se cree importante.", "cocina")
-def tabla_quesos(o):
+@pieza("juego_quesos", "los cuchillos para queso", "Uno para el duro, uno para el suave y uno para el que se cree importante.", "cocina")
+def juego_quesos(o):
     w, d = .150, .190; losa(o, -w / 2, w / 2, -d / 2, d / 2, 0, .0100, "madera_obj", OLIVO, r=.003)
     for i in range(3):
         x = -.046 + i * .046

@@ -38,7 +38,7 @@ USOS = lib.SAL / "usos.json"
 MATERIALES_JS = lib.RAIZ / "web" / "mundo" / "js" / "materiales" / "materiales.js"
 NOMBRES_FAMILIA = {"mesa": "Mesa, restaurante, bar y cocina", "habitacion": "Habitación", "bano": "Baño", "exterior": "Alberca, playa, spa, marina y jardín",
                    "lobby": "Lobby, tienda y decoración", "servicio": "Equipo de servicio", "villa": "Villas y Villa Horizonte", "usos": "Lo que se abre, gira y se sirve",
-                   "cajon": "Lo que hay en los cajones", "yate": "Los yates", "puerta": "Herrajes de las puertas"}
+                   "cajon": "Lo que hay en los cajones", "yate": "Los yates", "puerta": "Herrajes de las puertas", "platillos": "La carta: comida"}
 
 
 def carga_modulos():
@@ -90,7 +90,7 @@ def escribe_usos():
                 s = float(np.linalg.norm(M[:3, 0]))
                 if s < 1e-6 or M[2, 2] / s < 0.999 or abs(np.linalg.norm(M[:3, 2]) - s) > 1e-3:
                     continue
-                if ob not in cajas:
+                if ob not in cajas and not lib.OBJETOS[ob]["vivo"]:
                     lo, hi = lib.construye(ob).caja_de()
                     cajas[ob] = [round(float(x), 3) for x in (*lo, *hi)]
                 lista.append([ob, *(round(float(x), 3) for x in M[:3, 3]), round(math.degrees(math.atan2(M[1, 0], M[0, 0])), 1), round(s, 3)])
@@ -142,6 +142,9 @@ def main():
         nodos = []
         for id_, reg in lib.OBJETOS.items():
             if reg["familia"] != fam:
+                continue
+            if reg["vivo"]:
+                fichas[id_] = dict(id=id_, nombre=reg["nombre"], familia=fam, sub=reg["sub"], medidas=reg["medidas"] or [], tris=reg["max_tris"] or 0, materiales=[], conjuntos=[], donde=reg["donde"], v=reg["v"], vivo=True)
                 continue
             try:
                 ob = lib.construye(id_)

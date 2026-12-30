@@ -23,7 +23,7 @@ cargador.register(lector => {
   };
   return { name: 'imagen_directa' };
 });
-const CON_KTX2 = /tex\/(escaneo\/[^/]+\.webp|(?!via_lactea|agua_n)[^/]+\.jpg)$|impreso_[^/]+\.webp$/;   // la misma regla que en ktx2.mjs
+const CON_KTX2 = /tex\/((?:escaneo|comida)\/[^/]+\.webp|(?!via_lactea|agua_n)[^/]+\.jpg)$|impreso_[^/]+\.webp$/;   // la misma regla que en ktx2.mjs
 let ktx2 = null, aniso = 8, tarjeta = null, mundo = null, abierto = false, fila = Promise.resolve();
 
 export const modelo = url => cargador.loadAsync(url);

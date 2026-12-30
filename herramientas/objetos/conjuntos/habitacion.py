@@ -261,7 +261,7 @@ def mesita(c, var):
     elif var == "B":
         c.pon("novelas_buro", -0.05, 0.0, 0, rz=172, s=0.85); c.pon("lentes_lectura", -0.05, 0.0, 0.047, rz=190, s=0.95); c.pon("cafe_servido", 0.11, 0.06, 0, s=0.9)
     elif var == "C":
-        c.pon("jarra_agua_fresca", -0.06, -0.05, 0, s=0.85); c.pon("vaso_highball", 0.08, 0.02, 0); c.pon("bloqueador_sol", 0.02, 0.10, 0); c.pon("lentes_sol", -0.05, 0.12, 0, rz=20, s=0.9)
+        c.pon("jarra_agua_fresca", -0.11, -0.09, 0, s=0.75); c.pon("vaso_highball", 0.02, -0.14, 0); c.pon("club_sandwich", 0.035, 0.05, 0, rz=20, s=0.72)          # lo que pidió al cuarto
     else:
         c.pon("binoculares", -0.03, 0.05, 0, rz=25, s=0.85); c.pon("cenicero_piedra", 0.10, -0.06, 0, s=0.85); c.pon("vaso_vela_barro", -0.08, -0.09, 0, s=0.85); c.pon("repelente", 0.02, -0.12, 0)
 

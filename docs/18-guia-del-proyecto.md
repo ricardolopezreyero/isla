@@ -163,6 +163,23 @@ Lo que se toma o se come lleva la cuenta en un solo lugar, `objetos/consumo.js`:
 
 Cuántas porciones y cuánto tarda cada cosa: la tabla `CLASES`, arriba en ese archivo.
 
+### La carta: los platillos
+
+49 platos, cada uno en cinco estados (entero, una, dos y tres mordidas, vacío), amasados por código en `herramientas/platillos/`: ingrediente por ingrediente, con su mordida de dientes o su bocado de tenedor. Todos comparten un solo material y un solo par de imágenes, así que la isla entera los dibuja en una o dos llamadas.
+
+| Quiero… | Toco | Corro |
+|---|---|---|
+| Cambiar un plato | su función en `platillos/cocina_*.py` (parrilla, mexicana, mar, mundo, dulce) | `python3 herramientas/platillos/fabrica.py burger_wagyu` y `node herramientas/platillos/fotos.cjs foto.png "platos=burger_wagyu.0,burger_wagyu.2&col=2"` |
+| **Un platillo nuevo** | una función con `@platillo(…)`: nombre, clase, a qué horas se sirve, si se come con la mano y si echa vapor; se amasa con lo que ya hay en `despensa.py` y `piezas.py` | lo mismo, luego `python3 herramientas/objetos/fabrica_objetos.py --familia platillos` (catálogo) y `platillos.cjs` |
+| Una superficie nueva (costra, salsa, pan…) | `platillos/atlas.py` | `python3 herramientas/platillos/atlas.py`, la fábrica completa y `node herramientas/materiales/ktx2.mjs` |
+| Cómo brilla la comida, qué tanto se le mete la luz | `materiales/comida.js` | nada |
+| **Dónde va un plato** | `o.pon("burger_wagyu", x, y)` dentro de un conjunto: sólo aparta el lugar, el plato lo pone la capa | la fábrica de esa familia |
+| **Qué se sirve en cada lugar y a qué hora** | `SITIOS`, `PLAYA`, `CUARTO`, `CENTROS` y `POSTRES`, arriba en `objetos/capa_platillos.js` | `platillos.cjs` |
+| Cuántos se ven y a qué distancia | `platillos` en `nucleo/ajustes.js` | `mide.cjs` |
+
+De cerca baja el modelo fino, a media distancia uno ligero y de lejos uno mínimo que ya trae todos los platos juntos. Nada de esto se descarga al abrir: empieza con la primera mesa servida que se tenga cerca.
+Los platos de antes están en `archivo/herramientas/objetos/familias/mesa_platillos.py`. En el catálogo: `/catalogo/?ver=burger_wagyu&estado=2`.
+
 ### El servicio: lo que un anfitrión te da
 
 La Casa de la Alberca, los armarios del club de playa y del spa, los baúles de las villas y los carros del restaurante son un mismo sistema.
@@ -239,6 +256,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se puede recorrer a pie cada yate, de la pasarela a todos sus cuartos, sin caerse? | `yates.cjs` (uno de cada modelo; `yates.cjs yate_brisa` prueba ése) |
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
 | ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
+| ¿La comida se come, se acaba, se la llevan y traen otra? | `platillos.cjs` (no dibuja) |
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |

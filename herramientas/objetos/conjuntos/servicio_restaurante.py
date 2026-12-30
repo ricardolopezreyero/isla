@@ -193,4 +193,4 @@ def servicio_mano_bocado(c, var):
 
 @conjunto("servicio_bajo_campana", "Lo que hay bajo la campana", variantes="AB", radio=10, donde="mismo marco que servicio_campana_grande")
 def servicio_bajo_campana(c, var):
-    c.pon("pulpo_olivo" if var == "A" else "rib_eye", 0, 0, 0, s=0.84)
+    c.pon("plato_base_laton", 0, 0, 0, s=0.84)      # el platillo lo pone la web al levantar la campana (usos_servicio.js → capa_platillos.js)

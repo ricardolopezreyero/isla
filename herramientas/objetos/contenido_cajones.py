@@ -98,7 +98,7 @@ CONTENIDO = {
     "cocina_prep 4": ("lino", "batidor_globo rallador pelador prensa_ajos termometro tijeras_cocina / cucharas_medidoras espatula@90%60"),
     "cocina_prep 5": ("lino", "cucharas_madera molde_galletas / rodillo"),
     "cocina_prep 6": ("lino", "servilletas_lino:natural servilletas_lino:indigo / servilletas_lino:terracota portavasos_piedra"),
-    "cocina_mesa 1": ("vino", "tabla_quesos sacacorchos_laton / cerillos_largos@90 pinzas_hielo@90"),
+    "cocina_mesa 1": ("vino", "juego_quesos sacacorchos_laton / cerillos_largos@90 pinzas_hielo@90"),
     "cocina_mesa 2": ("nogal", "tenedor_postre*4 cuchara_postre*4 cuchillo_mantequilla*4 / tenedor_ostras*3 cucharita_espresso*3"),
     "cocina_mesa 3": ("lino", "mantel_individual_cuero@90%85"),
     "cocina_cafe 1": ("nogal", "caja_te tamper molinillo_manual / capsulas_cafe taza_espresso*3 azucarera cremera"),
@@ -120,7 +120,7 @@ CONTENIDO = {
     "cocina_isla 6": ("lino", "pila_platos plato_pan#6 / aceitera"),
     "cocina_isla 7": ("lino", "plato_base_laton#6 cloche%85 / vela_aromatica*3%80"),
     "cocina_isla 8": ("lino", "charola_plata / cuchara_servir*2@90 tenedor_servir*2@90"),
-    "refrigerador 1": ("frio", "villa_frutero_tropical%85 // jarra_agua_fresca villa_jarra_limonada%95 // plato_fruta // botella_cerveza*4 botella_cerveza_oscura*2"),
+    "refrigerador 1": ("frio", "villa_frutero_tropical%85 // jarra_agua_fresca villa_jarra_limonada%95 // botana_mango*2 // botella_cerveza*4 botella_cerveza_oscura*2"),
     "refrigerador 2": ("frio", "botana_platano barra_cacao plato_limones // agua_jamaica*3 limonada // mantequillera villa_canasta_huevos // botella_espumoso*2 lata_coco*2"),
 
     # ── Spa: el tocador común, con lo que ofrece la casa ──
@@ -277,7 +277,6 @@ DEL_CATALOGO = {
     "molcajete": ("el molcajete", "Piedra volcánica. La salsa sale con carácter."),
     "mortero_bar": ("el majador", "Despierta a la hierbabuena sin lastimarla."),
     "neceser": ("el neceser", "Lona encerada, cierre de latón."),
-    "panera": ("la panera", "Pan calientito en camino."),
     "pantuflas_arena": ("las pantuflas arena", "Felpa por dentro, suela callada."),
     "pantuflas_blancas": ("las pantuflas blancas", "Nuevas, para estrenar descalzo."),
     "pasta_dientes": ("la pasta de dientes", "Menta y sal de mar."),
@@ -288,7 +287,6 @@ DEL_CATALOGO = {
     "pinzas_hielo": ("las pinzas del hielo", "Garras finas para manos elegantes."),
     "plato_base_laton": ("el plato base de latón", "El que se pone para que se note que hoy es especial."),
     "plato_espresso": ("el platito de espresso", "Para la tacita y la galleta."),
-    "plato_fruta": ("el plato de fruta", "Papaya, piña y mango del día."),
     "plato_hondo": ("el plato hondo", "Caldo, crema o pozole: aguanta todo."),
     "plato_limones": ("los limones partidos", "Nunca sobran."),
     "plato_llano": ("el plato llano", "Porcelana blanca, que se luzca lo de encima."),

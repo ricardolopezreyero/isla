@@ -114,7 +114,7 @@ export function creaServicio(U) {
     empieza(c) { if (c.d.regresa) { c.dira = 0; U.dice(GRACIAS); } },
     dice: 0.7,
   };
-  const _o = new THREE.Matrix4(), _p = new THREE.Vector3();
+  const _o = new THREE.Matrix4(), _o2 = new THREE.Matrix4(), _p = new THREE.Vector3(), CAMPANA = ['rib_eye', 'langosta', 'mole_pato', 'pulpo_olivo', 'new_york'];
   const prueba = {                                                     // un bocado: va del carro a la boca en dos mordidas y no estorba después. fila: bocado = [conjunto, variante]
     texto: c => c.d.t >= 0 ? '' : c.fila.texto[0],
     async arma(c) { const [que, v] = c.fila.bocado[c.nombre] || c.fila.bocado; const g = U.grupo(c, true); g.add(...(await U.conjunto('servicio_mano_' + que, c.id, v)).children); c.d.t = -1; c.d.sale = c.pos.clone(); await U.estrena(g); },
@@ -133,13 +133,13 @@ export function creaServicio(U) {
     async arma(c) {
       const s = await U.aparta(c, c.caja), g = U.grupo(c), h = new THREE.Group(); h.matrixAutoUpdate = false; h.add(...U.mallas(s.piezas)); const plato = await U.conjunto('servicio_bajo_campana', c.id); g.add(plato, h); c.d.h = h; c.d.suelto = s; await U.estrena(g);
     },
-    empieza(c) { c.d.suelto.quita(); c.grupo.visible = true; gesto(c.pos, 'pase_usted', 1.6); },
+    empieza(c) { c.d.suelto.quita(); c.grupo.visible = true; capas.platillos?.sirve(CAMPANA[U.r.en(c.id)() * CAMPANA.length | 0], _o.makeScale(0.84, 0.84, 0.84).premultiply(c.m).multiply(_o2.makeTranslation(0, 0.012, 0)), 'campana' + c.id, true); gesto(c.pos, 'pase_usted', 1.6); },
     cuadro(c, u, dt) {
       const h = c.d.h; h.position.set(0.30 * suave(u * 1.4 - 0.4), 0.26 * suave(u * 1.6) - 0.10 * suave(u * 2 - 1), 0); h.rotation.set(0, 0, -0.55 * suave(u * 1.6 - 0.6)); h.updateMatrix();
       if (c.uso && u > 0.25 && (c.d.humo = (c.d.humo || 0) - dt) <= 0) { c.d.humo = 0.09; _p.setFromMatrixPosition(c.m); U.sopla('vapor', _p.x + (U.r() - 0.5) * 0.12, _p.y + 0.06, _p.z + (U.r() - 0.5) * 0.12, (U.r() - 0.5) * 0.05, 0.16, (U.r() - 0.5) * 0.05, 1.7, 0.07, 0); }
     },
     sigue: c => c.uso && U.cerca(c, 7),
-    fin(c) { if (!c.uso) { c.d.suelto.pon(); c.grupo.visible = false; } },
+    fin(c) { if (!c.uso) { c.d.suelto.pon(); c.grupo.visible = false; capas.platillos?.levanta('campana' + c.id); } },
   };
   const pica = {                                                       // un timbre chico: se hunde y alguien contesta
     async arma(c) { const s = await U.aparta(c, c.caja, ['laton']), g = U.grupo(c); g.add(...U.mallas(s.piezas)); c.d.suelto = s; await U.estrena(g); c.d.base = g.matrix.clone(); },

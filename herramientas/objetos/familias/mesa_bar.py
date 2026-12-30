@@ -124,15 +124,6 @@ def hielera(o):
     o.pon("pinzas_hielo", 0.02, 0.0, 0.142, rz=35, rx=-28)
 
 
-@objeto("panera", "Panera de mimbre con pan de la casa", "servicio", medidas=(0.26, 0.19, 0.086), donde="al centro de la mesa servida", max_tris=520)
-def panera(o):
-    o.revolucion([(0.09, 0), (0.1, 0.004), (0.128, 0.062), (0.13, 0.066), (0.124, 0.066), (0.1, 0.012), (0, 0.01)], "mimbre", 14, "#b08a52", sy=0.72)
-    o.revolucion([(0.132, 0.07), (0.12, 0.058), (0.06, 0.03), (0, 0.028)], "textil", 10, "blanco", sy=0.72, suave=180)
-    for x, y, r, c, sx in ((-0.05, 0.01, 0.034, "pan", 1.3), (0.045, 0.025, 0.036, "#b8743a", 1.0), (0.03, -0.04, 0.03, "#d9a05a", 1.5), (-0.03, -0.045, 0.028, "#a86a34", 1.0)):
-        with o.en(x, y, 0.028):
-            o.esfera(r, "comida", 8, 4, c, sx=sx, sz=0.8)
-
-
 @objeto("cloche", "Campana de plata", "servicio", medidas=(0.29, 0.29, 0.165), donde="sobre el plato fuerte al salir de cocina y en servicio a la habitación", max_tris=280)
 def cloche(o):
     o.revolucion([(0.145, 0), (0.145, 0.008), (0.132, 0.066), (0.09, 0.115), (0.03, 0.138), (0.011, 0.14), (0.009, 0.15), (0.017, 0.158), (0.012, 0.165), (0, 0.166)], "plata", 16)
@@ -189,16 +180,6 @@ def tortillero(o):
     o.revolucion([(0.1, 0.058), (0.092, 0.07), (0.05, 0.078), (0, 0.085)], "textil", 12, ["blanco", "coral", "blanco", "blanco"], suave=180)
     with o.en(0.06, -0.06, 0.064, rz=40, rx=-25):
         o.cilindro(0.07, 0.003, "comida", 10, "masa", fondo=True)
-
-
-@objeto("canasta_totopos", "Canasta de totopos", "servicio", medidas=(0.2, 0.2, 0.1), donde="al llegar a la mesa, con el guacamole", max_tris=320)
-def canasta_totopos(o):
-    o.revolucion([(0.06, 0), (0.07, 0.004), (0.098, 0.055), (0.1, 0.058), (0.093, 0.058), (0.066, 0.008), (0, 0.006)], "mimbre", 12, "#a8824a")
-    o.revolucion([(0.094, 0.056), (0.05, 0.04), (0, 0.04)], "papel", 10, "#f3ecd8")
-    for i in range(9):
-        a = i * 2.4
-        with o.en(0.045 * math.cos(a), 0.045 * math.sin(a), 0.05 + 0.006 * (i % 3), rz=math.degrees(a), rx=35 + 9 * (i % 4)):
-            o.malla([(-0.028, 0, 0), (0.028, 0, 0), (0, 0.05, 0.004)], [(0, 1, 2), (0, 2, 1)], "comida", "#e0b455" if i % 2 else "#d49a3e", suave=0)
 
 
 @objeto("terminal_cobro", "Terminal de cobro", "servicio", medidas=(0.08, 0.17, 0.041), donde="la lleva el mesero a la mesa; descansa en la estación", max_tris=200)
@@ -499,16 +480,6 @@ def cubeta_cervezas(o):
         a = i * 2 * PI / 5 + 0.3
         o.pon("botella_cerveza" if i % 2 == 0 else "botella_cerveza_oscura", 0.055 * math.cos(a), 0.055 * math.sin(a), 0.05, rz=math.degrees(a) + 90, rx=-14, ligero=True)
     o.tubo([(0.127 * math.cos(a), 0, 0.165 + 0.08 * math.sin(a)) for a in [k * PI / 8 for k in range(9)]], 0.003, "acero_cepillado", 4, tapas=False)
-
-
-@objeto("botanero", "Botana de la casa", "bar", medidas=(0.11, 0.11, 0.05), donde="con cada trago en la barra", max_tris=340)
-def botanero(o):
-    _cuenco(o, 0.11, 0.04, mat="loza", seg=12, color_="#2c3a40", pie=0.55)
-    o.revolucion([(0.048, 0.03), (0.03, 0.04), (0, 0.044)], "comida", 10, "#b8823a")
-    for i in range(8):
-        a = i * 2.4
-        with o.en(0.028 * math.cos(a), 0.028 * math.sin(a), 0.038 + 0.003 * (i % 2)):
-            o.esfera(0.006, "comida", 5, 3, "#c99a4a" if i % 2 else "#8a5a2a", sx=1.5)
 
 
 @objeto("plato_limones", "Platito de limones y sal", "bar", medidas=(0.13, 0.13, 0.022), donde="con el tequila y la cerveza", max_tris=320)

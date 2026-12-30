@@ -72,6 +72,8 @@ export function toques({ SR, TAU, lim, blanco, rosa, pasa, cose, nivela, chirrid
     hielos(r) { const o = hoja(1.3); for (let k = 0; k < 6; k++) vidrio(o, 0.03 + k * 0.11 + r() * 0.05, 1900 + r() * 1500, 0.4); gotea(o, r, 0.45, 0.8, 500, 1000, 0.35); return listo(o, 0.07, 0.6); },
     corcho(r) { const o = hoja(1.8); chirrido(o, 0, 260, 620, 0.07, 1.4, { atk: 0.001, cae: 3 }); roce(o, r, 0.01, 0.09, 'bp', 1200, 0.6, 0.9, u => (1 - u) ** 2); roce(o, r, 0.25, 1.5, 'hp', 4200, 0.7, 0.25, u => Math.min(1, u * 6) * Math.exp(-u * 2)); gotea(o, r, 0.3, 1.0, 600, 1300, 0.25); return listo(o, 0.07, 0.8); },
     sorbo(r) { const o = hoja(0.75); roce(o, r, 0, 0.34, 'bp', 1700, 1.6, 0.6, u => loma(u) * (0.6 + 0.4 * Math.sin(u * 90))); chirrido(o, 0.44, 190, 120, 0.12, 0.6, { atk: 0.01, cae: 3 }); return listo(o, 0.045, 0.4); },
+    mordida(r) { const o = hoja(0.5); for (let k = 0; k < 3; k++) roce(o, r, k * 0.13, 0.09, 'bp', 1500 - 330 * k, 1.1, 0.5 - 0.12 * k, u => loma(u) * (0.5 + 0.5 * Math.sin(u * 70))); return listo(o, 0.04, 0.4); },
+    cubierto(r) { const o = hoja(0.4); golpe(o, r, 0, 900, 0.22, 0.02); chirrido(o, 0.01, 3100, 2850, 0.16, 0.16, { atk: 0.002, cae: 6 }); return listo(o, 0.03, 0.4); },
     copa_mesa(r) { const o = hoja(0.5); vidrio(o, 0, 1700, 0.3); golpe(o, r, 0, 300, 0.4, 0.04); return listo(o, 0.045, 0.5); },
     llave_agua(r) { const o = hoja(1.5); golpe(o, r, 0, 520, 0.3, 0.03); gotea(o, r, 0.08, 1.25, 600, 1250, 0.5); return listo(o, 0.07, 0.6); },
     riego(r) { const o = hoja(1.8); roce(o, r, 0.03, 1.7, 'bp', 3200, 0.5, 0.3, loma); for (let k = 0; k < 90; k++) chirrido(o, 0.1 + r() * 1.5, 1400 + r() * 2200, 900 + r() * 900, 0.012 + r() * 0.015, 0.2 + r() * 0.3, { cae: 5 }); return listo(o, 0.05, 0.5); },

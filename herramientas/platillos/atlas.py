@@ -6,6 +6,7 @@
 #   python3 herramientas/platillos/atlas.py --ver x.png   además, una hoja para revisarlas
 # Para celular: node herramientas/materiales/ktx2.mjs
 # Agregar una celda: una función con @celda(nombre, lado, luz=…). Devuelve color (n, n, 3) de 0 a 1, altura en pixeles y aspereza de 0 a 1.
+import json
 import math
 import pathlib
 import sys
@@ -477,6 +478,8 @@ def tabla():
 export const CUADROS = {k};
 export const LUZ = [{f(luz)}];
 export const METAL = [{f(metal)}];
+// El centro de dos cuadros, para lo que arma la web: el cubierto y el bocado (capa_platillos.js)
+export const SITIO = {json.dumps({n: [round((CELDAS[n][0] + CELDAS[n][2] / 2) / LADO, 5), round((CELDAS[n][1] + CELDAS[n][2] / 2) / LADO, 5)] for n in ("acero", "lisa")})};
 """)
 
 
