@@ -43,9 +43,9 @@ def puerta_herrajes(c, var):
 def pasillo_puerta(c, var):
     c.pon("tapete_entrada", 0, 0.32, 0)
     if var == "A":
-        c.pon("periodico", 0.12, 0.30, 0.014, rz=188)
+        c.pon("periodico", 0.12, 0.29, 0.014, rz=193)
     elif var == "B":
-        c.pon("caja_boleado", 0.62, 0.42, 0, rz=8); c.pon("zapatos_cuero", 0.62, 0.17, 0, rz=0)
+        c.pon("caja_boleado", 0.62, 0.42, 0, rz=8); c.pon("zapatos_cuero", 0.60, 0.17, 0, rz=-7)
     elif var == "C":
         c.pon("charola_redonda", -0.72, 0.22, 0); c.pon("cloche", -0.72, 0.22, 0.012); c.pon("copa_agua", -0.60, 0.30, 0.012)
     else:
@@ -63,8 +63,8 @@ def recibidor_cuarto(c, var):
     c.pon("ranura_llave", x + s * 0.50, 0, 1.12); c.pon("tope_puerta", s * -0.72, 0.03, 0) if var == "A" else None
     g = lambda i: x - 0.32 + i * 0.16                              # ganchos del perchero
     if var == "A":
-        c.pon("maleta_cuero", x, 0.24, 0.49)
-        c.pon("maleta_cabina", xm, 0.16, 0, rz=88); c.pon("sombrero_palma", g(1), 0.085, 1.50, rx=82, rz=180); c.pon("bolsa_playa", g(4), 0.12, 1.16, s=0.9)
+        c.pon("maleta_cuero", x - 0.02, 0.24, 0.49, rz=-3)
+        c.pon("maleta_cabina", xm, 0.16, 0, rz=84); c.pon("sombrero_palma", g(1), 0.085, 1.50, rx=82, rz=186); c.pon("bolsa_playa", g(3), 0.12, 1.16, s=0.9)
         c.pon("lentes_sol", xm + 0.13, 0.09, 0.99, rz=20)
     elif var == "B":
         c.pon("bolso_viaje", x, 0.24, 0.49, rz=4)
@@ -72,10 +72,10 @@ def recibidor_cuarto(c, var):
         c.pon("llavero_borla", xm + 0.12, 0.10, 0.99, rz=30)
     elif var == "C":
         c.pon("bolsa_compras", x - 0.12, 0.22, 0.49, rz=-6); c.pon("bolsa_compras", x + 0.17, 0.26, 0.49, rz=10, s=0.82)
-        c.pon("maleta_rigida", xm, 0.18, 0, rz=88); c.pon("bolsa_playa", g(3) + 0.05, 0.12, 1.16, s=0.9); c.pon("sombrero_palma", g(0) + 0.06, 0.085, 1.50, rx=82, rz=180)
+        c.pon("maleta_rigida", xm, 0.18, 0, rz=93); c.pon("bolsa_playa", g(3) + 0.05, 0.12, 1.16, s=0.9); c.pon("sombrero_palma", g(0) + 0.06, 0.085, 1.50, rx=82, rz=180)
         c.pon("vela_aromatica", xm + 0.14, 0.10, 0.99, s=0.9)
     else:
-        c.pon("maleta_cuero", x, 0.24, 0.49, s=0.94)
+        c.pon("maleta_cuero", x, 0.24, 0.49, rz=4, s=0.94)
         c.pon("paraguero", xm, 0.17, 0); c.pon("paraguas", xm - 0.04, 0.16, 0.04, rx=5, rz=30, s=0.94); c.pon("paraguas", xm + 0.04, 0.19, 0.04, rx=6, rz=200, s=0.94)
         c.pon("bolsa_playa", g(0), 0.12, 1.16, s=0.9); c.pon("sombrero_palma", g(2) + 0.03, 0.085, 1.50, rx=82, rz=180); c.pon("periodico", xm + 0.10, 0.10, 0.99, rz=95, s=0.6)
 
@@ -91,16 +91,16 @@ def closet_vestido(c, var):
             c.pon(id_, -0.40 + i * 0.165, 0, B, rz=90 + (22, 15, 19, 14)[i], s=0.98)
     for i in range(3):
         with c.en(0.20 + i * 0.085, 0, B, rz=84 + 5 * i):
-            c.pon("gancho_faldas" if i == 2 else "gancho_madera", 0, 0, -0.21 if i == 2 else -0.177)
-    c.pon("cobija_extra", -0.28, 0.0, R); c.pon("almohada_extra", 0.20, 0.0, R - 0.02, s=0.92)
+            c.pon("gancho_faldas" if i == 2 else "gancho_madera", 0, 0, -0.21 if i == 2 else -0.177, rz=(-3, 4, 0)[i])
+    c.pon("cobija_extra", -0.28, 0.0, R, rz=-2.5); c.pon("almohada_extra", 0.20, 0.01, R - 0.02, rz=3, s=0.92)
     c.pon("caja_fuerte", 0.29, -0.02, 0, s=0.92)
     pan = "pantuflas_blancas" if var in "AD" else "pantuflas_arena"
-    c.pon(pan, -0.33, 0.06, 0, s=0.96)
+    c.pon(pan, -0.33, 0.06, 0, rz=4 if var in "AC" else -5, s=0.96)
     if var in "AC":
         c.pon("plancha_vapor", 0.23, 0.0, 0.214, rz=70); c.pon("cepillo_ropa", 0.39, 0.06, 0.214, rz=20, s=0.9)
-        c.pon("lista_lavanderia", -0.06, 0.10, 0, rz=172); c.pon("calzador", 0.485, -0.20, 0.0)
+        c.pon("lista_lavanderia", -0.06, 0.10, 0, rz=172); c.pon("calzador", 0.505, -0.20, 0.0)
     else:
-        c.pon("bolsa_lavanderia", 0.29, -0.02, 0.214, s=0.80); c.pon("ropa_doblada", -0.06, 0.0, 0, rz=2, s=0.95); c.pon("cinturones", -0.06, 0.02, 0.115)
+        c.pon("bolsa_lavanderia", 0.29, -0.02, 0.214, s=0.80); c.pon("ropa_doblada", -0.06, 0.0, 0, rz=4, s=0.95); c.pon("cinturones", -0.055, 0.02, 0.115, rz=-9)
         c.pon("burro_planchar", 0.495, 0.0, 0.0, rz=90, s=0.98)
     c.pon("tenis_lona" if var in "AB" else "zapatos_cuero", -0.62, 0.52, -0.515, rz=-14)
 
@@ -116,12 +116,12 @@ def cama_ropa(c, var):
     with c.en(0.0, 0.70, 0.667, rz=0 if var != "C" else -2):
         c.pon(m, 0, 0, 0)
     for s in (-1, 1):
-        c.pon("almohada_king", s * 0.495, -0.865, 0.590, rx=-15, rz=s * 1.5)
-        c.pon("almohada_std", s * 0.485, -0.690, 0.605, rx=-24, rz=s * -2)
+        c.pon("almohada_king", s * 0.495, -0.865, 0.590, rx=-15 - (s > 0), rz=s * 1.5 + 0.6)
+        c.pon("almohada_std", s * 0.485 + 0.006, -0.690, 0.605, rx=-24 + s * 1.2, rz=s * -2 + 1.1)
     if var in "AC":
         c.pon(coj, 0.0, -0.545, 0.645, rx=-30, rz=3)
     else:
-        c.pon(coj, -0.24, -0.550, 0.645, rx=-29, rz=7); c.pon(coj, 0.24, -0.550, 0.645, rx=-29, rz=-6)
+        c.pon(coj, -0.235, -0.550, 0.645, rx=-28, rz=8); c.pon(coj, 0.245, -0.545, 0.645, rx=-31, rz=-4)
     c.pon(lum, 0.0, -0.395, 0.662, rx=-34) if lum != "rulo_lino" else c.pon(lum, 0, -0.36, 0.665)
 
 
@@ -227,9 +227,9 @@ def escritorio_hab(c, var):
     c.pon("lampara_escritorio", 0.46, -0.10, 0, rz=30)
     c.pon("portaplumas", -0.47, -0.14, 0)
     if var == "A":
-        c.pon("carpeta_piel", 0.0, 0.02, 0, rz=180); c.pon("papeleria", -0.28, 0.10, 0, rz=172); c.pon("tableta_cuarto", -0.20, -0.15, 0, rz=-6, s=0.9); c.pon("cafe_servido", 0.27, 0.10, 0)
+        c.pon("carpeta_piel", 0.0, 0.02, 0, rz=182); c.pon("papeleria", -0.28, 0.10, 0, rz=172); c.pon("tableta_cuarto", -0.20, -0.15, 0, rz=-6, s=0.9); c.pon("cafe_servido", 0.27, 0.10, 0)
     elif var == "B":
-        c.pon("laptop_abierta", 0.02, 0.0, 0, rz=180); c.pon("guia_huesped", -0.36, 0.08, 0, rz=170, s=0.8); c.pon("base_carga", 0.28, 0.12, 0, rz=8)
+        c.pon("laptop_abierta", 0.02, 0.0, 0, rz=176); c.pon("guia_huesped", -0.36, 0.08, 0, rz=170, s=0.8); c.pon("base_carga", 0.28, 0.12, 0, rz=8)
     elif var == "C":
         c.pon("mapa_isla", -0.02, 0.05, 0, rz=176, s=0.92); c.pon("cuaderno_viaje", -0.36, 0.09, 0, rz=196); c.pon("lentes_sol", 0.26, 0.10, 0, rz=150); c.pon("orquidea_maceta", -0.28, -0.13, 0, s=0.8)
     else:
@@ -245,9 +245,9 @@ def mesa_salita(c, var):
     elif var == "B":
         c.pon("libros_arte", -0.24, 0.0, 0, rz=178); c.pon("cuenco_conchas", -0.24, 0.0, 0.0935, s=0.8); c.pon("orquidea_maceta", 0.26, 0.02, 0, rz=60, s=0.92); c.pon("lentes_sol", 0.02, -0.12, 0, rz=30)
     elif var == "C":
-        c.pon("domino_isla", 0.20, -0.02, 0, rz=8); c.pon("charola_redonda", -0.25, 0.02, 0, s=0.9); c.pon("jarra_agua_fresca", -0.29, 0.05, 0.012, s=0.9); c.pon("vaso_agua", -0.19, 0.06, 0.012); c.pon("vaso_agua", -0.21, -0.05, 0.012)
+        c.pon("domino_isla", 0.20, -0.02, 0, rz=8); c.pon("charola_redonda", -0.25, 0.02, 0, s=0.9); c.pon("jarra_agua_fresca", -0.29, 0.05, 0.012, s=0.9); c.pon("vaso_agua", -0.19, 0.065, 0.012); c.pon("vaso_agua", -0.205, -0.05, 0.012, rz=40)
     else:
-        c.pon("cubitera", 0.25, 0.04, 0); c.pon("botella_espumoso", 0.255, 0.04, 0.045, rx=14, rz=30); c.pon("copa_flauta", 0.07, 0.10, 0); c.pon("copa_flauta", 0.08, -0.03, 0); c.pon("tarjeta_bienvenida", -0.06, -0.10, 0, rz=186)
+        c.pon("cubitera", 0.25, 0.04, 0); c.pon("botella_espumoso", 0.255, 0.04, 0.045, rx=14, rz=30); c.pon("copa_flauta", 0.075, 0.10, 0); c.pon("copa_flauta", 0.05, -0.02, 0); c.pon("tarjeta_bienvenida", -0.06, -0.10, 0, rz=186)
         c.pon("libros_arte", -0.27, 0.02, 0, rz=183, s=0.92); c.pon("flor_hibisco", -0.27, 0.02, 0.0865)
 
 
@@ -294,6 +294,8 @@ def bienvenida_champana(c, var):
 def divan_vestido(c, var):
     if var in "AC":
         c.pon("toalla_playa_rollo", -0.62, 0.22, 0, rz=90); c.pon("novela_boca_abajo", 0.28, 0.18, 0, rz=30); c.pon("lentes_sol", 0.58, 0.24, 0, rz=-20)
+        with c.en(0.52, 0.02, 0.022, rz=24, rx=90):                  # el protector, acostado como quedó
+            c.pon("bloqueador_sol", 0, 0, 0, s=0.9)
     else:
         c.pon("toalla_playa_doblada", 0.66, 0.16, 0, rz=88, s=0.9); c.pon("sombrero_palma", 0.66, 0.16, 0.145, rz=30); c.pon("bolsa_playa", -0.62, 0.14, 0, rz=15, s=0.9)
     if var in "CD":
@@ -327,7 +329,7 @@ def terraza_tendedero(c, var):
 
 @conjunto("camastro_toalla", "Toalla en el camastro", variantes="AB", radio=14, donde="camastro; origen = centro de la colchoneta, pies en +Y")
 def camastro_toalla(c, var):
-    c.pon("toalla_playa_rollo", 0, 0.42, 0)
+    c.pon("toalla_playa_rollo", 0.03, 0.42, 0, rz=5)
     if var == "B":
         c.pon("novela_boca_abajo", 0.05, 0.05, 0, rz=20)
 

@@ -8,7 +8,7 @@ import math
 import numpy as np
 
 from lib import PI, Atlas, circulo, curva, fuente, mezcla, objeto, rect_redondo, texto_centrado
-from telas import _malla_rejilla, anillo, borla, doblada, enrollada, flecos, lofta, losa, pespunte, ralo
+from telas import _malla_rejilla, anillo, bordado, borla, doblada, enrollada, flecos, grava, lofta, losa, pespunte, ralo
 
 _RLR = "Ricardo López Reyero"
 ATLAS = Atlas("habitacion", lado=2048)
@@ -40,18 +40,18 @@ def impreso(titulo="", renglones=(), fondo=HUESO, tinta=TINTA, oro=ORO, sello=Tr
         T = t or max(9, int(w * 0.095))
         for li in titulo.split("|") if titulo else []:
             f = fuente(estilo, T)
-            while d.textlength(li, font=f) > w - 2.6 * m and T > 7:
+            while d.textlength(li, font=f) > w - 3.8 * m and T > 7:
                 T -= 1; f = fuente(estilo, T)
             texto_centrado(d, w / 2, y, li, f, tinta); y += T * 1.25
         if titulo:
             d.line([w * 0.36, y + T * 0.2, w * 0.64, y + T * 0.2], fill=oro, width=max(1, w // 200)); y += T * 0.55
-        q = cuerpo or max(7, int(w * 0.05))
+        q = cuerpo or max(7, int(w * 0.05)); paso = min(q * 1.5, (h - m - max(6, int(w * 0.034)) * (2.1 if pie else 0.6) - y) / max(1, len(renglones)))
+        while q > 6 and (paso < q * 1.12 or any(d.textlength(li.lstrip("#").upper() if li[:1] == "#" else li, font=fuente("sans_b" if li[:1] == "#" else "serif", int(q * (0.85 if li[:1] == "#" else 1)))) > w - 3.4 * m for li in renglones)):
+            q -= 0.5
         for li in renglones:
-            if y > h - m - q * 2.4:
-                break
             chico = li.startswith("#")
             f = fuente("sans_b" if chico else "serif", int(q * (0.85 if chico else 1)))
-            texto_centrado(d, w / 2, y, li[1:].upper() if chico else li, f, oro if chico else tinta); y += q * 1.5
+            texto_centrado(d, w / 2, y + (paso * 0.18 if chico else 0), li[1:].upper() if chico else li, f, oro if chico else tinta); y += paso
         if pie:
             f = fuente("sans", max(6, int(w * 0.034)))
             texto_centrado(d, w / 2, h - m - max(6, int(w * 0.034)) * 1.7, pie, f, oro)
@@ -63,7 +63,7 @@ def frasco_et(nombre, sub, fondo="#f3efe6", tinta=TINTA):
         d.rectangle([0, 0, w, h], fill=fondo)
         volcan(d, w / 2, h * 0.2, w * 0.13, ORO, 2)
         T = int(w * 0.15); f = fuente("serif_b", T)
-        while d.textlength(nombre, font=f) > w * 0.86:
+        while d.textlength(nombre, font=f) > w * 0.78:
             T -= 1; f = fuente("serif_b", T)
         texto_centrado(d, w / 2, h * 0.38, nombre, f, tinta)
         texto_centrado(d, w / 2, h * 0.54, sub, fuente("cursiva", int(w * 0.095)), tinta)
@@ -129,7 +129,7 @@ def _teclado(fondo, tecla, tinta, filas, cols, letras=None):
                 if letras:
                     k = i * cols + j
                     if k < len(letras):
-                        texto_centrado(d, (j + 0.5) * a, i * b + b * 0.24, letras[k], fuente("sans_b", int(min(a, b) * 0.44)), tinta)
+                        T = int(min(a, b) * (0.44 if len(letras[k]) < 2 else 0.28)); texto_centrado(d, (j + 0.5) * a, i * b + b * (0.24 if len(letras[k]) < 2 else 0.33), letras[k], fuente("sans_b", T), tinta)
     return pinta
 
 
@@ -162,7 +162,10 @@ def _diario(d, w, h):
     d.line([w * 0.04, h * 0.155, w * 0.96, h * 0.155], fill="#1c1c1c", width=2); texto_centrado(d, w / 2, h * 0.163, "Diario de Isla La Encantada · edición de la mañana", fuente("serif", int(w * 0.034)), "#333333")
     from PIL import Image, ImageDraw
     f = Image.new("RGB", (int(w * 0.6), int(h * 0.28))); paisaje(0)(ImageDraw.Draw(f), *f.size); d._image.paste(f, (int(w * 0.04), int(h * 0.30)))
-    d.text((w * 0.04, h * 0.215), "Hoy, mar en calma y luna llena", font=fuente("serif_b", int(w * 0.058)), fill="#1c1c1c")
+    T = int(w * 0.058)
+    while d.textlength("Hoy, mar en calma y luna llena", font=fuente("serif_b", T)) > w * 0.92:
+        T -= 1
+    d.text((w * 0.04, h * 0.215), "Hoy, mar en calma y luna llena", font=fuente("serif_b", T), fill="#1c1c1c")
     for x0, y0, n in ((0.67, 0.31, 14), (0.04, 0.61, 18), (0.36, 0.61, 18), (0.67, 0.61, 18)):
         for i in range(n):
             y = h * (y0 + i * 0.019)
@@ -221,7 +224,7 @@ C("postal_a", 170, 115, paisaje(0, "", "")); C("postal_b", 170, 115, paisaje(1))
 C("foto_a", 150, 200, paisaje(2)); C("foto_b", 150, 200, paisaje(1))
 C("tableta", 300, 210, _tableta); C("laptop", 300, 190, _laptop); C("reloj", 160, 84, _reloj_d)
 C("teclas", 260, 110, _teclado("#c9ccce", "#26282a", "#e8e8e8", 5, 13))
-C("telefono", 96, 128, _teclado("#1c1e20", "#eceae4", "#23323a", 5, 3, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#", "✆", "☼", "♨"]))
+C("telefono", 96, 128, _teclado("#1c1e20", "#eceae4", "#23323a", 5, 3, ["1", "2", "3", "4", "5", "6", "7", "8", "9", "*", "0", "#", "SOS", "BAR", "SPA"]))
 C("botones", 60, 170, _teclado("#1b1d1f", "#3c4246", "#f0f0f0", 8, 3, ["◦", "", "", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "", "+", "-", "", "-"]))
 C("papel_liso", 40, 40, impreso("", (), "#f7f3e8", sello=False, marco=False, pie=""))
 C("paginas", 220, 150, lambda d, w, h: (d.rectangle([0, 0, w, h], fill="#f6f0e1"), [d.line([w * (0.06 + 0.5 * q), h * (0.12 + i * 0.055), w * (0.44 + 0.5 * q - 0.12 * ((i * 7 + q) % 5 == 0)), h * (0.12 + i * 0.055)], fill="#77736a", width=1) for q in (0, 1) for i in range(15)]))
@@ -242,6 +245,17 @@ C("lomos", 200, 160, _partitura_lomo([("#1f7f86", "#f0dca8"), ("#efe7d6", "#c464
 for _k, (_a, _b, _f, _t) in {"mezcal": ("Volcán Dormido", "mezcal joven", "#efe6d0", "#3a2a18"), "ron": ("Arrecife", "ron añejo", "#24302f", "#ecd6a0"), "ginebra": ("Laguna Clara", "ginebra seca", "#f4f6f2", "#1f5f68")}.items():
     C("et_" + _k, 180, 200, frasco_et(_a, _b, _f, _t))
 C("tes", 230, 136, impreso("Infusiones", ("del huerto de la isla",), "#efe6d2", TINTA, pie="", t=26, cuerpo=14))
+
+
+def _faja_menta(d, w, h):
+    """Lo impreso en la pasta de dientes: se lee a lo largo del tubo."""
+    d.rectangle([0, 0, w, h], fill="#e6f2ee"); d.rectangle([0, h * 0.90, w, h], fill="#1f7f86"); volcan(d, h * 0.42, h * 0.45, h * 0.27, "#1f7f86", 2)
+    d.text((h * 0.86, h * 0.16), "Menta marina", font=fuente("serif_b", int(h * 0.30)), fill="#1f5f68"); d.text((h * 0.88, h * 0.55), "pasta de dientes", font=fuente("cursiva", int(h * 0.19)), fill="#3f7a78")
+
+
+C("et_pasta", 250, 90, _faja_menta)
+C("et_perfume", 112, 120, impreso("Bruma|de coral", (), "#f6f1e6", t=17, pie=""))
+C("et_vela", 160, 200, frasco_et("Brisa tibia", "higo y sal", "#f1ebdf", TINTA))
 
 
 # ── Ayudas de modelado ──────────────────────────────────────────────────────────────────────────────────────
@@ -325,6 +339,11 @@ def libro(o, w, h, e, portada, tapa_, z=0.0, x=0.0, y=0.0, rz=0.0, hojas="#efe6d
                 for s in (-1, 1):
                     with o.en(0, s * (d + 0.0002), zz):
                         o.caja(w - 0.010, 0.0003, 0.0004, "papel", mezcla(hojas, "#6a5a40", 0.35))
+        if o.fino and e > 0.022:                                   # listón de seda, que sale por abajo, y la cabezada
+            c_ = mezcla(tapa_, "#e8c25a", 0.70); x_ = -w * 0.12
+            o.malla([(x_ + s * 0.0028 + 0.006 * q * q, -h / 2 + 0.004 - 0.030 * q, max(0.0006, e * 0.55 - e * 0.55 * min(1, q * 1.5) ** 1.6)) for q in (0, 0.2, 0.45, 0.7, 1.0) for s in (-1, 1)], [t_ for i in range(4) for t_ in ((2 * i, 2 * i + 1, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 2))], "papel", c_, 180)
+            for s in (-1, 1):
+                o.tubo([(-w / 2 + 0.0035, s * (h / 2 - 0.004), t), (-w / 2 + 0.0012, s * (h / 2 - 0.004), e / 2), (-w / 2 + 0.0035, s * (h / 2 - 0.004), e - t)], 0.0010, "papel", 4, c_)
         if portada:
             hoja(o, portada, w - 0.006, h - 0.004, e + 0.0004, x=0.0015)
 
@@ -339,6 +358,10 @@ def gancho_alambre(o, ancho=0.42, mat="madera_obj", c="nogal"):
     n = 15 if o.fino else 9; q = np.linspace(-1, 1, n); A = np.abs(q)  # hombros anchos y redondos, el centro angosto y alto
     h = [(t * ancho / 2, 0, -0.0935 - 0.012 * a - 0.060 * a ** 1.7) for t, a in zip(q, A)]
     o.tubo(h, [0.0105 + 0.0040 * a ** 2 - 0.0065 * max(0, (a - 0.90) / 0.10) for a in A], mat, seg=8, color_=c, aplasta=0.62)
+    if o.fino:                                                     # chapita de latón con el sello, por los dos lados
+        for s in (-1, 1):
+            with o.en(0, s * 0.0062, -0.0985, rx=-s * 90):
+                o.revolucion([(0.0056, 0), (0.0052, 0.0008), (0, 0.0009)], "laton", 12)
 
 
 def hojas_planta(o, n, largo, ancho, alto0, color_, caida=0.5, semilla=0, sube=0.9, partida=False):
@@ -378,6 +401,8 @@ def ala_sombrero(o, ala=0.19, copa=0.085, alto=0.11, color_=TEJIDO, cinta="#2a2a
     P = np.array(P); P[:, 2] = np.maximum(P[:, 2], 0.0012); T = _malla_rejilla(m, nu, True); T = T if np.cross(P[T[2 * nu, 1]] - P[T[2 * nu, 0]], P[T[2 * nu, 2]] - P[T[2 * nu, 0]])[2] > 0 else T[:, [0, 2, 1]]
     o.malla(P, T, "mimbre", np.array(C), 70)
     o.tubo(P[-nu:], 0.0024, "mimbre", 3, cc, cerrado=True)
+    for k in range(len(pf), m, 2):                                 # la palma va cosida en espiral: una hilera de puntadas sí y otra no
+        q = P[k * nu:(k + 1) * nu] + [0, 0, 0.0008]; pespunte(o, np.vstack([q, q[:1]]), mezcla(color_, "#6a4a22", 0.45), r=0.0006, paso=0.010, mat="mimbre")
     o.revolucion([(copa * 1.050, 0.0150), (copa * 1.060, 0.0165), (copa * 1.030, 0.0405), (copa * 1.018, 0.042)], "textil", nu, cinta, suave=50, sy=1.124)
     with o.en(copa * 1.03, 0, 0.029):                              # moño plano, del lado izquierdo
         for s_ in (-1, 1):
@@ -439,11 +464,16 @@ def cerradura_tarjeta(o):
 def mirilla(o):
     with o.en(0, 0, 0.013, rx=-90):
         o.revolucion([(0.0130, 0), (0.0130, 0.0022), (0.0118, 0.0036), (0.0088, 0.0078), (0.0066, 0.0080), (0.0056, 0.0058)], "laton", 14, suave=40); o.revolucion([(0.0060, 0.0058), (0.0034, 0.0068), (0, 0.0072)], "vidrio_oscuro", 10, suave=180)
+        if o.fino:
+            anillo(o, 0.0100, 0.0004, "laton", "#8a6a34", n=16, lados=3, z=0.0062)
 
 
 @objeto("tope_puerta", "Tope de puerta", "puerta", medidas=(0.044, 0.044, 0.036), donde="en el piso, tras la puerta", max_tris=260, v=2)
 def tope_puerta(o):
     o.revolucion([(0.0220, 0), (0.0220, 0.0022), (0.0175, 0.0042), (0.0150, 0.0090), (0.0150, 0.0180), (0.0175, 0.0200)], "laton", 14, suave=45); o.revolucion([(0.0172, 0.0198), (0.0205, 0.0220), (0.0210, 0.0290), (0.0185, 0.0345), (0, 0.0360)], "mate", 14, "#1c1c1c", suave=60)
+    if o.fino:
+        for z in (0.0245, 0.0272):                                 # ranuras del hule
+            anillo(o, 0.0208, 0.0004, "mate", "#3a3a3a", n=18, lados=3, z=z)
 
 
 def _tarjeton(celda, borla_):
@@ -480,6 +510,11 @@ def ranura_llave(o):
         o.caja(0.018, 0.0004, 0.0016, "laton")
     with o.en(0, 0.0255, 0.0290):
         o.caja(0.030, 0.0008, 0.0026, "luz_pantalla", "#ffd48a")
+    if o.fino:                                                     # filete de latón alrededor de la boca, y los tornillos de la placa
+        o.tubo([(x, 0.0174 + (0.0024 if y > 0 else -0.0024), 0.0588) for x, y in ((-0.030, -1), (0.030, -1), (0.030, 1), (-0.030, 1))], 0.0005, "laton", 4, cerrado=True)
+        for z in (0.0088, 0.1112):
+            with o.en(0, 0.0091, z, rx=-90):
+                o.revolucion([(0.0030, 0), (0.0026, 0.0007), (0, 0.0009)], "laton", 10); o.caja(0.0042, 0.0006, 0.0010, "laton", "#6a4c22")
 
 
 @objeto("tapete_entrada", "Tapete de fibra con guarda", "puerta", medidas=(0.80, 0.50, 0.014), donde="frente a la puerta", max_tris=420, v=2)
@@ -519,6 +554,13 @@ def repisa_llaves(o):
     o.tubo([(-0.255, 0.188, 0.0425), (0.255, 0.188, 0.0425)], 0.0036, "laton", 5)
     for x in (-0.255, 0, 0.255):                                   # barandilla fina, para que nada se caiga
         o.tubo([(x, 0.188, 0.038), (x, 0.188, 0.0425)], 0.0028, "laton", 5, tapas=False)
+    if o.fino:
+        for x in (-0.255, 0.255):                                  # remates de la barandilla y tapones de ébano
+            with o.en(x, 0.188, 0.0425):
+                o.esfera(0.0056, "laton", 10, 7)
+        for x in (-0.18, 0.18):
+            with o.en(x, 0.0202, 0.050, rx=-90):
+                o.cilindro(0.0050, 0.0008, "madera_obj", 10, "ebano")
 
 
 @objeto("maletero", "Maletero de madera y cuero", "recibidor", medidas=(0.68, 0.44, 0.50), donde="recibidor o al pie de la cama", max_tris=660, v=2)
@@ -679,6 +721,10 @@ def tarjeta_llave(o):
         o.extrusion(P, 0.0015, "papel", "#e9dfc6")
     with o.en(0, 0, 0.0016, rz=3):
         o.extrusion(rect_redondo(0.086, 0.054, 0.0040, 3), 0.0011, IMP, uv=ATLAS.uv("tarjeta"))
+    if o.fino:                                                     # pestañas pegadas de la funda y su filete dorado
+        for y in (-0.0245, 0.0245):
+            with o.en(0.002, y + 0.002, 0.0015):
+                o.caja(0.084, 0.0004, 0.0002, "papel", "#c9b98f")
 
 
 @objeto("llavero_borla", "Llavero con borla", "recibidor", donde="charolita o manija", max_tris=530, v=2)

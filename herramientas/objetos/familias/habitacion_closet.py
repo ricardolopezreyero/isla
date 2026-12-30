@@ -7,7 +7,7 @@ import numpy as np
 
 from familias.habitacion import ATLAS, CUERO, CUERO_OSC, IMP, cara, gancho_alambre, hoja, suela
 from lib import PI, curva, mezcla, objeto, rect_redondo
-from telas import Prenda, almohada, anillo, cinto, crin, cuello, doblada, losa, manga, pespunte, solapa
+from telas import Prenda, almohada, anillo, bordado, cinto, crin, cuello, doblada, grava, losa, manga, pespunte, solapa
 
 _RLR = "Ricardo López Reyero"
 
@@ -34,6 +34,7 @@ def _bata(c, c2):
             p = curva([(n[0] + s * 0.006, n[1] + 0.004, n[2] + 0.010), (n[0] + s * 0.030, n[1] + 0.012, n[2] - 0.055), (n[0] + s * 0.034, n[1] + 0.012, n[2] - L * 0.55), (n[0] + s * 0.028, n[1] + 0.016, n[2] - L)], 2)
             o.tubo(p, [0.012] + [0.021] * (len(p) - 1), "rizo", 6, c2, aplasta=0.30)
         if o.fino:
+            bordado(o, lambda x, z: pr.frente(0.142 + x, 0.692 - z / pr.largo, 0.0092), 0.026, "#b8975a", mat="rizo", hilo=0.0010)
             for s in (-1, 1):                                                                               # la tira de donde cuelga, trabillas y pespuntes
                 a = pr.punto(s * pr.medio(0.44) * 0.96, 0.425, 1, 0.012); b = pr.punto(s * pr.medio(0.49) * 0.96, 0.492, 1, 0.012)
                 o.tubo([a, (a + b) / 2 + [s * 0.004, 0.002, 0], b], 0.0030, "rizo", 5, c2, aplasta=0.6)
@@ -354,6 +355,9 @@ def lista_lavanderia(o):
     with o.en(0.050, -0.010, 0.0086, rz=7):                        # lápiz de seis caras, con goma y casquillo
         o.tubo([(0, -0.070, 0), (0, 0.064, 0)], 0.0035, "madera_obj", 6, "#1f7f86", suave=20); o.tubo([(0, 0.064, 0), (0, 0.0805, 0)], [0.0034, 0.0007], "madera_obj", 6, "#d8b98a"); o.tubo([(0, 0.0785, 0), (0, 0.0835, 0)], [0.0010, 0.0002], "mate", 5, "#1c1c1c")
         o.tubo([(0, -0.079, 0), (0, -0.069, 0)], 0.0037, "laton", 7); o.tubo([(0, -0.086, 0), (0, -0.0845, 0), (0, -0.078, 0)], [0.0022, 0.0034, 0.0034], "mate", 7, "#d98a7a")
+    if o.fino:                                                     # lo que ya quedó marcado a lápiz
+        for x, y in ((0.0245, 0.0225), (0.0345, 0.0110), (0.0245, -0.0010)):
+            o.tubo([(x - 0.0022, y + 0.0004, 0.0053), (x - 0.0006, y - 0.0016, 0.0053), (x + 0.0030, y + 0.0032, 0.0054)], 0.0003, "mate", 3, "#3a3a44", tapas=False)
 
 
 # ── Doblado y guardado ──────────────────────────────────────────────────────────────────────────────────────

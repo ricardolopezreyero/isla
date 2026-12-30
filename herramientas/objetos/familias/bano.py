@@ -8,7 +8,7 @@ import numpy as np
 
 from familias.habitacion import IMP, ATLAS, CUERO, CUERO_OSC, HUESO, NOCHE, ORO, TEJIDO, cara, etiqueta, frasco, hoja
 from lib import PI, circulo, color, curva, mezcla, objeto, rect_redondo
-from telas import anillo, colgada, crin, doblada, enrollada, lofta, losa, pespunte, ralo
+from telas import anillo, bordado, colgada, crin, doblada, enrollada, grava, lofta, losa, pespunte, ralo
 
 _RLR = "Ricardo López Reyero"
 BLANCA, ARENA, MAR = "#f7f4ed", "#d8c6a4", "#8fbab8"
@@ -105,9 +105,12 @@ def pasta_dientes(o):
             for i in range(18):
                 with o.en(0.0104 * math.cos(i * PI / 9), 0.0104 * math.sin(i * PI / 9), 0.0020, rz=20 * i):
                     o.caja(0.0007, 0.0010, 0.0130, "satinado", "#19686e")
-    with o.en(0, 0.004, 0.0229, rz=90, ry=9):                   # la hoja de menta impresa
-        for s in (-1, 1):
-            o.malla([(0, 0, 0), (0.010, s * 0.0052, 0), (0.022, 0, 0), (0.010, 0, 0.0003)], [(0, 1, 3), (1, 2, 3)] if s < 0 else [(0, 3, 1), (1, 3, 2)], "satinado", ("#4f9a6a", "#3f8459")[s > 0], 180)
+    u0, v0, u1, v1 = ATLAS.uv("et_pasta"); ys = np.linspace(-0.0380, 0.0300, 9 if o.fino else 5); xs = np.linspace(-1, 1, 7 if o.fino else 5) * 0.0122; P, UV = [], []
+    for y in ys:                                                   # lo impreso va pegado a la panza del tubo
+        w, h = np.interp(y, (-0.0400, 0.0, 0.034), (0.0185, 0.0202, 0.0215)), np.interp(y, (-0.0400, 0.0, 0.034), (0.0118, 0.0102, 0.0062)); zc = 0.0122 * min(1, h / 0.0120)
+        for x in xs:
+            P.append((x, y, zc + h * math.sqrt(1 - (x / w) ** 2) + 0.0005)); UV.append((u0 + (u1 - u0) * (y - ys[0]) / (ys[-1] - ys[0]), v0 + (v1 - v0) * (0.5 + x / 0.0244)))
+    m = len(xs); o.malla(np.array(P), [t for i in range(len(ys) - 1) for k in range(m - 1) for t in ((i * m + k, i * m + k + 1, (i + 1) * m + k + 1), (i * m + k, (i + 1) * m + k + 1, (i + 1) * m + k))], IMP, None, 180, np.array(UV))
 
 
 @objeto("secadora_pelo", "Secadora de pelo en su soporte", "lavabo", medidas=(0.09, 0.21, 0.246), donde="muro junto al lavabo, a 1.25 m", max_tris=1300, v=2)
@@ -255,9 +258,7 @@ def perfumes(o):
                 losa(o, 0.0245, 0.0245, 0.026, "satinado", "#2a2420", re=0.004, canto=0.0018, n=2)
         with o.en(0, 0.0154, 0.020):
             losa(o, 0.028, 0.0008, 0.030, "papel", HUESO, re=0.0003, canto=0.0003, n=1)
-            if o.fino:                                             # filete y sello en la etiqueta
-                with o.en(0, 0.0005, 0.015, rx=-90):
-                    anillo(o, 0.0055, 0.0003, "laton", n=20, lados=3); o.tubo([(-0.0035, 0.0018, 0), (-0.0008, -0.0025, 0), (0.0008, -0.0025, 0), (0.0035, 0.0018, 0)], 0.0003, "laton", 3)
+        cara(o, "et_perfume", 0.0270, 0.0290, y=0.0162, z=0.0205)
     with o.en(0.036, 0.006, 0):
         o.revolucion([(0, 0.0008), (0.018, 0.0008), (0.0215, 0), (0.0255, 0.0030), (0.0280, 0.0110), (0.0272, 0.0200), (0.0220, 0.0320), (0.0140, 0.0425), (0.0092, 0.0500), (0.0084, 0.0560)], "vidrio_color", 14, ["#7fb9c0"] * 6 + ["#a9cdd2", "#c9e0e2", "#d9ebec", "#d9ebec"], suave=80)
         with o.en(0, 0, 0.055):
@@ -329,9 +330,13 @@ def toalla_bano_rollo(o):
 def toalla_colg(o, w, alto, c, cenefa=ORO, sem=0, ondas=0.013):
     """Toalla doblada a lo largo sobre la barra (eje X): el frente cae más que atrás y la de adentro asoma por la orilla."""
     colgada(o, w, alto, "rizo", c, g=0.0115, cenefa=(cenefa, 0.008), ondas=ondas, sem=sem, nx=5, nz=5)
-    if o.fino:                                                     # presilla para colgarla del gancho, y el dobladillo cosido
+    if o.fino:                                                     # el volcán bordado al centro, y el dobladillo cosido
+        def en(x, z):
+            zz = -alto * 0.62 + z; ca = -zz / alto; u = x / w * 2
+            return np.array([x, 0.011 + 0.0115 * 2.02 + 0.0008 + ondas * ca ** 1.25 * (0.62 + 0.62 * math.sin(u * 3.6 + sem) + 0.38 * math.sin(u * 6.9 + sem * 2.1)) - 0.004 * ca * (1 - ca), zz])
+        bordado(o, en, 0.034, cenefa, mat="rizo", hilo=0.0011)
         for s in (-1, 1):
-            pespunte(o, [(s * w * 0.44 * q, 0.030 + ondas * 0.55, -alto + 0.020) for q in (0.2, 1.0)], mezcla(c, "#8a7a5a", 0.25), paso=0.009, mat="rizo")
+            pespunte(o, [en(s * w * 0.45 * q, -alto * 0.38 + 0.018) for q in np.linspace(0.02, 1.0, 9)], mezcla(c, "#8a7a5a", 0.25), paso=0.009, mat="rizo")
 
 
 objeto("toalla_bano_colgada", "Toalla de baño colgada", "toallas", donde="barra del toallero", max_tris=1910, v=2)(lambda o: toalla_colg(o, 0.40, 0.62, BLANCA))
@@ -353,6 +358,12 @@ def toallero_barras(o):
                 o.revolucion([(0.0225, 0), (0.0230, 0.0016), (0.0215, 0.0046), (0.0120, 0.0064), (0.0086, 0.0100)], "laton", 9, suave=55)
     for z in (0.10, 0.30, 0.50, 0.70, 0.90, 1.08):
         o.tubo([(-0.245, 0.085, z), (0.245, 0.085, z)], 0.0085, "laton", 6, tapas=False)
+    if o.fino:                                                     # casquillos donde cada barra entra al larguero, y el botón de tibio
+        for z in (0.10, 0.30, 0.50, 0.70, 0.90, 1.08):
+            for s in (-1, 1):
+                o.tubo([(s * 0.236, 0.085, z), (s * 0.2285, 0.085, z)], [0.0104, 0.0098], "laton", 10)
+        with o.en(0.245, 0.0975, 0.055, rx=-90):
+            o.revolucion([(0.0052, 0), (0.0050, 0.0022), (0, 0.0026)], "laton", 14)
 
 
 @objeto("escalera_toallas", "Escalera de teca para toallas", "toallas", medidas=(0.504, 0.38, 1.75), donde="recargada en el muro del baño", max_tris=620, v=2)
@@ -364,6 +375,11 @@ def escalera_toallas(o):
         o.tubo([(s * 0.235, en(0.0) + 0.0005, 0.0), (s * 0.235, en(0.018), 0.018)], 0.0175, "cuero", 11, CUERO_OSC)
     for i, z in enumerate((0.35, 0.70, 1.05, 1.40)):
         o.tubo([(-0.250, en(z), z), (-0.12, en(z), z), (0.12, en(z), z), (0.250, en(z), z)], [0.0108, 0.0128, 0.0128, 0.0108], "madera_obj", 7, mezcla("teca", "#6a4020", 0.10 * (i % 2)))
+    if o.fino:                                                     # espigas de ébano en cada peldaño
+        for z in (0.35, 0.70, 1.05, 1.40):
+            for s in (-1, 1):
+                with o.en(s * 0.235, en(z) + 0.0166, z, rx=-90):
+                    o.revolucion([(0.0040, 0), (0.0036, 0.0012), (0, 0.0016)], "madera_obj", 9, "ebano")
 
 
 # ── Regadera y tina ─────────────────────────────────────────────────────────────────────────────────────────
@@ -532,6 +548,11 @@ def banco_teca(o):
             losa(o, 0.022, 0.226, 0.040, "madera_obj", mezcla("teca", "#5a3418", 0.12), re=0.004, canto=0.002, n=1)
         o.tubo([(sx * 0.1735, -0.127, 0.165), (sx * 0.1735, 0.127, 0.165)], 0.0085, "madera_obj", 6, "teca", tapas=False)
     o.tubo([(-0.1735, 0, 0.165), (0.1735, 0, 0.165)], 0.0085, "madera_obj", 6, "teca", tapas=False)
+    if o.fino:                                                     # tapones de ébano sobre los tornillos del asiento
+        for i in range(5):
+            for y in (-0.112, 0.112):
+                with o.en(-0.16 + i * 0.08, y, 0.4388 - 0.004 * (1 - abs(i - 2) / 2)):
+                    o.revolucion([(0.0042, 0), (0.0038, 0.0008), (0, 0.0010)], "madera_obj", 9, "ebano")
 
 
 # ── Sanitario ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -574,6 +595,9 @@ def portarrollo_pie(o):
 def escobilla_bano(o):
     o.revolucion(ralo(o, [(0, 0.001), (0.043, 0.001), (0.0465, 0), (0.0500, 0.0035), (0.0520, 0.030), (0.0525, 0.110), (0.0520, 0.1360), (0.0505, 0.1385), (0.0485, 0.1385), (0.0470, 0.1360), (0.0470, 0.120)], 1, 2, 4, 6, 8), "loza", 17, "#e9e1d0", suave=50)
     o.revolucion([(0.0465, 0.1330), (0.0465, 0.1400), (0.0400, 0.1435), (0.0140, 0.1465), (0.0095, 0.1500), (0.0070, 0.1580), (0.0062, 0.1750), (0.0062, 0.3300), (0.0072, 0.3345), (0.0092, 0.3400), (0.0098, 0.3700), (0.0100, 0.3870), (0.0082, 0.3945), (0, 0.3970)], "loza", 11, "#c9a24a", suave=50)
+    if o.fino:
+        for z in (0.3420, 0.3445):                                 # anillos del mango
+            anillo(o, 0.0094, 0.0005, "loza", "#8a6a34", n=16, lados=3, z=z)
 
 
 @objeto("bote_pedal", "Bote de baño de latón", "sanitario", medidas=(0.21, 0.245, 0.292), donde="junto al sanitario o lavabo", max_tris=720, v=2)

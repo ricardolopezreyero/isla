@@ -318,6 +318,30 @@ def pespunte(o, pts, c, r=0.0007, paso=0.0075, mat="textil", luz=0.55):
     o.malla(np.array(P), np.array(T), mat, c, 180)
 
 
+def bordado(o, en, r, c, mat="textil", hilo=0.0008):
+    """El volcán de la isla a punto de realce: aro, laderas rellenas en puntada diagonal y dos olas. `en(x, z)` dice dónde cae cada
+    punto sobre la tela (en metros desde el centro). Sólo en la versión fina."""
+    if not o.fino:
+        return
+    o.tubo([en(r * math.cos(a), r * math.sin(a)) for a in np.linspace(0, 2 * PI, 21)[:-1]], hilo, mat, 3, c, cerrado=True)
+    for i in range(11):                                            # las laderas: once puntadas, más altas al centro
+        x = (i / 10 - 0.5) * 1.06 * r; alto = min(0.46, 0.52 - abs(x) / r) * r * 1.35
+        o.tubo([en(x - 0.04 * r, -0.16 * r), en(x + 0.04 * r, -0.16 * r + max(0.05 * r, alto))], hilo * 1.15, mat, 3, c, tapas=False)
+    for k in (0, 1):
+        o.tubo([en(x * r, (-0.36 - 0.20 * k + 0.055 * math.sin(x * 9 + k)) * r) for x in np.linspace(-0.62 + 0.14 * k, 0.62 - 0.14 * k, 9)], hilo, mat, 3, c, tapas=False)
+
+
+def grava(o, r, z, n=26, claro="#cfc4ae", oscuro="#8d8270", hueco=0.0, sem=0, d=0.011):
+    """Piedritas sobre la tierra de una maceta. Sólo en la versión fina."""
+    if not o.fino:
+        return
+    g = np.random.default_rng(40 + sem)
+    for i in range(n):
+        a, q = i * 2.39996, hueco + (r - hueco) * math.sqrt((i + 0.5) / n); k = d * g.uniform(0.65, 1.25)
+        with o.en(q * math.cos(a), q * math.sin(a), z + k * 0.12, rz=g.uniform(0, 180)):
+            o.esfera(k, "mate", 6, 4, mezcla(oscuro, claro, g.random()), sx=g.uniform(0.8, 1.2), sy=g.uniform(0.6, 0.9), sz=0.55)
+
+
 def flecos(o, a, b, n, largo, c, r=0.0022, mat="textil", cae=(0, 0, -1), sem=0, nudo=True):
     """Hilera de `n` flecos torcidos entre los puntos a y b, que caen hacia `cae`, cada uno con su nudo."""
     a, b, d = np.array(a, float), np.array(b, float), np.array(cae, float); lado = (b - a) / max(np.linalg.norm(b - a), 1e-9)

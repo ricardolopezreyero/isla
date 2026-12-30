@@ -8,7 +8,7 @@ import numpy as np
 
 from familias.habitacion import HUESO, cara, frasco
 from lib import PI, color, curva, mezcla, objeto
-from telas import almohada, anillo, borla, flecos, losa, pespunte, petalo
+from telas import almohada, anillo, bordado, borla, flecos, grava, losa, pespunte, petalo
 
 _RLR = "Ricardo López Reyero"
 

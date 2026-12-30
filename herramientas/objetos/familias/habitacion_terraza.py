@@ -8,7 +8,7 @@ from familias.habitacion import CUERO, TEJIDO, frasco, suela
 from familias.habitacion_closet import horma
 from familias.mesa import _llama
 from lib import PI, circulo, curva, mezcla, objeto, rect_redondo
-from telas import _malla_rejilla, anillo, doblada, enrollada, lofta, losa, pespunte, ralo
+from telas import _malla_rejilla, anillo, bordado, doblada, enrollada, grava, lofta, losa, pespunte, ralo
 
 _RLR = "Ricardo López Reyero"
 
@@ -188,6 +188,11 @@ def tendedero_teca(o):
     for x in (-0.425, 0.425):
         with o.en(x, 0.0238, 0.060, rx=-90):
             o.revolucion([(0.0060, 0), (0.0050, 0.0018), (0, 0.0026)], "laton", 8)
+    if o.fino:
+        for i in range(5):                                         # gargantas torneadas de cada perilla
+            with o.en(-0.36 + i * 0.18, 0.0220, 0.055, rx=-78):
+                for z in (0.0090, 0.0118, 0.0330):
+                    anillo(o, 0.0086, 0.0007, "madera_obj", "#6a4020", n=12, lados=4, z=z)
 
 
 def _piel(o, f, m, n, mat, c, cierra=True, voltea=False):
@@ -309,6 +314,7 @@ def agave_maceta(o):
                     for j in range(9):
                         t = 0.12 + 0.08 * j; w = np.array([np.interp(t, (0, 0.30, 0.62, 0.86, 0.95, 1), [a_[sx][k] for a_ in A]) for k in range(3)]); d = 1 if sx else -1
                         o.malla([w + [0, 0, -0.0022], w + [d * 0.0036, 0.0006, 0.0014], w + [0, 0, 0.0022]], [(0, 1, 2)], "mate", "#4a2c1c", 180)
+    grava(o, 0.132, 0.203, n=40, hueco=0.075, sem=4, d=0.011)
 
 
 @objeto("jarra_agua_fresca", "Jarra de agua fresca con frutas", "terraza", medidas=(0.185, 0.13, 0.225), donde="mesita de la terraza, mesa de la alberca", max_tris=1250, v=2)
