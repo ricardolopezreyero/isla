@@ -806,13 +806,35 @@ export const TRAMAS = [{ nombre: 'tejido', f: tejidoFino, m: 0.05, relieve: 0.00
   { nombre: 'veta', f: vetaClara, m: 0.16, relieve: 0.00006, tinta: 1 }, { nombre: 'mimbre', f: mimbre, m: 0.045, relieve: 0.0007, tinta: 1 }, { nombre: 'poros', f: poros, m: 0.08, relieve: 0.0003, tinta: 0.8 },
   { nombre: 'seda', f: hiloSeda, m: 0.03, relieve: 0.00002, tinta: 0.6 }, { nombre: 'terciopelo', f: pelusa, m: 0.09, relieve: 0.00012, tinta: 1 }];
 export function lienzoTrama(f, L) { const cv = document.createElement('canvas'); cv.width = cv.height = L; const g = cv.getContext('2d', { willReadFrequently: true }); semilla = 7 + f.name.length * 977; f(g, L); return g.getImageData(0, 0, L, L).data; }
-/** Cristal barato y creíble: casi invisible de frente, brillante y más opaco en el canto (como el vidrio de verdad). */
-function conCanto(m, fuerza = 0.85, potencia = 2.4) {
+/** Vidrio soplado, el mismo de las bebidas servidas: de frente casi no está, en el canto se oscurece un poco, y el reflejo se suma entero aunque el vidrio
+ *  no tape. `tinte` = el vidrio trae su color en los vértices: el claro se queda claro y el ámbar (un whisky, un farolito) se llena de color. */
+function vidrio(m, tinte = false) {
   m.onBeforeCompile = sh => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>',
-      `float canto = pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), ${potencia.toFixed(2)});\n  diffuseColor.a = mix(diffuseColor.a, ${fuerza.toFixed(2)}, canto);\n  outgoingLight += canto * 0.10;\n  #include <opaque_fragment>`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', `
+  { float canto = pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.4 );
+    vec3 luzV = totalDiffuse / max( diffuseColor.rgb, vec3( 0.02 ) );
+    ${tinte ? `vec3 cV = diffuseColor.rgb; float claro = sqrt( min( cV.r, min( cV.g, cV.b ) ) ), dV = 1.0 - smoothstep( 0.08, 0.76, claro ), a = clamp( mix( 0.08, 0.88, dV ) + canto * 0.46, 0.0, 0.97 );
+    float q = pow( canto, 0.4167 ), paso = 1.0 - 0.62 * smoothstep( 0.16, 0.50, q ) + 0.34 * smoothstep( 0.52, 0.74, q );                 // lo que hay detrás se dobla: centro claro, banda oscura y otra vez luz junto al canto
+    luzV = mix( luzV, vec3( dot( luzV, vec3( 0.333 ) ) ) * 0.55 + 0.9 * reflectedLight.indirectDiffuse / max( cV, vec3( 0.02 ) ), 0.65 );      // la luz lo atraviesa: casi sin lado en sombra
+    vec3 cuerpo = mix( cV * mix( 1.0, 0.25, canto ), pow( cV, vec3( 1.32 ) ) * paso, dV ) * luzV;`
+    : 'float a = 0.028 + 0.62 * canto; vec3 cuerpo = vec3( 0.13, 0.17, 0.165 ) * luzV;'}
+    float lu = max( totalSpecular.r, max( totalSpecular.g, totalSpecular.b ) ), a2 = 1.0 - ( 1.0 - a ) * ( 1.0 - lu / ( lu + 0.8 ) );
+    outgoingLight = ( cuerpo * a + totalSpecular ) / max( a2, 0.004 ); diffuseColor.a = a2; }
+  #include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `canto${fuerza}_${potencia}`;
+  m.customProgramCacheKey = () => `vidrio${tinte ? 'T' : ''}`;
+  return m;
+}
+/** Lo pulido refleja un cuarto, no un cielo parejo: `k` marca las ventanas y las sombras que se corren por la curva (`soloLuz`: esmalte, que sólo suma brillos). */
+function pulido(m, k = 0.8, soloLuz = false) {
+  m.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
+  #if defined( RE_IndirectSpecular )
+  { vec3 rP = inverseTransformDirection( reflect( - geometryViewDir, geometryNormal ), viewMatrix ); float vP = sin( rP.x * 5.0 + 1.3 ) * sin( rP.z * 4.3 + 0.7 );
+    radiance *= 1.0 + ${k.toFixed(2)} * smoothstep( 0.12, 0.50, vP )${soloLuz ? '' : ` - ${(k * 0.62).toFixed(2)} * smoothstep( -0.05, -0.48, vP )`}; }
+  #endif`);
+  };
+  m.customProgramCacheKey = () => `pulido${k}${soloLuz}`;
   return m;
 }
 const vc = (o) => S({ vertexColors: true, ...o });
@@ -822,15 +844,15 @@ function impreso(nombre) {                                         // atlas de e
   return S({ map: tx, roughness: 0.62, side: THREE.DoubleSide });
 }
 Object.assign(RECETAS, {
-  porcelana: () => S({ color: col(0.94, 0.935, 0.91), roughness: 0.2, envMapIntensity: 0.8, side: THREE.DoubleSide }),
-  loza: () => vc({ roughness: 0.34, envMapIntensity: 0.7, side: THREE.DoubleSide }),
-  cristal: () => conCanto(S({ color: col(0.94, 0.98, 0.99), metalness: 1, roughness: 0.02, transparent: true, opacity: 0.05, depthWrite: false, envMapIntensity: 2.2, side: THREE.DoubleSide, forceSinglePass: true }), 0.72, 3.4),
-  vidrio_color: () => conCanto(vc({ metalness: 0.35, roughness: 0.05, transparent: true, opacity: 0.74, depthWrite: false, envMapIntensity: 1.8 }), 0.96, 2.0),
+  porcelana: () => pulido(S({ color: col(0.88, 0.875, 0.85), roughness: 0.10, envMapIntensity: 1.1, side: THREE.DoubleSide }), 2.2, true),
+  loza: () => pulido(vc({ roughness: 0.24, envMapIntensity: 0.9, side: THREE.DoubleSide }), 1.4, true),
+  cristal: () => vidrio(S({ color: col(0.94, 0.98, 0.99), metalness: 0, roughness: 0.03, transparent: true, depthWrite: false, envMapIntensity: 1.6, side: THREE.DoubleSide, forceSinglePass: true })),
+  vidrio_color: () => vidrio(vc({ metalness: 0, roughness: 0.05, transparent: true, depthWrite: false, envMapIntensity: 1.6 }), true),
   liquido: () => vc({ roughness: 0.08, metalness: 0.0, envMapIntensity: 0.7 }),
-  acero_pulido: () => S({ color: col(0.80, 0.80, 0.79), metalness: 0.55, roughness: 0.26, envMapIntensity: 0.6 }),
-  acero_cepillado: () => S({ color: col(0.74, 0.75, 0.76), metalness: 1, roughness: 0.36 }),
-  plata: () => S({ color: col(0.95, 0.93, 0.88), metalness: 0.85, roughness: 0.24, envMapIntensity: 0.95, side: THREE.DoubleSide }),
-  cobre: () => S({ color: col(0.86, 0.50, 0.34), metalness: 0.8, roughness: 0.28, envMapIntensity: 0.8, side: THREE.DoubleSide }),
+  acero_pulido: () => pulido(S({ color: col(0.77, 0.77, 0.755), metalness: 1, roughness: 0.14, envMapIntensity: 1.0 }), 0.9),
+  acero_cepillado: () => pulido(S({ color: col(0.70, 0.71, 0.72), metalness: 1, roughness: 0.34 }), 0.5),
+  plata: () => pulido(S({ color: col(0.93, 0.905, 0.85), metalness: 1, roughness: 0.13, envMapIntensity: 1.0, side: THREE.DoubleSide }), 0.9),
+  cobre: () => pulido(S({ color: col(0.84, 0.46, 0.30), metalness: 1, roughness: 0.20, envMapIntensity: 1.0, side: THREE.DoubleSide }), 0.7),
   hierro: () => S({ color: col(0.045, 0.045, 0.05), metalness: 0.55, roughness: 0.62, side: THREE.DoubleSide }),
   metal: () => vc({ metalness: 1, roughness: 0.2, side: THREE.DoubleSide }),
   seda: () => vc({ roughness: 0.34, map: fina('hilo_seda', hiloSeda, 0.03), side: THREE.DoubleSide }),

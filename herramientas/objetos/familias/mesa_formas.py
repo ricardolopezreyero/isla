@@ -309,3 +309,37 @@ def canuto(o, puntos, radios, mat, seg=6, color_=None, n=3, tapas=False, **k):
     p = _pasa(puntos, n if o.fino else 1)
     rs = np.interp(np.linspace(0, len(puntos) - 1, len(p)), np.arange(len(puntos)), r)
     o.tubo([tuple(q) for q in p], rs, mat, seg, color_, tapas=tapas, **k)
+
+
+# ── Lo hecho a mano no es parejo ────────────────────────────────────────────────────────────────────────
+# Cuánto varía el color de cada material de un punto a otro (cocción, veta, teñido) y cuánto se apaga donde la pieza toca la mesa.
+MATIZ = {"madera_obj": 0.075, "piedra_obj": 0.07, "mimbre": 0.085, "cuero": 0.055, "loza": 0.040, "comida": 0.050, "comida_brillo": 0.040, "cera": 0.030, "textil": 0.030, "papel": 0.018, "mate": 0.028, "satinado": 0.018}
+
+
+def matiz(o):
+    """Pasa sobre la pieza terminada: manchas suaves de tono (más tibio o más frío, unos centímetros de ancho) y un poco de sombra en la base. Depende sólo
+    del lugar del vértice, así que la versión de lejos y la de cerca quedan iguales. No agrega un solo triángulo."""
+    alto = o.caja_de()[1][2]                                  # lo plano (un mantelito, una carta) no tiene base que apagar
+    for mat, p in o.partes.items():
+        k = MATIZ.get(mat)
+        if not k:
+            continue
+        for i, (P, C) in enumerate(zip(p["P"], p["C"])):
+            if C.shape[1] != 3 or not len(P):
+                continue
+            x, y, z = (P * 58.0).T
+            n = 0.5 * np.sin(x + 1.7 * np.sin(0.7 * y + 0.4)) * np.cos(0.83 * y + 0.6 * z + 1.1) + 0.32 * np.sin(2.3 * x - 1.9 * z + 0.8) * np.sin(2.1 * y + 1.3 * z) + 0.18 * np.sin(0.31 * x + 0.27 * y + 2.0)
+            toca = 1.0 - (0.13 if alto > 0.02 else 0.0) * np.exp(-np.maximum(P[:, 2], 0.0) / 0.0045)
+            f = (1.0 + k * n) * toca
+            p["C"][i] = np.clip(C * np.column_stack([f * (1 + 0.22 * k * n), f, f * (1 - 0.35 * k * n)]), 0.0, 1.0)
+
+
+def con_matiz(modulo):
+    """Al final de un archivo de familia: `con_matiz(__name__)` le pone su matiz a todo lo que se declaró en él."""
+    for o in lib.OBJETOS.values():
+        f = o["f"]
+        if f.__module__ == modulo and not o["vivo"]:
+            def g(ob, f=f):
+                f(ob); matiz(ob)
+            g.__module__ = modulo
+            o["f"] = g

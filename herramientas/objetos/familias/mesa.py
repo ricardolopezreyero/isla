@@ -8,137 +8,312 @@ import math
 import numpy as np
 
 import lib
-from familias.mesa_formas import _pasa, entre, estrias, flor, forja, lados, martillado, pano_doblado, perfil, retoca, rotulo, tela
-from lib import PI, Atlas, circulo, fuente, mezcla, objeto, rect_redondo, texto_centrado
+from familias.mesa_formas import _pasa, con_matiz, entre, estrias, flor, forja, lados, martillado, pano_doblado, perfil, retoca, rotulo, tela
+from lib import PI, Atlas, circulo, fuente, mezcla, objeto, rect_redondo
 
 _RLR = "Ricardo López Reyero"
-ATLAS = Atlas("mesa")
+ATLAS = Atlas("mesa", nitidez=2)
 IMP = ATLAS.material
 
 
 # ── Atlas de impresos: etiquetas, cartas, números de mesa, cuentas ──────────────────────────────────────
-def _etiqueta(marca, tipo, fondo, tinta, filete="#b8975a", pie="ISLA LA ENCANTADA"):
+# Las celdas miden lo de siempre en el acomodo (nadie se mueve de su lugar), pero se pintan al doble y salen nítidas de cerca. Por eso todo va en
+# proporción al ancho de la celda (`u`), nunca en pixeles.
+ORO, NOCHE, HUESO = "#b8975a", "#1b2d33", "#f4efe2"
+
+
+def _letras(d, cx, y, txt, estilo, alto, color, aire=0.0, ancho=None, lado=0):
+    """Un renglón con `aire` entre letras (en altos de letra). Si no cabe en `ancho`, se achica. lado: 0 centrado, -1 desde la izquierda, 1 hasta la derecha."""
+    while True:
+        f = fuente(estilo, max(4, round(alto)))
+        mide = sum(d.textlength(c, font=f) for c in txt) + aire * alto * (len(txt) - 1) if aire else d.textlength(txt, font=f)
+        if not ancho or mide <= ancho or alto < 6:
+            break
+        alto *= max(0.6, min(0.97, ancho / mide))
+    x = cx - mide / 2 if lado == 0 else (cx if lado < 0 else cx - mide)
+    if not aire:
+        d.text((x, y), txt, font=f, fill=color)
+    else:
+        for c in txt:
+            d.text((x, y), c, font=f, fill=color); x += d.textlength(c, font=f) + aire * alto
+    return alto
+
+
+def _marco(d, w, h, u, color, orilla=4.0, g=1.0, doble=False):
+    d.rectangle([orilla * u, orilla * u, w - orilla * u, h - orilla * u], outline=color, width=max(1, round(g * u)))
+    if doble:
+        q = orilla + 2.6
+        d.rectangle([q * u, q * u, w - q * u, h - q * u], outline=color, width=max(1, round(0.45 * u)))
+
+
+def _viñeta(d, que, x, y, r, tinta, oro, fondo):
+    """El dibujito de cada marca, a línea, en un cuadro de lado 2r."""
+    g = max(1, round(r * 0.075))
+    L = lambda pts, c=tinta, a=g: d.line([(x + px * r, y + py * r) for px, py in pts], fill=c, width=a, joint="curve")
+    P = lambda pts, c=tinta: d.polygon([(x + px * r, y + py * r) for px, py in pts], fill=c)
+    O = lambda px, py, q, c=tinta, a=g, lleno=None: d.ellipse([x + (px - q) * r, y + (py - q) * r, x + (px + q) * r, y + (py + q) * r], outline=c, width=a, fill=lleno)
+    olas = lambda y0, n, c=tinta, amp=0.07: [L([(-0.95 + 1.9 * i / 40, y0 + k * 0.2 + amp * math.sin(i / 40 * 2 * PI * 3 + k)) for i in range(41)], c) for k in range(n)]
+    if que == "volcan":
+        P([(-0.9, 0.62), (-0.2, -0.5), (-0.08, -0.38), (0.06, -0.5), (0.2, -0.42), (0.9, 0.62)]); P([(-0.2, -0.5), (-0.08, -0.38), (0.06, -0.5), (0.2, -0.42), (0.36, -0.16), (0.12, -0.05), (0.0, -0.2), (-0.16, -0.02), (-0.38, -0.2)], oro)
+        L([(-1, 0.72), (1, 0.72)])
+    elif que == "sol_luna":
+        O(-0.24, 0, 0.42, oro, g, oro)
+        for i in range(16):
+            a = 2 * PI * i / 16
+            if math.cos(a) < 0.55:
+                L([(-0.24 + 0.52 * math.cos(a), 0.52 * math.sin(a)), (-0.24 + (0.72 if i % 2 else 0.84) * math.cos(a), (0.72 if i % 2 else 0.84) * math.sin(a))], oro)
+        O(0.36, 0, 0.5, tinta, g, tinta); O(0.56, -0.07, 0.42, fondo, 0, fondo)
+    elif que == "agave":
+        for i in range(-5, 6):
+            a = i * 0.27
+            bx, by, s, c = 0.10 * i / 5, 0.55, math.sin(a), math.cos(a)
+            largo = 1.25 - 0.045 * i * i * 0.6
+            P([(bx - 0.10 * c, by - 0.10 * s), (bx + largo * 0.55 * s - 0.10 * c, by - largo * 0.55 * c - 0.10 * s), (bx + largo * s, by - largo * c), (bx + largo * 0.55 * s + 0.10 * c, by - largo * 0.55 * c + 0.10 * s), (bx + 0.10 * c, by + 0.10 * s)], tinta if i % 2 else oro)
+        L([(-0.8, 0.68), (0.8, 0.68)])
+    elif que == "humo":
+        for k in (-0.34, 0.0, 0.34):
+            L([(k + 0.16 * math.sin(i * 0.42 + k * 4) * (0.3 + i / 24), 0.8 - 1.6 * i / 24) for i in range(25)], oro if k == 0 else tinta)
+    elif que == "casa":
+        P([(-0.75, 0.0), (0, -0.62), (0.75, 0.0)]); L([(-0.56, 0.0), (-0.56, 0.62), (0.56, 0.62), (0.56, 0.0)]); O(0, 0.26, 0.2, oro, g); L([(-0.2, 0.62), (-0.2, 0.26)], oro); L([(0.2, 0.62), (0.2, 0.26)], oro)
+    elif que == "arrecife":
+        for bx, q in ((-0.42, 0.75), (0.0, 1.05), (0.44, 0.7)):
+            L([(bx, 0.6), (bx, 0.6 - q)], tinta, g * 2)
+            for s, y0 in ((-1, 0.25), (1, 0.45)):
+                L([(bx, 0.6 - q * y0), (bx + s * 0.18, 0.6 - q * y0 - 0.14), (bx + s * 0.18, 0.6 - q * y0 - 0.36)], tinta, g * 2)
+        olas(0.76, 1, oro)
+    elif que == "olas":
+        O(0, -0.32, 0.32, oro, g, oro); olas(0.1, 4)
+    elif que == "viento":
+        for k, (a, b) in enumerate(((-0.9, 0.5), (-0.6, 0.85), (-0.9, 0.3))):
+            y0 = -0.36 + k * 0.36
+            L([(a, y0), (b - 0.2, y0)] + [(b - 0.2 + 0.2 * math.sin(t * 0.5), y0 - 0.2 + 0.2 * math.cos(t * 0.5)) for t in range(9)], oro if k == 1 else tinta)
+    elif que == "naranja":
+        O(0, 0.1, 0.62, oro, g, oro); O(0, 0.1, 0.50, fondo, g)
+        for i in range(8):
+            L([(0, 0.1), (0.5 * math.cos(i * PI / 4 + 0.2), 0.1 + 0.5 * math.sin(i * PI / 4 + 0.2))], fondo)
+        P([(0.05, -0.55), (0.32, -0.88), (0.72, -0.84), (0.44, -0.56)])
+    elif que == "cafe":
+        for sx, sy, c in ((-0.32, -0.18, tinta), (0.3, 0.2, oro)):
+            P([(sx + 0.42 * math.cos(t * PI / 12) * 0.8 - 0.42 * math.sin(t * PI / 12) * 0.55, sy + 0.42 * math.cos(t * PI / 12) * 0.6 + 0.42 * math.sin(t * PI / 12) * 0.75) for t in range(24)], c)
+            L([(sx - 0.24, sy - 0.24), (sx - 0.02, sy - 0.04), (sx + 0.0, sy + 0.06), (sx + 0.24, sy + 0.24)], fondo)
+    elif que == "vid":
+        for i, n in enumerate((4, 3, 2, 1)):
+            for k in range(n):
+                O((k - (n - 1) / 2) * 0.32, -0.12 + i * 0.27, 0.16, tinta, g, tinta)
+        P([(-0.05, -0.3), (-0.5, -0.36), (-0.62, -0.72), (-0.3, -0.62), (-0.1, -0.86), (0.08, -0.6), (0.36, -0.64), (0.2, -0.36)], oro)
+    elif que == "burbujas":
+        for i, (bx, by, q) in enumerate(((0, 0.62, 0.1), (-0.2, 0.36, 0.13), (0.16, 0.2, 0.16), (-0.12, -0.08, 0.12), (0.26, -0.22, 0.10), (-0.26, -0.42, 0.18), (0.12, -0.6, 0.14))):
+            O(bx, by, q, oro if i % 2 else tinta)
+    elif que == "faro":
+        P([(-0.24, 0.72), (-0.15, -0.34), (0.15, -0.34), (0.24, 0.72)]); P([(-0.215, 0.36), (-0.19, 0.06), (0.19, 0.06), (0.215, 0.36)], oro); d.rectangle([x - 0.12 * r, y - 0.58 * r, x + 0.12 * r, y - 0.38 * r], fill=oro); P([(-0.2, -0.58), (0, -0.82), (0.2, -0.58)])
+        for s in (-1, 1):
+            L([(s * 0.22, -0.48), (s * 0.95, -0.72)], oro); L([(s * 0.22, -0.46), (s * 0.95, -0.40)], oro)
+        olas(0.8, 1)
+    elif que == "manglar":
+        for s in (-1, 1):
+            for k in range(4):
+                L([(s * 0.04, 0.05), (s * (0.18 + 0.2 * k), 0.22), (s * (0.24 + 0.22 * k), 0.75)], tinta)
+        L([(0, 0.2), (0, -0.3)], tinta, g * 2)
+        for bx, by, q in ((-0.34, -0.4, 0.3), (0.34, -0.4, 0.3), (0, -0.58, 0.34)):
+            O(bx, by, q, oro, g, oro)
+    elif que == "gota":
+        P([(0.55 * math.sin(t * PI / 12) * (0.5 - 0.5 * math.cos(t * PI / 12)) ** 0.55, -0.15 - 0.72 * math.cos(t * PI / 12)) for t in range(25)]); L([(-0.2, 0.2), (-0.12, 0.34), (0.02, 0.4)], fondo)
+    elif que == "olivo":
+        L([(-0.8, 0.5), (-0.1, 0.05), (0.8, -0.5)])
+        for i in range(6):
+            t = -0.6 + i * 0.26; px, py = t, 0.5 - (t + 0.8) * 0.62
+            for s in (-1, 1):
+                P([(px, py), (px + 0.10 + 0.05 * s, py + s * 0.17 - 0.06), (px + 0.34, py + s * 0.30 - 0.16), (px + 0.17, py + s * 0.10 - 0.10)], tinta if (i + s) % 3 else oro)
+        O(-0.3, 0.52, 0.15, tinta, g, tinta)
+    elif que == "chile":
+        P([(-0.62, -0.42), (-0.36, -0.56), (-0.1, -0.36), (0.12, 0.0), (0.42, 0.28), (0.86, 0.36), (0.46, 0.5), (0.02, 0.36), (-0.34, 0.06), (-0.58, -0.2)]); L([(-0.5, -0.5), (-0.62, -0.72), (-0.46, -0.86)], oro, g * 2)
+    elif que == "hierbas":
+        L([(0, 0.75), (0, -0.75)])
+        for i in range(5):
+            y0 = 0.5 - i * 0.28
+            for s in (-1, 1):
+                P([(0, y0), (s * 0.26, y0 - 0.26), (s * (0.5 - i * 0.05), y0 - 0.28), (s * 0.26, y0 - 0.08)], tinta if i % 2 else oro)
+
+
+def _etiqueta(marca, tipo, fondo, tinta, que="volcan", traza="marco", dato="", oro=ORO):
+    """Etiqueta de botella. Trazas: «marco» clásica con filete doble; «alta» el dibujo grande y poca letra; «franja» color partido; «sello» medallón al centro."""
     def pinta(d, w, h):
+        u, c, m = w / 96, w / 2, marca.upper()
         d.rectangle([0, 0, w, h], fill=fondo)
-        d.rectangle([4, 4, w - 5, h - 5], outline=filete, width=2)
-        d.ellipse([w / 2 - 13, 12, w / 2 + 13, 38], outline=filete, width=2)
-        d.polygon([(w / 2 - 7, 31), (w / 2, 16), (w / 2 + 7, 31)], fill=filete)            # el volcán de la isla
-        pal = marca.split(" ")
-        f = fuente("serif_b", 17 if max(len(p) for p in pal) < 8 else 13)
-        for i, p in enumerate(pal):
-            texto_centrado(d, w / 2, 44 + i * 18, p.upper(), f, tinta)
-        y = 46 + len(pal) * 18
-        d.line([16, y, w - 16, y], fill=filete, width=1)
-        texto_centrado(d, w / 2, y + 5, tipo, fuente("cursiva", 12), tinta)
-        texto_centrado(d, w / 2, h - 20, pie, fuente("sans", 7), tinta)
+        pal = m.split(" ")
+        if len(pal) > 2:                                          # «Amargo del Puerto»: las palabritas van con la que sigue
+            pal = [pal[0], " ".join(pal[1:])]
+        if traza == "alta":
+            _viñeta(d, que, c, 38 * u, 25 * u, tinta, oro, fondo)
+            d.line([c - 9 * u, 72 * u, c + 9 * u, 72 * u], fill=oro, width=round(0.8 * u))
+            for i, p in enumerate(pal):
+                _letras(d, c, (78 + i * 13) * u, p, "libro", 12 * u, tinta, 0.10, 80 * u)
+            _letras(d, c, 108 * u, tipo, "libro_i", 8.5 * u, tinta, 0, 80 * u)
+            _letras(d, c, 119 * u, "ISLA LA ENCANTADA", "sans", 4.2 * u, oro, 0.18, 80 * u)
+        elif traza == "franja":
+            d.rectangle([0, 0, w, 46 * u], fill=tinta); d.rectangle([0, 47.5 * u, w, 48.5 * u], fill=oro)
+            _viñeta(d, que, c, 24 * u, 17 * u, fondo, oro, tinta)
+            for i, p in enumerate(pal):
+                _letras(d, c, (56 + i * 16) * u, p, "libro_b", 14.5 * u, tinta, 0.03, 84 * u)
+            _letras(d, c, (58 + len(pal) * 16) * u, tipo, "libro_i", 9 * u, tinta, 0, 82 * u)
+            _letras(d, c, 110 * u, dato, "sans", 5 * u, tinta, 0.08, 82 * u)
+            _letras(d, c, 119 * u, "ISLA LA ENCANTADA", "sans", 4.2 * u, oro, 0.18, 80 * u)
+        elif traza == "sello":
+            _marco(d, w, h, u, oro, 3.5, 0.7)
+            d.ellipse([c - 25 * u, 9 * u, c + 25 * u, 59 * u], outline=oro, width=round(1.1 * u)); d.ellipse([c - 22.5 * u, 11.5 * u, c + 22.5 * u, 56.5 * u], outline=oro, width=max(1, round(0.4 * u)))
+            _viñeta(d, que, c, 34 * u, 15 * u, tinta, oro, fondo)
+            for i, p in enumerate(pal):
+                _letras(d, c, (64 + i * 14) * u, p, "libro_b", 13 * u, tinta, 0.04, 80 * u)
+            _letras(d, c, (67 + len(pal) * 14) * u, tipo, "libro_i", 9 * u, tinta, 0, 78 * u)
+            _letras(d, c, 108 * u, dato, "sans", 4.6 * u, tinta, 0.08, 78 * u)
+            _letras(d, c, 116 * u, "ISLA LA ENCANTADA", "sans", 4.2 * u, oro, 0.18, 78 * u)
+        else:
+            _marco(d, w, h, u, oro, 3.5, 1.0, True)
+            _viñeta(d, que, c, 25 * u, 14.5 * u, tinta, oro, fondo)
+            for i, p in enumerate(pal):
+                _letras(d, c, (44 + i * 16) * u, p, "libro_b", 15 * u, tinta, 0.02, 78 * u)
+            y = (48 + len(pal) * 16) * u
+            d.line([c - 26 * u, y, c - 5 * u, y], fill=oro, width=round(0.8 * u)); d.line([c + 5 * u, y, c + 26 * u, y], fill=oro, width=round(0.8 * u)); d.polygon([(c - 2 * u, y), (c, y - 2 * u), (c + 2 * u, y), (c, y + 2 * u)], fill=oro)
+            _letras(d, c, y + 4 * u, tipo, "libro_i", 9.5 * u, tinta, 0, 78 * u)
+            _letras(d, c, 106 * u, dato, "sans", 4.8 * u, tinta, 0.08, 78 * u)
+            _letras(d, c, 114 * u, "ISLA LA ENCANTADA", "sans", 4.2 * u, oro, 0.18, 78 * u)
     return pinta
 
 
 ETIQUETAS = {
-    "tequila_blanco": ("Sal y Luna", "tequila blanco", "#f3efe4", "#1d2a33"),
-    "tequila_reposado": ("Casa Encantada", "tequila reposado", "#efe2c2", "#3a2412"),
-    "tequila_anejo": ("Casa Encantada", "extra añejo", "#17110c", "#d9b77a"),
-    "mezcal": ("Volcán Dormido", "mezcal espadín", "#e9e2d0", "#27301f"),
-    "mezcal_ancestral": ("Humo Viejo", "mezcal tobalá", "#2b2a26", "#e6dcc4"),
-    "whisky": ("Cráter Doce", "whisky 12 años", "#1c1410", "#d9b77a"),
-    "ron": ("Arrecife", "ron añejo", "#f0e6cf", "#5a1c12"),
-    "ginebra": ("Laguna Clara", "ginebra botánica", "#e4eee9", "#12404a"),
-    "vodka": ("Brisa Norte", "vodka", "#f4f4f2", "#1b2c4a"),
-    "licor_naranja": ("Naranjo Real", "licor de naranja", "#f2dcb0", "#8a3a0c"),
-    "licor_cafe": ("Bruma", "licor de café", "#2a1a12", "#e8d5b0"),
-    "vino_tinto": ("Viña del Cráter", "tinto reserva", "#f2ece0", "#4a0f18"),
-    "vino_blanco": ("Risco Blanco", "blanco seco", "#f4f1e6", "#4a5a2a"),
-    "vino_rosado": ("Coralina", "rosado", "#f6e6e0", "#9a4a48"),
-    "espumoso": ("Espuma de Isla", "brut nature", "#16110a", "#d9b77a"),
-    "cerveza": ("Faro", "cerveza clara", "#f1e3b4", "#16324a"),
-    "cerveza_oscura": ("Manglar", "cerveza oscura", "#2b1c12", "#e8c98a"),
-    "amargo": ("Amargo del Puerto", "bíter aromático", "#efe0c0", "#3a1a12"),
-    "agua": ("Manantial", "agua de la isla", "#e8f1f2", "#1d4f5a"),
-    "agua_gas": ("Manantial", "con gas", "#1d4f5a", "#e8f1f2"),
-    "aceite": ("Olivar del Risco", "aceite de oliva", "#e9e6c8", "#3a4a1a"),
-    "salsa": ("Fuego Lento", "salsa habanera", "#f0d8a0", "#8a1a0c"),
+    "tequila_blanco": ("Sal y Luna", "tequila blanco", "#f3efe4", "#1d2a33", "sol_luna", "alta", ""),
+    "tequila_reposado": ("Casa Encantada", "tequila reposado", "#efe2c2", "#3a2412", "agave", "marco", "100 % DE AGAVE AZUL"),
+    "tequila_anejo": ("Casa Encantada", "extra añejo", "#17110c", "#d9b77a", "casa", "sello", "LOTE DE LA CASA · BARRICA 7"),
+    "mezcal": ("Volcán Dormido", "mezcal espadín", "#e9e2d0", "#27301f", "volcan", "franja", "HORNO DE PIEDRA · LOTE 12"),
+    "mezcal_ancestral": ("Humo Viejo", "mezcal tobalá", "#2b2a26", "#e6dcc4", "humo", "alta", ""),
+    "whisky": ("Cráter Doce", "whisky de malta", "#1c1410", "#d9b77a", "volcan", "marco", "DOCE AÑOS EN ROBLE"),
+    "ron": ("Arrecife", "ron añejo", "#f0e6cf", "#5a1c12", "arrecife", "sello", "SOLERA · MELAZA DE CAÑA"),
+    "ginebra": ("Laguna Clara", "ginebra botánica", "#e4eee9", "#12404a", "hierbas", "marco", "ENEBRO · LIMÓN · ALBAHACA"),
+    "vodka": ("Brisa Norte", "vodka", "#f4f4f2", "#1b2c4a", "viento", "alta", ""),
+    "licor_naranja": ("Naranjo Real", "licor de naranja", "#f2dcb0", "#8a3a0c", "naranja", "sello", "CÁSCARA SECADA AL SOL"),
+    "licor_cafe": ("Bruma", "licor de café", "#2a1a12", "#e8d5b0", "cafe", "alta", ""),
+    "vino_tinto": ("Viña del Cráter", "tinto reserva", "#f2ece0", "#4a0f18", "vid", "marco", "SUELO VOLCÁNICO"),
+    "vino_blanco": ("Risco Blanco", "blanco seco", "#f4f1e6", "#4a5a2a", "vid", "alta", ""),
+    "vino_rosado": ("Coralina", "rosado", "#f6e6e0", "#9a4a48", "arrecife", "alta", ""),
+    "espumoso": ("Espuma de Isla", "brut nature", "#16110a", "#d9b77a", "burbujas", "sello", "MÉTODO TRADICIONAL"),
+    "cerveza": ("Faro", "cerveza clara", "#f1e3b4", "#16324a", "faro", "franja", "MALTA Y LÚPULO"),
+    "cerveza_oscura": ("Manglar", "cerveza oscura", "#2b1c12", "#e8c98a", "manglar", "franja", "MALTA TOSTADA"),
+    "amargo": ("Amargo del Puerto", "bíter aromático", "#efe0c0", "#3a1a12", "hierbas", "marco", "GOTAS PARA COCTEL"),
+    "agua": ("Manantial", "agua de la isla", "#e8f1f2", "#1d4f5a", "gota", "alta", ""),
+    "agua_gas": ("Manantial", "con gas", "#1d4f5a", "#e8f1f2", "burbujas", "alta", ""),
+    "aceite": ("Olivar del Risco", "aceite de oliva", "#e9e6c8", "#3a4a1a", "olivo", "marco", "PRIMERA PRENSA EN FRÍO"),
+    "salsa": ("Fuego Lento", "salsa habanera", "#f0d8a0", "#8a1a0c", "chile", "franja", "HECHA EN MOLCAJETE"),
 }
-for _k, (_m, _t, _f, _c) in ETIQUETAS.items():
-    ATLAS.celda("et_" + _k, 96, 128, _etiqueta(_m, _t, _f, _c))
+for _k, _e in ETIQUETAS.items():
+    ATLAS.celda("et_" + _k, 96, 128, _etiqueta(*_e))
 
 
-def _pinta_carta(titulo, renglones, fondo="#f4efe2", tinta="#23262a", oro="#b8975a"):
+def _pinta_carta(titulo, renglones, fondo=HUESO, tinta=NOCHE, oro=ORO):
     def pinta(d, w, h):
+        u, n = w / 192, sum(1 for r in renglones if r[0] == "#")
         d.rectangle([0, 0, w, h], fill=fondo)
-        d.rectangle([7, 7, w - 8, h - 8], outline=oro, width=1)
-        texto_centrado(d, w / 2, 18, titulo, fuente("serif_b", 15), tinta)
-        d.line([w / 2 - 24, 40, w / 2 + 24, 40], fill=oro, width=1)
-        y = 50
+        _marco(d, w, h, u, oro, 7, 1.0)
+        _letras(d, w / 2, 17 * u, titulo, "libro_b", 19 * u, tinta, 0.02, 160 * u)
+        d.line([w / 2 - 22 * u, 42 * u, w / 2 + 22 * u, 42 * u], fill=oro, width=round(u))
+        alto = min(17 * u, (h - 62 * u) / (len(renglones) + 0.35 * n)); y = 48 * u
         for r in renglones:
-            if r.startswith("#"):
-                texto_centrado(d, w / 2, y + 4, r[1:].upper(), fuente("sans_b", 8), oro); y += 20
+            if r[0] == "#":
+                y += alto * 0.35; _letras(d, w / 2, y + alto * 0.2, r[1:].upper(), "sans_b", alto * 0.5, oro, 0.16, 160 * u)
             else:
-                d.text((16, y), r, font=fuente("serif", 9), fill=tinta)
-                d.line([16, y + 13, w - 16, y + 13], fill="#d8d0bc", width=1); y += 17
+                _letras(d, w / 2, y + alto * 0.05, r, "libro", alto * 0.76, tinta, 0, 164 * u)
+            y += alto
     return pinta
 
 
 def _pinta_portada(d, w, h):
-    d.rectangle([0, 0, w, h], fill="#1b2d33")
-    d.rectangle([8, 8, w - 9, h - 9], outline="#b8975a", width=2)
-    d.ellipse([w / 2 - 22, h * 0.22, w / 2 + 22, h * 0.22 + 44], outline="#d9b77a", width=2)
-    d.polygon([(w / 2 - 12, h * 0.22 + 33), (w / 2, h * 0.22 + 9), (w / 2 + 12, h * 0.22 + 33)], fill="#d9b77a")
-    texto_centrado(d, w / 2, h * 0.46, "LA ENCANTADA", fuente("serif_b", 17), "#e8d5a8")
-    texto_centrado(d, w / 2, h * 0.55, "restaurante", fuente("cursiva", 13), "#e8d5a8")
-    texto_centrado(d, w / 2, h * 0.86, "ISLA LA ENCANTADA", fuente("sans", 8), "#b8975a")
+    u = w / 192
+    d.rectangle([0, 0, w, h], fill=NOCHE)
+    _marco(d, w, h, u, ORO, 9, 0.9, True)
+    d.ellipse([w / 2 - 30 * u, h * 0.20, w / 2 + 30 * u, h * 0.20 + 60 * u], outline="#d9b77a", width=round(1.2 * u))
+    _viñeta(d, "volcan", w / 2, h * 0.20 + 29 * u, 19 * u, "#d9b77a", "#f1e2bd", NOCHE)
+    _letras(d, w / 2, h * 0.48, "LA ENCANTADA", "libro", 20 * u, "#e8d5a8", 0.14, 150 * u)
+    _letras(d, w / 2, h * 0.58, "restaurante", "libro_i", 15 * u, "#e8d5a8")
+    _letras(d, w / 2, h * 0.88, "ISLA LA ENCANTADA", "sans", 6.5 * u, ORO, 0.2)
 
 
 def _pinta_numero(n):
     def pinta(d, w, h):
-        d.rectangle([0, 0, w, h], fill="#f4efe2")
-        d.rectangle([3, 3, w - 4, h - 4], outline="#b8975a", width=2)
-        texto_centrado(d, w / 2, 8, "MESA", fuente("sans_b", 9), "#7a6a4a")
-        texto_centrado(d, w / 2, 20, str(n), fuente("serif_b", 40), "#1b2d33")
+        u = w / 64
+        d.rectangle([0, 0, w, h], fill=HUESO)
+        _marco(d, w, h, u, ORO, 3, 0.9)
+        _letras(d, w / 2, 10 * u, "MESA", "sans", 6.5 * u, "#7a6a4a", 0.25)
+        _letras(d, w / 2, 20 * u, str(n), "libro", 46 * u, NOCHE, 0, 52 * u)
     return pinta
 
 
 def _pinta_cuenta(d, w, h):
+    """La nota: lo que se pidió y dónde se firma. Sin importes: en la isla la cuenta se firma a la villa."""
+    u, gris = w / 96, "#4a4a48"
     d.rectangle([0, 0, w, h], fill="#fbfaf6")
-    texto_centrado(d, w / 2, 8, "LA ENCANTADA", fuente("serif_b", 10), "#222")
-    texto_centrado(d, w / 2, 22, "gracias por su visita", fuente("cursiva", 8), "#555")
-    y = 42
-    for a, b in (("2 Ceviche Acapulco", "640"), ("1 Mole de pato", "520"), ("1 Rib eye Prime", "980"), ("1 Viña del Cráter", "1,450"), ("2 Espresso", "140"), ("1 Hot cakes elote", "210")):
-        d.text((8, y), a, font=fuente("sans", 7), fill="#333"); d.text((w - 8 - d.textlength(b, font=fuente("sans", 7)), y), b, font=fuente("sans", 7), fill="#333"); y += 12
-    d.line([8, y + 3, w - 8, y + 3], fill="#888", width=1)
-    d.text((8, y + 8), "TOTAL", font=fuente("sans_b", 9), fill="#111"); d.text((w - 40, y + 8), "3,940", font=fuente("sans_b", 9), fill="#111")
-    for i in range(22):
-        d.rectangle([10 + i * 3.4, h - 26, 11 + i * 3.4 + (i * 7 % 3) * 0.6, h - 10], fill="#222")
+    _viñeta(d, "volcan", w / 2, 15 * u, 8 * u, NOCHE, ORO, "#fbfaf6")
+    _letras(d, w / 2, 26 * u, "LA ENCANTADA", "libro_b", 8.5 * u, "#222", 0.10, 82 * u)
+    _letras(d, w / 2, 37 * u, "Mesa 12 · 4 personas", "libro_i", 7 * u, gris)
+    y = 52 * u
+    for n, que in (("2", "Ceviche Acapulco"), ("1", "Mole de pato"), ("1", "Rib eye Prime"), ("1", "Viña del Cráter"), ("2", "Espresso"), ("1", "Hot cakes de elote")):
+        _letras(d, 9 * u, y, n, "sans_b", 6 * u, "#333", 0, None, -1); _letras(d, 18 * u, y, que, "sans", 6 * u, "#333", 0, 70 * u, -1); y += 11 * u
+    for x in range(10):
+        d.line([(9 + x * 8) * u, y + 3 * u, (13 + x * 8) * u, y + 3 * u], fill="#999", width=max(1, round(0.5 * u)))
+    _letras(d, w / 2, y + 9 * u, "Con cargo a su villa", "libro_i", 8 * u, "#222", 0, 80 * u)
+    for i, t in enumerate(("Villa", "Firma")):
+        yy = y + (32 + i * 20) * u
+        d.line([28 * u, yy, 87 * u, yy], fill="#777", width=max(1, round(0.5 * u))); _letras(d, 9 * u, yy - 7 * u, t, "sans", 5.5 * u, gris, 0, None, -1)
+    _letras(d, w / 2, h - 17 * u, "Gracias por su visita", "libro_i", 8 * u, NOCHE, 0, 80 * u)
 
 
 def _pinta_posavasos(d, w, h):
+    u, c = w / 96, w / 2
     d.rectangle([0, 0, w, h], fill="#efe6d2")
-    d.ellipse([3, 3, w - 4, h - 4], fill="#1b2d33")
-    d.ellipse([9, 9, w - 10, h - 10], outline="#d9b77a", width=1)
-    d.polygon([(w / 2 - 12, h / 2 + 2), (w / 2, h / 2 - 22), (w / 2 + 12, h / 2 + 2)], fill="#d9b77a")
-    texto_centrado(d, w / 2, h / 2 + 8, "LA ENCANTADA", fuente("sans_b", 7), "#e8d5a8")
+    d.ellipse([3 * u, 3 * u, w - 3 * u, h - 3 * u], fill=NOCHE)
+    for q, g in ((8, 0.9), (10.4, 0.4)):
+        d.ellipse([q * u, q * u, w - q * u, h - q * u], outline="#d9b77a", width=max(1, round(g * u)))
+    _viñeta(d, "volcan", c, 38 * u, 16 * u, "#d9b77a", "#f1e2bd", NOCHE)
+    _letras(d, c, 58 * u, "LA ENCANTADA", "libro", 8 * u, "#e8d5a8", 0.12, 62 * u)
+    _letras(d, c, 69 * u, "bar", "libro_i", 8 * u, "#d9b77a")
 
 
 def _pinta_reservado(d, w, h):
-    d.rectangle([0, 0, w, h], fill="#1b2d33")
-    d.rectangle([4, 4, w - 5, h - 5], outline="#b8975a", width=1)
-    texto_centrado(d, w / 2, h / 2 - 12, "RESERVADO", fuente("serif_b", 15), "#e8d5a8")
+    u = w / 128
+    d.rectangle([0, 0, w, h], fill=NOCHE)
+    _marco(d, w, h, u, ORO, 4, 0.8)
+    _letras(d, w / 2, h / 2 - 11 * u, "RESERVADO", "libro", 17 * u, "#e8d5a8", 0.14, 108 * u)
 
 
 def _pinta_pantalla(d, w, h):
-    d.rectangle([0, 0, w, h], fill="#10202a")
-    d.rectangle([0, 0, w, 16], fill="#1f9aa0")
-    d.text((6, 3), "Mesa 12 · 4 personas", font=fuente("sans_b", 8), fill="#fff")
-    for i in range(12):
-        x, y = 6 + (i % 4) * 38, 22 + (i // 4) * 31
-        d.rounded_rectangle([x, y, x + 34, y + 27], 4, fill=("#d9b77a", "#2f6f78", "#c8553d", "#39505a")[i % 4])
+    u = w / 160
+    d.rectangle([0, 0, w, h], fill="#0e1b23"); d.rectangle([0, 0, w, 15 * u], fill="#16323c")
+    _letras(d, 6 * u, 3.5 * u, "Mesa 12", "sans_b", 7 * u, "#fff", 0, None, -1); _letras(d, w - 6 * u, 4 * u, "4 personas", "sans", 6 * u, "#a9c4c8", 0, None, 1)
+    for i, t in enumerate(("Entradas", "Del mar", "Parrilla", "Postres", "Vinos", "Coctel", "Café", "Agua", "Pan", "Nota", "Dividir", "Enviar")):
+        x, y = (6 + (i % 4) * 38) * u, (21 + (i // 4) * 32) * u
+        d.rounded_rectangle([x, y, x + 34 * u, y + 28 * u], 4 * u, fill="#c9a35c" if i == 11 else ("#24505a", "#1d3f49", "#2f4650")[i // 4])
+        _letras(d, x + 17 * u, y + 10 * u, t, "sans", 6 * u, "#0e1b23" if i == 11 else "#eaf2f2", 0, 31 * u)
 
 
 def _pinta_pizarra(d, w, h):
+    u = w / 192
     d.rectangle([0, 0, w, h], fill="#1c1f1e")
-    texto_centrado(d, w / 2, 14, "Hoy", fuente("cursiva", 22), "#f1ead8")
-    y = 52
-    for r, c in (("Margarita de la casa", "#f1ead8"), ("Mezcal con naranja", "#e8c98a"), ("Paloma de toronja", "#f1ead8"), ("Carajillo", "#e8c98a"), ("Cerveza Faro bien fría", "#f1ead8"), ("Agua de jamaica", "#e59a8a")):
-        texto_centrado(d, w / 2, y, r, fuente("cursiva", 12), c); y += 26
+    for i in range(46):                                           # gis mal borrado
+        x, y = (i * 71 % 180 + 4) * u, (i * 113 % 240 + 6) * u
+        d.line([x, y, x + (14 + i % 5 * 7) * u, y - (3 + i % 3 * 3) * u], fill=("#212524", "#242827", "#1f2322")[i % 3], width=round((3 + i % 4) * u))
+    _letras(d, w / 2, 12 * u, "Hoy", "libro_i", 32 * u, "#f1ead8")
+    d.line([w / 2 - 34 * u, 54 * u, w / 2 + 34 * u, 52.5 * u], fill="#c9c2b0", width=round(1.2 * u))
+    for i, (r, c) in enumerate((("Margarita de la casa", "#f1ead8"), ("Mezcal con naranja", "#e8c98a"), ("Paloma de toronja", "#f1ead8"), ("Carajillo", "#e8c98a"), ("Cerveza Faro bien fría", "#f1ead8"), ("Agua de jamaica", "#e59a8a"))):
+        _letras(d, w / 2, (64 + i * 30) * u, r, "libro_i", 18 * u, c, 0, 168 * u)
+
+
+def _pinta_comanda(d, w, h):
+    u = w / 96
+    d.rectangle([0, 0, w, h], fill="#fdf6c8")
+    _letras(d, 8 * u, 7 * u, "Mesa 12", "sans_b", 10 * u, "#1d2a33", 0, None, -1); _letras(d, w - 8 * u, 9 * u, "20:40", "sans", 7 * u, "#555", 0, None, 1)
+    d.line([8 * u, 23 * u, w - 8 * u, 23 * u], fill="#888", width=max(1, round(0.7 * u)))
+    for i, r in enumerate(("2  ceviche", "1  mole de pato", "1  rib eye 3/4", "1  burger s/cebolla", "1  risotto")):
+        _letras(d, 8 * u, (30 + i * 18) * u, r, "libro_i", 11 * u, "#16264a", 0, 80 * u, -1)
+        if i < 2:
+            d.line([8 * u, (37 + i * 18) * u, 74 * u, (36 + i * 18) * u], fill="#a8341f", width=max(1, round(0.9 * u)))
 
 
 ATLAS.celda("carta_portada", 192, 288, _pinta_portada)
@@ -151,7 +326,7 @@ ATLAS.celda("cuenta", 96, 224, _pinta_cuenta)
 ATLAS.celda("posavasos", 96, 96, _pinta_posavasos)
 ATLAS.celda("reservado", 128, 64, _pinta_reservado)
 ATLAS.celda("pantalla_pos", 160, 120, _pinta_pantalla)
-ATLAS.celda("comanda", 96, 128, _pinta_carta("Comanda 12", ["2 ceviche", "1 mole pato", "1 rib eye 3/4", "1 burger s/ceb"], fondo="#fdf6c8"))
+ATLAS.celda("comanda", 96, 128, _pinta_comanda)
 
 
 # ── Cubertería ──────────────────────────────────────────────────────────────────────────────────────────
@@ -386,8 +561,20 @@ def palillos(o):
 
 
 # ── Vajilla ─────────────────────────────────────────────────────────────────────────────────────────────
-def _plato(o, d, alto, ala=0.22, pie=0.56, mat="porcelana", seg=16, color_=None, pozo=0.004, filo=None):
-    """Plato torneado: aro del pie, vuelo por debajo, labio redondo, ala que baja y pozo apenas hondo. `ala` = fracción del radio que ocupa el ala."""
+def _esmalte(c, orilla, R, desde, fuerza=0.6):
+    """Esmalte reactivo: donde se adelgaza —en el labio— se asoma el barro. Del radio `desde` al canto, y en manchas que no van parejas alrededor."""
+    c, orilla = lib.color(c), lib.color(orilla)
+
+    def f(P):
+        r, a = np.hypot(P[:, 0], P[:, 1]), np.arctan2(P[:, 1], P[:, 0])
+        t = np.clip((r - desde) / (R - desde), 0, 1) ** 1.5 * fuerza * (0.82 + 0.18 * np.sin(3 * a + 1.3 * np.sin(2 * a)))
+        return c + (orilla - c) * t[:, None]
+    return f
+
+
+def _plato(o, d, alto, ala=0.22, pie=0.56, mat="porcelana", seg=16, color_=None, pozo=0.004, filo=None, aro=None):
+    """Plato torneado: aro del pie, vuelo por debajo, labio redondo, ala que baja y pozo apenas hondo. `ala` = fracción del radio que ocupa el ala.
+    `filo` pinta el labio; `aro` = un hilo de ese metal sobre el ala, que sólo se alcanza a ver de cerca."""
     R = d / 2
     ri, rp, g = R * (1 - ala), R * pie, min(0.0045, 0.0028 + d * 0.005)
     n = lados(o, max(12, round(seg * 1.1)), 26 + round(d * 40))
@@ -396,11 +583,16 @@ def _plato(o, d, alto, ala=0.22, pie=0.56, mat="porcelana", seg=16, color_=None,
     if o.fino:
         pf = [(rp - 0.0030, 0.0001, 1), (rp - 0.0004, 0.0002, 1), (rp + 0.0020, 0.0032, 1), (ri + (R - ri) * 0.35, hombro - g * 0.62, 1), (R - 0.0024, alto - g * 0.80, 1), (R, alto - g * 0.35, 1)]
     else:
-        pf = [(rp, 0.0, 1), (R - 0.0006, alto - g * 0.6, 1)]
+        pf = [(min(rp * 1.14, ri - caida), 0.0, 1), (R - 0.0006, alto - g * 0.6, 1)]     # el pie más afuera: así la panza no roza el pozo por debajo
+    if mat == "loza" and isinstance(color_, str):
+        color_ = _esmalte(color_, "#8a6a48", R, ri + (R - ri) * 0.45)
     pf += [(R - 0.0008, alto - 0.0003), (R - 0.0022, alto, 1), (ri + (R - ri) * 0.45, hombro + (alto - hombro) * 0.36), (ri + 0.001, hombro + 0.0004), (ri - caida * 0.45, pozo + (hombro - pozo) * 0.40), (ri - caida, pozo + 0.0008), (ri * 0.55, pozo + 0.0001), (0, pozo)]
     o.revolucion(perfil(o, pf, 0.00011, 0.0018), mat, n, color_, suave=70)
     if filo:                                                  # filo de color en el labio (oro, azul talavera): pintado, monta el canto
         o.revolucion([(R + 0.0002, alto - g * 0.45), (R + 0.0001, alto - 0.0002), (R - 0.0022, alto + 0.0002), (R - 0.0052, alto - 0.0002 - 0.0052 * (alto - hombro) / (R - ri))][0 if o.fino else 1:], "brillo", n, filo)
+    if aro and o.fino:
+        ra, za = R - 0.0062, alto - 0.0062 * (alto - hombro) / (R - ri) * 0.86
+        o.revolucion([(ra + 0.0007, za + 0.00005), (ra, za + 0.00042), (ra - 0.0007, za - 0.00005)], aro, n, suave=180)
 
 
 def _cuenco(o, d, alto, mat="porcelana", seg=14, color_=None, pie=0.42, grosor=0.004, panza=0.0, dentro=None):
@@ -441,7 +633,7 @@ def plato_base_laton(o):
 
 @objeto("plato_llano", "Plato llano", "vajilla", medidas=(0.27, 0.27, 0.022), donde="al centro del puesto", max_tris=110, v=2)
 def plato_llano(o):
-    _plato(o, 0.27, 0.022)
+    _plato(o, 0.27, 0.022, aro=ACERO)
 
 
 @objeto("plato_hondo", "Plato hondo de pasta", "vajilla", medidas=(0.235, 0.235, 0.042), donde="para sopas, pastas y arroces", max_tris=150, v=2)
@@ -451,7 +643,7 @@ def plato_hondo(o):
 
 @objeto("plato_pan", "Plato de pan", "vajilla", medidas=(0.16, 0.16, 0.016), donde="arriba a la izquierda del puesto", max_tris=80, v=2)
 def plato_pan(o):
-    _plato(o, 0.16, 0.016, seg=12)
+    _plato(o, 0.16, 0.016, seg=12, aro=ACERO)
 
 
 @objeto("plato_postre", "Plato de postre", "vajilla", medidas=(0.21, 0.21, 0.018), donde="para postres y entradas", max_tris=90, v=2)
@@ -736,7 +928,7 @@ def jicara(o):
     n = 3 if o.fino else 1                                    # aro de palma: tres vueltas de cordón
     for i in range(n):
         q = 0.0024 if n > 1 else 0.0040
-        o.tubo([(0.0345 * math.cos(a) * (1 - 0.03 * i), 0.0345 * math.sin(a) * (1 - 0.03 * i), q + i * 0.0030) for a in np.linspace(0, 2 * PI, 26 if n > 1 else 10, endpoint=False)], q, "mimbre", 5, "#b89a62", cerrado=True)
+        o.tubo([((0.0318 if n > 1 else 0.0296) * math.cos(a) * (1 + 0.02 * i), (0.0318 if n > 1 else 0.0296) * math.sin(a) * (1 + 0.02 * i), q + i * 0.0030) for a in np.linspace(0, 2 * PI, 26 if n > 1 else 10, endpoint=False)], q, "mimbre", 5, "#b89a62", cerrado=True)
     pf = [(0.012, 0.0052), (0.024, 0.0075), (0.0345, 0.0165), (0.0415, 0.0310), (0.0430, 0.0445, 1)]
     if o.fino:
         pf += [(0.0424, 0.0458), (0.0412, 0.0455, 1)]
@@ -1193,3 +1385,6 @@ def mentas(o):
                 o.mullido(0.0145, 0.0125, 0.0062, "comida", ("#f6f5f0", "#bfe3d0")[i % 2], r=0.0022, n=(3, 3, 1), infla=0.0006)
             else:
                 o.caja(0.0145, 0.0125, 0.0062, "comida", color_=("#f6f5f0", "#bfe3d0")[i % 2])
+
+
+con_matiz(__name__)

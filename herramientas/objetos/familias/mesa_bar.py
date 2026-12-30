@@ -7,7 +7,7 @@ import numpy as np
 
 import lib
 from familias.mesa import ATLAS, IMP, _asa, _cristal, _cuenco, _hielos, _liquido, _llama, _pespunte, _plato, _rueda, _vaso
-from familias.mesa_formas import _pasa, arenilla, canuto, cuantos, estrias, forja, lados, martillado, pano_doblado, perfil, retoca, rotulo, tela, torno
+from familias.mesa_formas import _pasa, con_matiz, arenilla, canuto, cuantos, estrias, forja, lados, martillado, pano_doblado, perfil, retoca, rotulo, tela, torno
 from lib import PI, circulo, mezcla, objeto, rect_redondo
 
 _RLR = "Ricardo López Reyero"
@@ -411,7 +411,7 @@ def tortillero(o):
         q = (t - 0.45 * (0.62 + 0.38 * pico)) / (1 - 0.45)
         g = 0.0905 + 0.0190 * math.sin(min(1.0, q * 2.2) * PI / 2) + on * (1 + q)
         return (g * math.cos(a), g * math.sin(a), 0.067 + 0.0045 * math.sin(min(1.0, q * 2.2) * PI) - 0.046 * q ** 1.3)
-    ct, cb = lib.color("blanco"), lib.color("coral")
+    ct, cb = lib.color("blanco"), lib.color("coral" if o.fino else mezcla("blanco", "coral", 0.35))     # de lejos el bordado se funde con la tela
     o.rejilla(f, nu, nv, "textil", lambda P: np.array([cb if (k // (nu + 1)) == nv - 1 or (o.fino and k // (nu + 1) == nv - 3 and k % 2) else ct for k in range(len(P))]), suave=180, voltea=False)
 
 
@@ -1460,3 +1460,6 @@ def lampara_calor(o):
         torno(o, [(0.1285, -0.0010, 1), (0.1300, 0.0005), (0.1285, 0.0035)][::1] + [(0.1160, 0.0360), (0.0880, 0.0800), (0.0520, 0.1180), (0.0280, 0.1380), (0.0240, 0.1420)], "cobre", 15, 48)
         torno(o, [(0.0230, 0.1380), (0.0500, 0.1160), (0.0860, 0.0790), (0.1140, 0.0360), (0.1270, 0.0020)], "cobre", 15, 48)
         torno(o, [(0.0200, 0.0950, 1), (0.0300, 0.0700), (0.0440, 0.0420), (0.0420, 0.0220), (0.0260, 0.0110), (0, 0.0080)][::-1], "luz_vela", 9, 28, suave=180)
+
+
+con_matiz(__name__)
