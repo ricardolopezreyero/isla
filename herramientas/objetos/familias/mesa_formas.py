@@ -1,0 +1,311 @@
+# RLR · Isla La Encantada — Ricardo López Reyero
+# Con qué se tornea, se forja y se dobla lo de la mesa (lo usan mesa.py y mesa_bar.py; aquí no se registra ningún objeto).
+# La idea: cada pieza se escribe UNA vez, con las medidas de la de verdad y una curva suave. De esa misma curva salen la versión normal
+# (la que se ve a metros: se quitan los puntos que no cambian la silueta) y la fina (la de cerca: se quedan casi todos).
+import math
+
+import numpy as np
+
+import lib
+from lib import PI
+
+_RLR = "Ricardo López Reyero"
+
+
+def lados(o, normal, fino):
+    """`seg` para que un torneado salga exactamente con `normal` lados, o con `fino` en la versión de cerca (en repisas llenas, tres cuartas partes)."""
+    n = fino if o.fino else normal
+    if o.ligero:
+        return max(6, round(n * 0.75)) / 0.62
+    return n / lib.FINO if o.fino else n
+
+
+def cuantos(o, normal, fino):
+    """Los lados que de verdad salen con `lados(...)`."""
+    n = fino if o.fino else normal
+    return max(6, round(n * 0.75)) if o.ligero else n
+
+
+def _pasa(p, n):
+    """Curva que pasa por todos los puntos sin hacer panzas (Catmull-Rom centrípeta): n tramos entre cada par."""
+    p = np.asarray(p, dtype=float)
+    if len(p) < 3:
+        return p
+    q = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
+    sal = []
+    for i in range(1, len(q) - 2):
+        a, b, c, d = q[i - 1:i + 3]
+        t0 = 0.0
+        t1 = t0 + max(np.linalg.norm(b - a), 1e-9) ** 0.5
+        t2 = t1 + max(np.linalg.norm(c - b), 1e-9) ** 0.5
+        t3 = t2 + max(np.linalg.norm(d - c), 1e-9) ** 0.5
+        for k in range(n):
+            t = t1 + (t2 - t1) * k / n
+            A1 = (t1 - t) / (t1 - t0) * a + (t - t0) / (t1 - t0) * b
+            A2 = (t2 - t) / (t2 - t1) * b + (t - t1) / (t2 - t1) * c
+            A3 = (t3 - t) / (t3 - t2) * c + (t - t2) / (t3 - t2) * d
+            B1 = (t2 - t) / (t2 - t0) * A1 + (t - t0) / (t2 - t0) * A2
+            B2 = (t3 - t) / (t3 - t1) * A2 + (t - t1) / (t3 - t1) * A3
+            sal.append((t2 - t) / (t2 - t1) * B1 + (t - t1) / (t2 - t1) * B2)
+    return np.array(sal + [p[-1]])
+
+
+def _quita(p, tol):
+    """Deja sólo los puntos que hacen falta para no separarse más de `tol` metros de la curva."""
+    if len(p) < 3:
+        return p
+    a, b = p[0], p[-1]
+    ab, L = b - a, np.linalg.norm(b - a)
+    q = p - a
+    d = np.linalg.norm(q, axis=1) if L < 1e-9 else np.abs(ab[0] * q[:, 1] - ab[1] * q[:, 0]) / L
+    k = int(np.argmax(d))
+    if d[k] <= tol or k in (0, len(p) - 1):
+        return np.vstack([a, b])
+    return np.vstack([_quita(p[:k + 1], tol)[:-1], _quita(p[k:], tol)])
+
+
+CERCA = 1.8               # y el de la que se ve de cerca o en la mano (0.3 mm × esto no se distingue a 40 cm)
+LEJOS = 1.9               # cuánto más burdo puede ser el perfil de la versión que se ve a más de unos pasos
+
+
+def perfil(o, puntos, fino=0.00016, normal=0.0012):
+    """Perfil (radio, z) suave para `o.revolucion`. Un punto con tercer valor, (r, z, 1), es una arista: ahí la curva se corta y el punto nunca se quita."""
+    tol, sal, tramo = (fino * CERCA if o.fino else normal), [], []
+    pts = [tuple(p) for p in puntos]
+    for i, p in enumerate(pts):
+        tramo.append(p[:2])
+        if len(p) > 2 or i == len(pts) - 1:
+            if len(tramo) > 1:
+                s = _quita(_pasa(tramo, 10), tol)
+                sal += [tuple(x) for x in (s if not sal else s[1:])]
+            elif not sal:
+                sal.append(p[:2])
+            tramo = [p[:2]]
+    if not o.fino and len(sal) > 3:                            # de lejos no se ven ni el canto del labio ni el aro del pie: se quedan sólo si cambian la silueta
+        sal = _quita(np.array(sal), normal * LEJOS * (1.4 if o.ligero else 1.0))
+    return [(max(0.0, float(r)), float(z)) for r, z in sal]
+
+
+def radio_en(pf, z):
+    """Radio del perfil a la altura z (en la parte de afuera, la que va subiendo)."""
+    for (ra, za), (rb, zb) in zip(pf[:-1], pf[1:]):
+        if za <= z <= zb and zb > za:
+            return ra + (rb - ra) * (z - za) / (zb - za)
+    return pf[-1][0]
+
+
+def entre(xs, ys, x):
+    """Interpolación suave que nunca se pasa de los valores dados (cúbica monótona)."""
+    xs, ys, x = (np.asarray(v, dtype=float) for v in (xs, ys, x))
+    if len(xs) < 3:
+        return np.interp(x, xs, ys)
+    h, d = np.diff(xs), np.diff(ys) / np.diff(xs)
+    m = np.zeros(len(xs))
+    for i in range(1, len(xs) - 1):
+        if d[i - 1] * d[i] > 0:
+            w1, w2 = 2 * h[i] + h[i - 1], h[i] + 2 * h[i - 1]
+            m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i])
+    m[0], m[-1] = d[0], d[-1]
+    k = np.clip(np.searchsorted(xs, x) - 1, 0, len(xs) - 2)
+    t = (x - xs[k]) / h[k]
+    return ((2 * t**3 - 3 * t**2 + 1) * ys[k] + (t**3 - 2 * t**2 + t) * h[k] * m[k] + (-2 * t**3 + 3 * t**2) * ys[k + 1] + (t**3 - t**2) * h[k] * m[k + 1])
+
+
+def _aligera(E, tol):
+    """Quita las estaciones (filas) que se pueden adivinar de sus vecinas sin equivocarse más de `tol` metros."""
+    if len(E) < 3:
+        return E
+    t = (E[:, 0] - E[0, 0]) / (E[-1, 0] - E[0, 0])
+    d = np.abs(E[:, 1:] - (E[0, 1:] + (E[-1, 1:] - E[0, 1:]) * t[:, None])).max(axis=1)
+    k = int(np.argmax(d))
+    if d[k] <= tol or k in (0, len(E) - 1):
+        return np.vstack([E[0], E[-1]])
+    return np.vstack([_aligera(E[:k + 1], tol)[:-1], _aligera(E[k:], tol)])
+
+
+def forja(o, est, mat, color_=None, k=(2, 4), n=4, suave=75.0):
+    """Barrido (cubiertos, cuchillos, mangos) con las estaciones unidas por una curva. `est` = [(y, z, medio ancho, espesor, comba, centro x)…]; de cerca
+    lleva n tramos entre estaciones y k[1] puntos por lado."""
+    E = np.array([tuple(e) + (0.0,) * (6 - len(e)) for e in est], dtype=float)
+    if o.fino and len(E) > 2:
+        y = np.concatenate([np.linspace(a, b, n, endpoint=False) for a, b in zip(E[:-1, 0], E[1:, 0])] + [[E[-1, 0]]])
+        E = np.column_stack([y] + [entre(E[:, 0], E[:, c], y) for c in range(1, 6)])
+    elif len(E) > 3:
+        E = _aligera(E, 0.0012)
+    o.barrido([tuple(e) for e in E], mat, k=k[1] if o.fino else k[0], color_=color_, suave=suave)
+
+
+def tela(o, f, nu, nv, g, mat, color_=None, cierra=False):
+    """Tela con grosor: f(u, v) da el centro de la tela; sale con sus dos caras y el canto. u, v de 0 a 1."""
+    us, vs = np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1)
+    P = np.array([[f(u, v) for u in us] for v in vs], dtype=float)
+    du, dv = np.gradient(P, axis=1), np.gradient(P, axis=0)
+    N = np.cross(du, dv)
+    N /= np.maximum(np.linalg.norm(N, axis=2, keepdims=True), 1e-12)
+    A, B = (P + N * g / 2).reshape(-1, 3), (P - N * g / 2).reshape(-1, 3)
+    m, T, nb = nu + 1, [], len(A)
+    for i in range(nv):
+        for j in range(nu):
+            a, b, c, d = i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j
+            T += [(a, b, c), (a, c, d), (nb + a, nb + c, nb + b), (nb + a, nb + d, nb + c)]
+    orilla = [j for j in range(nu)] + [i * m + nu for i in range(nv)] + [nv * m + j for j in range(nu, 0, -1)] + [i * m for i in range(nv, 0, -1)]
+    for a, b in zip(orilla, orilla[1:] + orilla[:1]):
+        T += [(a, nb + a, nb + b), (a, nb + b, b)]
+    o.malla(np.vstack([A, B]), T, mat, color_, 180)
+
+
+class retoca:
+    """`with retoca(o, "cristal", f): …` pasa por f(P, N) → (P, N) los vértices que se agreguen adentro a ese material: estrías, martillado, abolladuras.
+    `veta=True` voltea el dibujo de la madera para que corra a lo largo de la pieza parada o acostada en Y."""
+
+    def __init__(self, o, mat, f=None, veta=False):
+        self.o, self.mat, self.f, self.veta = o, mat, f, veta
+
+    def __enter__(self):
+        self.n = len(self.o.partes[self.mat]["P"]) if self.mat in self.o.partes else 0
+        self.M = self.o._pila[-1]                              # f recibe las posiciones en el marco donde se abrió el `with`
+
+    def __exit__(self, *_):
+        p = self.o.partes.get(self.mat)
+        for k in range(self.n, len(p["P"]) if p else 0):
+            if self.f:
+                R, t = self.M[:3, :3], self.M[:3, 3]
+                P, N = self.f((p["P"][k] - t) @ np.linalg.inv(R).T, p["N"][k] @ R)
+                N = N @ np.linalg.inv(R)
+                p["P"][k], p["N"][k] = P @ R.T + t, N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
+            if self.veta:
+                p["UV"][k] = p["UV"][k][:, ::-1]
+
+
+def estrias(cuantas, hondo, z0, z1):
+    """Tallado de vidrio: medias cañas verticales entre z0 y z1 (sólo de cerca: `with retoca(...)`)."""
+    def f(P, N):
+        a, r = np.arctan2(P[:, 1], P[:, 0]), np.hypot(P[:, 0], P[:, 1])
+        s = np.clip((P[:, 2] - z0) / 0.004, 0, 1) * np.clip((z1 - P[:, 2]) / 0.004, 0, 1) * (np.hypot(N[:, 0], N[:, 1]) > 0.7)
+        x = np.abs(np.mod(a * cuantas / (2 * PI), 1.0) - 0.5) * 2                        # 1 en la arista, 0 al centro de la caña
+        P = P.copy(); q = 1 - hondo * s * (1 - x**2) / np.maximum(r, 1e-6)
+        P[:, 0] *= q; P[:, 1] *= q
+        lado = np.sign(np.mod(a * cuantas / (2 * PI), 1.0) - 0.5) * x * s * 0.42
+        N = N + np.column_stack([-np.sin(a) * -lado, np.cos(a) * -lado, np.zeros(len(a))])
+        return P, N / np.linalg.norm(N, axis=1, keepdims=True)
+    return f
+
+
+def martillado(paso=0.012, fuerza=0.16):
+    """Metal batido a mano: cada golpe inclina un poco el reflejo."""
+    def f(P, N):
+        k = 2 * PI / paso
+        a = np.sin(P[:, 0] * k + 1.7 * np.sin(P[:, 1] * k * 0.6)) * fuerza
+        b = np.sin(P[:, 1] * k * 1.1 + 1.3 * np.sin((P[:, 0] + P[:, 2]) * k * 0.7)) * fuerza
+        c = np.sin(P[:, 2] * k + P[:, 0] * k * 0.5) * fuerza
+        N = N + np.column_stack([a, b, c])
+        return P, N / np.linalg.norm(N, axis=1, keepdims=True)
+    return f
+
+
+def pano_doblado(o, ancho, largo, capas, g, color_, mat="textil", holgura=0.0008, sem=0, onda=0.0007, bies=None):
+    """Servilleta o trapo planchado y doblado en acordeón: los lomos redondos al frente, cada capa un poco corrida y la tela con su aire.
+    `bies` = color del hilo del dobladillo (de cerca se ve la costura a 7 mm de la orilla)."""
+    paso = g + holgura
+    r, camino, lomo = paso / 2, [], 6 if o.fino else 3
+    for k in range(capas):
+        z, ida = g / 2 + k * paso, k % 2 == 0
+        a, b = (-largo / 2 + r, largo / 2 - r) if ida else (largo / 2 - r, -largo / 2 + r)
+        if k == 0:
+            a = -largo / 2 + 0.002
+        if k == capas - 1:
+            b = (largo / 2 - 0.005) if ida else -(largo / 2 - 0.005)
+        m = max(1, int(round(largo / 0.045))) if o.fino else 1
+        camino += [(a + (b - a) * i / m, z, k) for i in range(m + 1)]
+        if k < capas - 1:
+            s = 1 if ida else -1
+            camino += [(b + s * r * math.sin(PI * i / lomo), z + r * (1 - math.cos(PI * i / lomo)), k + i / lomo) for i in range(1, lomo)]
+    n = len(camino) - 1
+
+    def f(u, v):
+        y, z, k = camino[int(round(v * n))]
+        t = k / max(1, capas - 1)
+        x = (u - 0.5) * ancho * (1 - 0.012 * math.sin(k * 2.1 + sem)) + 0.0011 * math.sin(k * 1.7 + sem)
+        w = onda * (math.sin(x * 52 + y * 21 + sem) + 0.6 * math.sin(y * 47 - x * 30 + sem * 2)) if o.fino else 0.0
+        caida = 0.0012 * (abs(2 * u - 1) ** 6 + abs(2 * y / largo) ** 8) * (0.3 + 0.7 * t)               # las orillas se rinden un poco
+        return (x, y, z * (1 + 0.06 * math.sin(y * 9 + sem) * t) + abs(w) * t - caida * t)
+    tela(o, f, 6 if o.fino else 1, n, g, mat, color_)
+    if o.fino and bies:                                         # la costura del dobladillo, encima de la última capa
+        z = g + (capas - 1) * paso
+        m = 0.007
+        for (x0, y0), (x1, y1) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
+            pts = []
+            for i in range(9):
+                x, y = (x0 + (x1 - x0) * i / 8) * (ancho / 2 - m), (y0 + (y1 - y0) * i / 8) * (largo / 2 - m - 0.004)
+                zz = z * (1 + 0.06 * math.sin(y * 9 + sem)) + abs(onda * (math.sin(x * 52 + y * 21 + sem) + 0.6 * math.sin(y * 47 - x * 30 + sem * 2)))
+                pts.append((x, y, zz + 0.0001))
+            o.tubo(pts, 0.00055, mat, 3, bies, tapas=False)
+
+
+def flor(o, r, c0, c1, corazon="#e2b13a", petalos=(6, 5, 4), mat="mate", abre=1.0, sem=0):
+    """Flor abierta hacia +Z: capas de pétalos con su canal, del color c0 (base) a c1 (orilla). De lejos lleva sólo la capa de afuera y un botón."""
+    capas = petalos if o.fino else petalos[:2]
+    nu, nv = (4, 3) if o.fino else (2, 2)
+    a, b = lib.color(c0), lib.color(c1)
+    for j, np_ in enumerate(capas):
+        L, w = r * (1 - 0.2 * j), r * (0.62 - 0.08 * j) * (6 / np_) ** 0.35
+        incl = (18 + 26 * j) * abre
+        for i in range(np_):
+            g = sem * 13 + 360 * (i + 0.5 * (j % 2)) / np_ + 7 * math.sin(i * 2.3 + j)
+            with o.en(0, 0, 0.0008 * j, rz=g, rx=0):
+                def petalo(u, v, s=0.9 + 0.12 * math.sin(i * 3.1 + j * 1.3)):
+                    x = (u - 0.5) * 2
+                    an = w * math.sin(PI * min(1.0, 0.10 + 0.80 * v)) ** 0.75
+                    t = math.radians(incl + 24) * (1 - 0.62 * v)
+                    y, z = L * s * v * math.cos(t), L * s * v * math.sin(t) + 0.10 * L * v * (1 - v)
+                    return (x * an, y, z + (0.22 * L) * x * x * (1 - 0.7 * v) * math.sin(PI * v) - 0.07 * L * v ** 4 + 0.03 * L * math.sin(5 * x + i) * v * v)
+                o.rejilla(petalo, nu, nv if o.fino or not j else 1, mat, lambda P: np.array([a + (b - a) * min(1.0, np.linalg.norm(p) / (0.85 * L)) for p in P]))
+    if o.fino:
+        for i in range(9):
+            g = i * 2.4
+            with o.en(r * 0.10 * math.cos(g) * (i / 9 + 0.3), r * 0.10 * math.sin(g) * (i / 9 + 0.3), r * 0.16):
+                o.esfera(r * 0.045, mat, 5 / lib.FINO, 3, corazon)
+    else:
+        o.revolucion([(r * 0.14, r * 0.1), (r * 0.1, r * 0.25), (0, r * 0.3)], mat, 5, corazon)
+
+
+def rotulo(o, radio, normal, fino, z0, z1, centro, grados, mat, uv, sale=None, pf=None, color_=None):
+    """Etiqueta pegada a un torneado de `normal`/`fino` lados: sigue sus caras planas (no se clava ni flota) y, si se da el perfil `pf`, también su panza."""
+    n = cuantos(o, normal, fino)
+    e = (0.0003 if o.fino else 0.0006) if sale is None else sale
+    paso, a0, a1 = 2 * PI / n, math.radians(centro - grados / 2), math.radians(centro + grados / 2)
+    A = sorted({a0, a1} | {k * paso for k in range(int(math.ceil(a0 / paso - 1e-9)), int(a1 / paso) + 1) if a0 + 1e-4 < k * paso < a1 - 1e-4})
+    Z = sorted({z0, z1} | ({z for _, z in pf if z0 + 1e-4 < z < z1 - 1e-4} if pf else set()))
+    P, N, UV, T = [], [], [], []
+    for z in Z:
+        R = radio_en(pf, z) if pf else radio
+        for a in A:
+            r = R * math.cos(paso / 2) / math.cos(a % paso - paso / 2) + e
+            P.append((r * math.cos(a), r * math.sin(a), z)); N.append((math.cos(a), math.sin(a), 0.0))
+            UV.append((uv[0] + (uv[2] - uv[0]) * (a - a0) / (a1 - a0), uv[3] + (uv[1] - uv[3]) * (z - z0) / (z1 - z0)))
+    m = len(A)
+    for i in range(len(Z) - 1):
+        for j in range(m - 1):
+            a, b, c, d = i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j
+            T += [(a, b, c), (a, c, d)]
+    o._crudo(mat, np.array(P), np.array(N), np.array(UV), np.tile(lib.color(color_), (len(P), 1)), np.array(T))
+
+
+def arenilla(fuerza=0.5, sem=0):
+    """Superficie de granitos (sal, especia, café, hielo picado): cada vértice inclina su reflejo por su cuenta. Semilla fija."""
+    def f(P, N):
+        return P, N + np.random.default_rng(int(sem) + len(P)).uniform(-fuerza, fuerza, N.shape)
+    return f
+
+
+def torno(o, puntos, mat, n=13, nf=36, color_=None, normal=0.0024, fino=0.00035, **k):
+    """`revolucion` con la curva suave de `perfil` y los lados que le tocan a cada versión."""
+    o.revolucion(perfil(o, puntos, fino, normal), mat, lados(o, n, nf), color_, **k)
+
+
+def canuto(o, puntos, radios, mat, seg=6, color_=None, n=3, tapas=False, **k):
+    """`tubo` por una curva suave: picos de cafetera, asas, alambres. `radios`: uno, o uno por punto."""
+    r = np.full(len(puntos), radios, dtype=float) if np.isscalar(radios) else np.asarray(radios, dtype=float)
+    p = _pasa(puntos, n if o.fino else 1)
+    rs = np.interp(np.linspace(0, len(puntos) - 1, len(p)), np.arange(len(puntos)), r)
+    o.tubo([tuple(q) for q in p], rs, mat, seg, color_, tapas=tapas, **k)
