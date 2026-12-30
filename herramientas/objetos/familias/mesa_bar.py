@@ -592,7 +592,7 @@ def coctelera(o):
 
 @objeto("vaso_mezclador", "Vaso mezclador tallado con cuchara", "bar", medidas=(0.1, 0.1, 0.31), donde="estación del cantinero", max_tris=300, v=2)
 def vaso_mezclador(o):
-    n, t = 13, (12, 0.0022, 0.016, 0.098)
+    n, t = 13, (16, 0.016, 0.098)
 
     def pico(P, N):
         k = np.clip((P[:, 2] - 0.140) / 0.012, 0, 1) ** 1.5 * np.clip(np.cos(np.arctan2(P[:, 1], P[:, 0]) - 1.2), 0, 1) ** 24

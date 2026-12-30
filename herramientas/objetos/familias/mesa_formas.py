@@ -94,6 +94,15 @@ def radio_en(pf, z):
     return pf[-1][0]
 
 
+def con_aros(pf, zs):
+    """El perfil con aros de más a las alturas `zs` en la pared de afuera: el tallado necesita vértices donde empieza y donde acaba."""
+    k = int(np.argmax([z for _, z in pf]))
+    sal = [pf[0]]
+    for (ra, za), (rb, zb) in zip(pf[:k], pf[1:k + 1]):
+        sal += [(ra + (rb - ra) * (z - za) / (zb - za), z) for z in sorted(zs) if zb > za and za + 1e-4 < z < zb - 1e-4] + [(rb, zb)]
+    return sal + list(pf[k + 1:])
+
+
 def entre(xs, ys, x):
     """Interpolación suave que nunca se pasa de los valores dados (cúbica monótona)."""
     xs, ys, x = (np.asarray(v, dtype=float) for v in (xs, ys, x))
@@ -133,6 +142,111 @@ def forja(o, est, mat, color_=None, k=(2, 4), n=4, suave=75.0):
     elif len(E) > 3:
         E = _aligera(E, 0.0012)
     o.barrido([tuple(e) for e in E], mat, k=k[1] if o.fino else k[0], color_=color_, suave=suave)
+
+
+def _cremallera(a, ta, b, tb):
+    """Triángulos que cosen dos hileras de vértices con distinta cuenta, avanzando siempre por la que va atrás. `ta`, `tb`: qué tan recorrida va cada una (0 a 1)."""
+    i = j = 0
+    T = []
+    while i < len(a) - 1 or j < len(b) - 1:
+        if j == len(b) - 1 or (i < len(a) - 1 and ta[i + 1] <= tb[j + 1]):
+            T.append((a[i], a[i + 1], b[j])); i += 1
+        else:
+            T.append((a[i], b[j + 1], b[j])); j += 1
+    return T
+
+
+def vuelta(o, pf, mat, n, color_=None, suave=50.0, minimo=12):
+    """Torneado de cerca que reparte los lados donde se ven: `n` en la orilla y cada vez menos hacia el centro (el tallo de una copa, el fondo de un plato).
+    Con los mismos triángulos la orilla sale casi el doble de redonda. Las normales son las exactas del perfil, como en `revolucion`."""
+    if not o.fino:
+        return o.revolucion(pf, mat, n / 0.62 if o.ligero else n, color_, suave)
+    pf = np.asarray(pf, dtype=float)
+    R = pf[:, 0].max()
+    m = [1 if r < 1e-7 else max(minimo, int(math.ceil(n * (1.0 if r > 0.72 * R else 0.75 if r > 0.46 * R else 0.5 if r > 0.24 * R else 0.375) / 4 - 1e-9)) * 4) for r in pf[:, 0]]
+    d = np.diff(pf, axis=0)
+    L = np.linalg.norm(d, axis=1)
+    ns = np.stack([d[:, 1], -d[:, 0]], axis=1) / np.maximum(L, 1e-12)[:, None]
+    q = math.cos(math.radians(suave))
+    P, N, T = [], [], []
+
+    def aro(k, nn):
+        a = 2 * PI * np.arange(m[k]) / m[k]
+        nn = nn / max(np.linalg.norm(nn), 1e-12)
+        if m[k] == 1:
+            nn = np.array([0.0, np.sign(nn[1]) or 1.0])
+        ini = sum(len(p) for p in P)
+        P.append(np.column_stack([pf[k, 0] * np.cos(a), pf[k, 0] * np.sin(a), np.full(m[k], pf[k, 1])]))
+        N.append(np.column_stack([nn[0] * np.cos(a), nn[0] * np.sin(a), np.full(m[k], nn[1])]))
+        return ini
+    ant = aro(0, ns[0])
+    for k in range(len(d)):
+        liso = k + 1 < len(d) and float(ns[k] @ ns[k + 1]) >= q
+        sig = aro(k + 1, ns[k] + ns[k + 1] if liso else ns[k])
+        a, b = m[k], m[k + 1]
+        if L[k] > 1e-9:
+            if a == 1:
+                T += [(ant, sig + (j + 1) % b, sig + j) for j in range(b)] if b > 1 else []
+            elif b == 1:
+                T += [(ant + j, ant + (j + 1) % a, sig) for j in range(a)]
+            else:
+                T += _cremallera([ant + j % a for j in range(a + 1)], np.arange(a + 1) / a, [sig + j % b for j in range(b + 1)], np.arange(b + 1) / b)
+        ant = sig if liso or k + 1 == len(d) else aro(k + 1, ns[k + 1])
+    P, N = np.vstack(P), np.vstack(N)
+    if isinstance(color_, (list, tuple)):                      # un color por punto del perfil
+        cs = np.array([lib.color(q) for q in color_], dtype=float)
+        kk = [int(np.argmin(np.hypot(pf[:, 0] - math.hypot(*p[:2]), pf[:, 1] - p[2]))) for p in P]
+        C = cs[kk]
+    else:
+        C = np.asarray(color_(P), dtype=float) if callable(color_) else np.tile(lib.color(color_), (len(P), 1))
+    o._crudo(mat, P, N, lib._uv_caja(P, N), C, np.array(T))
+
+
+def facetado(o, pf, n, z0, z1, mat, color_=None):
+    """Vaso de cristal cortado, de cerca: entre z0 y z1 la pared de afuera son `n` caras planas de verdad, con su arista viva; arriba y abajo vuelve a ser redonda.
+    `pf` es el perfil completo (afuera, labio, adentro)."""
+    k = int(np.argmax([z for _, z in pf]))
+    k = min(k, next(i for i in range(len(pf)) if pf[i][1] > z1 + 0.004))                # de aquí para allá ya es sólo torneado
+    m = 4 * n
+    aro = lambda r, z, q: (np.column_stack([r * np.cos(2 * PI * np.arange(q) / q), r * np.sin(2 * PI * np.arange(q) / q), np.full(q, z)]), np.arange(q) / q)
+    lista = [aro(r, z, m) for r, z in pf[:k] if z < z0 - 1e-4] + [aro(radio_en(pf, z0), z0, m)]
+    lista += [aro(radio_en(pf, z), z, n) for z in (z0 + 0.0030, z1)] + [aro(radio_en(pf, z1 + 0.0035), z1 + 0.0035, m)]
+    P, T, ini = [], [], []
+    for p, _ in lista:
+        ini.append(len(P)); P += [tuple(q) for q in p]
+    for (p, ta), (q, tb), i, j in zip(lista[:-1], lista[1:], ini[:-1], ini[1:]):
+        ta, tb = ([(h - 0.5) / n if len(t) == n and h % n else h / len(t) for h in range(len(t) + 1)] for t in (ta, tb))      # cada cara abre su arco al centro, parejo
+        T += _cremallera([i + h % len(p) for h in range(len(p) + 1)], ta, [j + h % len(q) for h in range(len(q) + 1)], tb)
+    o.malla(P, T, mat, color_, 13)
+    vuelta(o, [(radio_en(pf, z1 + 0.0035), z1 + 0.0035)] + list(pf[k:]), mat, m, color_)
+
+
+def ovalo(y, z, w, t, comba=0.0, cx=0.0, k=10):
+    """Anillo ovalado de k puntos para `anillos`: medio ancho w, espesor t; empieza en +X y sube."""
+    a = 2 * PI * np.arange(k) / k
+    return np.column_stack([cx + w * np.cos(a), np.full(k, y), z + t / 2 * np.sin(a) - comba * np.sin(a) ** 2]), np.arange(k) / k
+
+
+def anillos(o, lista, mat, color_=None, suave=60.0, tapas=(True, True)):
+    """Pieza de una sola cáscara que pasa por anillos de distinta cuenta de puntos (mango redondo → hoja de cuchillo). `lista` = [(puntos, avance 0–1)…]."""
+    P, T, ini = [], [], []
+    for p, _ in lista:
+        ini.append(len(P)); P += [tuple(q) for q in p]
+    for (p, ta), (q, tb), i, j in zip(lista[:-1], lista[1:], ini[:-1], ini[1:]):
+        n, m = len(p), len(q)
+        T += _cremallera([i + k % n for k in range(n + 1)], list(ta) + [1.0 + ta[0]], [j + k % m for k in range(m + 1)], list(tb) + [1.0 + tb[0]])
+    for k, si, voltea in ((0, tapas[0], True), (len(lista) - 1, tapas[1], False)):
+        if si:
+            n, c = len(lista[k][0]), len(P)
+            P.append(tuple(np.mean(lista[k][0], axis=0)))
+            T += [(c, ini[k] + (q + 1) % n, ini[k] + q) if voltea else (c, ini[k] + q, ini[k] + (q + 1) % n) for q in range(n)]
+    o.malla(P, T, mat, color_, suave, cerrada=True)
+
+
+def por_curva(est, ys):
+    """Las estaciones [(y, …)…] leídas en las alturas `ys` con una curva que no hace panzas."""
+    E = np.array(est, dtype=float)
+    return [tuple([y] + [float(entre(E[:, 0], E[:, c], y)) for c in range(1, E.shape[1])]) for y in ys]
 
 
 def tela(o, f, nu, nv, g, mat, color_=None, cierra=False):
@@ -181,7 +295,7 @@ def estrias(cuantas, hondo, z0, z1):
     """Tallado de vidrio: medias cañas verticales entre z0 y z1 (sólo de cerca: `with retoca(...)`)."""
     def f(P, N):
         a, r = np.arctan2(P[:, 1], P[:, 0]), np.hypot(P[:, 0], P[:, 1])
-        s = np.clip((P[:, 2] - z0) / 0.004, 0, 1) * np.clip((z1 - P[:, 2]) / 0.004, 0, 1) * (np.hypot(N[:, 0], N[:, 1]) > 0.7)
+        s = np.clip((P[:, 2] - z0) / 0.004, 0, 1) * np.clip((z1 - P[:, 2]) / 0.004, 0, 1) * ((N[:, 0] * P[:, 0] + N[:, 1] * P[:, 1]) / np.maximum(r, 1e-6) > 0.7)         # sólo la cara de afuera: por dentro el vaso es liso
         x = np.abs(np.mod(a * cuantas / (2 * PI), 1.0) - 0.5) * 2                        # 1 en la arista, 0 al centro de la caña
         P = P.copy(); q = 1 - hondo * s * (1 - x**2) / np.maximum(r, 1e-6)
         P[:, 0] *= q; P[:, 1] *= q
@@ -203,7 +317,7 @@ def martillado(paso=0.012, fuerza=0.16):
     return f
 
 
-def pano_doblado(o, ancho, largo, capas, g, color_, mat="textil", holgura=0.0008, sem=0, onda=0.0007, bies=None):
+def pano_doblado(o, ancho, largo, capas, g, color_, mat="textil", holgura=0.0008, sem=0, onda=0.0007, bies=None, bordado=()):
     """Servilleta o trapo planchado y doblado en acordeón: los lomos redondos al frente, cada capa un poco corrida y la tela con su aire.
     `bies` = color del hilo del dobladillo (de cerca se ve la costura a 7 mm de la orilla)."""
     paso = g + holgura
@@ -240,12 +354,14 @@ def pano_doblado(o, ancho, largo, capas, g, color_, mat="textil", holgura=0.0008
                 zz = z * (1 + 0.06 * math.sin(y * 9 + sem)) + abs(onda * (math.sin(x * 52 + y * 21 + sem) + 0.6 * math.sin(y * 47 - x * 30 + sem * 2)))
                 pts.append((x, y, zz + 0.0001))
             o.tubo(pts, 0.00055, mat, 3, bies, tapas=False)
+        for tinte, trazo in bordado:                           # puntadas de satín sobre la última capa: [(color, [(x, y)…])…]
+            o.tubo([(x, y, z * (1 + 0.06 * math.sin(y * 9 + sem)) + abs(onda * (math.sin(x * 52 + y * 21 + sem) + 0.6 * math.sin(y * 47 - x * 30 + sem * 2))) + 0.0002) for x, y in trazo], 0.0007, mat, 3, tinte, tapas=False)
 
 
 def flor(o, r, c0, c1, corazon="#e2b13a", petalos=(6, 5, 4), mat="mate", abre=1.0, sem=0):
     """Flor abierta hacia +Z: capas de pétalos con su canal, del color c0 (base) a c1 (orilla). De lejos lleva sólo la capa de afuera y un botón."""
     capas = petalos if o.fino else petalos[:2]
-    nu, nv = (4, 3) if o.fino else (2, 2)
+    nu, nv = (4, 5) if o.fino else (2, 2)
     a, b = lib.color(c0), lib.color(c1)
     for j, np_ in enumerate(capas):
         L, w = r * (1 - 0.2 * j), r * (0.62 - 0.08 * j) * (6 / np_) ** 0.35
@@ -255,10 +371,11 @@ def flor(o, r, c0, c1, corazon="#e2b13a", petalos=(6, 5, 4), mat="mate", abre=1.
             with o.en(0, 0, 0.0008 * j, rz=g, rx=0):
                 def petalo(u, v, s=0.9 + 0.12 * math.sin(i * 3.1 + j * 1.3)):
                     x = (u - 0.5) * 2
-                    an = w * math.sin(PI * min(1.0, 0.10 + 0.80 * v)) ** 0.75
+                    v = 1 - (1 - v) ** 1.7 if o.fino else v    # más hileras cerca de la punta, que es donde se ve redondo el pétalo
+                    an = w * (math.sin(PI * (0.05 + 0.95 * v ** 1.25)) ** 0.55 if o.fino else math.sin(PI * min(1.0, 0.10 + 0.80 * v)) ** 0.75)       # de cerca el pétalo cierra en redondo
                     t = math.radians(incl + 24) * (1 - 0.62 * v)
                     y, z = L * s * v * math.cos(t), L * s * v * math.sin(t) + 0.10 * L * v * (1 - v)
-                    return (x * an, y, z + (0.22 * L) * x * x * (1 - 0.7 * v) * math.sin(PI * v) - 0.07 * L * v ** 4 + 0.03 * L * math.sin(5 * x + i) * v * v)
+                    return (x * an, y, z + (0.22 * L) * x * x * (1 - 0.7 * v) * math.sin(PI * v) - (0.16 if o.fino else 0.07) * L * v ** 4 + (0.022 if o.fino else 0.03) * L * math.sin(5 * x + i) * v * v)
                 o.rejilla(petalo, nu, nv if o.fino or not j else 1, mat, lambda P: np.array([a + (b - a) * min(1.0, np.linalg.norm(p) / (0.85 * L)) for p in P]))
     if o.fino:
         for i in range(9):

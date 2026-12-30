@@ -3,12 +3,13 @@
 # y la cocina a la vista: cubertería, vajilla, cristalería, mantelería, centros de mesa, servicio, bar, cocina y
 # platillos de la carta (web/mundo/datos/menu.json) ya emplatados. Medidas reales en metros.
 # Las marcas de las etiquetas son INVENTADAS para la isla.
+import contextlib
 import math
 
 import numpy as np
 
 import lib
-from familias.mesa_formas import _pasa, con_matiz, entre, estrias, flor, forja, lados, martillado, pano_doblado, perfil, retoca, rotulo, tela
+from familias.mesa_formas import _cremallera, _pasa, anillos, canuto, con_aros, con_matiz, cuantos, entre, estrias, facetado, flor, forja, lados, martillado, ovalo, pano_doblado, perfil, por_curva, retoca, rotulo, tela, vuelta
 from lib import PI, Atlas, circulo, fuente, mezcla, objeto, rect_redondo
 
 _RLR = "Ricardo López Reyero"
@@ -341,9 +342,89 @@ def _mango(y0, y1, a=0.0088, a1=0.0027, z1=0.0125, g=0.0030):
             (y0 + L * 0.48, 0.0017 + (z1 - 0.0017) * 0.30, a * 0.60, g * 1.05), (y1, z1, a1, g * 1.3)]
 
 
+def _mango_fino(y0, y1, a=0.0088, a1=0.0027, z1=0.0125, g=0.0030, k=8, sigue=(), ys=()):
+    """El mismo mango, de cerca: la punta cierra en redondo y el lomo corre sin quiebres hasta el cuello. `sigue` = estaciones de lo que viene después del cuello
+    (para que todo sea UNA curva) y `ys` dónde leerlas. Devuelve (anillos del mango, estaciones leídas después del cuello)."""
+    L = y1 - y0
+    a *= min(1.0, L / 0.115) ** 0.6                            # en los chicos (café, espresso, ostras) el remate también es chico
+    punta = [(y0 + 0.0105 * (1 - math.cos(q)), 0.0021 - 0.0004 * math.sin(q), a * math.sin(q), g * (0.50 + 0.50 * math.sin(q))) for q in (math.radians(v) for v in (12, 32, 54, 74))]
+    E = [(y0 + 0.0105, 0.0017, a, g, 0.0), (y0 + L * 0.32, 0.0017 + (z1 - 0.0017) * 0.13, a * 0.78, g, 0.0), (y0 + L * 0.58, 0.0017 + (z1 - 0.0017) * 0.49, a * 0.51, g * 1.06, 0.0),
+         (y0 + L * 0.82, 0.0017 + (z1 - 0.0017) * 0.89, a1 * 1.10, g * 1.2, 0.0), (y1, z1, a1, g * 1.25, 0.0)] + [tuple(e) + (0.0,) * (5 - len(e)) for e in sigue]
+    cuerpo = por_curva(E, [y0 + 0.0105 + (L - 0.0105) * t for t in (0, 0.11, 0.24, 0.37, 0.50, 0.62, 0.74, 0.86, 1.0)])
+    return [ovalo(*e, k=k) for e in punta + cuerpo], por_curva(E, ys)
+
+
+def _cabeza_tenedor(o, y0, z1, yc, yr, y1, w, dientes, zc, dz, mat):
+    """La cabeza del tenedor en una sola cáscara con su mango: palma honda, ranuras de fondo redondo y dientes que se afinan y levantan."""
+    L, am = yr - yc, 0.0027
+    mango, filas = _mango_fino(y0, yc, z1=z1, sigue=[(yc + L * 0.34, z1 - (z1 - zc) * 0.42, am + (w - am) * 0.26, 0.0030, 0.0004), (yc + L * 0.66, zc + (z1 - zc) * 0.12, am + (w - am) * 0.80, 0.0023, 0.0013), (yr, zc, w, 0.0019, 0.0017)],
+                               ys=[yc + L * t for t in (0.15, 0.30, 0.46, 0.62, 0.80)])
+    P, T, ini = [], [], []
+    for p, _ in mango:                                         # el mango, anillo por anillo
+        ini.append(len(P)); P += [tuple(q) for q in p]
+    n = len(mango[0][0])
+    for a, b in zip(ini[:-1], ini[1:]):
+        T += [t for k in range(n) for t in ((a + k, a + (k + 1) % n, b + (k + 1) % n), (a + k, b + (k + 1) % n, b + k))]
+    c = len(P); P.append(tuple(np.mean(mango[0][0], axis=0)))
+    T += [(c, ini[0] + (k + 1) % n, ini[0] + k) for k in range(n)]
+
+    def hilera(xs, ys, z, t, onda):                            # una fila de la palma por arriba y por abajo; xs de +w a −w
+        ii = []
+        for s in (1, -1):
+            ii.append(list(range(len(P), len(P) + len(xs))))
+            for x, y in zip(xs, ys):
+                P.append((x, y, z - onda * (1 - (x / w) ** 2) + s * t / 2))
+        return ii
+    q = 7
+    hs = [hilera([wd * math.cos(PI * k / (q - 1)) for k in range(q)], [y] * q, z, t, onda) for y, z, wd, t, onda in filas]
+    u = [k / (q - 1) for k in range(q)]
+    paso, ran = 2 * w / dientes, min(0.0014, 2 * w / dientes * 0.21)                    # medio ancho de la ranura
+    xs, ys, lado = [], [], []                                  # la orilla donde nacen los dientes: borde, U, borde, U…
+    for i in range(dientes):
+        xd = w - paso * i
+        a, b = xd - (0 if i == 0 else ran), xd - paso + (0 if i == dientes - 1 else ran)
+        lado.append(len(xs)); xs += [a, b]; ys += [yr + ran, yr + ran]
+        if i < dientes - 1:
+            for g in (45, 90, 135):
+                xs.append(xd - paso + ran * math.cos(math.radians(g))); ys.append(yr + ran - ran * math.sin(math.radians(g)) * 1.15)
+    raiz = hilera(xs, ys, zc, 0.0019, 0.0017)
+    # mango → primera fila: el óvalo se abre (la mitad de arriba con la cara de arriba, la de abajo con la de abajo)
+    m = ini[-1]; med = n // 2
+    T += _cremallera([m + k for k in range(med + 1)], [k / med for k in range(med + 1)], hs[0][0], u)
+    T += [t[::-1] for t in _cremallera([m + (n - k) % n for k in range(med + 1)], [k / med for k in range(med + 1)], hs[0][1], u)]
+    T += [(m, hs[0][1][0], hs[0][0][0])[::-1], (m + med, hs[0][1][-1], hs[0][0][-1])]
+    ur = [(w - x) / (2 * w) for x in xs]
+    for A, B, ua, ub in [(a, b, u, u) for a, b in zip(hs[:-1], hs[1:])] + [(hs[-1], raiz, u, ur)]:
+        T += _cremallera(A[0], ua, B[0], ub) + [t[::-1] for t in _cremallera(A[1], ua, B[1], ub)]
+        for k, v in ((0, True), (-1, False)):                  # los cantos de la palma
+            a, b, c2, d = A[0][k], B[0][k], B[1][k], A[1][k]
+            T += [(a, b, c2), (a, c2, d)] if v else [(a, c2, b), (a, d, c2)]
+    for i in range(dientes - 1):                               # el fondo redondo de cada ranura
+        for k in range(lado[i] + 1, lado[i + 1]):
+            a, b = k, k + 1
+            T += [(raiz[0][a], raiz[1][b], raiz[0][b])[::-1], (raiz[0][a], raiz[1][a], raiz[1][b])[::-1]]
+    ld = y1 - yr - ran
+    for i in range(dientes):
+        a, b = lado[i], lado[i] + 1
+        cx = (xs[a] + xs[b]) / 2; md = abs(xs[a] - xs[b]) / 2; punta = cx * 0.965
+        ant = [raiz[0][a], raiz[0][b], raiz[1][b], raiz[1][a]]
+        for t, r, dzz, g in ((0.18, 0.90, 0.02, 0.0019), (0.42, 0.80, 0.10, 0.0020), (0.64, 0.70, 0.30, 0.0018), (0.84, 0.56, 0.62, 0.0014), (0.955, 0.36, 0.89, 0.0009), (1.0, 0.13, 1.0, 0.0005)):
+            x, y, z = cx + (punta - cx) * t, yr + ran + ld * t, zc + dz * dzz
+            nue = list(range(len(P), len(P) + 4))
+            za, zb = (z - 0.0017 * (1 - min(1.0, ((x + q_ * md * r) / w) ** 2)) for q_ in (1, -1))         # cada orilla sigue la palma honda
+            P += [(x + md * r, y, za + g / 2), (x - md * r, y, zb + g / 2), (x - md * r, y, zb - g / 2), (x + md * r, y, za - g / 2)]
+            T += [f for k in range(4) for f in ((ant[k], ant[(k + 1) % 4], nue[(k + 1) % 4]), (ant[k], nue[(k + 1) % 4], nue[k]))]
+            ant = nue
+        T += [(ant[0], ant[1], ant[2]), (ant[0], ant[2], ant[3])]
+    o.malla(P, T, mat, None, 48, cerrada=True)
+
+
 def _tenedor(o, L, ancho, dientes=4, ld=0.05, mat=ACERO, z1=0.0125):
     y0, y1 = -L / 2, L / 2
     yr, w = y1 - ld, ancho / 2                                # raíz de los dientes
+    if o.fino:
+        yc = yr - 0.036
+        return _cabeza_tenedor(o, y0, z1, yc, yr, y1, w, dientes, 0.0029, 0.0078, mat)
     forja(o, _mango(y0, yr - 0.040, z1=z1) + [(yr - 0.022, 0.0098, w * 0.56, 0.0030, 0.0003), (yr - 0.009, 0.0052, w * 0.94, 0.0022, 0.0009), (yr + 0.001, 0.0034, w, 0.0019, 0.0010)], mat, n=2)
     paso = 2 * w / dientes
     wd = paso * 0.33
@@ -351,17 +432,12 @@ def _tenedor(o, L, ancho, dientes=4, ld=0.05, mat=ACERO, z1=0.0125):
         cx = -w + paso * (i + 0.5)
         zc = 0.0034 - 0.0010 * (1 - (cx / w) ** 2)
         borde = 0.0006 * (cx / w)                             # los de afuera cierran apenas hacia el centro
-        if o.fino:
-            gr = 0.0019 * math.sqrt(max(0.05, 1 - (cx / w) ** 2)) + 0.0002             # nace del ancho completo y se separa en redondo
-            forja(o, [(yr - 0.0030, zc, paso * 0.46, gr, 0, cx), (yr + 0.0010, zc - 0.0001, paso * 0.50, gr, 0, cx), (yr + 0.0045, zc - 0.0003, wd * 1.12, 0.0019, 0, cx), (yr + ld * 0.45, zc - 0.0003, wd * 0.92, 0.0020, 0, cx - borde * 0.4),
-                      (yr + ld * 0.86, zc + 0.0042, wd * 0.72, 0.0014, 0, cx - borde), (y1, zc + 0.0068, wd * 0.22, 0.0005, 0, cx - borde * 1.2)], mat, k=(1, 2), n=2)
-        else:
-            o.barrido([(yr - 0.002, zc, wd * 1.1, 0, 0, cx), (yr + ld * 0.5, zc - 0.0002, wd, 0, 0, cx), (y1, zc + 0.0068, wd * 0.4, 0, 0, cx - borde)], mat, k=1)
+        o.barrido([(yr - 0.002, zc, wd * 1.1, 0, 0, cx), (yr + ld * 0.5, zc - 0.0002, wd, 0, 0, cx), (y1, zc + 0.0068, wd * 0.4, 0, 0, cx - borde)], mat, k=1)
 
 
 def _pala_cuchara(o, yc, lc, ancho, hondo, zb, mat, redonda=False, g=0.0013):
     """El cuenco de la cuchara: óvalo con más panza hacia el mango, orilla con canto y dorso redondo."""
-    na, vs = (24, (1.0, 0.92, 0.72, 0.42, 0.0)) if o.fino else (10, (1.0, 0.62, 0.0))
+    na, vs = (34, (1.0, 0.93, 0.74, 0.42, 0.0)) if o.fino else (10, (1.0, 0.62, 0.0))
     huevo = 0.0 if redonda else 0.13
     ym, P, T = yc + lc / 2, [], []
 
@@ -372,18 +448,23 @@ def _pala_cuchara(o, yc, lc, ancho, hondo, zb, mat, redonda=False, g=0.0013):
             z = zb - hondo * (1 - v ** 2.3) + 0.0012 * (y / lc * 2) ** 2 * v
             q = v if cara or v < 0.99 else v - 0.012
             P.append((x * q, ym + y * q, z if cara else z - g * (1.0 if v < 0.99 else 0.55)))
-    for cara in (True, False):
-        for v in vs[:-1]:
-            aro(v, cara)
-    nt = len(vs) - 1
+    vd = (1.0, 0.72, 0.36) if o.fino else vs[:-1]              # el dorso, con menos aros: nadie lo ve de cerca
+    for v in vs[:-1]:
+        aro(v, True)
+    q = len(P)                                                # aquí empieza la cara de abajo
+    for v in vd:
+        aro(v, False)
     ct = len(P); P.append((0, ym, zb - hondo)); cb = len(P); P.append((0, ym, zb - hondo - g))
-    q = nt * na                                               # aquí empieza la cara de abajo
+    nt, nd = len(vs) - 1, len(vd)
     for i in range(na):
         j = (i + 1) % na
         for r in range(nt - 1):
             a, b, c, d = r * na + i, r * na + j, (r + 1) * na + j, (r + 1) * na + i
-            T += [(a, b, c), (a, c, d), (q + a, q + c, q + b), (q + a, q + d, q + c)]
-        T += [((nt - 1) * na + i, (nt - 1) * na + j, ct), (q + (nt - 1) * na + j, q + (nt - 1) * na + i, cb), (i, q + i, q + j), (i, q + j, j)]
+            T += [(a, b, c), (a, c, d)]
+        for r in range(nd - 1):
+            a, b, c, d = q + r * na + i, q + r * na + j, q + (r + 1) * na + j, q + (r + 1) * na + i
+            T += [(a, c, b), (a, d, c)]
+        T += [((nt - 1) * na + i, (nt - 1) * na + j, ct), (q + (nd - 1) * na + j, q + (nd - 1) * na + i, cb), (i, q + i, q + j), (i, q + j, j)]
     o.malla(P, T, mat, None, 62, cerrada=True)
 
 
@@ -391,6 +472,14 @@ def _cuchara(o, L, ancho, lc, hondo=0.0065, mat=ACERO, redonda=False):
     y0, y1 = -L / 2, L / 2
     yc = y1 - lc                                              # donde empieza el cuenco
     zb = hondo + 0.0016
+    if o.fino:                                                 # el mango muere en la orilla del cuenco y sigue por debajo, como lengüeta: por arriba no se encaja
+        orilla, k = zb + 0.0012, ancho / 0.043
+        z1 = zb + 0.0052
+        mango, cola = _mango_fino(y0, yc - 0.020, z1=z1, sigue=[(yc - 0.009, orilla + 0.0018, 0.0027, 0.0033), (yc - 0.001, orilla - 0.0009, 0.0037 * k ** 0.5, 0.0021)], ys=[yc - 0.0165, yc - 0.013, yc - 0.009, yc - 0.0045, yc - 0.001])
+        cola += [(yc + lc * 0.06, zb - hondo * (0.72 if redonda else 0.64) - 0.0006, 0.0034 * k, 0.0014), (yc + lc * 0.20, zb - hondo * 0.93 - 0.0011, 0.0020 * k, 0.0010)]
+        anillos(o, mango + [ovalo(*e, k=8) for e in cola], mat, None, 60)
+        _pala_cuchara(o, yc, lc, ancho, hondo, zb, mat, redonda)
+        return
     forja(o, _mango(y0, yc - 0.020, z1=zb + 0.0052) + [(yc - 0.004, zb + 0.0022, 0.0027, 0.0032), (yc + 0.006, zb - hondo * 0.42, 0.0042, 0.0018), (yc + lc * 0.24, zb - hondo * 0.80, 0.0016, 0.0010)], mat, n=3)
     _pala_cuchara(o, yc, lc, ancho, hondo, zb, mat, redonda)
 
@@ -418,18 +507,15 @@ def _cuchillo(o, L, ancho, mango_frac=0.42, punta="redonda", mat=ACERO, mango_ma
     y0, y1 = -L / 2, L / 2
     ym, w, z = y0 + L * mango_frac, ancho / 2, 0.0040          # fin del mango
     a, lh = 0.0086, y1 - ym
-    mango = [(y0, z, a * 0.42, 0.0044), (y0 + 0.003, z, a * 0.86, 0.0068), (y0 + 0.012, z, a, 0.0076), (y0 + (ym - y0) * 0.55, z, a * 0.84, 0.0070), (ym - 0.010, z, a * 0.66, 0.0060)]
-    cuello = [(ym - 0.004, z, a * 0.74, 0.0058, 0, w * 0.05), (ym + 0.004, z, a * 0.70, 0.0022, 0, w * 0.12)]
-    if mango_mat:                                              # cacha de madera con su virola
-        with retoca(o, mango_mat, veta=True):
-            forja(o, mango, mango_mat, mango_color, n=3)
-        forja(o, [(ym - 0.014, z, a * 0.72, 0.0064), (ym - 0.010, z, a * 0.74, 0.0066)] + cuello, mat, n=2)
-        if o.fino:
-            for y in (y0 + 0.022, y0 + (ym - y0) * 0.72):      # remaches
-                with o.en(0, y, z + 0.0032):
-                    o.revolucion([(0.0021, 0), (0.0019, 0.0006), (0, 0.0008)], mat, lados(o, 6, 10))
-    else:
-        forja(o, mango + cuello, mat, n=3)
+    if not o.fino:
+        mango = [(y0, z, a * 0.42, 0.0044), (y0 + 0.003, z, a * 0.86, 0.0068), (y0 + 0.012, z, a, 0.0076), (y0 + (ym - y0) * 0.55, z, a * 0.84, 0.0070), (ym - 0.010, z, a * 0.66, 0.0060)]
+        cuello = [(ym - 0.004, z, a * 0.74, 0.0058, 0, w * 0.05), (ym + 0.004, z, a * 0.70, 0.0022, 0, w * 0.12)]
+        if mango_mat:                                          # cacha de madera con su virola
+            with retoca(o, mango_mat, veta=True):
+                forja(o, mango, mango_mat, mango_color, n=3)
+            forja(o, [(ym - 0.014, z, a * 0.72, 0.0064), (ym - 0.010, z, a * 0.74, 0.0066)] + cuello, mat, n=2)
+        else:
+            forja(o, mango + cuello, mat, n=3)
     ym += 0.001
     if punta == "redonda":
         hoja = [(ym, w * 0.72, -w * 0.52, 0.0024), (ym + lh * 0.10, w * 0.80, -w * 0.92, 0.0021), (ym + lh * 0.45, w * 0.86, -w * 1.0, 0.0018), (ym + lh * 0.78, w * 0.92, -w * 0.90, 0.0014),
@@ -441,14 +527,62 @@ def _cuchillo(o, L, ancho, mango_frac=0.42, punta="redonda", mat=ACERO, mango_ma
     if not o.fino:
         _hoja_filo(o, [h for i, h in enumerate(hoja) if i not in (1, len(hoja) - 2)], z, mat)
         return
-    if punta == "redonda":                                     # de cerca la punta cierra en un cuarto de óvalo, sin escalón
-        yp = ym + lh * 0.80
-        hoja = hoja[:3] + [(yp + (y1 - yp) * math.sin(q), w * (0.92 - 0.36 * max(0.0, math.sin(q) - 0.9) / 0.1), w * (0.42 - 1.31 * math.cos(q)), 0.0014 - 0.0007 * q / (PI / 2)) for q in (math.radians(g) for g in (0, 22, 42, 58, 70, 80, 90))]
-    _hoja_filo(o, hoja, z, mat)
-    if sierra:                                                 # la sierra fina del último tramo: una tira de dientes montada en el filo
-        H = np.array(hoja)
-        y = np.linspace(ym + lh * 0.40, ym + lh * 0.86, 35)
-        _hoja_filo(o, [(q, float(entre(H[:, 0], H[:, 2], q)) + 0.0016, float(entre(H[:, 0], H[:, 2], q)) - (0.0001 if i % 2 else 0.0006), 0.0014) for i, q in enumerate(y)], z, mat, suaviza=False)
+    # de cerca es una sola pieza forjada: mango ovalado y pesado, virola que se adelgaza y hoja de sección convexa con su bisel
+    hoja = _punta(hoja, ym, y1, w, punta)
+    q = (0.10, 0.34, 0.62, 0.88)
+    fin = ym - 0.012
+    mango = [(y0 + 0.0085 * (1 - math.cos(g)), z, a * math.sin(g), 0.0076 * (0.42 + 0.58 * math.sin(g))) for g in (math.radians(v) for v in (14, 34, 58, 90))]
+    mango += por_curva([(y0 + 0.0085, z, a, 0.0076), (y0 + (fin - y0) * 0.55, z, a * 0.86, 0.0070), (fin, z, a * 0.70, 0.0060)], [y0 + 0.0085 + (fin - y0 - 0.0085) * t for t in (0.28, 0.55, 0.80, 1.0)])
+    r = a * 0.70
+    virola = [(fin - 0.0004, z, r * 1.02, 0.0062), (fin + 0.0001, z, r * 1.08, 0.0068), (fin + 0.0026, z, r * 1.08, 0.0068), (fin + 0.0031, z, r * 1.02, 0.0062)]
+    cuello = por_curva([(fin + 0.0031, z, r * 1.02, 0.0062, 0, 0), (fin + 0.0065, z, r * 0.96, 0.0050, 0, w * 0.02), (fin + 0.0110, z, r * 0.93, 0.0030, 0, w * 0.06), (fin + 0.0122, z, r * 0.95, 0.0025, 0, w * 0.08)], [fin + 0.0031 + 0.0091 * t for t in (0, 0.25, 0.5, 0.75, 1.0)])
+    cuerpo = [ovalo(*e) for e in mango]
+    H = [_seccion_hoja(e, z) for e in hoja]
+    if mango_mat:                                              # cachas de madera, remachadas, contra la virola de acero
+        with retoca(o, mango_mat, veta=True):
+            anillos(o, cuerpo, mango_mat, mango_color, 60)
+        for y in (y0 + 0.024, y0 + (fin - y0) * 0.52, y0 + (fin - y0) * 0.86):
+            with o.en(0, y, z + float(entre([e[0] for e in mango], [e[3] for e in mango], y)) / 2 - 0.0002):
+                o.revolucion([(0.0021, 0), (0.0019, 0.00045), (0, 0.0006)], mat, lados(o, 6, 12))
+    else:
+        anillos(o, cuerpo, mat, None, 60)
+    anillos(o, [ovalo(*e, k=14) for e in virola], mat, None, 35)
+    anillos(o, [ovalo(*e, k=12) for e in cuello], mat, None, 60)
+    anillos(o, H, mat, None, 24)
+    if sierra:                                                 # la sierra fina del último tramo: ondas talladas en el filo
+        E = np.array(hoja)
+        P, T, n = [], [], 40
+        for i, y in enumerate(np.linspace(ym + lh * 0.42, ym + lh * 0.84, n)):
+            x = float(entre(E[:, 0], E[:, 2], y))
+            P += [(x + 0.0019, y, z + 0.00072), (x + (0.0002 if i % 2 else -0.0004), y, z), (x + 0.0019, y, z - 0.00072)]
+            if i:
+                j = 3 * i
+                T += [(j - 3, j, j + 1), (j - 3, j + 1, j - 2), (j - 2, j + 1, j + 2), (j - 2, j + 2, j - 1)]
+        o.malla(P, [t[::-1] for t in T], mat, None, 20)
+
+
+def _seccion_hoja(e, z, bisel=0.0019):
+    """Corte de la hoja: lomo a +X con su canto, cara apenas abombada, bisel y filo a −X. Siete puntos, en el orden de `ovalo`."""
+    y, xs, xe, t = e
+    an = abs(xs - xe); b = min(bisel, an * 0.42)
+    m = xs - (an - b) * 0.45
+    return np.array([(xs, y, z + t * 0.36), (m, y, z + t * 0.50), (xe + b, y, z + t * 0.36), (xe, y, z), (xe + b, y, z - t * 0.36), (m, y, z - t * 0.50), (xs, y, z - t * 0.36)]), (0.02, 0.25, 0.42, 0.5, 0.58, 0.75, 0.98)
+
+
+def _punta(hoja, ym, y1, w, cual):
+    """La silueta de la hoja leída por una curva, con la punta cerrada en redondo (o en pico, la de carne) sin escalones."""
+    lh = y1 - ym
+    if cual == "aguda":
+        c = [(ym, w * 0.62, -w * 0.40, 0.0026), (ym + lh * 0.06, w * 0.70, -w * 0.84, 0.0024), (ym + lh * 0.14, w * 0.78, -w * 0.97, 0.0022), (ym + lh * 0.45, w * 0.86, -w * 1.0, 0.0019), (ym + lh * 0.72, w * 0.84, -w * 0.70, 0.0015), (ym + lh * 0.90, w * 0.70, -w * 0.06, 0.0010), (y1, w * 0.46, w * 0.42, 0.0004)]
+        return por_curva(c, [ym + lh * t for t in (0, 0.03, 0.07, 0.14, 0.30, 0.46, 0.60, 0.72, 0.82, 0.91, 0.97, 1.0)])
+    if cual == "redonda":
+        base, yp, xc = [(ym, w * 0.62, -w * 0.40, 0.0025), (ym + lh * 0.07, w * 0.74, -w * 0.84, 0.0022), (ym + lh * 0.18, w * 0.80, -w * 0.96, 0.0020), (ym + lh * 0.48, w * 0.88, -w * 1.0, 0.0017), (ym + lh * 0.82, w * 0.92, -w * 0.92, 0.0013)], ym + lh * 0.82, w * 0.30
+        s, f = w * 0.92, -w * 0.92
+    else:                                                      # pala: panza ancha y punta que vuelve al lomo
+        base, yp, xc = [(ym, w * 0.46, -w * 0.36, 0.0023), (ym + lh * 0.08, w * 0.52, -w * 0.74, 0.0020), (ym + lh * 0.22, w * 0.66, -w * 1.0, 0.0018), (ym + lh * 0.50, w * 0.92, -w * 1.06, 0.0015), (ym + lh * 0.70, w * 1.0, -w * 0.88, 0.0013)], ym + lh * 0.70, w * 0.60
+        s, f = w * 1.0, -w * 0.88
+    arco = [(yp + (y1 - yp) * math.sin(q), xc + (s - xc) * math.cos(q) ** (0.45 if cual == "redonda" else 0.55), xc + (f - xc) * math.cos(q) ** (0.9 if cual == "redonda" else 1.15), 0.0013 - 0.0007 * q / (PI / 2)) for q in (math.radians(g) for g in (20, 38, 54, 68, 79, 87))]
+    return por_curva(base, [ym + (yp - ym) * t for t in (0, 0.05, 0.11, 0.22, 0.42, 0.64, 0.84, 1.0)]) + arco
 
 
 @objeto("tenedor_mesa", "Tenedor de mesa", "cubertería", medidas=(0.025, 0.205, 0.0145), donde="a la izquierda del plato", max_tris=110, v=2)
@@ -533,6 +667,24 @@ def tenedor_servir(o):
 
 @objeto("pala_pastel", "Pala de pastel", "cubertería", medidas=(0.058, 0.255, 0.024), donde="junto al postre para compartir", max_tris=110, v=2)
 def pala_pastel(o):
+    if o.fino:                                                 # del cuello a la pala en una sola curva; el canto izquierdo lleva la sierra para partir
+        E = por_curva([(-0.026, 0.021, 0.0029, 0.0037), (-0.010, 0.0170, 0.0046, 0.0032), (0.002, 0.0085, 0.0120, 0.0025), (0.013, 0.0030, 0.0225, 0.0020), (0.026, 0.0017, 0.0284, 0.0017), (0.045, 0.0015, 0.0268, 0.0015), (0.085, 0.0014, 0.0168, 0.0014), (0.115, 0.0013, 0.0072, 0.0012), (0.1275, 0.0012, 0.0008, 0.0008)],
+                      [-0.017, -0.010, -0.004, 0.002, 0.007, 0.013, 0.019, 0.026, 0.035, 0.045, 0.065, 0.085, 0.102, 0.115, 0.123, 0.1275])
+
+        def corte(y, z, w, t):                                 # placa con canto, apenas honda al centro
+            u = np.array([1, 0.62, 0.2, -0.2, -0.62, -1.0])
+            h = min(0.0016, w * 0.06) * (1 - u ** 2)
+            return np.vstack([np.column_stack([w * u, np.full(6, y), z - h + t / 2 * (1 - 0.35 * np.abs(u) ** 6)]), np.column_stack([w * u[::-1], np.full(6, y), z - h[::-1] - t / 2 * (1 - 0.35 * np.abs(u) ** 6)])]), [0.03, 0.12, 0.21, 0.29, 0.38, 0.47, 0.53, 0.62, 0.71, 0.79, 0.88, 0.97]
+        anillos(o, _mango_fino(-0.1275, -0.026, z1=0.021, sigue=[(-0.010, 0.0170, 0.0046, 0.0032)], k=12)[0] + [corte(*e) for e in E], ACERO, None, 42)
+        Q, T, n = [], [], 34
+        for i, y in enumerate(np.linspace(0.034, 0.112, n)):
+            x = -float(entre([e[0] for e in E], [e[2] for e in E], y))
+            Q += [(x + 0.0020, y, 0.0021), (x - (0.0008 if i % 2 else 0.0001), y, 0.0013), (x + 0.0020, y, 0.0006)]
+            if i:
+                j = 3 * i
+                T += [(j - 3, j + 1, j), (j - 3, j - 2, j + 1), (j - 2, j + 2, j + 1), (j - 2, j - 1, j + 2)]
+        o.malla(Q, T, ACERO, None, 20)
+        return
     forja(o, _mango(-0.1275, -0.026, z1=0.021) + [(-0.012, 0.018, 0.0036, 0.0036), (0.0, 0.0075, 0.012, 0.0026), (0.008, 0.0022, 0.026, 0.0018), (0.018, 0.0015, 0.029, 0.0015), (0.075, 0.0013, 0.0195, 0.0013), (0.118, 0.0012, 0.0062, 0.0011), (0.1275, 0.0012, 0.0010, 0.0008)], ACERO)
 
 
@@ -543,19 +695,37 @@ def pinzas_hielo(o):
     der = [tuple(p) for p in _pasa([(0.062, 0.0142), (0.030, 0.0118), (-0.030, 0.0080), (-0.0788, 0.0062)], 4 if o.fino else 1)]
     with o.en(0, 0, 0.0068, ry=90):
         o.cinta(der + lomo[1:-1] + [(y, -x) for y, x in der[::-1]], 0.0125, 0.0013, ACERO)
-    n = 3 if o.fino else 1
     for s in (-1, 1):                                         # la garra: puntas que cierran hacia adentro
         with o.en(s * 0.0142, 0.062, 0.0068, ry=90):
-            for i in range(n):
-                q = (i - (n - 1) / 2) * 0.0125 / n
-                o.barrido([(-0.002, 0, 0.0056 if n == 1 else 0.0021, 0.0011, 0, q), (0.012, -s * 0.0004, 0.0044 if n == 1 else 0.0017, 0.0010, 0, q), (0.0235, -s * 0.0058, 0.0020 if n == 1 else 0.0004, 0.0004, 0, q)], ACERO, k=1 if n == 1 else 2)
+            if o.fino:                                         # palma curva con cinco dientes cortados en la misma lámina
+                def garra(u, v):
+                    x, d = (u - 0.5) * 2, abs(((u * 5) % 1.0) - 0.5) * 2 if u < 1 else 1.0
+                    y = 0.0004 + 0.0231 * v - 0.0065 * d * max(0.0, v - 0.75) * 4
+                    return (x * (0.0062 - 0.0008 * v), y, -s * (0.0072 * v ** 2.2 - 0.0016 * (1 - x * x) * math.sin(PI * v)))
+                tela(o, garra, 10, 6, 0.0013, ACERO)
+            else:
+                o.barrido([(-0.002, 0, 0.0056, 0.0011), (0.012, -s * 0.0004, 0.0044, 0.0010), (0.0235, -s * 0.0058, 0.0020, 0.0004)], ACERO, k=1)
 
 
 @objeto("palillos", "Palillos con su descanso", "cubertería", medidas=(0.04, 0.235, 0.0155), donde="frente al plato de sushi", max_tris=150, v=2)
 def palillos(o):
     for s in (-1, 1):
         with o.en(s * 0.0045, 0, 0, rz=-s * 0.9), retoca(o, "madera_obj", veta=True):
-            o.tubo([(0, -0.1175, 0.0030), (0, 0.06, 0.0100), (0, 0.1165, 0.0118), (0, 0.1175, 0.0118)], [0.0011, 0.0027, 0.0036, 0.0030], "madera_obj", seg=5, color_="ebano")
+            if o.fino:                                         # laca: punta redonda, cuerpo que se vuelve cuadrado hacia atrás y un anillo dorado con remate rojo
+                z = lambda y: 0.0030 + 0.0088 * (y + 0.1175) / 0.234 + 0.0006
+
+                def palo(y0, y1, n, tinte, mas=0.0):
+                    A = []
+                    for y in np.linspace(y0, y1, n):
+                        t = (y + 0.1175) / 0.235
+                        r, e = 0.0011 + 0.0025 * t + mas, 0.16 * min(1.0, max(0.0, t * 1.6 - 0.4))
+                        g = 2 * PI * np.arange(12) / 12 + PI / 4
+                        q = r * (1 + e * np.cos(4 * (g - PI / 4)))
+                        A.append((np.column_stack([q * np.cos(g), np.full(12, y), z(y) + q * np.sin(g)]), np.arange(12) / 12))
+                    anillos(o, A, "madera_obj", tinte, 40)
+                palo(-0.1175, 0.080, 6, "ebano"); palo(0.080, 0.0825, 2, "#c79a45", 0.00012); palo(0.0825, 0.1160, 3, "#6d1a16"); palo(0.1160, 0.1175, 2, "#c79a45", -0.0001)
+            else:
+                o.tubo([(0, -0.1175, 0.0030), (0, 0.06, 0.0100), (0, 0.1165, 0.0118), (0, 0.1175, 0.0118)], [0.0011, 0.0027, 0.0036, 0.0030], "madera_obj", seg=5, color_="ebano")
     with o.en(0, 0.065, 0):                                   # descanso de loza: un guijarro con su silla
         def guijarro(u, v):
             a, b = 2 * PI * u, PI * v
@@ -575,7 +745,10 @@ def _esmalte(c, orilla, R, desde, fuerza=0.6):
     return f
 
 
-def _plato(o, d, alto, ala=0.22, pie=0.56, mat="porcelana", seg=16, color_=None, pozo=0.004, filo=None, aro=None):
+PLATINO = "#a39e92"          # el hilo que une a toda la vajilla blanca
+
+
+def _plato(o, d, alto, ala=0.22, pie=0.56, mat="porcelana", seg=16, color_=None, pozo=0.004, filo=None, aro=None, batido=None):
     """Plato torneado: aro del pie, vuelo por debajo, labio redondo, ala que baja y pozo apenas hondo. `ala` = fracción del radio que ocupa el ala.
     `filo` pinta el labio; `aro` = un hilo de ese color pintado sobre el ala (platino mate: un espejo tan delgado parpadea al caminar)."""
     R = d / 2
@@ -584,18 +757,29 @@ def _plato(o, d, alto, ala=0.22, pie=0.56, mat="porcelana", seg=16, color_=None,
     hombro = alto - 0.0042 - (alto - 0.012) * 0.35                                     # donde el ala se vuelve pozo
     caida = min(0.016, ri * 0.24)
     if o.fino:
-        pf = [(rp - 0.0030, 0.0001, 1), (rp - 0.0004, 0.0002, 1), (rp + 0.0020, 0.0032, 1), (ri + (R - ri) * 0.35, hombro - g * 0.62, 1), (R - 0.0024, alto - g * 0.80, 1), (R, alto - g * 0.35, 1)]
+        pf = [(rp - 0.0004, 0.0001, 1), (rp + 0.0020, 0.0032, 1), (ri + (R - ri) * 0.35, hombro - g * 0.62, 1), (R - 0.0010, alto - g * 0.80, 1), (R, alto - g * 0.35, 1)]
     else:
         pf = [(min(rp * 1.14, ri - caida), 0.0, 1), (R - 0.0006, alto - g * 0.6, 1)]     # el pie más afuera: así la panza no roza el pozo por debajo
     if mat == "loza" and isinstance(color_, str):
         color_ = _esmalte(color_, "#8a6a48", R, ri + (R - ri) * 0.45)
     pf += [(R - 0.0008, alto - 0.0003), (R - 0.0022, alto, 1), (ri + (R - ri) * 0.45, hombro + (alto - hombro) * 0.36), (ri + 0.001, hombro + 0.0004), (ri - caida * 0.45, pozo + (hombro - pozo) * 0.40), (ri - caida, pozo + 0.0008), (ri * 0.55, pozo + 0.0001), (0, pozo)]
-    o.revolucion(perfil(o, pf, 0.00011, 0.0018), mat, n, color_, suave=70)
+    nf = 40 + round(d * 64)                                   # lados de la orilla, de cerca: 48 en el platito, 60 en el plato base
+    if o.fino:                                                # el paso del ala al pozo lleva su aristita: es lo que hace leer el plato aunque sea blanco sobre blanco
+        i = [k for k, q in enumerate(pf) if len(q) > 2][-1]
+        pf = pf[:i + 1] + [(ri + 0.0016, hombro + 0.0011, 1), (ri + 0.0004, hombro + 0.0002, 1), (ri - caida * 0.45, pozo + (hombro - pozo) * 0.40), (ri - caida, pozo + 0.0006, 1), (ri * 0.50, pozo + 0.0001), (0, pozo)]
+        with retoca(o, mat, batido) if batido else contextlib.nullcontext():
+            q = perfil(o, pf, 0.00017)
+            if batido:                                        # los golpes necesitan de dónde agarrarse: aros a cada centímetro y pico
+                q = [p for a, b in zip(q[:-1], q[1:]) for p in [tuple(a + (b - a) * k / m) for a, b in [(np.array(a), np.array(b))] for m in [max(1, round(float(np.linalg.norm(b - a)) / 0.015))] for k in range(m)]] + [q[-1]]
+            vuelta(o, q, mat, nf, color_, 32)
+    else:
+        o.revolucion(perfil(o, pf, 0.00011, 0.0018), mat, n, color_, suave=70)
     if filo:                                                  # filo de color en el labio (oro, azul talavera): pintado, monta el canto
-        o.revolucion([(R + 0.0002, alto - g * 0.45), (R + 0.0001, alto - 0.0002), (R - 0.0022, alto + 0.0002), (R - 0.0052, alto - 0.0002 - 0.0052 * (alto - hombro) / (R - ri))][0 if o.fino else 1:], "brillo", n, filo)
+        hilo = [(R + 0.0002, alto - g * 0.45), (R + 0.0001, alto - 0.0002), (R - 0.0022, alto + 0.0002), (R - 0.0052, alto - 0.0002 - 0.0052 * (alto - hombro) / (R - ri))]
+        vuelta(o, hilo, "brillo", nf, filo) if o.fino else o.revolucion(hilo[1:], "brillo", n, filo)
     if aro and o.fino:
         ra, za = R - 0.0066, alto - 0.0066 * (alto - hombro) / (R - ri) * 0.86
-        o.revolucion([(ra + 0.0009, za + 0.00005), (ra, za + 0.00042), (ra - 0.0009, za - 0.00005)], "loza", n, aro, suave=180)       # la porcelana no toma color: el hilo va en loza, que el puesto ya trae
+        vuelta(o, [(ra + 0.0011, za + 0.00005), (ra, za + 0.00055), (ra - 0.0011, za - 0.00005)], "loza", nf, aro, 180)       # la porcelana no toma color: el hilo va en loza, que el puesto ya trae
 
 
 def _cuenco(o, d, alto, mat="porcelana", seg=14, color_=None, pie=0.42, grosor=0.004, panza=0.0, dentro=None):
@@ -606,7 +790,14 @@ def _cuenco(o, d, alto, mat="porcelana", seg=14, color_=None, pie=0.42, grosor=0
     fuera += [(R * (0.46 + pie * 0.40 + panza * 0.8), alto * 0.17), (R * (0.80 + panza), alto * 0.44), (R * (0.94 + panza * 0.35), alto * 0.74), (R, alto - g * 0.45, 1)]
     labio = [(R - g * 0.18, alto - g * 0.08), (R - g * 0.5, alto), (R - g * 0.86, alto - g * 0.14), (R - g, alto - g * 0.6, 1)] if o.fino else [(R - g * 0.5, alto, 1), (R - g, alto - g * 0.5, 1)]
     den = [(R - g, alto - g * 0.6, 1), (R * (0.94 + panza * 0.35) - g, alto * 0.74), (R * (0.80 + panza) - g, alto * 0.46), (R * (0.46 + pie * 0.30 + panza * 0.7) - g, alto * 0.20 + g * 0.6), (rp * 0.72, g + 0.0030), (0, g + 0.002)]
-    if dentro is None:
+    if o.fino:
+        m = round(seg * 0.62) if o.ligero else round(seg * lib.FINO)
+        m = round(m * 1.24 / 4) * 4
+        if dentro is None:
+            vuelta(o, perfil(o, fuera + labio + den[1:], 0.00026), mat, m, color_)
+        else:
+            vuelta(o, perfil(o, fuera + labio, 0.00020), mat, m, color_); vuelta(o, perfil(o, den, 0.00020), mat, m, dentro)
+    elif dentro is None:
         o.revolucion(perfil(o, fuera + labio + den[1:], 0.00034, 0.0026), mat, seg, color_)
     else:
         o.revolucion(perfil(o, fuera + labio, 0.00034, 0.0026), mat, seg, color_)
@@ -630,18 +821,20 @@ def plato_base(o):
 
 @objeto("plato_base_laton", "Plato base de latón martelé", "vajilla", medidas=(0.32, 0.32, 0.014), donde="puestos de gala", max_tris=110, v=2)
 def plato_base_laton(o):
-    with retoca(o, "laton", martillado(0.013, 0.05) if o.fino else None):
-        _plato(o, 0.32, 0.014, ala=0.26, mat="laton", pie=0.6)
+    def golpes(P, N):                                          # martelé: cada golpe deja su huella; el fondo, más tranquilo que el ala
+        r = np.hypot(P[:, 0], P[:, 1])
+        return P, N + np.random.default_rng(41).normal(0, 1, N.shape) * (0.05 + 0.09 * np.clip((r - 0.10) / 0.05, 0, 1))[:, None]
+    _plato(o, 0.32, 0.014, ala=0.26, mat="laton", pie=0.6, batido=golpes)
 
 
 @objeto("plato_llano", "Plato llano", "vajilla", medidas=(0.27, 0.27, 0.022), donde="al centro del puesto", max_tris=110, v=2)
 def plato_llano(o):
-    _plato(o, 0.27, 0.022, aro="#a39e92")
+    _plato(o, 0.27, 0.022, aro=PLATINO)
 
 
 @objeto("plato_hondo", "Plato hondo de pasta", "vajilla", medidas=(0.235, 0.235, 0.042), donde="para sopas, pastas y arroces", max_tris=150, v=2)
 def plato_hondo(o):
-    _plato(o, 0.235, 0.042, ala=0.3, pozo=0.006)
+    _plato(o, 0.235, 0.042, ala=0.3, pozo=0.006, aro=PLATINO)
 
 
 @objeto("plato_pan", "Plato de pan", "vajilla", medidas=(0.16, 0.16, 0.016), donde="arriba a la izquierda del puesto", max_tris=80, v=2)
@@ -651,7 +844,7 @@ def plato_pan(o):
 
 @objeto("plato_postre", "Plato de postre", "vajilla", medidas=(0.21, 0.21, 0.018), donde="para postres y entradas", max_tris=90, v=2)
 def plato_postre(o):
-    _plato(o, 0.21, 0.018, seg=14)
+    _plato(o, 0.21, 0.018, seg=14, aro=PLATINO)
 
 
 @objeto("plato_presentacion", "Plato de presentación con filo de oro", "vajilla", medidas=(0.3, 0.3, 0.022), donde="platillos estrella", max_tris=230, v=2)
@@ -667,6 +860,38 @@ def plato_trinche_negro(o):
 @objeto("plato_talavera", "Plato de talavera azul", "vajilla", medidas=(0.25, 0.25, 0.024), donde="cocina mexicana", max_tris=190, v=2)
 def plato_talavera(o):
     _plato(o, 0.25, 0.024, mat="loza", color_="#f1ede2", filo="#1d4e9a")
+    if not o.fino:
+        return
+    # pintado a mano: guirnalda de pétalos y puntos en el ala, y una flor al centro. Pinceladas que nunca salen iguales
+    R, ri, alto, ho = 0.125, 0.125 * 0.78, 0.024, 0.024 - 0.0042 - 0.0042
+    sube = lambda r: 0.0042 if r < ri * 0.8 else ho + 0.0014 + (alto - ho - 0.0010) * max(0.0, (r - ri) / (R - ri)) ** 1.15
+
+    def pincelada(r, a, largo, ancho, giro, tinte, gota=0.35):
+        """Una gota de pincel acostada en el plato: nace redonda y se va en punta."""
+        cx, cy, g = r * math.cos(a), r * math.sin(a), a + giro
+        P = []
+        for t, w in ((0.0, 0.0), (0.10, 0.62), (gota, 1.0), (0.68, 0.62), (1.0, 0.0)):
+            for q in ((-1, 1) if w else (0,)):
+                x, y = cx + largo * (t - 0.5) * math.cos(g) - q * w * ancho / 2 * math.sin(g), cy + largo * (t - 0.5) * math.sin(g) + q * w * ancho / 2 * math.cos(g)
+                P.append((x, y, sube(math.hypot(x, y)) + 0.00022))
+        o.malla(P, [(0, 1, 2), (1, 3, 4), (1, 4, 2), (3, 5, 6), (3, 6, 4), (5, 7, 6)], "loza", tinte, 180)
+    azul, claro, sol, verde = "#1b4793", "#4f86c6", "#d79a2b", "#4b7d4a"
+    m = R - 0.0150
+    for i in range(12):
+        a = 2 * PI * i / 12
+        v = 1 + 0.07 * math.sin(i * 2.7)
+        for giro, tinte, dr in ((0.0, azul, 0.0), (0.85, claro, -0.0010), (-0.85, claro, -0.0010)):
+            pincelada(m + dr, a + giro * 0.040, 0.0190 * v, 0.0074, giro, tinte)
+        pincelada(m - 0.0008, a + PI / 12, 0.0066, 0.0060, 0.3 * i, sol, 0.5)
+        for s in (-1, 1):
+            pincelada(m + 0.0055 * s, a + PI / 12 + 0.036 * s, 0.0120, 0.0042, PI / 2 + 0.5 * s, verde)
+    for i in range(8):
+        a = 2 * PI * i / 8 + 0.1
+        pincelada(0.0165, a, 0.0220 * (1 + 0.05 * math.sin(i * 3.1)), 0.0098, 0, azul, 0.62)
+        pincelada(0.0370, a + PI / 8, 0.0130, 0.0050, PI, claro)
+        pincelada(0.0300, a + PI / 8, 0.0055, 0.0040, 0, sol, 0.5)
+    vuelta(o, [(0.0052, 0.0043), (0.0040, 0.00475), (0, 0.0050)], "loza", 16, sol)
+    vuelta(o, [(0.0508, 0.0043), (0.0499, 0.0047), (0.0490, 0.0043)], "loza", 48, azul, 180)
 
 
 @objeto("plato_rectangular", "Plato rectangular de pizarra", "vajilla", medidas=(0.30, 0.14, 0.012), donde="tacos, tostadas, sushi", max_tris=50, v=2)
@@ -710,7 +935,7 @@ def taza_cafe(o):
 
 @objeto("plato_taza", "Plato de taza", "vajilla", medidas=(0.15, 0.15, 0.016), donde="debajo de la taza de café", max_tris=80, v=2)
 def plato_taza(o):
-    _plato(o, 0.15, 0.016, ala=0.36, seg=12)
+    _plato(o, 0.15, 0.016, ala=0.36, seg=12, aro=PLATINO)
 
 
 @objeto("taza_espresso", "Taza de espresso", "vajilla", medidas=(0.078, 0.06, 0.052), donde="sobre su platito", max_tris=140, v=2)
@@ -721,7 +946,7 @@ def taza_espresso(o):
 
 @objeto("plato_espresso", "Platito de espresso", "vajilla", medidas=(0.115, 0.115, 0.014), donde="debajo de la taza de espresso", max_tris=80, v=2)
 def plato_espresso(o):
-    _plato(o, 0.115, 0.014, ala=0.36, seg=12)
+    _plato(o, 0.115, 0.014, ala=0.36, seg=12, aro=PLATINO)
 
 
 @objeto("taza_consome", "Taza de consomé de dos asas", "vajilla", medidas=(0.157, 0.11, 0.055), donde="consomés y cremas", max_tris=220, v=2)
@@ -735,7 +960,7 @@ def taza_consome(o):
 @objeto("salsera", "Salsera de porcelana", "vajilla", medidas=(0.21, 0.088, 0.070), donde="con carnes y pescados", max_tris=260, v=2)
 def salsera(o):
     # cuerpo de barco: óvalo que se estira hacia el pico (−X) y sube; el asa atrás (+X)
-    nu, zs = (36, (0.0, 0.10, 0.28, 0.50, 0.75, 1.0)) if o.fino else (12, (0.0, 0.30, 1.0))
+    nu, zs = (46, (0.0, 0.10, 0.28, 0.50, 0.75, 1.0)) if o.fino else (12, (0.0, 0.30, 1.0))
 
     def pared(a, t, g=0.0, sube=0.0):
         r = 0.030 + 0.0145 * math.sin(PI / 2 * min(1.0, t * 1.15)) - g
@@ -754,13 +979,14 @@ def salsera(o):
     o.malla(P, T, "porcelana", None, 75)
     with o.en(s=(1.55, 1.0, 1.0)):
         o.revolucion(perfil(o, [(0.026, 0.0, 1), (0.0275, 0.0012), (0.0225, 0.0060), (0.0235, 0.0100), (0.0300, 0.0130)]), "porcelana", lados(o, 10, 32))
-    _asa(o, 0.069, 0.018, 0.056, "porcelana", vuelo=0.030, r=0.0032, xb=0.0540)
+    _asa(o, 0.069, 0.018, 0.054 if o.fino else 0.056, "porcelana", vuelo=0.030, r=0.0032, xb=0.0540, n=6 if o.fino else 5)
 
 
 @objeto("ramekin", "Ramekin (salsera individual)", "vajilla", medidas=(0.07, 0.07, 0.035), donde="salsas, mantequilla, guarniciones", max_tris=100, v=2)
 def ramekin(o):
-    with retoca(o, "porcelana", estrias(18, 0.0010, 0.004, 0.027) if o.fino else None):
-        o.revolucion(perfil(o, [(0.0305, 0.0, 1), (0.0330, 0.0018), (0.0340, 0.0045), (0.0342, 0.0265)] + ([(0.0342, 0.0275, 1), (0.0350, 0.0285)] if o.fino else []) + [(0.0350, 0.0335, 1), (0.0335, 0.0350), (0.0318, 0.0335, 1), (0.0308, 0.0085), (0.0270, 0.0055, 1), (0, 0.0050)]), "porcelana", lados(o, 12, 54))
+    with retoca(o, "porcelana", estrias(24, 0.0016, 0.004, 0.027) if o.fino else None):
+        pf = perfil(o, [(0.0305, 0.0, 1), (0.0330, 0.0018), (0.0340, 0.0045), (0.0342, 0.0265)] + ([(0.0342, 0.0275, 1), (0.0350, 0.0285)] if o.fino else []) + [(0.0350, 0.0335, 1), (0.0335, 0.0350), (0.0318, 0.0335, 1), (0.0308, 0.0085), (0.0270, 0.0055, 1), (0, 0.0050)])
+        o.revolucion(con_aros(pf, (0.004, 0.008, 0.023, 0.0265)) if o.fino else pf, "porcelana", lados(o, 12, 72))
 
 
 @objeto("copa_coctel_mariscos", "Copa de coctel de mariscos", "vajilla", medidas=(0.12, 0.12, 0.15), donde="coctel de camarón", max_tris=160, v=2)
@@ -790,15 +1016,17 @@ COPAS = {
 
 
 def _cristal(o, fuera, dentro, n=13, mat="cristal", color_=None, d=None, alto=None, tallado=None, nf=30):
-    """Copa o vaso a partir de sus dos perfiles en centímetros. `d`, `alto` = medidas reales (estira el perfil). `tallado` = (cuántas cañas, hondo, z0, z1) en metros."""
+    """Copa o vaso a partir de sus dos perfiles en centímetros. `d`, `alto` = medidas reales (estira el perfil). `tallado` = (cuántas caras planas, z0, z1) en metros."""
     kr, kz = (d / 2 / max(p[0] for p in fuera) if d else 0.01), (alto / fuera[-1][1] if alto else 0.01)
     F, D = ([(p[0] * kr, p[1] * kz) + tuple(p[2:]) for p in q] for q in (fuera, dentro))
     (rb, zb), rd = F[-1][:2], D[-1][0]
     g = rb - rd
     if o.fino:
-        pf = perfil(o, F[:-1] + [(rb, zb - g * 0.45, 1), (rb - g * 0.16, zb - g * 0.10), (rb - g * 0.5, zb), (rb - g * 0.84, zb - g * 0.10), (rd, zb - g * 0.45, 1)] + D[-2:0:-1] + [D[0]], 0.00045)
-        with retoca(o, mat, estrias(*tallado) if tallado else None):
-            o.revolucion(pf, mat, lados(o, n, max(nf, tallado[0] * 4) if tallado else nf), color_)
+        pf = perfil(o, F[:-1] + [(rb, zb - g * 0.45, 1), (rb - g * 0.16, zb - g * 0.10), (rb - g * 0.5, zb), (rb - g * 0.84, zb - g * 0.10), (rd, zb - g * 0.45, 1)] + D[-2:0:-1] + [D[0]], 0.00038)
+        if tallado:
+            facetado(o, pf, *tallado, mat, color_)
+        else:                                                 # la boca con el doble de lados que antes; el tallo, con los que le bastan
+            vuelta(o, pf, mat, cuantos(o, n, round(nf * 1.45 / 4) * 4), color_)
         return
     o.revolucion(perfil(o, F[:-1] + [(rb, zb - 0.0006, 1), (rb - g * 0.7, zb, 1), (rd, zb - 0.0022)], normal=0.0030), mat, lados(o, n, nf), color_)
     if F[-1][1] < D[0][1] * 12 or len(F) < 8:                 # en los vasos se ve el fondo grueso
@@ -892,7 +1120,7 @@ def copa_cognac(o):
 
 @objeto("vaso_old_fashioned", "Vaso old fashioned", "cristalería", medidas=(0.085, 0.085, 0.09), donde="barra: whisky, negroni, mezcal derecho", max_tris=50, v=2)
 def vaso_old_fashioned(o):
-    _copa(o, "rocas", 0.085, 0.09, tallado=(16, 0.0013, 0.004, 0.052))
+    _copa(o, "rocas", 0.085, 0.09, tallado=(14, 0.005, 0.050))
 
 
 @objeto("vaso_highball", "Vaso highball", "cristalería", medidas=(0.068, 0.068, 0.15), donde="tragos largos, agua, refrescos", max_tris=50, v=2)
@@ -912,7 +1140,7 @@ def vaso_cervecero(o):
 
 @objeto("tarro_cerveza", "Tarro de cerveza escarchado", "cristalería", medidas=(0.128, 0.09, 0.14), donde="bar de playa", max_tris=130, v=2)
 def tarro_cerveza(o):
-    _copa(o, "tarro", 0.09, 0.14, tallado=(10, 0.0022, 0.012, 0.098))
+    _copa(o, "tarro", 0.09, 0.14, tallado=(12, 0.012, 0.096))
     _asa(o, 0.043, 0.030, 0.108, "cristal", vuelo=0.036, r=0.0062, n=6)
 
 
@@ -923,7 +1151,7 @@ def caballito(o):
 
 @objeto("copita_mezcal", "Copita veladora de mezcal", "cristalería", medidas=(0.058, 0.058, 0.06), donde="mezcal, con naranja y sal de gusano", max_tris=50, v=2)
 def copita_mezcal(o):
-    _copa(o, "veladora", 0.058, 0.06, n=12, nf=28, tallado=(12, 0.0014, 0.004, 0.053))
+    _copa(o, "veladora", 0.058, 0.06, n=12, nf=28, tallado=(12, 0.004, 0.040))
 
 
 @objeto("jicara", "Jícara para mezcal", "cristalería", medidas=(0.087, 0.086, 0.047), donde="mezcal a la antigua, sobre su aro de palma", max_tris=230, v=2)
@@ -944,7 +1172,30 @@ def jicara(o):
         P[:, 2] += 0.0011 * np.sin(2 * a + 1.0) * np.clip((P[:, 2] - 0.02) / 0.02, 0, 1)
         return P, N
     with retoca(o, "satinado", guaje):
-        o.revolucion(perfil(o, pf, 0.0004, 0.002), "satinado", lados(o, 14, 32), lambda P: np.array([mezcla("#7a5128", "#4d2f17", min(1.0, max(0.0, 0.35 + 0.5 * math.sin(9 * math.atan2(p[1], p[0]) + 160 * p[2]) * 0.4 + (0.45 if p[2] > 0.044 else 0.0)))) for p in P]))
+        curva = perfil(o, pf, 0.00016, 0.002)
+
+        def tono(P):                                           # por fuera laqueada y oscura; por dentro, la madera clara del fruto
+            r = np.hypot(P[:, 0], P[:, 1]); den = r < np.interp(P[:, 2], [0.010, 0.0195, 0.0315, 0.0445, 0.0456], [0.0235, 0.0337, 0.0405, 0.0420, 0.0420])
+            return np.array([mezcla("#8f6233" if d else "#6a4222", "#4d2f17", min(1.0, max(0.0, 0.30 + 0.16 * math.sin(5 * math.atan2(p[1], p[0]) + 90 * p[2]) + (0.45 if p[2] > 0.0448 else 0.0)))) for p, d in zip(P, den)])
+        if not o.fino:
+            o.revolucion(curva, "satinado", lados(o, 14, 32), tono)
+        else:
+            vuelta(o, curva, "satinado", 52, tono)
+            fuera = curva[:int(np.argmax([q[0] for q in curva])) + 1]          # la greca raspada a navaja: se asoma el guaje claro
+            zs = np.array([q[1] for q in fuera]); rs = np.array([q[0] for q in fuera])
+            en = lambda a, z: ((np.interp(z, zs, rs) + 0.00030) * math.cos(a), (np.interp(z, zs, rs) + 0.00030) * math.sin(a), z)
+
+            def raya(p, q, g=0.00055, m=1):
+                (a0, z0), (a1, z1) = p, q
+                L = math.hypot((a1 - a0) * 0.041, z1 - z0); da, dz = -(z1 - z0) / L * g / 0.041, (a1 - a0) * 0.041 / L * g
+                P = [en(a0 + (a1 - a0) * i / m + s_ * da, z0 + (z1 - z0) * i / m + s_ * dz) for i in range(m + 1) for s_ in (-1, 1)]
+                o.malla(P, [t for i in range(m) for t in ((2 * i, 2 * i + 2, 2 * i + 3), (2 * i, 2 * i + 3, 2 * i + 1))], "satinado", "#c39a62", 180)
+            for z in (0.0285, 0.0395):
+                raya((0, z), (2 * PI, z), 0.0004, 52)
+            for i in range(26):
+                a0, a1, a2 = (2 * PI * (i + k) / 26 for k in (0, 0.5, 1))
+                raya((a0, 0.0300), (a1, 0.0380)); raya((a1, 0.0380), (a2, 0.0300))
+                raya((a1 - 0.028, 0.0305), (a1, 0.0338), 0.0004); raya((a1, 0.0338), (a1 + 0.028, 0.0305), 0.0004)
 
 
 @objeto("decantador", "Decantador de vino", "cristalería", medidas=(0.21, 0.21, 0.24), donde="mesa de servicio o centro de mesa con tinto", max_tris=390, v=2)
@@ -1001,13 +1252,15 @@ def botella_agua_mesa(o):
             a = 2 * PI * i / 24
             with o.en(0.0189 * math.cos(a), 0.0189 * math.sin(a), 0.2545, rz=math.degrees(a)):
                 o.caja(0.0009, 0.0018, 0.0120, "acero_cepillado")
-    rotulo(o, 0.0425, n, 36, 0.060, 0.128, 90, 96, IMP, ATLAS.uv("et_agua"))
+    rotulo(o, 0.0425, n, 52, 0.060, 0.128, 90, 96, IMP, ATLAS.uv("et_agua"))
 
 
 # ── Mantelería ──────────────────────────────────────────────────────────────────────────────────────────
 @objeto("servilleta_doblada", "Servilleta de lino doblada en tres", "mantelería", medidas=(0.112, 0.212, 0.011), donde="sobre el plato o a la izquierda de los tenedores", max_tris=90, v=2)
 def servilleta_doblada(o):
-    pano_doblado(o, 0.11, 0.21, 3, 0.0036, "hueso", bies="#d8cdb6")
+    cerro = lambda e: [(0.026 + e * x, -0.080 + e * y) for x, y in ((-1.0, 0.0), (-0.35, 0.62), (-0.12, 0.44), (0.22, 0.95), (1.0, 0.0))]
+    ola = lambda d: [(0.026 + 0.0088 * t, -0.0825 - d + 0.0009 * math.sin(t * 7.5)) for t in np.linspace(-1.0, 1.0, 7)]
+    pano_doblado(o, 0.11, 0.21, 3, 0.0036, "hueso", bies="#d8cdb6", bordado=[("#b99a5c", cerro(0.0088)), ("#5e8f92", ola(0.0)), ("#5e8f92", ola(0.0026))])       # el cerro y el mar de la isla, bordados en una esquina
 
 
 @objeto("servilleta_rollo", "Servilleta en rollo con aro de latón", "mantelería", medidas=(0.186, 0.066, 0.062), donde="sobre el plato, atravesada", max_tris=290, v=2)
@@ -1030,7 +1283,7 @@ def servilleta_rollo(o):
             return (x - s * 0.020 * math.sin(PI * min(1, v * 1.2) / 2) + s * 0.004 * math.sin(9 * v + 2 * PI * u), y * k, 0.030 + (z - 0.030) * k)
         o.rejilla(boca, nu, 5 if o.fino else 1, "textil", "#c9bfad", voltea=s < 0)
     with o.en(0, 0, 0.0205, ry=90):
-        o.revolucion(perfil(o, [(0.0202, -0.0095, 1), (0.0222, -0.0095), (0.0232, -0.0070), (0.0228, 0.0), (0.0232, 0.0070), (0.0222, 0.0095, 1), (0.0202, 0.0095, 1), (0.0202, -0.0095)]), "laton", lados(o, 14, 40))
+        o.revolucion(perfil(o, [(0.0202, -0.0095, 1), (0.0222, -0.0095), (0.0232, -0.0070), (0.0228, 0.0), (0.0232, 0.0070), (0.0222, 0.0095, 1), (0.0202, 0.0095, 1), (0.0202, -0.0095)] if not o.fino else [(0.0204, -0.0095, 1), (0.0222, -0.0095), (0.0231, -0.0082), (0.0232, -0.0062, 1), (0.0225, -0.0056, 1), (0.0229, -0.0050, 1), (0.0231, 0.0), (0.0229, 0.0050, 1), (0.0225, 0.0056, 1), (0.0232, 0.0062, 1), (0.0231, 0.0082), (0.0222, 0.0095, 1), (0.0204, 0.0095, 1), (0.0204, -0.0095)]), "laton", lados(o, 14, 48))
 
 
 def _hoja_sola(o, f, nu, nv, g, mat, color_):
@@ -1052,6 +1305,10 @@ def servilleta_piramide(o):
         return f
     (tela if o.fino else _hoja_sola)(o, cara(1), 16 if o.fino else 6, 9 if o.fino else 3, 0.0032, "textil", "blanco")
     (tela if o.fino else _hoja_sola)(o, cara(0.93, 0.0075, 0.106), 12 if o.fino else 4, 7 if o.fino else 1, 0.0030, "textil", "hueso")
+    if o.fino:                                                 # el dobladillo cosido corre por las dos orillas de abajo
+        f = cara(1)
+        for v in (0.045, 0.062):
+            o.tubo([tuple(np.array(f(u, v)) + (0, -0.0017 if abs(2 * u - 1) < 0.2 else -0.0010, 0) + np.array([math.copysign(0.0013, 2 * u - 1), 0, 0])) for u in np.linspace(0.02, 0.98, 25)], 0.00035, "textil", 3, "#d3c7ae", tapas=False)
 
 
 @objeto("servilleta_usada", "Servilleta usada", "mantelería", medidas=(0.2, 0.175, 0.04), donde="junto al plato al terminar", max_tris=170, v=2)
@@ -1060,13 +1317,24 @@ def servilleta_usada(o):
     def f(u, v):
         x, y = (u - 0.5) * 2, (v - 0.5) * 2
         a, d = math.atan2(y + 0.12, x - 0.16), min(1.0, math.hypot(x - 0.16, y + 0.12) / 1.25)
-        r = 0.5 + 0.5 * math.sin(5 * a + 1.7 * math.sin(2 * a + 0.5) + 1.6 * d) * (min(1.0, d / 0.38) ** 1.4 if o.fino else 1.0)     # en el pellizco los pliegues se juntan, no se pican
+        r = 0.5 + 0.5 * math.sin(5 * a + 1.7 * math.sin(2 * a + 0.5) + 1.6 * d)
         orilla = (1 - max(abs(x), abs(y)) ** 5)
-        z = 0.0026 + 0.030 * math.exp(-(d / 0.42) ** 2) * (0.55 + 0.45 * r) + 0.021 * r ** 2 * min(1.0, 3 * d) * (1.25 * (1 - d) ** 1.5 if o.fino else (1 - d) ** 0.8) + 0.004 * r * orilla
+        z = 0.0026 + 0.030 * math.exp(-(d / 0.42) ** 2) * (0.55 + 0.45 * r) + 0.021 * r ** 2 * min(1.0, 3 * d) * (1 - d) ** 0.8 + 0.004 * r * orilla
+        if o.fino:                                            # tres dobleces largos que se cruzan y se rinden: siempre lisos, como cae el lino
+            pl = lambda e, an, h: h * math.exp(-(e / an) ** 2)
+            z = 0.0022 + (pl(x + 0.25 * y - 0.12 + 0.10 * math.sin(2.4 * y), 0.20, 0.0245) * (0.80 + 0.20 * math.cos(1.6 * y)) + pl(y - 0.55 * x + 0.42 + 0.08 * math.sin(3 * x), 0.17, 0.0165) * (0.5 + 0.5 * min(1.0, abs(x - 0.1) * 2)) + pl(y + 0.35 * x - 0.55, 0.16, 0.015) * (0.4 + 0.6 * abs(x)) + 0.0045 * (0.5 + 0.5 * math.sin(4.2 * x - 3.1 * y))) * (0.35 + 0.65 * orilla)
         enc = 0.086 + 0.014 * math.sin(2 * a + 0.4)
         return (x * enc + 0.006 * math.sin(3 * y + 1), y * enc * 0.92 + 0.007 * math.sin(2.6 * x), z)
     if o.fino:
         tela(o, f, 34, 32, 0.0012, "textil", "hueso")
+        orla = [(0.035 + 0.93 * t, 0.035) for t in np.linspace(0, 1, 18)]
+        for k in range(4):                                     # dobladillo
+            P = []
+            for u, v in orla:
+                for _ in range(k):
+                    u, v = 1 - v, u
+                x, y, z = f(u, v); P.append((x, y, z + 0.0008))
+            o.tubo(P, 0.00045, "textil", 3, "#d8cdb6", tapas=False)
     else:
         o.rejilla(f, 9, 8, "textil", "hueso", suave=120)
 
@@ -1084,11 +1352,16 @@ def servilleta_coctel(o):
             with o.en(0.001, -0.0008, 0.00165, rz=e + 0.5):
                 with o.en(0, s * 0.051, 0):
                     o.lamina(0.106, 0.0016, "papel", "#ded6c2")
+    with o.en(0.030, -0.030, 0.0018):                          # el cerro de la casa, impreso en la esquina
+        o.malla([(-0.010, 0, 0), (-0.0035, 0.0062, 0), (-0.0012, 0.0044, 0), (0.0022, 0.0095, 0), (0.010, 0, 0)], [(0, 2, 1), (0, 4, 2), (2, 4, 3)], "papel", "#b59a63", 180)
+        for d in (0.0022, 0.0040):
+            with o.en(0, -d, 0):
+                o.lamina(0.020, 0.0008, "papel", "#6d9698")
 
 
 @objeto("mantel_redondo", "Mantel redondo de lino", "mantelería", medidas=(1.34, 1.34, 0.323), donde="mesas redondas (va sobre la cubierta)", max_tris=370, v=2)
 def mantel_redondo(o):
-    nu, zs = (84, (0.0, 0.03, 0.08, 0.16, 0.28, 0.46, 0.70, 1.0)) if o.fino else (36, (0.0, 0.10, 1.0))
+    nu, zs = (150, (0.0, 0.03, 0.09, 0.22, 0.50, 0.94, 0.955, 1.0)) if o.fino else (36, (0.0, 0.10, 1.0))
     P, T = [(0, 0, 0.323)], []
 
     def onda(a):                                              # los dobleces de una tela redonda: picos angostos, valles anchos, ninguno igual
@@ -1109,12 +1382,15 @@ def mantel_redondo(o):
         for r in range(len(aros) - 1):
             a, b, c, d = 1 + r * nu + i, 1 + r * nu + j, 1 + (r + 1) * nu + j, 1 + (r + 1) * nu + i
             T += [(a, d, c), (a, c, b)]
-    o.malla(P, T, "textil", "blanco", 180)
+    C = "blanco"
+    if o.fino:                                                 # el dobladillo ancho, con su costura
+        C = np.tile(lib.color("blanco"), (len(P), 1)); C[-2 * nu - nu:-nu] *= 0.90
+    o.malla(P, T, "textil", C, 180)
 
 
 @objeto("camino_mesa", "Camino de mesa", "mantelería", medidas=(0.36, 1.83, 0.004), donde="al centro de mesas largas de madera", max_tris=50, v=2)
 def camino_mesa(o):
-    nu, nv = (6, 30) if o.fino else (1, 3)
+    nu, nv = (14, 56) if o.fino else (1, 3)
 
     def f(u, v):
         x, y = (u - 0.5) * 0.36, (v - 0.5) * 1.78
@@ -1122,10 +1398,17 @@ def camino_mesa(o):
         return (x + 0.0016 * math.sin(y * 7), y, 0.0014 + max(0.0, q))
     tela(o, f, nu, nv, 0.0022, "textil", "#b9a888")
     for s in (-1, 1):
-        with o.en(0, s * 0.845, 0.0034 if o.fino else 0.0026):
-            o.lamina(0.358, 0.010, "textil", "turquesa")
-            with o.en(0, -s * 0.017, 0):
-                o.lamina(0.358, 0.003, "textil", "turquesa")
+        if o.fino:                                             # franjas tejidas: siguen la misma onda del camino
+            for y0, an, tinte in ((0.845, 0.010, "turquesa"), (0.8285, 0.0028, "turquesa"), (0.8615, 0.0028, "turquesa"), (0.8180, 0.0016, "#8a7a5c")):
+                def franja(u, v, y0=y0, an=an):
+                    x, y, z = f(u, (s * y0 + (v - 0.5) * an) / 1.78 + 0.5)
+                    return x, y, z + 0.00155
+                o.rejilla(franja, 14, 1, "textil", tinte)
+        else:
+            with o.en(0, s * 0.845, 0.0026):
+                o.lamina(0.358, 0.010, "textil", "turquesa")
+                with o.en(0, -s * 0.017, 0):
+                    o.lamina(0.358, 0.003, "textil", "turquesa")
         m = 44 if o.fino else 1                               # fleco anudado
         for i in range(m):
             x = (i + 0.5) / m * 0.352 - 0.176
@@ -1190,7 +1473,12 @@ def _vela(o, r, alto, color_="#f3ead6", llama=True):
     pf = [(r, 0), (r, alto - 0.0035), (r - 0.0012, alto - 0.0008), (r * 0.84, alto), (r * 0.66, alto - 0.0028), (r * 0.40, alto - 0.0048), (0, alto - 0.0052)]
     if not o.fino:
         pf = [pf[0], pf[1], pf[3], pf[5], pf[6]]
-    o.revolucion(pf, "cera", 10 if not o.fino else min(12, 9 + r * 80), [c] * (len(pf) - 3) + [mezcla(c, dentro, 0.5), dentro, dentro])
+    if o.fino:                                                 # la cera se enciende por dentro cerca de la flama y se apaga hacia abajo
+        h, tibio = max(0.004, alto - 0.024), mezcla(color_, "#ffd9a0", 0.55)
+        pf = [pf[0], (r, h * 0.6), (r, h)] + pf[1:]
+        o.revolucion(pf, "cera", min(14, 10 + r * 120), [c, c, mezcla(c, tibio, 0.18), mezcla(c, tibio, 0.75), tibio, tibio, mezcla(tibio, "#fff0cc", 0.4), "#ffeec8", "#fff0d0"])
+    else:
+        o.revolucion(pf, "cera", 10, [c] * (len(pf) - 3) + [mezcla(c, dentro, 0.5), dentro, dentro])
     if o.fino:
         o.tubo([(0, 0, alto - 0.0058), (0, 0, alto - 0.0020), (0.0004, 0.0002, alto + 0.0016), (0.0013, 0.0004, alto + 0.0036)], [0.0007, 0.0007, 0.0006, 0.0004], "mate", 4, "negro")
         for g, l in ((40, 0.42), (200, 0.26)):                # dos lágrimas de cera
@@ -1217,7 +1505,9 @@ def vela_fanal(o):
 @objeto("vela_votiva", "Vela votiva en vasito", "centro de mesa", medidas=(0.06, 0.06, 0.065), donde="mesas chicas, barras y repisas", max_tris=240, v=2)
 def vela_votiva(o):
     pf = [(0.0215, 0, 1), (0.0245, 0.0012), (0.0262, 0.0060), (0.0282, 0.0300), (0.0300, 0.0635, 1), (0.0292, 0.0650), (0.0280, 0.0635, 1), (0.0262, 0.0300), (0.0232, 0.0072), (0, 0.0055)]
-    with retoca(o, "vidrio_color", estrias(14, 0.0011, 0.006, 0.050) if o.fino else None):
+    if o.fino:
+        facetado(o, perfil(o, pf), 12, 0.006, 0.046, "vidrio_color", "#d8a24a")
+    else:
         o.revolucion(perfil(o, pf), "vidrio_color", lados(o, 12, 56), "#d8a24a")
     with o.en(0, 0, 0.0055):
         _vela(o, 0.0205, 0.024)
@@ -1225,7 +1515,7 @@ def vela_votiva(o):
 
 @objeto("candelabro", "Candelabro de latón con vela larga", "centro de mesa", medidas=(0.09, 0.09, 0.32), donde="mesas de gala y consolas", max_tris=370, v=2)
 def candelabro(o):
-    o.revolucion(perfil(o, [(0.0435, 0, 1), (0.0450, 0.0012), (0.0445, 0.0036, 1), (0.0330, 0.0056), (0.0160, 0.0105), (0.0085, 0.0190), (0.0062, 0.0300), (0.0068, 0.0400, 1), (0.0098, 0.0430), (0.0098, 0.0470), (0.0068, 0.0500, 1), (0.0056, 0.0620), (0.0066, 0.0740), (0.0130, 0.0810), (0.0205, 0.0835, 1), (0.0208, 0.0850), (0.0190, 0.0862, 1), (0.0138, 0.0868, 1), (0.0130, 0.0960), (0.0138, 0.1020, 1), (0.0112, 0.1020, 1), (0.0112, 0.0920, 1), (0, 0.0920)], normal=0.0016), "laton", lados(o, 12, 36))
+    o.revolucion(perfil(o, [(0.0435, 0, 1), (0.0450, 0.0012), (0.0445, 0.0036, 1), (0.0330, 0.0056), (0.0160, 0.0105), (0.0085, 0.0190), (0.0062, 0.0300), (0.0068, 0.0400, 1), (0.0098, 0.0430), (0.0098, 0.0470), (0.0068, 0.0500, 1), (0.0056, 0.0620), (0.0066, 0.0740), (0.0130, 0.0810), (0.0205, 0.0835, 1), (0.0208, 0.0850), (0.0190, 0.0862, 1), (0.0138, 0.0868, 1), (0.0130, 0.0960), (0.0138, 0.1020, 1), (0.0112, 0.1020, 1), (0.0112, 0.0920, 1), (0, 0.0920)], normal=0.0016), "laton", lados(o, 12, 46))
     with o.en(0, 0, 0.092):
         _vela(o, 0.0105, 0.20, "#f6f1e2")
 
@@ -1233,7 +1523,7 @@ def candelabro(o):
 def _hoja(o, largo, ancho, cae=0.5, color_="hoja", torce=0.0):
     """Hoja que nace en el origen y crece hacia +Y: nervadura hundida, orilla ondulada y punta que cae."""
     a, b = lib.color(color_), lib.color("#8fb866")
-    nu, nv = (4, 7) if o.fino else (2, 2)
+    nu, nv = (4, 9) if o.fino else (2, 2)
 
     def f(u, v):
         x, w = 2 * u - 1, ancho / 2 * math.sin(PI * min(1.0, 0.04 + 0.96 * v) ** 0.85) ** 0.85
@@ -1242,16 +1532,19 @@ def _hoja(o, largo, ancho, cae=0.5, color_="hoja", torce=0.0):
     o.rejilla(f, nu, nv, "mate", lambda P: np.array([mezcla(a, b, 0.42 if abs(p[0] - torce * p[1] ** 2 / max(largo, 1e-6)) < ancho * 0.03 and o.fino else 0.10 * math.sin(p[1] * 90) ** 2) for p in P]))
 
 
-@objeto("florero_mesa", "Florerito con flores de la isla", "centro de mesa", medidas=(0.153, 0.14, 0.212), donde="centro de mesa", max_tris=500, v=2)
+@objeto("florero_mesa", "Florerito con flores de la isla", "centro de mesa", medidas=(0.130, 0.128, 0.212), donde="centro de mesa", max_tris=500, v=2)
 def florero_mesa(o):
     fuera = [(0.0190, 0, 1), (0.0250, 0.0014), (0.0320, 0.0120), (0.0345, 0.0330), (0.0290, 0.0600), (0.0180, 0.0820), (0.0165, 0.0915), (0.0200, 0.1000, 1)]
     dentro = [(0.0188, 0.1004, 1), (0.0174, 0.0990, 1), (0.0142, 0.0910), (0.0156, 0.0815), (0.0265, 0.0590), (0.0320, 0.0330), (0.0295, 0.0130), (0, 0.0070)]
     o.revolucion(perfil(o, fuera + dentro if o.fino else fuera), "vidrio_color", lados(o, 13, 36), "#bcd9d4")
-    tallos = ((0, 15, 0.205, "#fdf7ec", "#f6d9a8", 0.031), (128, 24, 0.170, "#f6a9c4", "#e2437c", 0.029), (242, 19, 0.186, "#fdf7ec", "#f6d9a8", 0.028))
+    if o.fino:                                                 # el agua, a media panza
+        o.revolucion([(0.0296, 0.0540), (0, 0.0540)], "vidrio_color", lados(o, 13, 36), "#cfe4e0")
+    tallos = ((0, 18, 0.205, "#fdf7ec", "#f6d9a8", 0.031), (128, 26, 0.172, "#f6a9c4", "#e2437c", 0.029), (242, 23, 0.188, "#fdf7ec", "#f6d9a8", 0.028))
     for i, (a, incl, largo, c1, c0, r) in enumerate(tallos):
-        with o.en(0.003 * math.cos(i * 2.1), 0.003 * math.sin(i * 2.1), 0.012, rz=a, rx=-incl):
+        corre = 0.078 * math.tan(math.radians(incl)) - 0.0118  # se cruzan adentro y salen por la boca sin atravesar el vidrio
+        with o.en(corre * math.sin(math.radians(a)), -corre * math.cos(math.radians(a)), 0.014, rz=a, rx=-incl):
             L = largo - 0.012
-            o.tubo([(0, 0, 0), (0, 0.003, L * 0.35), (0, 0.004, L * 0.7), (0, 0, L)] if o.fino else [(0, 0, 0.05), (0, 0.003, L * 0.6), (0, 0, L)], [0.0015, 0.0014, 0.0013, 0.0020] if o.fino else 0.0015, "mate", seg=3, color_="#5f8f3c", tapas=False)
+            o.tubo([(0, 0, 0), (0, 0.003, L * 0.35), (0, 0.004, L * 0.7), (0, 0, L)] if o.fino else [(0, 0, 0.05), (0, 0.003, L * 0.6), (0, 0, L)], [0.0015, 0.0014, 0.0013, 0.0020] if o.fino else 0.0015, "mate", seg=5 if o.fino else 3, color_="#5f8f3c", tapas=False)
             with o.en(0, 0, L - 0.001, rx=8):
                 if o.fino:                                    # cáliz
                     o.revolucion([(0.0012, -0.005), (0.0038, -0.001), (0.0046, 0.002)], "mate", 8 / lib.FINO, "#6f9a48")
@@ -1263,23 +1556,26 @@ def florero_mesa(o):
 
 @objeto("salero", "Salero de porcelana", "centro de mesa", medidas=(0.04, 0.04, 0.075), donde="centro de mesa", max_tris=130, v=2)
 def salero(o):
-    n = lados(o, 12, 36)
+    n = lados(o, 12, 46)
     o.revolucion(perfil(o, [(0.0165, 0, 1), (0.0190, 0.0012), (0.0200, 0.0080), (0.0190, 0.0300), (0.0150, 0.0520), (0.0126, 0.0600, 1)]), "porcelana", n)
-    o.revolucion(perfil(o, [(0.0130, 0.0590, 1), (0.0130, 0.0672, 1), (0.0118, 0.0710), (0.0072, 0.0742), (0, 0.0750)]), "acero_pulido", n)
+    if o.fino:                                                # tapón de rosca: filete, cuello y domo sin aristas
+        o.revolucion(perfil(o, [(0.0126, 0.0592, 1), (0.0134, 0.0596), (0.0134, 0.0612), (0.0129, 0.0617, 1), (0.0130, 0.0660), (0.0126, 0.0690), (0.0112, 0.0718), (0.0078, 0.0741), (0.0040, 0.0749), (0, 0.0750)], 0.00006), "acero_pulido", n)
+    else:
+        o.revolucion(perfil(o, [(0.0130, 0.0590, 1), (0.0130, 0.0672, 1), (0.0118, 0.0710), (0.0072, 0.0742), (0, 0.0750)]), "acero_pulido", n)
     if o.fino:                                                # los agujeros de la sal y el filete del tapón
         for i in range(7):
             r, a = (0.0052, i * PI / 3) if i else (0.0, 0.0)
-            with o.en(r * math.cos(a), r * math.sin(a), 0.0752 if not i else 0.07462):
+            with o.en(r * math.cos(a), r * math.sin(a), 0.0751 if not i else 0.07470):
                 o.revolucion([(0.0007, 0), (0, 0.0001)], "porcelana", 8 / lib.FINO, "#141414")
 
 
 @objeto("pimentero", "Molinillo de pimienta", "centro de mesa", medidas=(0.05, 0.05, 0.16), donde="centro de mesa", max_tris=210, v=2)
 def pimentero(o):
-    n = lados(o, 12, 36)
+    n = lados(o, 12, 44)
     with retoca(o, "madera_obj", veta=True):
-        o.revolucion(perfil(o, [(0.0225, 0, 1), (0.0250, 0.0016), (0.0246, 0.0100), (0.0195, 0.0330), (0.0158, 0.0620), (0.0172, 0.0860), (0.0212, 0.1040), (0.0206, 0.1130, 1)]), "madera_obj", n, "nogal")
-        o.revolucion(perfil(o, [(0.0200, 0.1160, 1), (0.0216, 0.1210), (0.0208, 0.1330), (0.0140, 0.1460), (0.0086, 0.1490, 1), (0, 0.1490)]), "madera_obj", n, "nogal")
-    o.revolucion([(0.0200, 0.1130), (0.0200, 0.1160)], "acero_pulido", n)                 # la junta donde gira
+        o.revolucion(perfil(o, [(0.0225, 0, 1), (0.0250, 0.0016), (0.0246, 0.0100), (0.0195, 0.0330), (0.0158, 0.0620), (0.0172, 0.0860), (0.0212, 0.1040), (0.0206, 0.1130, 1)], 0.00009), "madera_obj", n, "nogal")
+        o.revolucion(perfil(o, [(0.0200, 0.1160, 1), (0.0216, 0.1210), (0.0208, 0.1330), (0.0140, 0.1460), (0.0086, 0.1490, 1), (0, 0.1490)], 0.00009), "madera_obj", n, "nogal")
+    o.revolucion([(0.0204, 0.1128, 1)[:2], (0.0209, 0.1133), (0.0209, 0.1141), (0.0202, 0.1144), (0.0202, 0.1149), (0.0209, 0.1152), (0.0209, 0.1159), (0.0200, 0.1163)] if o.fino else [(0.0200, 0.1130), (0.0200, 0.1160)], "acero_pulido", n)                 # la junta donde gira
     o.revolucion(perfil(o, [(0.0040, 0.1488, 1), (0.0040, 0.1510), (0.0072, 0.1530), (0.0072, 0.1580), (0.0050, 0.1600), (0, 0.1600)], normal=0.0009), "acero_pulido", lados(o, 8, 24))
 
 
@@ -1293,8 +1589,11 @@ def aceitera(o):
             dentro = [(0, 0.7), (2.2, 0.75), (2.52, 1.2), (2.52, 7.6), (2.12, 9.9), (1.02, 12.3), (0.75, 14.0), (0.75, 16.2)]
             _cristal(o, fuera, dentro, n=n, nf=nf)
             _liquido(o, [(0.0215, 0.0078), (0.0250, 0.0120), (0.0250, 0.0760), (0.0210, 0.0990), (0.0100, 0.1230)], c, 0.56 if s < 0 else 0.66, lados(o, n, nf), mete=0.0004)
-            o.revolucion(perfil(o, [(0.0100, 0.1600, 1), (0.0092, 0.1650), (0.0050, 0.1690)]), "acero_pulido", lados(o, 8, 20))
-            o.tubo([(0, 0, 0.166), (0, 0, 0.176), (0, -0.006, 0.1845), (0, -0.0165, 0.1905)] if o.fino else [(0, 0, 0.166), (0, 0, 0.178), (0, -0.0165, 0.1905)], [0.0046, 0.0040, 0.0034, 0.0027] if o.fino else [0.0046, 0.0038, 0.0027], "acero_pulido", 6)
+            o.revolucion(perfil(o, [(0.0100, 0.1600, 1), (0.0092, 0.1650), (0.0050, 0.1690)]) if not o.fino else perfil(o, [(0.0108, 0.1600, 1), (0.0118, 0.1606), (0.0118, 0.1622), (0.0106, 0.1632), (0.0080, 0.1650), (0.0054, 0.1680), (0.0046, 0.1700, 1)], 0.00008), "acero_pulido", lados(o, 8, 34))
+            if o.fino:                                         # vertedor doblado, con su boca cortada en bisel
+                canuto(o, [(0, 0, 0.166), (0, 0, 0.175), (0, -0.0030, 0.1810), (0, -0.0092, 0.1862), (0, -0.0165, 0.1905)], [0.0046, 0.0041, 0.0037, 0.0032, 0.0028], "acero_pulido", 7, n=4)
+                continue
+            o.tubo([(0, 0, 0.166), (0, 0, 0.178), (0, -0.0165, 0.1905)], [0.0046, 0.0038, 0.0027], "acero_pulido", 6)
 
 
 @objeto("numero_mesa", "Número de mesa", "centro de mesa", medidas=(0.066, 0.04, 0.125), donde="centro de mesa, viendo hacia el pasillo", max_tris=90, v=2)
@@ -1380,12 +1679,12 @@ def portacuentas(o):
 
 @objeto("mentas", "Platito de mentas", "centro de mesa", medidas=(0.08, 0.08, 0.014), donde="con la cuenta", max_tris=160, v=2)
 def mentas(o):
-    o.revolucion(perfil(o, [(0.0240, 0, 1), (0.0252, 0.0008), (0.0290, 0.0040), (0.0385, 0.0098), (0.0400, 0.0112, 1), (0.0392, 0.0118), (0.0370, 0.0108, 1), (0.0285, 0.0058), (0.0230, 0.0034), (0, 0.0030)], normal=0.0008), "plata", lados(o, 14, 40))
+    o.revolucion(perfil(o, [(0.0240, 0, 1), (0.0252, 0.0008), (0.0290, 0.0040), (0.0385, 0.0098), (0.0400, 0.0112, 1), (0.0392, 0.0118), (0.0370, 0.0108, 1), (0.0285, 0.0058), (0.0230, 0.0034), (0, 0.0030)], normal=0.0008), "plata", lados(o, 14, 52))
     for i in range(6):                                        # almohaditas de menta, unas verdes y otras blancas
         a, r = i * 1.26, 0.0135 if i < 5 else 0.0
         with o.en(r * math.cos(a), r * math.sin(a), 0.0034 if i < 5 else 0.0060, rz=i * 53, rx=6 * (i % 3 - 1)):
             if o.fino:
-                o.mullido(0.0145, 0.0125, 0.0062, "comida", ("#f6f5f0", "#bfe3d0")[i % 2], r=0.0022, n=(3, 3, 1), infla=0.0006)
+                o.mullido(0.0145, 0.0125, 0.0062, "comida", ("#f6f5f0", "#bfe3d0")[i % 2], r=0.0030, n=(4, 4, 2), infla=0.0013)
             else:
                 o.caja(0.0145, 0.0125, 0.0062, "comida", color_=("#f6f5f0", "#bfe3d0")[i % 2])
 
