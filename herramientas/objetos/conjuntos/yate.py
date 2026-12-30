@@ -1,0 +1,45 @@
+# RLR · Isla La Encantada — Ricardo López Reyero
+# Conjuntos de la familia YATE. Marcos: `yate_nombre` origen en el peto, al pie del letrero (mide 3.0 × 0.68 m), +Y hacia quien lo lee; los de barra y
+# consola, origen en el canto de quien se acerca, +Y hacia el otro lado; de piso → en el piso.
+from lib import conjunto
+
+_RLR = "Ricardo López Reyero"
+
+
+@conjunto("yate_nombre", "Nombre del yate en la popa", variantes="ABCDEFG", radio=150, esencial=True, donde="peto de popa; la letra la da cada yate en data/mundo.json")
+def yate_nombre(c, var):
+    c.pon("yate_nombre_" + var.lower(), 0, 0, 0)
+
+
+@conjunto("yate_bienvenida", "Llegada al yate", variantes="A", radio=34, esencial=True, donde="en el muelle, al pie de la pasarela; +Y hacia quien llega")
+def yate_bienvenida(c, var):
+    c.pon("yate_canasta_zapatos", 0, 0.05, 0); c.pon("sandalias_mar", -0.03, 0.04, 0.09, rz=20, rx=18); c.pon("sandalias_cuero", 0.05, 0.08, 0.13, rz=-60, rx=-14)
+
+
+@conjunto("yate_tapete", "Tapete de bienvenida a bordo", variantes="A", radio=30, esencial=True, donde="en el muelle, frente a la pasarela; +Y hacia quien llega")
+def yate_tapete(c, var):
+    c.pon("yate_tapete_bordo", 0, 0, 0)
+
+
+@conjunto("yate_mariscos", "Torre de mariscos, caviar y champaña", variantes="AB", radio=26, esencial=True, donde="barra o mesa de cubierta; origen al centro; ocupa 1.3 × 0.4 m")
+def yate_mariscos(c, var):
+    c.pon("yate_torre_mariscos", 0, 0, 0); s = 1 if var == "A" else -1
+    c.pon("yate_caviar", s * 0.40, 0.02, 0, rz=0 if s > 0 else 180); c.pon("hielera", -s * 0.42, 0.04, 0); c.pon("botella_espumoso", -s * 0.42, 0.04, 0.05, rx=12, rz=-30)
+    for i, x in enumerate((-0.62, -0.60, -0.24)): c.pon("copa_espumoso_servida" if i < 2 else "copa_flauta", s * x, -0.10 + 0.09 * (i % 2), 0)
+    c.pon("servilleta_coctel", s * 0.62, -0.06, 0, rz=15)
+
+
+@conjunto("yate_puente", "Lo que tiene a la mano el capitán", variantes="AB", radio=12, donde="repisa de la consola del puente; origen al centro del canto, +Y hacia proa")
+def yate_puente(c, var):
+    s = 1 if var == "A" else -1
+    c.pon("yate_bitacora", s * 0.95, 0.15, 0, rz=s * -6, s=0.8); c.pon("binoculares", -s * 0.80, 0.14, 0, rz=30); c.pon("yate_radio_vhf", -s * 1.25, 0.18, 0, rz=180); c.pon("cafe_servido", s * 1.35, 0.14, 0, rz=20)
+
+
+@conjunto("yate_juguetes", "Propulsor submarino y visores", variantes="AB", radio=24, donde="de piso, en el club de playa; +Y al frente")
+def yate_juguetes(c, var):
+    c.pon("yate_propulsor", 0, 0, 0, rz=0); c.pon("villa_visor_snorkel", 0.42, 0.1, 0, rz=-20) if var == "A" else c.pon("villa_aletas_buceo", 0.46, 0.0, 0, rz=10)
+
+
+@conjunto("yate_seguridad", "Extintor en su lugar", variantes="A", radio=10, donde="muro del pasillo; origen en el muro a 0.5 m del piso, +Y al frente")
+def yate_seguridad(c, var):
+    c.pon("yate_extintor", 0, 0, 0)

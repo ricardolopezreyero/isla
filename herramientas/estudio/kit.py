@@ -120,6 +120,16 @@ def jaladera(P, x, y, z, largo=0.14, mat="bronce", parada=False):
             P.caja(x + s * largo * 0.36 - 0.004, x + s * largo * 0.36 + 0.004, y, y + 0.02, z - 0.004, z + 0.004, mat, sin="yY")
 
 
+def guarda(P, clase, frentes_, fondo):
+    """Declara los cajones y puertas de un mueble para que se puedan ABRIR (web/mundo/js/objetos/cajones.js). Se llama junto a
+    donde se dibujan y en el mismo marco, así un cambio de medidas no deja un cajón fuera de su lugar. `clase` dice qué
+    guarda (herramientas/objetos/contenido_cajones.py). Cada frente = (tipo, x0, x1, z0, z1, y, material, jaladera):
+    tipo «c» cajón, «i» puerta con la bisagra en x0, «d» puerta con la bisagra en x1; y = cara del frente (ve a +Y);
+    jaladera = (largo, z, material[, x]). `fondo` = metros libres detrás del frente. Lo escribe fabrica.py en modelos/cajones.json."""
+    f = [[t, *(round(v, 4) for v in (x0, x1, z0, z1, y)), mat, [round(v, 4) if not isinstance(v, str) else v for v in j]] for t, x0, x1, z0, z1, y, mat, j in frentes_]
+    P.ancla("cajones", 0.0, 0.0, 0.0, que=clase, lado=1, fondo=round(fondo, 3), f=f)
+
+
 def marco_puerta(P, x, y, z, ancho=1.0, alto=2.3, fondo=0.22, rz=0.0, mat="nogal"):
     """Marco de madera de un vano: (x, y) = esquina izquierda del vano a medio muro; corre hacia +X local."""
     g = P.inicio()
@@ -580,6 +590,7 @@ def tv(P, x, y, z, rz=0.0, ancho=1.45, consola=2.0, zona=None, vestir=None):
             xa, xb = -c + i * consola / n, -c + (i + 1) * consola / n
             frente(P, xa + 0.006, xb - 0.006, 0.401, 0.212, 0.584, "lambrin" if i % 2 == 0 else "nogal")
             jaladera(P, (xa + xb) / 2, 0.40, 0.535, largo=0.16)
+        guarda(P, "consola_tele", [("c", -c + i * consola / n + 0.006, -c + (i + 1) * consola / n - 0.006, 0.212, 0.584, 0.401, "lambrin" if i % 2 == 0 else "nogal", (0.16, 0.535, "bronce")) for i in range(n)], 0.38)
         frente(P, -c, c, 0.398, 0.20, 0.594, "negro")
         for sx in (-c + 0.10, c - 0.10):
             for sy in (0.05, 0.35):
@@ -720,6 +731,7 @@ def cama_king(P, x=0, y=0, z=0, rz=0.0, acento="tela_turquesa", zona=None, banco
             for za in (z0 - 0.004, z1):
                 frente(P, bx - 0.26, bx + 0.26, -0.6192, za, za + 0.004, "negro")
             jaladera(P, bx, -0.62, z1 - 0.045, largo=0.13)
+        guarda(P, "buro_el" if sx < 0 else "buro_ella", [("c", bx - 0.258, bx + 0.258, z0, z1, -0.619, madera, (0.13, z1 - 0.045, "bronce")) for z0, z1 in ((0.326, 0.466), (0.180, 0.318))], 0.44)
         for lx in (-0.22, 0.22):
             P.caja(bx + lx - 0.011, bx + lx + 0.011, -0.66, -0.638, 0.0, 0.17, "bronce", sin="zZ")
         if lamparas == "mesa" or ligera:         # una sola ancla de luz por cama: dos lámparas a 2 m queman el cuarto
@@ -864,8 +876,8 @@ def silla(P, x=0, y=0, z=0, rz=0.0, mat="nogal", cojin="tela_blanca", ancla=True
     P.mueve_desde(m, (x, y, z), rz)
 
 
-def silla_comoda(P, x=0, y=0, z=0, rz=0.0, tela="tela_arena", mat="nogal", ancla=True):
-    """Silla de escritorio tapizada con brazos y respaldo envolvente (mira hacia +Y); asiento a 46 cm."""
+def silla_comoda(P, x=0, y=0, z=0, rz=0.0, tela="tela_arena", mat="nogal", ancla=True, brazos=0.66):
+    """Silla de escritorio tapizada con brazos y respaldo envolvente (mira hacia +Y); asiento a 46 cm. `brazos` = su altura."""
     m = P.inicio()
     sombra(P, -0.24, 0.24, -0.24, 0.24, m=0.12)
     for sx in (-1, 1):
@@ -874,7 +886,7 @@ def silla_comoda(P, x=0, y=0, z=0, rz=0.0, tela="tela_arena", mat="nogal", ancla
     P.mullido(-0.26, 0.26, -0.24, 0.26, 0.33, 0.465, tela, r=0.04, infla=0.012, n=(1, 1, 1))
     P.mullido(-0.27, 0.27, -0.30, -0.20, 0.42, 0.86, tela, r=0.04, infla=0.012, n=(1, 1, 1), rx=G(9), pivote=(0, -0.25, 0.42))
     for sx in (-1, 1):
-        P.bloque(sx * 0.25, sx * 0.31, -0.28, 0.14, 0.42, 0.66, tela, r=0.024, sin="z")
+        P.bloque(sx * 0.25, sx * 0.31, -0.28, 0.14, 0.42, brazos, tela, r=0.024, sin="z")
     if ancla:
         P.ancla("asiento", 0, 0.02, 0.46, rz=0, tipo="silla")
     P.mueve_desde(m, (x, y, z), rz)
@@ -985,6 +997,7 @@ def estacion_meseros(P, x, y, z, rz=0.0, var=None):
     P.caja(-0.7, 0.7, 0.05, 0.47, 0.0, 0.08, "negro", sin="zZ")
     for sx in (-0.375, 0.375):
         P.caja(sx - 0.012, sx + 0.012, 0.5, 0.515, 0.4, 0.6, "bronce", sin="y")
+    guarda(P, "estacion_meseros", [("d" if sx > 0 else "i", min(0, sx * 2) + 0.004, max(0, sx * 2) - 0.004, 0.09, 0.872, 0.4995, "nogal", (0.2, 0.5, "bronce", sx)) for sx in (-0.375, 0.375)], 0.46)
     P.mueve_desde(m, (x, y, z), rz)
     ax, ay = _gira(x, y, 0.0, 0.265, rz)
     conjunto(P, "estacion_meseros", ax, ay, z + 0.92, rz=rz, var=var)
@@ -1044,6 +1057,7 @@ def escritorio(P, x=0, y=0, z=0, rz=0.0, largo=1.4, zona=None, mat="nogal", espe
             frente(P, xa, xb, 0.4908, zz - 0.002, zz + 0.002, "negro")
         jaladera(P, (xa + xb) / 2, 0.49, 0.66, largo=0.14)
     frente(P, -0.004, 0.004, 0.4908, 0.61, 0.71, "negro")
+    guarda(P, "escritorio", [("c", xa, xb, 0.616, 0.702, 0.4905, mat, (0.14, 0.66, "bronce")) for xa, xb in ((-h + 0.06, -0.004), (0.004, h - 0.06))], 0.46)
     for sx in (-1, 1):
         P.caja(sx * (h - 0.04) - 0.018, sx * (h - 0.04) + 0.018, 0.02, 0.055, 0.0, 0.71, "bronce", sin="zZ"); P.caja(sx * (h - 0.04) - 0.018, sx * (h - 0.04) + 0.018, 0.44, 0.475, 0.0, 0.71, "bronce", sin="zZ")
         P.caja(sx * (h - 0.04) - 0.010, sx * (h - 0.04) + 0.010, 0.055, 0.44, 0.10, 0.12, "bronce", sin="yY")
@@ -1056,9 +1070,9 @@ def escritorio(P, x=0, y=0, z=0, rz=0.0, largo=1.4, zona=None, mat="nogal", espe
         lampara_mesa(P, -h + 0.22, 0.18, 0.74, zona=zona, alto=0.42)
         P.bloque(h - 0.52, h - 0.22, 0.12, 0.34, 0.74, 0.752, "tela_arena", r=0.004, sin="z")
     if comoda:
-        silla_comoda(P, 0.10, 0.62, 0, rz=PI - 0.18)
+        silla_comoda(P, 0.10, 0.77, 0, rz=PI - 0.10, brazos=0.595)      # los brazos pasan por debajo de los cajones, y el respaldo queda atrás de donde llegan abiertos
     else:
-        silla(P, 0.12, 0.72, 0, rz=PI, mat=mat, cojin="tela_arena")
+        silla(P, 0.12, 0.78, 0, rz=PI, mat=mat, cojin="tela_arena")
     P.mueve_desde(m, (x, y, z), rz)
     if espejo_arriba:
         espejo(P, x, y, z + 1.05, z + 1.85, largo * 0.55, rz=rz, luz=True)
@@ -1077,6 +1091,7 @@ def closet(P, x, y, z, largo=1.8, rz=0.0, alto=2.35, fondo=0.58, mat="nogal", ve
     if xa > -h + 0.05:                                       # tramo cerrado: hojas con junta y jaladera larga
         P.caja(-h, xa, -f, 0.0, 0.06, alto, mat, sin="yz")
         n = max(1, round((xa + h) / 0.55))
+        guarda(P, "closet_puerta", [("i", -h + i * (xa + h) / n + 0.003, -h + (i + 1) * (xa + h) / n - 0.003, 0.075, alto - 0.012, 0.0006, mat, (0.42, 1.10, "bronce", -h + (i + 1) * (xa + h) / n - 0.045)) for i in range(n)], f - 0.02)
         for i in range(n):
             xb = -h + (i + 1) * (xa + h) / n
             frente(P, xb - 0.003, xb + 0.003, 0.0008, 0.07, alto - 0.01, "negro")
@@ -1095,6 +1110,7 @@ def closet(P, x, y, z, largo=1.8, rz=0.0, alto=2.35, fondo=0.58, mat="nogal", ve
         frente(P, xa + 0.004, h - e - 0.004, -0.0192, zz - 0.003, zz + 0.003, "negro")
     for zz in (0.245, 0.462):
         jaladera(P, (xa + h) / 2, -0.02, zz, largo=0.22)
+    guarda(P, "closet_cajon", [("c", xa + 0.004, h - e - 0.004, z0, z1, -0.0194, mat, (0.22, zj, "bronce", (xa + h) / 2)) for z0, z1, zj in ((0.299, 0.508, 0.462), (0.079, 0.291, 0.245))], f - 0.04)
     P.caja(-h + 0.02, h - 0.02, -f + 0.05, -0.05, 0.0, 0.06, "negro", sin="yzZ")
     if vestir is not None:
         conjunto(P, "closet_vestido", (xa + h - e) / 2, -f / 2, 0.52, var=vestir or None)
@@ -1114,6 +1130,7 @@ def minibar(P, x, y, z, rz=0.0, largo=0.86, vestir=""):
     for a, b, c, d in ((-h + 0.018, xr - 0.018, 0.085, 0.10), (-h + 0.018, xr - 0.018, 0.86, 0.875)):
         P.caja(a, b, f + 0.013, f + 0.017, c, d, "bronce", sin="y")
     jaladera(P, xr - 0.05, f + 0.014, 0.50, largo=0.34, parada=True)
+    guarda(P, "minibar", [("i", -h + 0.018, xr - 0.018, 0.085, 0.875, f + 0.014, "vidrio_oscuro", (0.34, 0.50, "bronce", xr - 0.05))], f - 0.03)
     P.caja(h - 0.02, h, 0.0, f, 0.07, 0.89, "nogal", sin="yzZ"); frente(P, xr, h - 0.02, 0.012, 0.07, 0.89, "madera_clara")
     for zz in (0.07, 0.36, 0.63):
         P.caja(xr, h - 0.02, 0.012, f - 0.02, zz, zz + 0.018, "nogal", sin="yxX")
@@ -1169,6 +1186,8 @@ def tocador_doble(P, x, y, z, rz=0.0, largo=2.0, zona="bano", espejo_alto=1.1, p
             frente(P, xa, xb, 0.5308, zz - 0.003, zz + 0.003, "negro")
         for zz in ((0.785, 0.565) if sencillo else (0.785, 0.640, 0.495)):
             jaladera(P, (xa + xb) / 2, 0.53, zz, largo=0.18)
+        guarda(P, f"tocador_{i % 2}" if sencillo else f"tocador_{i}", [("c", xa + 0.003, xb - 0.003, z0, z1, 0.5305, "nogal", (0.18, zj, "bronce"))
+               for z0, z1, zj in (((0.618, 0.832, 0.785), (0.403, 0.612, 0.565)) if sencillo else ((0.693, 0.832, 0.785), (0.548, 0.687, 0.640), (0.403, 0.542, 0.495)))], 0.50)
     for sx in (-1, 1):
         ovalin(P, sx * largo * 0.25, 0.315, 0.88, ancho=0.50 if largo >= 1.8 else 0.42, seg=24 if sencillo else 30)
     P.quad((h, 0.018, 0.886), (-h, 0.018, 0.886), (-h, 0.024, 0.880), (h, 0.024, 0.880), "blanco_laca")                    # silicón entre cubierta y salpicadero
@@ -1484,6 +1503,7 @@ def consola(P, x, y, z, rz=0.0, largo=1.6, mat="nogal", flores=True, lampara=Fal
     P.bloque(-h, h, 0.0, 0.38, 0.77, 0.80, mat, r=0.008, sin="y")
     P.caja(-h + 0.03, h - 0.03, 0.0, 0.36, 0.63, 0.77, mat, sin="yZ")
     frente(P, -0.003, 0.003, 0.3608, 0.63, 0.77, "negro")
+    guarda(P, "consola_entrada", [("c", min(0, s * (h - 0.03)) + 0.003, max(0, s * (h - 0.03)) - 0.003, 0.632, 0.768, 0.3605, mat, (0.16, 0.70, "bronce", s * h * 0.5)) for s in (-1, 1)], 0.34)
     for s in (-1, 1):
         jaladera(P, s * h * 0.5, 0.36, 0.70, largo=0.16)
         for yy in (0.04, 0.32):
@@ -1598,10 +1618,16 @@ def trio(vars_):
     return "|".join(vars_)
 
 
-def frentes(P, x0, x1, y, z0, z1, n, cajones=1, mat="nogal", tira="laton", parada=False):
-    """Frentes de mueble que ven a +Y: n hojas o columnas de `cajones`, con junta de sombra y jaladera."""
+def frentes(P, x0, x1, y, z0, z1, n, cajones=1, mat="nogal", tira="laton", parada=False, clase=None, fondo=0.5):
+    """Frentes de mueble que ven a +Y: n hojas o columnas de `cajones`, con junta de sombra y jaladera. `clase` = qué guardan
+    (ver `guarda`): con ella se pueden abrir; `fondo` = lo que hay libre detrás."""
     frente(P, x0, x1, y, z0, z1, mat)
     w = (x1 - x0) / n
+    if clase and parada:
+        guarda(P, clase, [("d" if i % 2 else "i", x0 + i * w + 0.003, x0 + (i + 1) * w - 0.003, z0, z1, y + 0.0005, mat, (0.18, z1 - 0.16, tira, x0 + (i + (0.10 if i % 2 else 0.90)) * w)) for i in range(n)], fondo)
+    elif clase:
+        guarda(P, clase, [("c", x0 + i * w + 0.003, x0 + (i + 1) * w - 0.003, z1 - (k + 1) * (z1 - z0) / cajones + 0.003, z1 - k * (z1 - z0) / cajones - 0.003, y + 0.0005, mat, (min(0.22, w * 0.45), z1 - k * (z1 - z0) / cajones - 0.055, tira))
+                          for i in range(n) for k in range(cajones)], fondo)
     for i in range(n):
         if i:
             frente(P, x0 + i * w - 0.003, x0 + i * w + 0.003, y + 0.0008, z0, z1, "negro")
@@ -1657,7 +1683,7 @@ def mesa_villa(P, x=0, y=0, z=0, largo=2.8, ancho=1.05, rz=0.0, sillas=3, mat="n
         P.caja(-h - 0.012, h + 0.012, -a - 0.012, a + 0.012, 0.735, 0.7415, "tela_blanca", sin="z")
         for f, u in ((frente, 1), (atras, -1)):
             f(P, -h - 0.012, h + 0.012, u * (a + 0.013), 0.46, 0.741, "tela_blanca")
-        derecha(P, h + 0.013, -a, a, 0.46, 0.741, "tela_blanca"); izquierda(P, -h - 0.013, -a, a, 0.46, 0.741, "tela_blanca")
+        derecha(P, h + 0.013, -a - 0.013, a + 0.013, 0.46, 0.741, "tela_blanca"); izquierda(P, -h - 0.013, -a - 0.013, a + 0.013, 0.46, 0.741, "tela_blanca")
     for sx in (-1, 1):
         c = sx * (h - 0.55)
         P.bloque(c - 0.05, c + 0.05, -a + 0.22, a - 0.22, 0.03, 0.70, mat, r=0.012, sin="Z")
@@ -1695,6 +1721,10 @@ def cocina_villa(P, x, y, z, C=None, rz=0.0, largo=5.9, alto=2.62, zona="cocina"
         jaladera(P, (-h + a) / 2 + s * 0.045, 0.662, 1.45, largo=0.72, mat="laton", parada=True)
     P.bloque(a + 0.004, b - 0.004, 0.64, 0.662, 0.105, 0.62, "nogal", r=0.004, sin="y"); jaladera(P, (a + b) / 2, 0.662, 0.55, largo=0.3, mat="laton")
     P.bloque(a + 0.004, b - 0.004, 0.64, 0.662, 1.86, alto - 0.004, "nogal", r=0.004, sin="y"); jaladera(P, (a + b) / 2, 0.662, 1.93, largo=0.3, mat="laton")
+    guarda(P, "cocina_fria", [("c", -h + 0.004, a - 0.004, z0, z1, 0.662, "nogal", (0.5, z1 - 0.07, "laton")) for z0, z1 in ((0.521, 0.934), (0.105, 0.515))], 0.58)
+    guarda(P, "cocina_horno", [("c", a + 0.004, b - 0.004, 0.105, 0.62, 0.662, "nogal", (0.3, 0.55, "laton"))], 0.58)
+    guarda(P, "cocina_alta", [("i", a + 0.004, b - 0.004, 1.86, alto - 0.004, 0.662, "nogal", (0.3, 1.93, "laton", (a + b) / 2))], 0.58)
+    guarda(P, "refrigerador", [("i", -h + 0.004, -h + 0.458, 0.94, alto - 0.004, 0.662, "nogal", (0.72, 1.45, "laton", (-h + a) / 2 - 0.045)), ("d", -h + 0.462, a - 0.004, 0.94, alto - 0.004, 0.662, "nogal", (0.72, 1.45, "laton", (-h + a) / 2 + 0.045))], 0.58)
     for z0, z1, panel in ((0.63, 1.22, 1.13), (1.24, 1.85, 1.76)):
         P.bloque(a + 0.03, b - 0.03, 0.64, 0.665, z0, z1, "vidrio_oscuro", r=0.006, sin="y")
         frente(P, a + 0.09, b - 0.09, 0.6658, z0 + 0.08, panel - 0.09, "luz_botellero" if z0 < 1 else "negro")
@@ -1705,8 +1735,8 @@ def cocina_villa(P, x, y, z, C=None, rz=0.0, largo=5.9, alto=2.62, zona="cocina"
     # Muebles bajos: cajones con junta; la cubierta deja el hueco de la tarja
     P.caja(b, h, 0.0, 0.60, 0.10, 0.90, "nogal", sin="yZx")
     cp, ct = b + 1.35, b + 2.66                                   # centros de parrilla y tarja
-    frentes(P, b + 0.004, cp - 0.46, 0.602, 0.105, 0.895, 2, 3); frentes(P, cp - 0.454, cp + 0.454, 0.602, 0.105, 0.895, 1, 2)
-    frentes(P, cp + 0.46, ct - 0.40, 0.602, 0.105, 0.895, 1, 3); frentes(P, ct - 0.394, ct + 0.394, 0.602, 0.105, 0.895, 2, 1, parada=True); frentes(P, ct + 0.40, h - 0.004, 0.602, 0.105, 0.895, 1, 3)
+    frentes(P, b + 0.004, cp - 0.46, 0.602, 0.105, 0.895, 2, 3, clase="cocina_prep"); frentes(P, cp - 0.454, cp + 0.454, 0.602, 0.105, 0.895, 1, 2, clase="cocina_fuego")
+    frentes(P, cp + 0.46, ct - 0.40, 0.602, 0.105, 0.895, 1, 3, clase="cocina_mesa"); frentes(P, ct - 0.394, ct + 0.394, 0.602, 0.105, 0.895, 2, 1, parada=True, clase="cocina_tarja"); frentes(P, ct + 0.40, h - 0.004, 0.602, 0.105, 0.895, 1, 3, clase="cocina_cafe")
     P.bloque(b, ct - 0.34, 0.0, 0.635, 0.90, 0.94, piedra, r=0.006, sin="yX"); P.bloque(ct + 0.34, h, 0.0, 0.635, 0.90, 0.94, piedra, r=0.006, sin="yx")
     P.caja(ct - 0.34, ct + 0.34, 0.0, 0.14, 0.90, 0.94, piedra, sin="yxX"); P.bloque(ct - 0.34, ct + 0.34, 0.53, 0.635, 0.90, 0.94, piedra, r=0.006, sin="xX")
     P.quad((ct - 0.34, 0.14, 0.72), (ct + 0.34, 0.14, 0.72), (ct + 0.34, 0.53, 0.72), (ct - 0.34, 0.53, 0.72), "acero")
@@ -1741,7 +1771,7 @@ def cocina_villa(P, x, y, z, C=None, rz=0.0, largo=5.9, alto=2.62, zona="cocina"
         P.bloque(x0, x1, iy0, iy1, 0.0, 0.902, piedra, r=0.008, sin="zZ")
     P.caja(ix0 + 0.05, ix1 - 0.05, iy0 + 0.03, iy1 - 0.30, 0.08, 0.90, "nogal", sin="xXzZ")
     frente(P, ix0 + 0.05, ix1 - 0.05, iy1 - 0.298, 0.08, 0.90, "lambrin")
-    g = P.inicio(); frentes(P, ix0 + 0.054, ix1 - 0.054, 0.0, 0.085, 0.895, 4, 2, mat="teca"); P.mueve_desde(g, (ix0 + ix1, iy0 + 0.028, 0), PI)
+    g = P.inicio(); frentes(P, ix0 + 0.054, ix1 - 0.054, 0.0, 0.085, 0.895, 4, 2, mat="teca", clase="cocina_isla", fondo=0.60); P.mueve_desde(g, (ix0 + ix1, iy0 + 0.028, 0), PI)
     P.caja(ix0 + 0.07, ix1 - 0.07, iy0 + 0.08, iy1 - 0.34, 0.0, 0.08, "negro", sin="zZ"); frente(P, ix0 + 0.06, ix1 - 0.06, iy1 - 0.296, 0.84, 0.86, "luz_indirecta")
     sombra(P, ix0, ix1, iy0, iy1, m=0.2)
     n = 4
@@ -1764,6 +1794,7 @@ def vitrina(P, x, y, z, rz=0.0, ancho=1.45, alto=2.55, C=None):
     h = ancho / 2
     P.caja(-h, h, 0.0, 0.42, 0.08, 0.86, "nogal", sin="yz"); frente(P, -h + 0.03, h - 0.03, 0.4215, 0.10, 0.84, "lambrin"); P.caja(-h + 0.03, h - 0.03, 0.0, 0.37, 0.0, 0.08, "negro", sin="yzZ")
     frente(P, -0.003, 0.003, 0.4222, 0.10, 0.84, "negro")
+    guarda(P, "vitrina", [("i" if s < 0 else "d", min(0, s * (h - 0.03)) + 0.003, max(0, s * (h - 0.03)) - 0.003, 0.10, 0.84, 0.422, "lambrin", (0.22, 0.60, "laton", s * 0.05)) for s in (-1, 1)], 0.40)
     for s in (-1, 1):
         jaladera(P, s * 0.05, 0.4215, 0.60, largo=0.22, mat="laton", parada=True)
     P.bloque(-h - 0.01, h + 0.01, 0.0, 0.44, 0.86, 0.89, "marmol_verde", r=0.006, sin="y")
@@ -1879,7 +1910,7 @@ def tocador_vanidad(P, x, y, z, rz=0.0, largo=1.2):
     h = largo / 2
     sombra(P, -h, h, 0.0, 0.42)
     P.bloque(-h, h, 0.0, 0.46, 0.735, 0.765, "nogal", r=0.008, sin="y"); P.caja(-h + 0.03, h - 0.03, 0.0, 0.43, 0.63, 0.735, "nogal", sin="yZ")
-    frentes(P, -h + 0.03, h - 0.03, 0.431, 0.635, 0.733, 2, 1)
+    frentes(P, -h + 0.03, h - 0.03, 0.431, 0.635, 0.733, 2, 1, clase="vanidad", fondo=0.40)
     for s in (-1, 1):
         for yy in (0.04, 0.40):
             P.caja(s * (h - 0.05) - 0.012, s * (h - 0.05) + 0.012, yy - 0.012, yy + 0.012, 0.0, 0.63, "laton", sin="zZ")
@@ -1899,7 +1930,7 @@ def asador(P, x, y, z, rz=0.0, largo=2.7, C=None, piedra="laja", conjuntos=True)
     P.caja(-h, h, -0.36, -0.30, 0.0, 0.86, piedra, sin="zZ")
     for x0, x1 in ((-h, -h + 0.14), (g0 + 0.96, g0 + 1.06), (h - 0.14, h)):
         P.caja(x0, x1, -0.30, 0.34, 0.0, 0.86, piedra, sin="zZy")
-    P.caja(g0 + 1.06, h - 0.14, -0.30, 0.32, 0.06, 0.86, "teca", sin="yxXzZ"); frentes(P, g0 + 1.062, h - 0.142, 0.321, 0.07, 0.85, 2, 1, mat="teca", tira="acero", parada=True)
+    P.caja(g0 + 1.06, h - 0.14, -0.30, 0.32, 0.06, 0.86, "teca", sin="yxXzZ"); frentes(P, g0 + 1.062, h - 0.142, 0.321, 0.07, 0.85, 2, 1, mat="teca", tira="acero", parada=True, clase="asador", fondo=0.58)
     for x0, x1, y0, y1 in ((-h - 0.03, g0, -0.39, 0.39), (g0 + 0.84, h + 0.03, -0.39, 0.39)):
         P.bloque(x0, x1, y0, y1, 0.86, 0.905, "piedra_oscura", r=0.008)
     P.caja(g0, g0 + 0.84, -0.39, -0.28, 0.86, 0.905, "piedra_oscura", sin="xX"); P.caja(g0, g0 + 0.84, 0.28, 0.39, 0.86, 0.905, "piedra_oscura", sin="xX")
@@ -2108,7 +2139,7 @@ def escritorio_direccion(P, x, y, z, rz=0.0, largo=2.2):
     for s in (-1, 1):
         a, b = sorted((s * (h - 0.06), s * (h - 0.56)))
         P.caja(a, b, -0.42, 0.42, 0.06, 0.715, "nogal", sin="zZ"); P.caja(a + 0.03, b - 0.03, -0.38, 0.38, 0.0, 0.06, "laton", sin="zZ")
-        g = P.inicio(); frentes(P, -0.25, 0.25, 0.0, 0.07, 0.71, 1, 3); P.mueve_desde(g, ((a + b) / 2, -0.421, 0), PI)
+        g = P.inicio(); frentes(P, -0.25, 0.25, 0.0, 0.07, 0.71, 1, 3, clase="direccion_izq" if s > 0 else "direccion_der", fondo=0.78); P.mueve_desde(g, ((a + b) / 2, -0.421, 0), PI)
     P.caja(-h + 0.56, h - 0.56, 0.30, 0.33, 0.20, 0.715, "lambrin", sin="xXz")
     P.cilindro(0, -0.92, 0.0, 0.05, 0.30, "laton", seg=16, r2=0.06); P.cilindro(0, -0.92, 0.05, 0.38, 0.03, "laton", seg=10, tapas=False)
     P.mullido(-0.29, 0.29, -1.20, -0.62, 0.37, 0.49, "cuero_miel", r=0.05, infla=0.015, n=(2, 2, 1)); P.mullido(-0.30, 0.30, -1.30, -1.14, 0.46, 1.10, "cuero_miel", r=0.055, infla=0.02, n=(2, 1, 2), rx=G(8), pivote=(0, -1.2, 0.46))
@@ -2143,7 +2174,7 @@ def isla_vestidor(P, x, y, z, rz=0.0, largo=1.7, ancho=0.75):
     sombra(P, -h, h, -a, a)
     P.caja(-h + 0.02, h - 0.02, -a + 0.02, a - 0.02, 0.07, 0.88, "nogal", sin="zZ"); P.caja(-h + 0.06, h - 0.06, -a + 0.06, a - 0.06, 0.0, 0.07, "negro", sin="zZ"); P.bloque(-h, h, -a, a, 0.88, 0.92, "marmol", r=0.008)
     for giro in (0.0, PI):
-        g = P.inicio(); frentes(P, -h + 0.02, h - 0.02, a - 0.018, 0.075, 0.875, 3, 4); P.mueve_desde(g, (0, 0, 0), giro)
+        g = P.inicio(); frentes(P, -h + 0.02, h - 0.02, a - 0.018, 0.075, 0.875, 3, 4, clase="vestidor_joyas" if giro == 0.0 else "vestidor_ropa", fondo=(ancho - 0.04) / 2 - 0.01); P.mueve_desde(g, (0, 0, 0), giro)
     conjunto(P, "villa_vestidor_isla", 0, 0, 0.92, var="A")
     P.mueve_desde(m, (x, y, z), rz)
 

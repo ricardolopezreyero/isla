@@ -7,6 +7,7 @@ mal=0
 corre() { echo; echo "── $1"; shift; "$@" || { echo "✗ FALLÓ"; mal=$((mal + 1)); }; }
 corre "El plano no tiene choques" python3 herramientas/mundo.py revisa
 corre "De cualquier lugar se llega a cualquier otro" node herramientas/pruebas/paseos.cjs
+corre "Los yates se recorren enteros a pie" node herramientas/pruebas/yates.cjs
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
 corre "Ninguna luz mira al cielo" node herramientas/pruebas/luces.cjs baja

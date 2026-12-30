@@ -417,6 +417,39 @@ function sombra(g, L) {                                            // mancha sua
   g.putImageData(im, 0, 0);
 }
 
+function tecaCubierta(g, L) {                                      // duelas de teca de 6 cm asoleadas y su calafate negro, a lo largo del barco
+  const n = 16, w = L / n;
+  for (let i = 0; i < n; i++) {
+    const v = 0.90 + azar() * 0.20; g.fillStyle = rgb(196 * v, 158 * v, 116 * v); g.fillRect(i * w, 0, w, L);
+    for (let k = 0; k < 70; k++) { g.fillStyle = azar() < 0.62 ? `rgba(104,70,40,${0.05 + azar() * 0.13})` : `rgba(240,214,176,${0.05 + azar() * 0.12})`; g.fillRect(i * w + azar() * w, 0, 0.6 + azar() * 1.6, L); }
+    g.fillStyle = 'rgb(38,34,31)'; g.fillRect(i * w, 0, w * 0.085, L);
+  }
+}
+function ventanalNoche(g, W, H) {                                  // lo que se adivina de noche tras el cristal ahumado: plafón encendido, cortinas, lámparas y muebles a contraluz
+  const f = g.createLinearGradient(0, 0, 0, H); for (const [p, c] of [[0, '#ffe2b0'], [0.10, '#d9ab6c'], [0.34, '#96693a'], [0.72, '#5a3b20'], [1, '#2a1a0e']]) f.addColorStop(p, c); g.fillStyle = f; g.fillRect(0, 0, W, H);
+  for (let x = 0; x < W; x += W / 8) { const q = g.createRadialGradient(x + W / 16, H * 0.02, 0, x + W / 16, H * 0.02, H * 0.55); q.addColorStop(0, 'rgba(255,232,190,0.85)'); q.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = q; g.fillRect(x, 0, W / 8, H); }      // focos del plafón
+  for (const x0 of [0.0, 0.47, 0.90]) for (let k = 0; k < 9; k++) { g.fillStyle = k % 2 ? 'rgba(255,226,178,0.34)' : 'rgba(70,42,20,0.42)'; g.fillRect((x0 + k * 0.011) * W, 0, 0.011 * W, H); }      // cortinas recogidas
+  for (const x of [0.22, 0.74]) { const q = g.createRadialGradient(x * W, H * 0.62, 0, x * W, H * 0.62, H * 0.42); q.addColorStop(0, 'rgba(255,214,150,0.95)'); q.addColorStop(1, 'rgba(255,196,120,0)'); g.fillStyle = q; g.fillRect((x - 0.12) * W, 0, 0.24 * W, H); g.fillStyle = '#fff0cf'; g.beginPath(); g.moveTo((x - 0.013) * W, H * 0.54); g.lineTo((x + 0.013) * W, H * 0.54); g.lineTo((x + 0.021) * W, H * 0.71); g.lineTo((x - 0.021) * W, H * 0.71); g.fill(); }
+  g.fillStyle = 'rgba(16,9,5,0.88)'; for (const [x, y, w] of [[0.12, 0.86, 0.08], [0.27, 0.80, 0.17], [0.60, 0.84, 0.10], [0.79, 0.80, 0.09]]) g.fillRect(x * W, y * H, w * W, H);      // respaldos
+  for (const x of [0, 0.25, 0.5, 0.75]) { g.fillStyle = 'rgb(9,7,6)'; g.fillRect(x * W - 2, 0, 5, H); }      // montantes
+}
+function resplandor(g, L) {                                        // luz bajo el agua: intensa junto al casco y que se deshace en lo hondo
+  const q = g.createRadialGradient(L / 2, L / 2, 0, L / 2, L / 2, L / 2); g.fillStyle = '#000'; g.fillRect(0, 0, L, L);
+  for (const [r, v] of [[0, 255], [0.18, 190], [0.42, 84], [0.72, 20], [1, 0]]) q.addColorStop(r, rgb(v, v, v)); g.fillStyle = q; g.fillRect(0, 0, L, L);
+}
+function pantallasPuente(g, W, H) {                                // cuatro pantallas: carta náutica, radar, máquinas y rumbo
+  const w = W / 4, c = (x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 6.3); g.stroke(); }; g.fillStyle = 'rgb(4,10,16)'; g.fillRect(0, 0, W, H);
+  g.fillStyle = 'rgb(20,74,104)'; g.fillRect(4, 4, w - 8, H - 8); g.fillStyle = 'rgb(214,190,120)'; g.beginPath(); g.ellipse(w * 0.62, H * 0.36, w * 0.24, H * 0.20, 0.5, 0, 6.3); g.fill(); g.fillStyle = 'rgb(96,140,88)'; g.beginPath(); g.ellipse(w * 0.62, H * 0.35, w * 0.17, H * 0.13, 0.5, 0, 6.3); g.fill();
+  g.strokeStyle = 'rgba(170,220,235,0.55)'; g.lineWidth = 1.4; for (const k of [1.35, 1.75, 2.2]) { g.beginPath(); g.ellipse(w * 0.62, H * 0.36, w * 0.24 * k, H * 0.20 * k, 0.5, 0, 6.3); g.stroke(); }
+  g.strokeStyle = 'rgb(255,96,80)'; g.lineWidth = 3; g.beginPath(); g.moveTo(w * 0.12, H * 0.88); g.lineTo(w * 0.24, H * 0.62); g.lineTo(w * 0.34, H * 0.50); g.stroke();
+  g.fillStyle = 'rgb(3,20,14)'; g.fillRect(w + 4, 4, w - 8, H - 8); g.strokeStyle = 'rgba(70,235,150,0.65)'; g.lineWidth = 1.6; for (const r of [0.14, 0.28, 0.42]) c(w * 1.5, H / 2, H * r);
+  const q = g.createLinearGradient(w * 1.5, H / 2, w * 1.8, H * 0.2); q.addColorStop(0, 'rgba(90,255,170,0.75)'); q.addColorStop(1, 'rgba(90,255,170,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(w * 1.5, H / 2); g.arc(w * 1.5, H / 2, H * 0.42, -1.1, -0.45); g.fill();
+  g.fillStyle = 'rgb(150,255,190)'; for (let k = 0; k < 9; k++) { const a = azar() * 6.3, r = H * (0.12 + azar() * 0.28); g.beginPath(); g.arc(w * 1.5 + Math.cos(a) * r, H / 2 + Math.sin(a) * r, 2 + azar() * 4, 0, 6.3); g.fill(); }
+  for (const [x, y, v, k] of [[2.27, 0.33, 0.70, '90,220,255'], [2.73, 0.33, 0.70, '90,220,255'], [2.27, 0.78, 0.45, '255,196,90'], [2.73, 0.78, 0.55, '255,196,90']]) { g.lineWidth = 7; g.strokeStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.arc(w * x, H * y, H * 0.155, 2.4, 7.0); g.stroke(); g.strokeStyle = `rgb(${k})`; g.beginPath(); g.arc(w * x, H * y, H * 0.155, 2.4, 2.4 + 4.6 * v); g.stroke(); g.fillStyle = '#fff'; g.font = `600 ${H * 0.10}px sans-serif`; g.textAlign = 'center'; g.fillText(`${Math.round(v * 100)}`, w * x, H * y + H * 0.035); }
+  g.strokeStyle = 'rgba(235,240,245,0.8)'; g.lineWidth = 2; c(w * 3.5, H / 2, H * 0.36); for (let k = 0; k < 36; k++) { const a = k * Math.PI / 18, r = k % 9 ? 0.33 : 0.28; g.beginPath(); g.moveTo(w * 3.5 + Math.cos(a) * H * 0.36, H / 2 + Math.sin(a) * H * 0.36); g.lineTo(w * 3.5 + Math.cos(a) * H * r, H / 2 + Math.sin(a) * H * r); g.stroke(); }
+  g.fillStyle = 'rgb(255,120,90)'; g.beginPath(); g.moveTo(w * 3.5, H * 0.24); g.lineTo(w * 3.5 - 9, H * 0.52); g.lineTo(w * 3.5 + 9, H * 0.52); g.fill(); g.fillStyle = '#fff'; g.font = `600 ${H * 0.12}px sans-serif`; g.fillText('140°', w * 3.5, H * 0.70);
+}
+
 const T = {};      // texturas compartidas (se crean una sola vez, bajo demanda)
 const t = (k, f) => (T[k] ??= f());
 
@@ -610,6 +643,16 @@ const RECETAS = {
   laton: () => S({ color: col(0.86, 0.64, 0.30), metalness: 1, roughness: 0.26, side: THREE.DoubleSide }),
   casco: () => S({ color: col(0.94, 0.94, 0.93), roughness: 0.18, metalness: 0.1, envMapIntensity: 1.4 }),
   casco_azul: () => S({ color: col(0.03, 0.07, 0.16), roughness: 0.2, metalness: 0.2, envMapIntensity: 1.4 }),
+  // Yates: cascos, cubierta de teca calafateada, ventanal que de día refleja y de noche se entibia, y sus luces
+  casco_perla: () => S({ color: col(0.80, 0.72, 0.60), roughness: 0.22, metalness: 0.35, envMapIntensity: 1.4 }),
+  casco_grafito: () => S({ color: col(0.060, 0.064, 0.072), roughness: 0.2, metalness: 0.35, envMapIntensity: 1.5 }),
+  teca_cubierta: () => S({ color: col(1, 1, 1), map: t('teca_cubierta', () => pinta(CHICO ? 512 : 1024, 0.96, tecaCubierta)), roughness: 0.72, envMapIntensity: 0.8 }),
+  vidrio_yate: () => { const m = luz('vidrio_yate', col(0.050, 0.056, 0.060), col(1.0, 0.86, 0.70), 0.0, 0.62, { metalness: 0.55, roughness: 0.06, envMapIntensity: 1.5, emissiveMap: t('ventanal_noche', () => pinta([CHICO ? 512 : 1024, 192], 1, ventanalNoche, true, true)) }, 'int', 0.30); m.userData.pasaLuz = true; return m; },
+  vidrio_interior: () => S({ color: col(0.62, 0.74, 0.76), metalness: 1, roughness: 0.04, transparent: true, opacity: 0.13, depthWrite: false, envMapIntensity: 1.2, side: THREE.DoubleSide }),
+  moqueta: () => tela(col(0.50, 0.455, 0.385), { roughness: 1 }),
+  luz_cortesia: () => luz('luz_cortesia', col(0.90, 0.86, 0.78), CALIDO, 0.0, 2.6),
+  luz_submarina: () => { const m = suma('luz_submarina', t('resplandor', () => pinta(128, 1, resplandor, true, true)), 1.5); m.emissive.copy(col(0.05, 0.80, 0.86)); m.userData.orden = 3; return m; },
+  pantalla_puente: () => { const tx = t('pantallas_puente', () => pinta([1024, 256], 1, pantallasPuente, true, true)); return luz('pantalla_puente', col(0.05, 0.05, 0.05), col(1, 1, 1), 0.75, 0.62, { emissiveMap: tx, roughness: 0.15 }); },
   ceramica: () => S({ color: col(0.95, 0.95, 0.94), roughness: 0.12, side: THREE.DoubleSide }),
   // Telas y plantas
   tela_blanca: () => tela(col(0.93, 0.92, 0.89)),
@@ -749,6 +792,19 @@ function mimbre(g, L) {
   g.fillStyle = gris(150); g.fillRect(0, 0, L, L);
   for (let j = 0; j < L; j += 8) for (let i = 0; i < L; i += 8) { const v = 200 + azar() * 55; g.fillStyle = gris(v); if (((i + j) / 8) % 2) g.fillRect(i, j + 1, 8, 6); else g.fillRect(i + 1, j, 6, 8); g.fillStyle = gris(40, 0.5); g.fillRect(i, j, 1.5, 1.5); }
 }
+function hiloSeda(g, L) {                                          // satén: hilos paralelos finísimos, apenas distintos entre sí
+  g.fillStyle = gris(236); g.fillRect(0, 0, L, L); for (let i = 0; i < L; i++) { g.fillStyle = gris(azar() < 0.5 ? 190 : 255, 0.12 + azar() * 0.16); g.fillRect(0, i, L, 1); }
+}
+function pelusa(g, L) {                                            // terciopelo: pelo corto peinado a mano, con manchas suaves
+  g.fillStyle = gris(214); g.fillRect(0, 0, L, L);
+  for (let i = 0; i < 60; i++) { const x = azar() * L, y = azar() * L, r = 14 + azar() * 30, v = azar() < 0.5 ? 176 : 250; for (const dx of [-L, 0, L]) for (const dy of [-L, 0, L]) { const h = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, r); h.addColorStop(0, gris(v, 0.16)); h.addColorStop(1, gris(v, 0)); g.fillStyle = h; g.fillRect(x + dx - r, y + dy - r, 2 * r, 2 * r); } }
+  for (let i = 0; i < 9000; i++) { g.fillStyle = gris(azar() < 0.5 ? 150 : 255, 0.16); g.fillRect(azar() * L, azar() * L, 1, 1 + azar() * 2); }
+}
+/** Las tramas que comparte el material de los cajones (objetos/tesoro.js): `m` metros por repetición, `relieve` en metros, `tinta` cuánto oscurece. */
+export const TRAMAS = [{ nombre: 'tejido', f: tejidoFino, m: 0.05, relieve: 0.00016, tinta: 0.9 }, { nombre: 'rizo', f: rizo, m: 0.06, relieve: 0.0008, tinta: 0.9 }, { nombre: 'cuero', f: granoCuero, m: 0.07, relieve: 0.00022, tinta: 0.8 },
+  { nombre: 'veta', f: vetaClara, m: 0.16, relieve: 0.00006, tinta: 1 }, { nombre: 'mimbre', f: mimbre, m: 0.045, relieve: 0.0007, tinta: 1 }, { nombre: 'poros', f: poros, m: 0.08, relieve: 0.0003, tinta: 0.8 },
+  { nombre: 'seda', f: hiloSeda, m: 0.03, relieve: 0.00002, tinta: 0.6 }, { nombre: 'terciopelo', f: pelusa, m: 0.09, relieve: 0.00012, tinta: 1 }];
+export function lienzoTrama(f, L) { const cv = document.createElement('canvas'); cv.width = cv.height = L; const g = cv.getContext('2d', { willReadFrequently: true }); semilla = 7 + f.name.length * 977; f(g, L); return g.getImageData(0, 0, L, L).data; }
 /** Cristal barato y creíble: casi invisible de frente, brillante y más opaco en el canto (como el vidrio de verdad). */
 function conCanto(m, fuerza = 0.85, potencia = 2.4) {
   m.onBeforeCompile = sh => {
@@ -775,6 +831,9 @@ Object.assign(RECETAS, {
   plata: () => S({ color: col(0.95, 0.93, 0.88), metalness: 0.85, roughness: 0.24, envMapIntensity: 0.95, side: THREE.DoubleSide }),
   cobre: () => S({ color: col(0.86, 0.50, 0.34), metalness: 0.8, roughness: 0.28, envMapIntensity: 0.8, side: THREE.DoubleSide }),
   hierro: () => S({ color: col(0.045, 0.045, 0.05), metalness: 0.55, roughness: 0.62, side: THREE.DoubleSide }),
+  metal: () => vc({ metalness: 1, roughness: 0.2, side: THREE.DoubleSide }),
+  seda: () => vc({ roughness: 0.34, map: fina('hilo_seda', hiloSeda, 0.03), side: THREE.DoubleSide }),
+  terciopelo: () => vc({ roughness: 0.96, map: fina('pelusa', pelusa, 0.09), side: THREE.DoubleSide }),
   textil: () => vc({ roughness: 0.95, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), bumpMap: fina('tejido_fino', tejidoFino, 0.05), bumpScale: 0.5 }),
   lino_cama: () => { const r = CHICO ? 256 : 512; return vc({ roughness: 0.93, side: THREE.DoubleSide, map: fina('tejido_fino', tejidoFino, 0.05), normalMap: t('arrugas', () => arrugas(r, 0.85)), normalScale: new THREE.Vector2(1, 1) }); },
   rizo: () => vc({ roughness: 1, side: THREE.DoubleSide, map: fina('rizo', rizo, 0.06), bumpMap: fina('rizo', rizo, 0.06), bumpScale: 1.6 }),

@@ -7,6 +7,7 @@
 // `emisores()` le dice a la capa de sonido dónde está cada animal que canta, para que el canto salga de ahí.
 import * as THREE from 'three';
 import { D } from '../nucleo/datos.js';
+import { respira } from '../nucleo/carga.js';
 import { habitat } from './habitat.js';
 import { secciones, SECCIONES } from './secciones.js';
 import { volario } from './plumas.js';
@@ -22,7 +23,7 @@ const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)
 
 export async function monta(mundo) {
   const { escena, amb, calidad } = mundo, cual = calidad.nombre, K = { alta: 1, media: 0.75, baja: 0.5 }[cual] ?? 0.75;
-  const [H, V] = await Promise.all([habitat(mundo), volario(mundo, { alta: 270, media: 210, baja: 150 }[cual] ?? 210)]), S = secciones(H, D);
+  const [H, V] = await Promise.all([habitat(mundo), volario(mundo, { alta: 270, media: 210, baja: 150 }[cual] ?? 210)]); await respira(); const S = secciones(H, D); await respira();
   const mar = await creaMariposas(mundo, H, S), cielo = creaAves(mundo, H, V, K), paj = await creaPajaritos(mundo, H, V, K), col = creaColibries(mundo, H, V, S, { alta: 6, media: 5, baja: 3 }[cual] ?? 5), buh = creaBuhos(mundo, H, V), luc = creaLuciernagas(mundo, H, { alta: 1, media: 0.7, baja: 0.42 }[cual] ?? 0.7);
   const grupo = new THREE.Group(); grupo.name = 'fauna'; grupo.add(V.lote, mar.obj, mar.agua, luc.obj); escena.add(grupo); await Promise.all([V.listo(), mar.lista()]);
   let lista = [], espera = 0, retrato = null;

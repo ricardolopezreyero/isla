@@ -39,16 +39,18 @@ const _y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _e = new THR
 class LoteUnido {
   constructor(mundo, nombreMat) { this.mundo = mundo; this.escena = mundo.escena; this.nombre = nombreMat; this.mat = material(nombreMat); this.malla = null; this.vivas = 0; this.v = 0; this.k = 0; }
   geometria(geo) {
-    const nv = geo.attributes.position.count, nk = geo.index.count;
-    if (!this.malla) {
+    const nv = geo.attributes.position.count, nk = geo.index.count, nueva = !this.malla;
+    if (nueva) {
       this.malla = new THREE.BatchedMesh(256, Math.max(8192, nv * 2), Math.max(24576, nk * 2), this.mat);
       Object.assign(this.malla, { name: 'objetos:' + this.nombre, frustumCulled: false, perObjectFrustumCulled: true, sortObjects: false, castShadow: false, receiveShadow: true });
-      const m = this.malla; m.visible = false; this.escena.add(m); this.mundo.estrena(m).then(() => { m.visible = true; });
+      this.malla.visible = false; this.escena.add(this.malla);
     } else if (this.v + nv > this.malla._maxVertexCount || this.k + nk > this.malla._maxIndexCount) {
       this.malla.setGeometrySize(Math.max(this.malla._maxVertexCount * 2, this.v + nv), Math.max(this.malla._maxIndexCount * 2, this.k + nk));
     }
     this.v += nv; this.k += nk;
-    return this.malla.addGeometry(geo);
+    const gid = this.malla.addGeometry(geo);
+    if (nueva) { const m = this.malla; this.mundo.estrena(m).then(() => { m.visible = true; }); }   // ya con sus atributos: vacía, se prepararía otro programa y el bueno nacería en frío
+    return gid;
   }
   pon(gid, m) {
     if (this.vivas + 1 > this.malla.maxInstanceCount) this.malla.setInstanceCount(this.malla.maxInstanceCount * 2);
@@ -97,7 +99,7 @@ export async function monta(mundo) {
   const activos = new Set();
   const faltan = new Set();            // ids que alguna ancla pide y la fábrica no tiene (se avisa una vez)
   const parcelas = [];                 // una por edificio con anclas: { p, k, plantilla, vivos: Map(ancla → objeto) }
-  let total = 0, radioMax = 0, sucio = true, turno = 0, trisActivos = 0;
+  let total = 0, radioMax = 0, sucio = true, turno = 0, trisActivos = 0, luego = false;
 
   function infoDe(id) {
     const info = indice[id];
@@ -109,7 +111,7 @@ export async function monta(mundo) {
   const frenteEn = (q, a) => { const g = (q.rz || 0) * Math.PI / 180; return -(a.x - q.x) * Math.sin(g) + (a.y - q.y) * Math.cos(g); };
 
   /** Lista de anclas de un modelo lista para recorrerse: posición local, radio y a qué cuarto pertenece. */
-  function plantillaDe(anclas) {
+  function plantillaDe(anclas, barco) {
     const cuartos = anclas.cuarto, lista = [];
     let radio = 0, alcance = 0;
     for (const a of anclas.conjunto) {
@@ -120,19 +122,19 @@ export async function monta(mundo) {
       let fuera = false, balcon = false;                        // ¿se ve desde fuera del cuarto? (puerta o terraza)
       if (q) { balcon = frenteEn(q, a) > q.y1 - 2.1; fuera = balcon || /^(placa|puerta|pasillo)_/.test(a.id); }
       const r = oculto ? 0 : info.radio * nivel.radio;
-      lista.push({ a, info, c, oculto, piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
+      lista.push({ a, info, c, oculto, menudo: !!barco && !/^yate_(nombre|tapete|bienvenida)|salvavidas/.test(a.id), piso: q ? q.z : 0, fuera, balcon, r2: r * r, dentro2: info.esencial ? r * r : Math.min(r, 6.5) ** 2 });
       if (!oculto) radio = Math.max(radio, Math.hypot(a.x, a.y) + r * 1.12); else alcance = Math.max(alcance, Math.hypot(a.x, a.y));
     }
-    return { cuartos, lista, radio, alcance: Math.max(radio, alcance) };
+    return { cuartos, lista, radio, barco, alcance: Math.max(radio, alcance) };
   }
-  /** Qué variante le toca a la ancla `i` de un edificio. */
-  const varianteDe = (par, i) => { const { a, info } = par.plantilla.lista[i], vs = info.variantes; return vs.includes(a.var) ? a.var : vs[(par.k * 7 + i * 13 + (i >> 2)) % vs.length]; };
+  /** Qué variante le toca a la ancla `i` de un edificio («pieza» = la letra que esa pieza trae en data/mundo.json: el nombre de cada yate). */
+  const varianteDe = (par, i) => { const { a, info } = par.plantilla.lista[i], vs = info.variantes, v = a.var === 'pieza' ? par.p.letra : a.var; return vs.includes(v) ? v : vs[(par.k * 7 + i * 13 + (i >> 2)) % vs.length]; };
   const matrizEn = (par, a) => new THREE.Matrix4().compose(_e.set(a.x, a.z, -a.y).clone(), _q.setFromAxisAngle(_y, THREE.MathUtils.degToRad(a.rz || 0)), _e.setScalar(a.esc || 1)).premultiply(par.m);
   /** El objeto de una ancla concreta: se crea al acercarse y se olvida al alejarse. */
   function nace(par, i) {
     const { a, info } = par.plantilla.lista[i], v = varianteDe(par, i);
     const m = matrizEn(par, a);
-    const it = { clave: par.refs?.get(i)?.puesta || `${a.id}.${v}`, m, tris: info.tris?.[v] || 0, manijas: null, turno: -1, pri: 0, par, i };
+    const it = { clave: par.refs?.get(i)?.puesta || `${a.id}.${v}`, m, tris: info.tris?.[v] || 0, tarde: info.tarde, manijas: null, turno: -1, pri: 0, par, i };
     par.vivos.set(i, it);
     return it;
   }
@@ -147,7 +149,7 @@ export async function monta(mundo) {
       const v = vs.includes(a.var) ? a.var : vs[Math.abs(Math.floor(a.pos.x * 7.31 + a.pos.z * 13.7 + a.pos.y * 3.1)) % vs.length];
       const m = new THREE.Matrix4().compose(a.pos, _q.setFromAxisAngle(_y, -THREE.MathUtils.degToRad(a.rumbo || 0)), _e.setScalar(a.esc || 1));
       const r = info.radio * nivel.radio * (a.esc || 1);
-      const it = { clave: `${a.id}.${v}`, pos: a.pos, m, r2: r * r, tris: info.tris?.[v] || 0, manijas: null, turno: -1, pri: 0 };
+      const it = { clave: `${a.id}.${v}`, pos: a.pos, m, r2: r * r, tris: info.tris?.[v] || 0, tarde: info.tarde, manijas: null, turno: -1, pri: 0 };
       const k = `${Math.floor(a.pos.x / CELDA)},${Math.floor(a.pos.z / CELDA)}`;
       if (!rejilla.has(k)) rejilla.set(k, []);
       rejilla.get(k).push(it); nuevas.push(it);
@@ -185,6 +187,7 @@ export async function monta(mundo) {
     return mo;
   }
   function coloca(it) {
+    if (it.tarde && !window.__listo) { luego = true; return false; }   // lo pesado de junto a la llegada se baja ya adentro
     const mo = modelo(it.clave);
     if (!mo.listo) return false;
     it.manijas = mo.partes.map(p => p.lote.pon(p.gid, it.m));
@@ -288,7 +291,7 @@ export async function monta(mundo) {
     };
   }
 
-  const candidatos = [], _l = {};
+  const candidatos = [], _l = {}, MENUDO2 = 12 * 12;
   function revisa(cam) {
     turno++; candidatos.length = 0;
     const c0x = Math.floor((cam.x - radioMax) / CELDA), c1x = Math.floor((cam.x + radioMax) / CELDA), c0z = Math.floor((cam.z - radioMax) / CELDA), c1z = Math.floor((cam.z + radioMax) / CELDA);
@@ -301,9 +304,10 @@ export async function monta(mundo) {
       }
     }
     for (const par of parcelas) {
-      const { lista, cuartos, radio } = par.plantilla, l = aLocal(par.p, cam, _l);
+      const { lista, cuartos, radio, barco: B } = par.plantilla, l = aLocal(par.p, cam, _l);
       if (l.x * l.x + l.y * l.y > radio * radio) continue;
       const aqui = cuartoEn(cuartos, l), enTerraza = aqui >= 0 && frenteEn(cuartos[aqui], l) > cuartos[aqui].y1 - 2.1;
+      const desdeElMuelle = !!B && (l.x < B[0] || l.x > B[3] || l.y < B[1] || l.y > B[4]);        // sin subir al yate: su letrero y lo grande, sí; copas y cojines, sólo de cerca
       for (let i = 0; i < lista.length; i++) {
         const t = lista[i], a = t.a;
         if (t.oculto) continue;
@@ -316,6 +320,7 @@ export async function monta(mundo) {
           if (dz < -0.5 || dz > 3.1) continue;
           if (!t.fuera) r2 = frenteEn(cuartos[t.c], l) < cuartos[t.c].y0 ? Math.min(t.dentro2, 30) : t.dentro2;   // desde el pasillo sólo se asoma el recibidor
         }
+        if (desdeElMuelle && t.menudo) r2 = Math.min(r2, MENUDO2);
         const dx = a.x - l.x, dy = a.y - l.y, dz = a.z - l.z, d2 = dx * dx + dy * dy + dz * dz;
         let it = par.vivos.get(i);
         if (d2 >= r2 * (it?.manijas ? 1.25 : 1)) continue;
@@ -341,7 +346,7 @@ export async function monta(mundo) {
     D.piezas.forEach((p, k) => {
       const mo = modeloDe(p), anclas = idx[mo]?.anclas;
       if (!anclas?.conjunto?.length) return;
-      if (!plantillas.has(mo)) plantillas.set(mo, plantillaDe(anclas));
+      if (!plantillas.has(mo)) plantillas.set(mo, plantillaDe(anclas, /^yate/.test(mo) ? idx[mo].caja : null));
       const plantilla = plantillas.get(mo);
       parcelas.push({ p, k, plantilla, m: matrizDe(p.e, p.n, p.h, p.mira), vivos: new Map() });
       total += plantilla.lista.reduce((n, t) => n + !t.oculto, 0);
@@ -365,6 +370,7 @@ export async function monta(mundo) {
       if (espera > 0) return;
       espera = 0.3;
       const cam = mundo.camara.position;
+      if (luego && window.__listo) { luego = false; sucio = true; }
       if (!sucio && cam.distanceToSquared(ultima) < 0.36) return;
       ultima.copy(cam); sucio = false;
       const t0 = performance.now();

@@ -248,30 +248,21 @@ def canelo(s):
     return c, ala(s, K(a), K(a), ["#3f6a44", "#378048", "#3a8c4c"], 0), ala(s + 1, K("#6a5f58"), K("#70655e"), ["#c08a58", "#c98f5c"], 0), cola(s, lambda t: grad("#c0601f", "#6e4a20", .62, .95)), cola(s + 1, K("#cf7a34")), parches("#120d0c", .75, None, "#1c1818", "#b07a48")
 
 
-def _disco(c, col, borde, cu=.755, ru=.115, rv=.36, barra=None, ceja=None):
-    """Disco de la cara: un plato por ojo, a los dos lados de la línea del frente (v = 1)."""
-    d = np.hypot((c.u - cu) / ru, (c.v - .80) / rv); m = 1 - sm(.90, 1.02, d); c.C = c.C * (1 - m[..., None]) + h(col) * m[..., None]; an = np.arctan2((c.v - .80) / rv, (c.u - cu) / ru); fi = .5 + .5 * np.sin(an * 46 + ruido(c.r, c.H, c.W, 30, 30) * 2); c.C *= (1 - m * .20 * fi * sm(.2, .8, d))[..., None]
-    if barra: c.pon(m * (1 - sm(.18, .42, np.abs(d - np.floor(d / .26) * .26 - .13) / .13)), barra, .45)
-    c.pon(np.exp(-((d - 1.0) / .085)**2), borde, .95); c.pon(1 - sm(.24, .36, d), "#1a1411", .85)
-    if ceja: c.pon(np.exp(-((c.u - (cu + .030 + .16 * np.abs(c.v - .98))) / .017)**2) * sm(.60, .70, c.v), ceja, .95)
-    return c
-
-
+# Los búhos: aquí el torso y las alas; la cara, la nuca, los ojos y las plumas sueltas, en caras_buho.py. En su torso, u va de abajo hacia arriba.
 def cornudo(s):
-    c = Cuerpo("#8b6c4c", s); r = ruido(c.r, c.H, c.W, 26, 9); c.pon(sm(.0, .5, r) * c.z(.0, .66, .0, .55, .05), "#3a2a1e", .8); c.pon(sm(.1, .6, ruido(c.r, c.H, c.W, 14, 8)) * c.z(.0, .66, .0, .6, .05), "#cdb796", .55); vi = c.z(.0, .56, .52, 1.1, .05); c.pon(vi, "#d2b78f"); c.barras(vi, "#3d2c20", 30, 5, .85, .34); c.pon(c.z(.555, .610, .60, 1.1, .015), "#f6f0e2"); c.pon(c.m(.46, 1.0, .07, .5), "#3d2c20", .35); c.plumas(.22, 22, 12, "#e6d6ba", .15, 1.)
-    c.pon(c.z(.60, 1.1, .0, .5, .03) * sm(-.1, .5, ruido(c.r, c.H, c.W, 16, 7)), "#33251b", .7); _disco(c, "#b8793f", "#1c1410", ceja="#efe4cc"); b = lambda t: barrada("#9a7a55", "#3a2a1e", 7, .85, .42)
+    c = Cuerpo("#8b6c4c", s); r = ruido(c.r, c.H, c.W, 26, 9); c.pon(sm(.0, .5, r) * c.z(.0, .66, .0, .55, .05), "#3a2a1e", .8); c.pon(sm(.1, .6, ruido(c.r, c.H, c.W, 14, 8)) * c.z(.0, .66, .0, .6, .05), "#cdb796", .55); vi = c.z(-.1, 1.1, .50, 1.1, .05); c.pon(vi, "#d2b78f"); c.barras(vi, "#3d2c20", 30, 5, .85, .34); c.pon(c.m(.46, 1.0, .07, .5), "#3d2c20", .35); c.plumas(.22, 22, 12, "#e6d6ba", .15, 1.)
+    b = lambda t: barrada("#9a7a55", "#3a2a1e", 7, .85, .42)
     return c, ala(s, b, b, [barrada("#8b6c4c", "#33251b", 3, .8, .4, "#e9dcc2"), barrada("#7d6044", "#33251b", 2, .8, .4), "#6b5138", "#5c4530"], .5), ala(s + 1, lambda t: barrada("#d6c09a", "#5a4430", 7, .7, .35), lambda t: barrada("#dcc8a4", "#6a523a", 7, .6, .35), [barrada("#e0cda8", "#5a4430", 2, .6), "#dcc49a"], .5), cola(s, K(barrada("#9a7a55", "#3a2a1e", 7, .85, .42, "#d9c8a6"))), cola(s + 1, K(barrada("#d6c09a", "#5a4430", 7, .7, .35))), parches("#f7c21a", .50, "#120d0b", "#cdb48a", "#a8794a", "#2a2624", "#3a2a1e", "#efe4cc")
 
 
 def anteojos(s):
-    c = Cuerpo("#4a3322", s); c.plumas(.30, 22, 12, "#7a5c3e", .25, 1.); vi = c.z(.0, .53, .52, 1.1, .03); c.pon(vi, "#efc988"); c.plumas(.08, 22, 12, hasta=1.); c.pon(c.z(.53, .60, .50, 1.1, .015), "#3c281a"); c.pon(c.z(.605, .640, .56, 1.1, .010), "#fbf6ea"); _disco(c, "#3b281b", "#2c1d13", ceja="#fdf9ee"); d = np.hypot((c.u - .755) / .115, (c.v - .80) / .36); c.pon(np.exp(-((d - .92) / .10)**2) * sm(.80, .93, c.v), "#fdf9ee", .95); b = lambda t: barrada("#5c432d", "#2c1d13", 6, .7, .4)
+    c = Cuerpo("#4a3322", s); c.plumas(.30, 22, 12, "#7a5c3e", .25, 1.); vi = c.z(-.1, 1.1, .50, 1.1, .03); c.pon(vi, "#efc988"); c.plumas(.08, 22, 12, hasta=1.); c.pon(c.z(.70, 1.1, -.1, 1.1, .03), "#3c281a"); b = lambda t: barrada("#5c432d", "#2c1d13", 6, .7, .4)
     return c, ala(s, b, b, ["#4f3826", "#4a3423", "#442f20"], .5), ala(s + 1, lambda t: barrada("#d6b27a", "#6a4c32", 6, .7, .35), lambda t: barrada("#dcb980", "#7a5a3c", 6, .6, .35), ["#e6c288", "#ecc68a"], .5), cola(s, K(barrada("#5c432d", "#c0a078", 6, .6, .2))), cola(s + 1, K(barrada("#c9a672", "#5c432d", 6, .7, .35))), parches("#ffa01e", .52, "#120d0b", "#d9c19a", "#5a4230", "#d9d2a8", "#4a3322", "#fdf9ee")
 
 
 def bajeno(s):
-    c = Cuerpo("#8a5a34", s); c.plumas(.20, 20, 12, "#b98654", .2, 1.); vi = c.z(.0, .56, .54, 1.1, .03); c.pon(vi, "#f6efe2"); c.rayas(vi, "#7a4c2b", 13, 9, .92, .42); c.pon(c.z(.52, .565, .55, 1.1, .015), "#8a5a34"); c.pon(c.z(.570, .61, .62, 1.1, .015), "#faf5ea")
-    for v in (.10, .22, .34, .46): c.pon(np.exp(-((c.v - v) / .012)**2) * c.z(.64, .97, -1, 2, .02), "#e6cda4", .8)
-    c.pon(c.m(.70, .20, .045, .13, limpio=True), "#f3e6cc"); c.pon(c.m(.705, .20, .030, .085, limpio=True), "#17100c"); _disco(c, "#b58a62", "#6a4427", ceja="#fbf6ea", ru=.10, rv=.32); b = lambda t: barrada("#8a5a34", "#d9b98c", 7, .8, .28)
+    c = Cuerpo("#8a5a34", s); c.plumas(.20, 20, 12, "#b98654", .2, 1.); vi = c.z(-.1, 1.1, .50, 1.1, .03); c.pon(vi, "#f6efe2"); c.rayas(vi, "#7a4c2b", 13, 9, .92, .42)
+    b = lambda t: barrada("#8a5a34", "#d9b98c", 7, .8, .28)
     return c, ala(s, b, b, [orla("#8a5a34", "#e9d6b4", .5), barrada("#855631", "#efe0c4", 2, .8, .25), "#80522f", "#7a4e2c"], .2), ala(s + 1, lambda t: barrada("#d9c4a2", "#7a5232", 7, .7, .35), lambda t: barrada("#dfccac", "#8a6040", 7, .6, .35), ["#e6d2b0", "#e2caa2"], .2), cola(s, K(barrada("#6a4427", "#e0a868", 7, .9, .26))), cola(s + 1, K(barrada("#8a6040", "#e6c090", 7, .8, .3))), parches("#ffd21c", .48, "#120d0b", "#d9c48a", "#a87a50", "#d8d090", "#8a5a34", "#fbf6ea")
 
 
@@ -286,15 +277,19 @@ def cuadro(e):
     a, k = alas_["arriba"]; pl = plegada(sem + 7, *a[:3])
     if e["id"] == "garza":                                                 # en lo blanco la sombra entre pluma y pluma casi no se nota
         for t in (pl, ar, ab, co, cb): t[..., :3] = 1 - (1 - t[..., :3]) * np.float32([.36, .33, .30])
-    for n, im in (("cuerpo", c.acaba()), ("parches", pa), ("ala", ar), ("ala_abajo", ab), ("plegada", pl), ("cola", co), ("cola_abajo", cb)): x, y, w, al = AREAS[n]; T[y:y + al, x:x + w] = im[:al, :w]
+    cu = c.acaba()
+    if e["clase"] == "buho": import caras_buho; nu = caras_buho.nuca(e, sem); cu = np.hstack([cv2.resize(cu, (336, 160), interpolation=cv2.INTER_AREA), np.repeat(nu[:, :1], 16, 1), nu]); cu[..., 3] = 1
+    for n, im in (("cuerpo", cu), ("parches", pa), ("ala", ar), ("ala_abajo", ab), ("plegada", pl), ("cola", co), ("cola_abajo", cb)): x, y, w, al = AREAS[n]; T[y:y + al, x:x + w] = im[:al, :w]
     return (np.clip(T, 0, 1) * 255 + .5).astype(np.uint8)
 
 
 def main():
     D = json.load(open(f"{RAIZ}/data/aves.json")); im = np.zeros((L * FIL, L * COL, 4), np.uint8); lam = sys.argv[sys.argv.index("--lamina") + 1] if "--lamina" in sys.argv else None
     for i, e in enumerate(D["especies"]): x, y = i % COL * L, i // COL * L; im[y:y + L, x:x + L] = cuadro(e); e["k"] = i
+    import caras_buho; n = len(D["especies"]); assert n + 2 <= COL * FIL, "ya no cabe otra especie: hay que hacer más grande la lámina (COL, FIL)"
+    for i, t in zip((n, n + 1), caras_buho.laminas(D["especies"])): x, y = i % COL * L, i // COL * L; im[y:y + L, x:x + L] = (np.clip(t, 0, 1) * 255 + .5).astype(np.uint8)
     S = f"{RAIZ}/web/mundo/tex/fauna"; I = Image.fromarray(im); I.save(f"{S}/plumas.webp", quality=90, method=6, exact=True, alpha_quality=92); I.resize((L * COL // 2, L * FIL // 2), Image.LANCZOS).save(f"{S}/plumas_baja.webp", quality=88, method=6, exact=True, alpha_quality=90)
-    json.dump({"_": "RLR · lo escribe herramientas/fauna/aves.py; se edita data/aves.json", "columnas": COL, "filas": FIL, "especies": D["especies"], "buhos": D["buhos"]}, open(f"{RAIZ}/web/mundo/datos/aves.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    json.dump({"_": "RLR · lo escribe herramientas/fauna/aves.py; se edita data/aves.json", "columnas": COL, "filas": FIL, "caras": n, "sueltas": n + 1, "especies": D["especies"], "buhos": D["buhos"]}, open(f"{RAIZ}/web/mundo/datos/aves.json", "w"), ensure_ascii=False, separators=(",", ":"))
     if lam: f = Image.new("RGB", I.size, (120, 150, 175)); a = im.copy(); a[:, :, 3] = np.where(np.indices((L * FIL, L * COL))[0] % L < 192, 255, a[:, :, 3]); f.paste(Image.fromarray(a), mask=Image.fromarray(a[..., 3])); f.save(f"{lam}/lam_plumas.png")
     print(len(D["especies"]), "aves ·", os.path.getsize(f"{S}/plumas.webp") // 1024, "KB ·", os.path.getsize(f"{S}/plumas_baja.webp") // 1024, "KB")
 

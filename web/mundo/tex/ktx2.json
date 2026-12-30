@@ -1,8 +1,11 @@
 {
+ "modelos/objetos/impreso_cajon.webp": "89b2071589",
  "modelos/objetos/impreso_habitacion.webp": "6763353b69",
  "modelos/objetos/impreso_mesa.webp": "48c2610c7a",
  "modelos/objetos/impreso_resort.webp": "52817678c0",
+ "modelos/objetos/impreso_servicio.webp": "6d0a91d50d",
  "modelos/objetos/impreso_villa.webp": "e79bfca3c3",
+ "modelos/objetos/impreso_yate.webp": "c4ea254dbf",
  "tex/arena.jpg": "9943855589",
  "tex/arena_mojada.jpg": "7e5395687f",
  "tex/arena_mojada_n.jpg": "7c0c3cf05c",

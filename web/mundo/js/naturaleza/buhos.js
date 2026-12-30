@@ -32,17 +32,17 @@ export function buhos(mundo, H, V) {
       for (const b of lista) {
         if (!b.rama) continue; const d = b.pos.distanceTo(ojo); b.ojos += ((activos ? 1 : 0) - b.ojos) * Math.min(1, dt * 0.8); if (activos) despiertos++; b.ulula = Math.max(0, b.ulula - dt); if (d > 260) continue;
         if (b.estado === 'posado') {
-          H.punto('ramas', b.rama.p, b.rama.j, t, b.pos, N); b.pos.y += b.e.alPie * b.k;
+          H.punto('ramas', b.rama.p, b.rama.j, t, b.pos, N); 
           if (activos) {
             if ((b.t -= dt) <= 0) { b.t = 1.2 + R() * 3.4; const hacia = vuelta(Math.atan2(ojo.x - b.pos.x, ojo.z - b.pos.z) - b.yaw); b.meta = d < 45 && R() < 0.82 ? lim(hacia, -2.5, 2.5) : (R() - 0.5) * 3.6; b.sube = d < 45 ? lim(Math.atan2(ojo.y - b.pos.y - 0.3, Math.hypot(ojo.x - b.pos.x, ojo.z - b.pos.z)), -0.7, 0.4) : 0; if (R() < 0.5) b.par = 0; }
             if ((b.tm -= dt) <= 0 && b.ramas.length > 1 && b.ulula <= 0) { b.tm = 45 + R() * 90; const q = b.ramas[Math.floor(R() * b.ramas.length)]; if (q !== b.rama) { b.a.copy(b.pos); b.rama = q; b.u = 0; b.estado = 'vuelo'; b.dur = Math.max(1.6, Math.hypot(q.x - b.a.x, q.y - b.a.y, q.z - b.a.z) / 4.5); } }
           } else { b.meta = 0; b.sube = -0.18; }
           b.cab += lim(b.meta - b.cab, -dt * 5, dt * 5) * 0.9; b.mira += ((b.sube || 0) - b.mira) * Math.min(1, dt * 5); b.par += dt * 4.5; const cierra = activos ? 1 - suave(0, 1, Math.abs(Math.min(b.par, 1) * 2 - 1)) : 0, uu = b.ulula > 0 ? Math.sin(lim((2.4 - b.ulula) / 2.4, 0, 1) * Math.PI) : 0, o = V.pose;
-          o.cabeza = b.cab; o.mira = b.mira - uu * 0.12; o.patas = 1; o.parpado = Math.max(1 - b.ojos, b.par < 1 ? cierra : 0, uu * 0.45); V.pon(b.esp, b.pos.x, b.pos.y, b.pos.z, b.yaw + 0.03 * Math.sin(t * 0.2 + b.az * 9), -uu * 0.20 + 0.008 * Math.sin(t * 1.3 + b.az * 9), 0, b.k * (1 + uu * 0.03), 0, 0, 1, 0); continue;
+          o.pie = true; o.cabeza = b.cab; o.mira = b.mira - uu * 0.12; o.patas = 1; o.parpado = Math.max(0.12, 1 - b.ojos, b.par < 1 ? cierra : 0, uu * 0.45); V.pon(b.esp, b.pos.x, b.pos.y, b.pos.z, b.yaw + 0.03 * Math.sin(t * 0.2 + b.az * 9), -uu * 0.20 + 0.008 * Math.sin(t * 1.3 + b.az * 9), 0, b.k * (1 + uu * 0.03), 0, 0, 1, 0); continue;
         }
         // Cambia de rama: se deja caer, planea y sube a la otra; ni un ruido
-        enAire++; b.u += dt / b.dur; const q = b.rama, u = Math.min(1, b.u), e = u * u * (3 - 2 * u), l = Math.hypot(q.x - b.a.x, q.z - b.a.z) || 1, y1 = q.y + b.e.alPie * b.k; b.pos.set(lerp(b.a.x, q.x, e), lerp(b.a.y, y1, e) - Math.sin(Math.PI * u) * l * 0.10, lerp(b.a.z, q.z, e)); b.yaw = Math.atan2(q.x - b.a.x, q.z - b.a.z); b.fase += dt * TAU * b.e.vuelo[1]; const posado = Math.max(1 - suave(0, 0.12, u), suave(0.9, 1, u)), bate = suave(0.0, 0.25, u) * (1 - suave(0.4, 0.6, u)) + suave(0.7, 0.85, u); V.pose.patas = posado; V.pose.mira = lerp(1.0, 0, posado); V.pose.parpado = 0;
-        V.pon(b.esp, b.pos.x, b.pos.y, b.pos.z, b.yaw, lerp(-1.15, 0, posado), 0, b.k, b.fase, b.e.vuelo[2] * lim(bate, 0.1, 1), posado > 0.8 ? 1 : posado * 0.7, 0.08); if (b.u >= 1) { b.estado = 'posado'; b.t = 0.5; b.cab = 0; }
+        enAire++; b.u += dt / b.dur; const q = b.rama, u = Math.min(1, b.u), e = u * u * (3 - 2 * u), l = Math.hypot(q.x - b.a.x, q.z - b.a.z) || 1, y1 = q.y; b.pos.set(lerp(b.a.x, q.x, e), lerp(b.a.y, y1, e) - Math.sin(Math.PI * u) * l * 0.10, lerp(b.a.z, q.z, e)); b.yaw = Math.atan2(q.x - b.a.x, q.z - b.a.z); b.fase += dt * TAU * b.e.vuelo[1]; const posado = Math.max(1 - suave(0, 0.14, u), suave(0.88, 1, u)), bate = suave(0.0, 0.25, u) * (1 - suave(0.4, 0.6, u)) + suave(0.7, 0.85, u), alza = b.e.alto * b.k; V.pose.patas = Math.max(posado, suave(0.75, 0.9, u)); V.pose.mira = -1.0 * posado; V.pose.parpado = 0;
+        if (posado > 0.92) { V.pose.pie = true; V.pose.mira = 0; V.pose.patas = 1; V.pon(b.esp, b.pos.x, b.pos.y, b.pos.z, b.yaw, 0, 0, b.k, 0, 0, 1, 0); } else V.pon(b.esp, b.pos.x, b.pos.y + alza, b.pos.z, b.yaw, posado * 1.1, 0, b.k, b.fase, b.e.vuelo[2] * lim(bate, 0.1, 1), posado * 0.6, 0.08); if (b.u >= 1) { b.estado = 'posado'; b.t = 0.5; b.cab = 0; }
       }
     },
   };

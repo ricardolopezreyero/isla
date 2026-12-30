@@ -18,7 +18,7 @@ import geo                                                                   # n
 import plano as PL                                                           # noqa: E402
 
 _RLR = "Ricardo López Reyero"
-SOBRE_EL_MAR = {"marina", "pista"}
+SOBRE_EL_MAR = PL.SOBRE_EL_MAR
 PL_ULTIMO = []
 HOLGURA = 0.4                                                                 # un camino puede besar la huella de un edificio hasta aquí (m)
 
