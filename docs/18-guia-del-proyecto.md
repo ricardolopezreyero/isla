@@ -251,4 +251,6 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | En un yate se caminaba por el aire o no se pasaba una puerta | Se tocaba el dibujo entero y no una pieza aparte | Los yates traen su parte `__choque` (pisos, muros, barandas y muebles en cajas), que no se dibuja; `yates.cjs` la recorre |
 | Los cuartos bajo cubierta salían negros a mediodía | No tienen ventana al cielo y las lámparas se apagan de día | `MINIMO` en `luz.py`: a bordo las lámparas nunca bajan de ese nivel (el apagador sí las apaga) |
 | Los yates «flotaban» sobre un metro de agua | La bahía es muy baja junto al muelle | `CALADO` en `estudio/plano.py`: el fondo se draga solo bajo cada yate, esté donde esté |
+| A bordo se dibujaba la isla tres veces | Los espejos se elegían sólo por distancia y se encendían los de la cubierta de abajo | `luz/capa_espejos.js`: los de otro piso no cuentan; en los yates, sólo los del cuarto. Se ve con el desglose de llamadas por capa |
+| En celular, etiquetas y placas nuevas salían en blanco | El celular pide la versión `.ktx2` de cada `impreso_*.webp` y no se había hecho | Tras una familia de objetos con hoja `impreso_` nueva: `node herramientas/materiales/ktx2.mjs` |
 | Un cuarto oscuro de día o brillante de noche | Modelo nuevo con luz vieja | `luz.py` después de `fabrica.py` |
