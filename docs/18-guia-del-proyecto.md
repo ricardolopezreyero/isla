@@ -337,6 +337,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿La primera visita abre pronto y después aparece todo? | `telon.cjs baja` (la tanda que espera la decide `estrenaPorPartes`, en `nucleo/carga.js`) |
 | ¿Abre aunque el internet falle? | `red.cjs baja` |
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
+| Al correr se traba: ¿en qué se va el tiempo? | `carrera.cjs alta` |
 | ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |
 | ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
 | ¿Se puede ir a pie de cualquier lugar a cualquier otro? | `paseos.cjs` (1 segundo, sin abrir el mundo) |
