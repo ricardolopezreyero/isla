@@ -86,5 +86,6 @@ export class LoteBebidas {
   }
   /** Todos los modelos finos de una vez (catálogo, pruebas). */
   apura() { while (this.piden.length) this.actualiza(this.t.value, null); }
-  suelta() { for (const m of this.mallas) m.dispose(); for (const m of this.mats) m.dispose(); this.tex.dispose(); this.tipos.dispose(); }
+  /** Las mallas que ya cuelgan de algo las libera quien las quita de ahí (nucleo/capa.js): liberar dos veces un lote truena. */
+  suelta() { for (const m of this.mallas) if (!m.parent) m.dispose(); for (const m of this.mats) m.dispose(); this.tex.dispose(); this.tipos.dispose(); }
 }

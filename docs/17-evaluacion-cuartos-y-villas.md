@@ -139,7 +139,7 @@ Estado: **H** hecho y visto en captura · **P** parcial, o hecho sin verificarlo
 
 | # | Detalle | Estado |
 | --- | --- | --- |
-| 92 | Sin aparatos de aire acondicionado en ningún lado | H |
+| 92 | Sin aparatos de aire a la vista: el clima es central, callado y escondido, como apoyo a la brisa ([docs/19](19-servicios-de-la-isla.md)) | H |
 | 93 | Ventilador de tres aspas de teca | H |
 | 94 | Gira despacio, 18 vueltas por minuto, cada uno en su fase | P |
 | 95 | Ventiladores en hotel, suite, villa y Horizonte | H |

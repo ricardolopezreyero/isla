@@ -12,7 +12,7 @@
 // En el mundo anda una parte de ellos a la vez; quién sale depende del día y de la hora en que se entra.
 import * as THREE from 'three';
 import { Multitud } from './multitud.js';
-import { OSCUROS } from './molde_gente.js';
+import { OSCUROS, DE_GALA } from './molde_gente.js';
 import { D, altura } from '../nucleo/datos.js';
 import { azarDe } from '../naturaleza/flora.js';
 import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.js';
@@ -34,6 +34,9 @@ const GESTOS2 = 45 * 45;              // (m²) hasta aquí se mueven las manos; 
 const GANAS = { restaurante: 0.8, club_playa: 0.8, alberca: 0.5, lobby: 0.55, horizonte: 0.4, spa: 0.3, club_nautico: 0.45, suite: 0.3, tienda: 0.3, mirador: 0.6,
   yate: 0.10, yate_b: 0.10, yate_c: 0.10, yate_insignia: 0.22,
   villa: 0.05, villa_b: 0.05, villa_c: 0.05, ala: 0.03, vegetacion: 0.4, playa: 0.3, rocas: 0.25, cuevas: 0.12 };
+const EN_FOGATA = 5;                  // cuántos se sientan de noche en cada fogata de la arena (de 7 lugares: siempre quedan dos para el visitante)
+// A cenar no se va de short: quien está en el restaurante sale de los que visten largo, y con los colores de DE_GALA
+const SPORT = /short|bermuda|playera|sin mangas|lentes de sol/, deGala = o => !o.staff && o.lugar === 'restaurante';
 const RECOSTADOS = new Set(['camastro', 'cama', 'hamaca', 'balinesa']);
 
 const CLASE = ['yoga_montana', 'yoga_media_luna', 'yoga_guerrero1', 'yoga_guerrero', 'yoga_triangulo', 'yoga_arbol', 'yoga_silla', 'yoga_medita'], POSE = {};      // la clase completa, en su orden
@@ -74,11 +77,11 @@ export async function monta(mundo) {
   const PRIVADO = /camarote|tripulacion|literas|capitan|recamara|puente/;                    // en los yates, a los camarotes no se mete nadie: son del visitante
   for (const a of await anclasMundo('asiento')) asientos.push({ pos: a.pos, rumbo: a.rumbo, tipo: a.tipo || 'silla', lugar: a.modelo, grupo: a.lugar, zona: cuartoDe(a) });
   for (const capa of ['vegetacion', 'playa', 'rocas', 'cuevas', 'casas']) {
-    for (const a of mundo.capas[capa]?.asientos || []) asientos.push({ pos: a.pos, rumbo: a.rumbo || 0, tipo: a.tipo || 'banco', lugar: capa, grupo: `${capa}:${a.grupo ?? asientos.length}`, propio: true });
+    for (const a of mundo.capas[capa]?.asientos || []) asientos.push({ pos: a.pos, rumbo: a.rumbo || 0, tipo: a.tipo || 'banco', lugar: capa, grupo: `${capa}:${a.grupo ?? asientos.length}`, propio: true, fogata: a.fogata ?? null });
   }
   // Se ocupan por grupos (una mesa completa, una sala): así la gente queda platicando y no regada
   const porGrupo = new Map();
-  for (const a of asientos) { if (!porGrupo.has(a.grupo)) porGrupo.set(a.grupo, []); porGrupo.get(a.grupo).push(a); }
+  for (const a of asientos) { if (a.fogata !== null && a.fogata !== undefined) continue; if (!porGrupo.has(a.grupo)) porGrupo.set(a.grupo, []); porGrupo.get(a.grupo).push(a); }
   const candidatos = [], mesas = [], juntos = new Map(); let nMesa = 0;
   for (const lista of porGrupo.values()) {
     const g = GANAS[lista[0].lugar] ?? 0.2;
@@ -102,6 +105,17 @@ export async function monta(mundo) {
     o.pos.copy(a.pos); mira(o, a.rumbo);
     o.staff = false; o.lugar = a.lugar; o.adentro = !!a.zona && a.zona !== 'club'; if (/^yate/.test(a.lugar)) o.hasta = o.adentro ? VER_ADENTRO : VER_YATE;
     if (o.modo === 'sentado') { if (!juntos.has(a.mesa)) juntos.set(a.mesa, []); juntos.get(a.mesa).push(o); }
+  }
+  // Las fogatas de la arena se llenan al anochecer: sillones y pufs con gente platicando; de día sus lugares están libres
+  const ruedas = new Map(), rf = azarDe(1907);
+  for (const a of asientos) if (a.fogata !== null && a.fogata !== undefined) { if (!ruedas.has(a.fogata)) ruedas.set(a.fogata, []); ruedas.get(a.fogata).push(a); }
+  for (const lugares of ruedas.values()) {
+    const libres = lugares.slice(), l = []; while (libres.length > (mundo.calidad.nombre === 'baja' ? 4 : lugares.length - EN_FOGATA)) {
+      const a = libres.splice(rf() * libres.length | 0, 1)[0], o = nueva('sentado', { staff: false, horario: 'noche', lugar: 'playa' });
+      o.pos.copy(a.pos); mira(o, a.rumbo); l.push(o);
+      o.silla = a; Object.defineProperty(a, 'ocupado', { get: () => !!a.tomada || (o.visible && o.pos.distanceToSquared(a.pos) < 0.3), set: v => { a.tomada = v; } });      // libre mientras no haya nadie; y si el visitante llegó primero, es suyo
+    }
+    juntos.set(nMesa++, l);
   }
   // La llegada: lo primero que ve quien entra tiene que estar vivo. Se ocupan los camastros y sillas más
   // cercanos al punto de llegada (aparte del cupo: son pocos y es la primera impresión).
@@ -145,7 +159,7 @@ export async function monta(mundo) {
   // camarista y su mayordomía de piso, y hay gente del equipo en jardines, barras, playa, marina y senderos.
   // No cuentan contra el cupo de `calidad.gente`: sólo toman cuerpo cuando el visitante anda cerca.
   const baja = mundo.calidad.nombre === 'baja';
-  const puestos = [];
+  const puestos = []; let casas = 0;
   const puesto = (e, n, h, rumbo, zona, oficio, extra = {}) => puestos.push({ e, n, h, rumbo, zona, oficio, ...extra });
   const enPieza = (p, x, y, miraLocal, zona, oficio, h = 0.6, extra) => { const [e, n] = local(p, x, y); puesto(e, n, h == null ? null : p.h + h, p.mira + miraLocal, zona, oficio, extra); };
   const lista = t => (t ? t.split(' ') : null), tareas = new Map(), tareaDe = a => { const k = a.postura + '|' + a.hace; if (!tareas.has(k)) tareas.set(k, { postura: lista(a.postura), hace: lista(a.hace) }); return tareas.get(k); };
@@ -201,7 +215,9 @@ export async function monta(mundo) {
     } else if (p.tipo === 'mirador') {
       enPieza(p, 2.3, 0.4, -40, 'jardin', /guía/, 0.4);
     } else if (p.tipo === 'staff' && !baja) {                                                        // la trastienda: cocina, lavandería y taller
-      enPieza(p, -3, 9, 0, 'cocina', /cociner|pasteler|steward/, null); enPieza(p, 2.5, 9.6, 30, 'pisos', /lavander/, null); enPieza(p, 5, 8.4, -20, 'mantenimiento', /técnic/, null);
+      enPieza(p, -3, 9, 0, 'cocina', /cociner|pasteler|steward/, null); enPieza(p, 2.5, 9.6, 30, 'pisos', /lavander/, null); if (casas++ < 3) enPieza(p, 5, 8.4, -20, 'mantenimiento', /técnica/, null);
+    } else if (p.tipo === 'patio_servicio' && !baja) {                                                 // los otros tres técnicos, trabajando: revisa el tablero, oye los enfriadores, lee la presión (de camisa y pantalón: el uniforme de ellas es de vestido)
+      enPieza(p, 19.9, -11.9, 180, 'mantenimiento', /técnico/, 0.3); enPieza(p, 4.6, -6.6, 180, 'mantenimiento', /técnico/, 0.3); enPieza(p, -9.4, -8.6, 180, 'mantenimiento', /técnico/, 0.3);
     }
   }
   // La tripulación de los yates: cada modelo dice dónde trabaja cada quien y qué hace ahí (ancla «puesto», yates.py)
@@ -356,10 +372,10 @@ export async function monta(mundo) {
 
   // ── Los cuerpos ──────────────────────────────────────────────────────────────
   const multitud = new Multitud(mundo, grupo, personas.length);
-  let fichas = null, paleta = [], dePlaya = new Set();
+  let fichas = null, paleta = [], dePlaya = new Set(), largos = new Set();
   // Quien trae short de baño y torso al sol (playa: true en su ficha) sólo aparece junto al agua: albercas, club de playa y arena
   const AGUA = D.piezas.filter(p => p.tipo === 'alberca' || p.tipo === 'club_playa');
-  const juntoAlAgua = o => !o.adentro && (o.ruta?.nombre === 'terraza' || o.tipo === 'camastro' || (!o.ruta && (AGUA.some(p => Math.hypot(p.e - o.pos.x, p.n + o.pos.z) < 48) || altura(o.pos.x, -o.pos.z) < 3.2)));
+  const juntoAlAgua = o => !o.adentro && o.horario !== 'noche' && (o.ruta?.nombre === 'terraza' || o.tipo === 'camastro' || (!o.ruta && (AGUA.some(p => Math.hypot(p.e - o.pos.x, p.n + o.pos.z) < 48) || altura(o.pos.x, -o.pos.z) < 3.2)));
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
       const [inf, censo] = await Promise.all([fetch(RUTA + 'gente.json').then(x => x.json()), fetch('./datos/personas.json').then(x => x.json()).catch(() => null)]);
@@ -367,7 +383,8 @@ export async function monta(mundo) {
       const hues = info.personas.filter(p => p.rol !== 'staff'), staff = info.personas.filter(p => p.rol === 'staff');
       // A cada persona le toca un habitante del censo (y con él, su avatar); sin censo, un personaje cualquiera
       dePlaya = new Set(info.personas.filter(p => p.playa).map(p => p.archivo));
-      personas.forEach((o, i) => { const lista = o.staff && staff.length ? staff : hues; o.archivo = lista[(i * 7 + 3) % lista.length].archivo; if (dePlaya.has(o.archivo) && !juntoAlAgua(o)) o.archivo = hues.find(p => !p.playa).archivo; });
+      largos = new Set(hues.filter(p => !p.playa && !SPORT.test(p.descripcion)).map(p => p.archivo)); const finos = hues.filter(p => largos.has(p.archivo));
+      personas.forEach((o, i) => { const lista = o.staff && staff.length ? staff : deGala(o) && finos.length ? finos : hues; o.archivo = lista[(i * 7 + 3) % lista.length].archivo; if (dePlaya.has(o.archivo) && !juntoAlAgua(o)) o.archivo = hues.find(p => !p.playa).archivo; });
       if (censo?.personas?.length) reparte(censo.personas, new Set([...hues, ...staff].map(p => p.archivo)));
       fichas = new Map(info.personas.map(p => [p.archivo, p])); paleta = Object.values(info.paleta);
       await multitud.carga(info.personas);
@@ -388,7 +405,8 @@ export async function monta(mundo) {
     // De los que traen short de baño, uno de cada tres junto al agua y ninguno en otra parte. Y nadie lleva el mismo cuerpo que sus tres vecinos
     const deBano = x => dePlaya.has(x.avatar.modelo + '.glb'), bano = visita.filter(deBano), vestidos = visita.filter(x => !deBano(x)), cerca = ['', '', '']; let agua = 0;
     const otro = x => !cerca.includes(x.avatar.modelo), elige = (l, o) => (o.gusto && (saca(l, x => o.gusto.test(x.gustos.join()) && otro(x)) || saca(l, x => o.gusto.test(x.gustos.join())))) || saca(l, otro) || saca(l);      // al ajedrez, quien le gusta el ajedrez
-    for (const o of personas) {
+    const deLargo = x => largos.has(x.avatar.modelo + '.glb');
+    for (const o of [...personas.filter(deGala), ...personas.filter(o => !deGala(o))]) {      // primero quien va a cenar: escoge entre los que visten largo
       let p = null;
       if (o.staff) {
         p = (o.villa && saca(equipo, x => x.villa === o.villa && (!o.oficio || o.oficio.test(x.oficio))))
@@ -396,6 +414,7 @@ export async function monta(mundo) {
           || (o.zona === 'yoga' && saca(equipo, x => /yoga/.test(x.oficio)))
           || saca(equipo, x => !x.villa && (AREAS[o.zona] || [o.zona]).includes(x.zona)) || saca(equipo, x => !x.villa && x.zona !== 'yates') || saca(equipo);
       }
+      if (deGala(o)) p = saca(vestidos, x => deLargo(x) && otro(x)) || saca(vestidos, deLargo);
       p = p || (juntoAlAgua(o) && agua++ % 3 === 0 && elige(bano, o)) || elige(vestidos, o) || saca(equipo);
       if (!p) break;
       cerca.shift(); cerca.push(p.avatar.modelo);
@@ -427,6 +446,7 @@ export async function monta(mundo) {
     // sus colores: los de su avatar; sin avatar, los del modelo o alguno de la paleta. La multitud y el cuerpo completo usan los mismos
     const suyo = (deAvatar, deModelo, lista) => deAvatar ?? (!av && !ficha.uniforme && rr() < 0.75 ? lista[Math.floor(rr() * lista.length)] : deModelo);
     const ropa = { camisa: suyo(av?.camisa, tinte.camisa ?? tinte.vestido, paleta), abajo: suyo(av?.abajo, tinte.pantalon ?? tinte.falda, OSCUROS), vivo: av?.vivo ?? ficha.vivo };
+    if (deGala(o)) { ropa.camisa = DE_GALA.arriba[rr() * DE_GALA.arriba.length | 0]; ropa.abajo = DE_GALA.abajo[rr() * DE_GALA.abajo.length | 0]; }
     o.viste = { ...ropa, nombre: ficha.rol === 'staff' ? o.persona?.nombre : null };
     const clips = multitud.nace(o, ropa), obj = o.obj;
     obj.scale.setScalar(av?.talla || 0.96 + rr() * 0.08);
@@ -503,9 +523,10 @@ export async function monta(mundo) {
           if (o.s > o.ruta.largo - 2) { o.s = o.ruta.largo - 2; o.dir = -1; } else if (o.s < 2) { o.s = 2; o.dir = 1; }
         }
         const d2 = o.d2 = tmp.copy(o.pos).distanceToSquared(cam);
+        if (o.hasta) o.otroPiso = Math.abs(o.pos.y + 1.6 - cam.y) > 2.1;
         const lim = o.hasta || (o.quieto ? VER_QUIETO : VER);
         let ver = o.visible ? d2 < (lim + 20) * (lim + 20) : d2 < lim * lim;
-        if (o.horario && !(o.horario === 'noche' ? noche : manana)) ver = false;
+        if ((o.horario && !(o.horario === 'noche' ? noche : manana)) || o.silla?.tomada) ver = false;
         if (o.modo === 'camina' && atento) { /* se queda donde está */ }
         else if (o.modo === 'camina' && (ver || o.visible)) { enRuta(o.ruta, o.s, o.lado + (o.desvio || 0), o.dir, o); if (o.salto) { o.pos.add(o.salto); o.giro = Math.atan2(-o.salto.x, -o.salto.z); o.pos.y = o.piso = mundo.jugador._suelo(o.pos.x, o.pos.z, o.piso + 0.55); } }
         else if (o.modo === 'camina' && (o.k + (mundo.reloj.t * 2 | 0)) % 8 === 0) enRuta(o.ruta, o.s, o.lado, o.dir, o);   // de lejos, de vez en cuando

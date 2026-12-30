@@ -7,7 +7,7 @@
 No baja nada. Cada hoja se dibuja con su botánica —contorno, nervio central, venas que se curvan hacia la orilla, tejido que se
 abomba entre vena y vena— y el grano de su piel sale del escaneo CC0 que ya está en hojas.webp (anturio de Poly Haven). Con esas hojas
 se arman ramas, abanicos y racimos, igual que en flora.py pero en dos dimensiones y sin Blender.
-Sale: hojas2.webp y hojas2_n.webp (2048×768), sus «_baja», y los azulejos nuevos dentro de hojas.json con v de 1 a 2 (segunda lámina).
+Sale: hojas2.webp y hojas2_n.webp (2048×1152), sus «_baja», y los azulejos nuevos dentro de hojas.json con v de 1 a 2 (segunda lámina).
 La primera lámina no se toca: también la usan las macetas de los objetos, las casas del árbol y otras capas.
 Para agregar una hoja: su receta en AZULEJOS, abajo; y para usarla, su nombre en web/mundo/js/naturaleza/flora.js.
 """
@@ -17,7 +17,7 @@ import numpy as np
 from PIL import Image
 _RLR = "Ricardo López Reyero"
 AQUI = os.path.dirname(os.path.abspath(__file__)); SALE = os.path.normpath(os.path.join(AQUI, '../../web/mundo/tex/flora'))
-W, H, F = 2048, 768, 2                                       # lámina y cuántas veces más grande se dibuja antes de reducir
+W, H, F = 2048, 1152, 2                                      # lámina y cuántas veces más grande se dibuja antes de reducir
 
 # ── Piel escaneada ──────────────────────────────────────────────────────────────────────────
 _a = np.array(Image.open(SALE + '/hojas.webp').convert('RGBA')).astype(np.float32); _j = json.load(open(SALE + '/hojas.json')); _t = _j['anturioB']
@@ -267,10 +267,28 @@ def r_pezuna(l): l.pega(hoja(108, 106, lambda t: REDONDA(min(1, t * .97)) if t <
 def r_espata(l): l.pega(hoja(108, 106, CORAZON, np.random.RandomState(114), (206, 202, 198), (236, 232, 226), venas=6, curva=.9, fuerza=.30, brillo=1.8, nervio=1.0, grano=.25, hoyos=lambda t, s, X, Y, A, L: 1 - (np.abs(Y) < .20 - X * 1.35).astype(np.float32)), .02, .5, 0, 1.0)                                                                                                                 # la «flor» del anturio, en blanco para teñirla
 
 
+def r_citrico(l):                                            # limonero, mandarino y toronjo: hoja elíptica, gruesa y lustrosa, con su peciolo de alita; unas tiernas, casi amarillas
+    def per(t): return .20 * math.sin(math.pi * min(1, t / .15)) ** .7 if t < .15 else max(.03, OVAL(.74, .88)((t - .15) / .85) * (.97 + .03 * math.sin(t * 46)))
+    H = [hoja(112, 50, per, np.random.RandomState(120 + k), v, w, venas=8, curva=.55, fuerza=f, brillo=1.7, nervio=1.35, grano=.7) for k, (v, w, f) in enumerate([((50, 92, 30), (132, 156, 70), .24), ((60, 104, 34), (142, 164, 76), .24), ((42, 80, 28), (118, 144, 64), .22), ((106, 142, 48), (170, 186, 98), .20)])]
+    rama(l, [H[0], H[1], H[2]] * 4 + [H[3]], 8, 3, .60, (64, 22), .38, 4, separa=58, madera=(96, 104, 56), caida=(.58, 1.0))
+
+
+def r_manzano(l):                                            # manzano: hoja ovalada, mate, de orilla dentada, en rosetas sobre espolones; algunas dejan ver el envés cenizo
+    def per(t): return OVAL(.62, .80)(t) * (1 - .055 * ((t * 24) % 1))
+    H = [hoja(100, 58, per, np.random.RandomState(130 + k), v, w, venas=8, curva=.75, fuerza=f, brillo=.85, nervio=1.15, peciolo=.20, grano=1.25) for k, (v, w, f) in enumerate([((78, 108, 50), (138, 154, 92), .36), ((90, 120, 56), (150, 164, 100), .36), ((66, 96, 46), (126, 142, 84), .36), ((132, 150, 108), (166, 176, 134), .45)])]
+    rama(l, [H[0], H[1], H[2]] * 3 + [H[3]], 8, 3, .54, (60, 22), .38, 5, separa=60, madera=(112, 88, 70), caida=(.52, 1.0))
+
+
+def r_aguacate(l):                                           # aguacate: hoja larga de un palmo, verde muy oscuro, que cuelga en ramilletes de la punta; el brote nuevo sale cobrizo
+    H = [hoja(150, 56, lambda t: OVAL(.80, .84)(t) * (.97 + .03 * math.sin(t * 38)), np.random.RandomState(140 + k), v, w, venas=9, curva=.62, fuerza=.34, brillo=1.35, nervio=1.5, peciolo=.13, grano=.8) for k, (v, w) in enumerate([((40, 74, 32), (128, 146, 78)), ((50, 88, 36), (142, 160, 86)), ((34, 64, 30), (112, 132, 70)), ((122, 96, 48), (170, 142, 84))])]
+    rama(l, [H[0], H[1], H[2]] * 6 + [H[3]], 7, 2, .72, (56, 18), .36, 6, separa=46, cuelga=.24, madera=(108, 112, 66), caida=(.55, 1.0))
+
+
 # nombre: (ancho, alto, receta, cuánta luz deja pasar)
 AZULEJOS = {
     'abanico': (360, 360, r_abanico, .7), 'guarumo': (360, 360, r_guarumo, .9), 'ramaUva': (360, 360, r_uva, .35), 'ramaMangle': (360, 360, r_mangle, .6), 'ramaLarga': (360, 360, r_larga, .8), 'racimoOro': (144, 360, r_racimo, .9),
     'ramaAlmendro': (232, 232, r_almendro, 1.0), 'ramaBambu': (232, 232, r_bambu, 1.0), 'ramaCafe': (232, 232, r_cafe, .6), 'monsteraD': (232, 232, r_monstera, .7), 'cuerno': (232, 232, r_cuerno, .5), 'umbela': (232, 232, r_umbela, .8), 'frondaArbor': (440, 176, r_arbor, .7),
+    'ramaCitrico': (360, 360, r_citrico, .62), 'ramaManzano': (360, 360, r_manzano, .85), 'ramaAguacate': (360, 360, r_aguacate, .55),
     'bejuco': (88, 232, r_bejuco, .9), 'cinta': (368, 104, r_cinta, .5), 'pencaAgave': (368, 104, r_agave, .1), 'hojaClara': (240, 104, r_clara, .8), 'espinas': (104, 104, r_espinas, .02), 'pezuna': (112, 112, r_pezuna, .9), 'espata': (112, 112, r_espata, .7),
 }
 

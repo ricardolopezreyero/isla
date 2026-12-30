@@ -72,7 +72,7 @@ export function creaObras(U) {
       if (f.quita) c.d.suelto = await U.aparta(c, f.quita);
       await U.estrena(g);
     },
-    empieza(c) { c.grupo.visible = true; if (c.fila.caja) recortes.pon(c.id, c.m, c.fila.caja); c.d.suelto?.quita(); },
+    empieza(c) { c.grupo.visible = true; if (c.fila.caja) recortes.pon(c.id, c.m, c.fila.caja); c.d.suelto?.quita(); if (c.fila.paso) mundo.capas.servicios?.puerta(c.pos, !!c.uso); },
     cuadro(c, u) {
       for (const { h, p } of c.d.partes) {
         if (p.sale) h.position.z = -p.sale * (c.uso ? rebasa(c.k) : u);                             // el frente del mueble (+Y de la fábrica) es −Z aquí… 
@@ -82,6 +82,7 @@ export function creaObras(U) {
     },
     fin(c) { if (!c.uso) { c.grupo.visible = false; if (c.fila.caja) recortes.quita(c.id); c.d.suelto?.pon(); } },
   };
+  const lee = { usa: () => 'mueve', empieza(c) { c.d.t = 0; }, cuadro(c, u, dt) { c.d.t += dt; }, sigue: c => c.d.t < 0.4 };       // sólo se lee: la frase sale de `dice`
 
   // ── Servir ──
   const tramo = (t, a, b) => suave(clamp((t - a) / (b - a), 0, 1)), barra = () => U.mundo.capas.bebidas;
@@ -228,5 +229,5 @@ export function creaObras(U) {
     },
     sigue: c => c.uso && U.cerca(c, 16),
   };
-  return { luz, humea, aspas, abre, sirve, gira, sacude, aprieta, golpea, voltea, late, contesta, rueda, disco, hojea, mira, melodia, riega, burbujea };
+  return { luz, humea, aspas, abre, lee, sirve, gira, sacude, aprieta, golpea, voltea, late, contesta, rueda, disco, hojea, mira, melodia, riega, burbujea };
 }

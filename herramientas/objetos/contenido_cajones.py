@@ -32,6 +32,13 @@ CONTENIDO = {
     "buro_el 2": ("noche", "linterna_laton mentas_lata audifonos_estuche / calcetines_cachemira:gris|azul|gris|azul antifaz_seda:noche"),
     "buro_ella 1": ("vino", "bruma_lavanda crema_manos aceite_sueno balsamo_labios / novela:jardin|cartas|jardin|cartas antifaz_seda:champana|vino|champana|vino"),
     "buro_ella 2": ("vino", "abanico_seda:mar|coral|mar|coral tarjeta_noches / calcetines_cachemira:hueso caja_musica piedras_calma"),
+    # Burós de los camarotes de un yate: los mismos, encogidos con su cama
+    "camarote_el 1": ("noche", "reloj_viaje estuche_lentes / novela:marea|ballena|volcan|marea libreta_piel:camel|marino|verde|camel?"),
+    "camarote_el 2": ("noche", "linterna_laton mentas_lata / calcetines_cachemira:gris|azul|gris|azul"),
+    "camarote_ella 1": ("vino", "novela:jardin|cartas|jardin|cartas crema_manos balsamo_labios"),
+    "camarote_ella 2": ("vino", "tarjeta_noches / calcetines_cachemira:hueso piedras_calma"),
+    "capitan:camarote_ella 1": ("noche", "novela:cartas armonica@90"),
+    "capitan:camarote_ella 2": ("noche", "calcetines_cachemira:hueso brujula"),
     "consola_tele 1": ("botella", "domino|loteria|ajedrez_viaje|backgammon baraja rompecabezas_nudo / palillos_chinos cubilete"),
     "consola_tele 2": ("noche", "planisferio prismaticos maracas@90|balero|maracas@90|balero / catalejo armonica brujula"),
     "consola_tele 3": ("arena", "disco_vinil:bolero disco_vinil:brisa control_piel / cerillos_largos@90 vela_aromatica"),
@@ -121,7 +128,7 @@ CONTENIDO = {
     "cocina_isla 7": ("lino", "plato_base_laton#6 cloche%85 / vela_aromatica*3%80"),
     "cocina_isla 8": ("lino", "charola_plata / cuchara_servir*2@90 tenedor_servir*2@90"),
     "refrigerador 1": ("frio", "villa_frutero_tropical%85 // jarra_agua_fresca villa_jarra_limonada%95 // botana_mango*2 // botella_cerveza*4 botella_cerveza_oscura*2"),
-    "refrigerador 2": ("frio", "botana_platano barra_cacao plato_limones // agua_jamaica*3 limonada // mantequillera villa_canasta_huevos // botella_espumoso*2 lata_coco*2"),
+    "refrigerador 2": ("frio", "botana_platano*2 barra_cacao // plato_limones*2 // mantequillera villa_canasta_huevos // botella_espumoso*2 lata_coco*2"),
 
     # ── Spa: el tocador común, con lo que ofrece la casa ──
     "spa:tocador_0 1": ("arena", "crema_manos bruma_lavanda aceite_cuerpo aceite_sueno balsamo_labios / rodillo_jade mascarilla banda_toallitas perfume:cedro"),
@@ -181,7 +188,6 @@ CONTENIDO = {
 # Las del catálogo que también se guardan: nombre con artículo (es lo que dice el aviso: «Tomar …») y una frase.
 DEL_CATALOGO = {
     "aceitera": ("la aceitera", "Aceite y vinagre, cada quien en su casita."),
-    "agua_jamaica": ("el agua de jamaica", "Helada, con su rodajita y su mancha asegurada."),
     "azucarera": ("la azucarera", "Terrones de caña de la isla."),
     "barra_cacao": ("la barra de cacao", "Setenta por ciento cacao, treinta por ciento culpa."),
     "botana_mango": ("el mango con chile", "Crujiente. Se acaba antes de que empiece la película."),
@@ -263,7 +269,6 @@ DEL_CATALOGO = {
     "lata_quina": ("el agua quina", "Burbujas amargas de las buenas."),
     "lata_tamarindo": ("la soda de tamarindo", "Sabe a recreo."),
     "libros_arte": ("los libros de arte", "Pesan mucho y se abren poco. Hoy puede ser el día."),
-    "limonada": ("la limonada", "Con hierbabuena del huerto."),
     "mantel_individual": ("el mantel individual", "Palma tejida a mano, vuelta por vuelta."),
     "mantel_individual_cuero": ("el mantel de cuero", "Se limpia con un trapito y mejora con los años."),
     "manta_arena": ("la manta arena", "Tejida en telar. Pica cero."),

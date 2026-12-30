@@ -33,6 +33,8 @@ const VOLUMENES = {
   club_playa: [V(-8.2, 8.2, -8.2, 8.2, 0.35, 5, 1, 1, 1, 1, 0)],
   cabina_spa: [V(-3.2, 3.2, -2.7, 2.7, 0.4, 4, 1, 1, 1, 0.5, 0)],
   club_nautico: [V(-12, 12, -7.8, 2, 0.35, 8.2, 0, 0, 1, 0.1)],
+  patio_servicio: [V(-20, -7.1, -14, -5, 0.3, 4.2, 0, 0, 0.8), V(14, 30, -14, -5, 0.3, 4.2, 0, 0, 0.8), V(-32, -21.5, -14, -5, 0.3, 4.2, 0, 0, 0.8)],       // las naves de herramientas/estudio/servicios_redes.py
+  alberca: [V(-34, -24, -29.3, -23.8, 0.5, 3.4, 0, 0, 0.6)],                                                                                          // su cuarto de bombas
   horizonte: [V(-16, 16, -22, -2, 0.6, 8.2, 0.4, 0.4, 0.75, 0.15), V(-11, 11, -19.7, -6, 8.7, 12.4, 0, 0, 1)],
 };
 
@@ -64,7 +66,7 @@ export function instala() {
   float techoLuz = 1.0, techoAO = 1.0, techoSol = 1.0; vec3 techoVentana = vec3( 0.0 );   // hacia dónde queda el ventanal (y qué tan abierto)
 ${SOMBREADO}
   void bajoTecho( vec3 pVista, vec3 nVista, vec3 sVista ) {
-    if ( uTechosN[ 0 ] < 0.5 ) return;
+    // (sin techos cerca no se sale de aquí: un yate lejos del muelle no tiene techo aproximado, pero sí su luz horneada)
     mat3 aMundo = transpose( mat3( viewMatrix ) );
     vec3 P = aMundo * pVista + cameraPosition, N = aMundo * nVista, S = aMundo * sVista;
     for ( int i = 0; i < ${TOPE}; i ++ ) {

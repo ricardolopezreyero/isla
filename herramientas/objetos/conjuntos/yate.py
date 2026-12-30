@@ -1,7 +1,7 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
 # Conjuntos de la familia YATE. Marcos: `yate_nombre` origen en el peto, al pie del letrero (mide 3.0 × 0.68 m), +Y hacia quien lo lee; los de barra y
 # consola, origen en el canto de quien se acerca, +Y hacia el otro lado; de piso → en el piso.
-from lib import conjunto
+from lib import OBJETOS, conjunto
 
 _RLR = "Ricardo López Reyero"
 
@@ -43,3 +43,25 @@ def yate_juguetes(c, var):
 @conjunto("yate_seguridad", "Extintor en su lugar", variantes="A", radio=10, donde="muro del pasillo; origen en el muro a 0.5 m del piso, +Y al frente")
 def yate_seguridad(c, var):
     c.pon("yate_extintor", 0, 0, 0)
+
+
+@conjunto("yate_puesto", "Puesto de gala a bordo", variantes="ABCD", radio=30, esencial=True,
+          donde="mesa con mantel del yate; origen al centro del plato, el comensal en −Y (A oro y marino, B plata y turquesa, C bronce y brasa, D dorado y coral); necesita 64 cm de ancho")
+def yate_puesto(c, var):
+    j = {"A": "oro", "B": "plata", "C": "bronce", "D": "coral"}[var]; pie = -0.140; p = lambda id_, *a, **k: c.pon(f"yate_{id_}_{j}", *a, **k)
+    p("individual", 0.012, -0.015, 0); z = 0.0016; p("bajoplato", 0, 0, z); p("plato_gala", 0, 0, z + 0.0048); p("servilleta_aro", 0, -0.010, z + 0.0115)
+    p("tenedor", -0.192, pie + 0.106, z, s=1.08); p("tenedor_entrada", -0.232, pie + 0.093, z, s=1.08); p("cuchillo", 0.190, pie + 0.120, z, s=1.06); p("cuchillo_entrada", 0.220, pie + 0.105, z, s=1.06); p("cuchara", 0.262, pie + 0.098, z, s=1.08)
+    p("cuchara_postre", 0.0, 0.190, 0, rz=90, s=1.1)
+    p("copa_agua", 0.105, 0.225, 0); p("copa_vino", 0.185, 0.180, 0); p("copa_brindis", 0.255, 0.125, 0); p("portatarjeta", -0.150, 0.215, 0)
+
+
+@conjunto("yate_centro", "Centro de mesa a bordo", variantes="ABC", radio=26, esencial=True, donde="mesa del yate, sobre el camino del propio mantel (el largo en X); origen al centro")
+def yate_centro(c, var):
+    p = lambda id_, *r, **k: c.pon("villa_" + id_ if "villa_" + id_ in OBJETOS else id_, *r, **k)      # el centro largo de las villas, sin su camino
+    p("centro_flores_bajo" if var != "C" else "cuenco_madera", 0, 0, 0)
+    for s in (-1, 1):
+        if var == "A": p("candelabro_triple", s * 0.62, 0, 0)
+        elif var == "B":
+            for k in (0, 1): p("vela_fanal", s * (0.55 + 0.2 * k), 0.03 * (1 - 2 * k), 0)
+        else: p("velas_pilar", s * 0.55, 0, 0, rz=40 * s)
+    p("salero", 0.98, 0.05, 0); p("pimentero", 0.98, -0.05, 0)

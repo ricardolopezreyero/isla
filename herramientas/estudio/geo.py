@@ -228,6 +228,10 @@ class Terreno:
         H = self.H[i0:i1, j0:j1]; w = suave(r_out, r_in, _seg(self.E[i0:i1, j0:j1], self.N[i0:i1, j0:j1], (e - u[0], n - u[1]), (e + u[0], n + u[1]))) * (H < 0)
         self.H[i0:i1, j0:j1] = np.minimum(H, H * (1 - w) - agua * w)
 
+    def despeja(self, e, n, r):
+        """Un redondel sin selva de radio `r` (sin tocar la altura): varios juntos siguen la forma de un lugar alargado."""
+        d = np.hypot(self.E - e, self.N - n); self.claro = np.maximum(self.claro, suave(r + 6, r - 2, d))
+
     def alt(self, e, n):
         """Altura bilineal en (e, n); acepta escalares o arreglos."""
         return self._bil(self.H, e, n)

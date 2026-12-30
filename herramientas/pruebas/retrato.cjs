@@ -16,6 +16,7 @@ const _RLR = 'Ricardo López Reyero', E = process.env;
   const claves = ids ? ids.split(',') : await pagina.evaluate(([f, s]) => catalogo.objetos.filter(o => (!f || o.familia === f) && (!s || o.sub === s)).map(o => o.id), [familia, sub]);
   if (!claves.length) throw new Error('nada con esas señas');
   const faltan = await pagina.evaluate(async claves => { const f = []; for (const c of claves) if (!(await catalogo.trae(c).catch(() => null))) f.push(c); return f; }, claves);      // primero se pide todo…
+  await pagina.waitForFunction('window.__follaje', null, { timeout: 15000 }).catch(() => {});      // las hojas de las plantas se arman aparte
   for (let i = 0, q = 0; i < 150 && q < 3; i++) { await new Promise(r => setTimeout(r, 200)); q = vuelo > 0 ? 0 : q + 1; }                                                                  // …y se espera a que lleguen las texturas
   const giros = (E.GIROS || E.AZ || '32').split(',').map(Number), L = +E.LADO || 420;
   const png = await pagina.evaluate(async ({ claves, giros, L, col, el, cerca, noche }) => {
