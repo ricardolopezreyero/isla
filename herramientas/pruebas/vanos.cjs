@@ -37,6 +37,10 @@ const [que, carpeta, solo, hora] = process.argv.slice(2);
       p.on('pageerror', e => mal.push(`${n}: ${String(e).slice(0, 200)}`)); p.on('console', m => { if (m.type() === 'error') mal.push(`${n}: ${m.text().slice(0, 900)}`); });
       await p.route('**/vanos.html*', r => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(__dirname, 'vanos.html')) }));
       await p.goto(`http://127.0.0.1:${srv.address().port}/mundo/vanos.html?modelo=${n}&ancho=${process.env.ANCHO || 960}`); await p.waitForFunction('window.__lista', null, { timeout: 200000 });
+      if (process.env.ALACENAS) {                              // ALACENAS=closet_puerta,cocina_alta: puertas de muebles abiertas y su bisagra de cerca
+        for (const c of process.env.ALACENAS.split(',')) { const f = await p.evaluate(c => alacena(c), c); if (!f) { mal.push(`${n}: no hay «${c}»`); continue; } f.forEach((d, i) => fs.writeFileSync(path.join(carpeta, `${n}_${c}_${i}.jpg`), Buffer.from(d.split(',')[1], 'base64'))); console.log('foto', n, c); }
+        await p.close(); continue;
+      }
       const vistos = new Set();
       for (const lugar of await p.evaluate(() => zonas)) {
         const zona = lugar.split(':')[1], clase = zona.replace(/^[a-z]\d+$/, 'cuarto'); if (vistos.has(clase)) continue; if (process.env.ZONAS && !process.env.ZONAS.split(',').includes(zona)) continue; vistos.add(clase);

@@ -44,5 +44,16 @@ window.foto = async (lugar, que, f = 0.6, cual = 0) => {
   else { const lejos = Math.min(6, 2.4 + v.h * 0.5); desde(P(-Math.min(1.6, v.h * 0.45), 1.6, lejos), P(v.h * 0.12, Math.min(3, v.alto * 0.52), 0), 72); }
   dibuja(); await texturasListas(20); dibuja(); return true;
 };
+/** La puerta de un mueble abierta y su bisagra de cerca: clase = 'closet_puerta', 'cocina_alta', 'minibar'… */
+let C = null; window.alacena = async (clase, n = 0) => {
+  if (!C) { Object.assign(mundo, { interacciones: [], reloj: { t: 20 } }); C = (await import('/mundo/js/objetos/cajones.js')).creaCajones({ mundo, estrena: async g => escena.add(g), prepara() {}, toca() {}, r: Math.random, sopla() {}, lente() {} }); await C.pideTablas(); }
+  const c = C.una(clase, n); if (!c) return null; mundo.jugador.libre = true; await C.usa(c, true); for (let i = 0; i < 80; i++) C.actualiza(0.05, 20 + i * 0.05);
+  const hoja = c.movil.getWorldPosition(new THREE.Vector3()); c.grupo.updateMatrixWorld(true);
+  const caja = new THREE.Box3().setFromObject(c.movil), cen = caja.getCenter(new THREE.Vector3()), otro = new THREE.Vector3(-c.bisagra, 0, 0).transformDirection(c.G);
+  const toma = async (ojo, mira, fov) => { desde(ojo, mira, fov); dibuja(); await texturasListas(20); dibuja(); return r.domElement.toDataURL('image/jpeg', 0.9); };
+  const alza = v => v.setY(caja.max.y - 0.11), H = c.hacia;
+  return [await toma(new THREE.Vector3(c.pos.x + H.x * 1.5 + otro.x * 0.5, cen.y + 0.25, c.pos.z + H.z * 1.5 + otro.z * 0.5), c.pos.clone().setY(cen.y), 60),
+    await toma(alza(hoja.clone().addScaledVector(H, 0.16).addScaledVector(otro, 0.30)).add(new THREE.Vector3(0, 0.05, 0)), alza(hoja.clone()), 32)];
+};
 window.__lista = true;
 </script>
