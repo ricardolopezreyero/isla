@@ -1627,7 +1627,7 @@ def mesa_villa(P, x=0, y=0, z=0, largo=2.8, ancho=1.05, rz=0.0, sillas=3, mat="n
         P.caja(-h - 0.012, h + 0.012, -a - 0.012, a + 0.012, 0.735, 0.7415, "tela_blanca", sin="z")
         for f, u in ((frente, 1), (atras, -1)):
             f(P, -h - 0.012, h + 0.012, u * (a + 0.013), 0.46, 0.741, "tela_blanca")
-        derecha(P, h + 0.013, -a, a, 0.46, 0.741, "tela_blanca"); izquierda(P, -h - 0.013, -a, a, 0.46, 0.741, "tela_blanca")
+        derecha(P, h + 0.013, -a - 0.013, a + 0.013, 0.46, 0.741, "tela_blanca"); izquierda(P, -h - 0.013, -a - 0.013, a + 0.013, 0.46, 0.741, "tela_blanca")
     for sx in (-1, 1):
         c = sx * (h - 0.55)
         P.bloque(c - 0.05, c + 0.05, -a + 0.22, a - 0.22, 0.03, 0.70, mat, r=0.012, sin="Z")

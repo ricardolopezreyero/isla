@@ -35,6 +35,7 @@ La fábrica avisa (⚠) si un objeto pasa su tope de triángulos, si no mide lo 
 su base, si usa un material sin receta, o si todavía no aparece en ningún conjunto. **Deja la corrida sin avisos.**
 `indice.json` y `catalogo.json` se fusionan por familia: varias personas pueden trabajar a la vez, cada quien en
 su familia y sus archivos.
+Si dos ramas de git agregaron objetos a la vez y la junta choca en esos archivos: `python3 herramientas/objetos/junta.py`.
 
 ## Agregar un objeto, un conjunto y un ancla (ejemplo real, 10 líneas)
 

@@ -70,7 +70,7 @@ export async function monta(mundo) {
   };
 
   // ── Dónde no: edificios, calles, muelles, bocas y senderos de cueva ──────────────────────────
-  const piezas = D.piezas.map(p => ({ e: p.e, n: p.n, r: p.tipo === 'villa' ? 19 : p.tipo === 'ala' ? 30 : p.tipo === 'pista' ? 60 : /marina|nautico|club_playa|alberca|lobby|restaurante|horizonte|spa$/.test(p.tipo) ? 46 : 16 }));
+  const piezas = D.piezas.filter(p => !/^yate/.test(p.tipo)).map(p => ({ e: p.e, n: p.n, r: p.tipo === 'villa' ? 19 : p.tipo === 'ala' ? 30 : p.tipo === 'pista' ? 60 : /marina|nautico|club_playa|alberca|lobby|restaurante|horizonte|spa$/.test(p.tipo) ? 46 : 16 }));
   const enPieza = (e, n, m = 0) => piezas.some(p => (p.e - e) ** 2 + (p.n - n) ** 2 < (p.r + m) ** 2);
   const rutas = mundo.capas.caminos?.rutas || [], calles = new Map(), CC = 10;
   for (const ru of rutas) for (const [e, n] of ru.pts) { const k = Math.floor(e / CC) * 4096 + Math.floor(n / CC); let l = calles.get(k); if (!l) calles.set(k, l = []); l.push(e, n, ru.ancho / 2); }

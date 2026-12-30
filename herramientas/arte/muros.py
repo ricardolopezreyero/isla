@@ -41,7 +41,7 @@ def glb(ruta):
     if ruta in _glb: return _glb[ruta]
     j, d = modelos.abre(ruta); lee = lambda k: modelos.lee(j, d, k); sal = []
     for nd in j["nodes"]:
-        if "mesh" not in nd: continue
+        if "mesh" not in nd or "__choque" in nd.get("name", ""): continue
         for p in j["meshes"][nd["mesh"]]["primitives"]:
             v = lee(p["attributes"]["POSITION"]).astype(np.float32) * np.float32(nd.get("scale", (1, 1, 1))) + np.float32(nd.get("translation", (0, 0, 0))); f = lee(p["indices"]).reshape(-1, 3).astype(np.int32); m = j["materials"][p["material"]]["name"] if "material" in p else ""
             sal.append((m, np.stack([v[:, 0], -v[:, 2], v[:, 1]], -1), f))

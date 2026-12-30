@@ -63,6 +63,9 @@ export class Horneada {
     return null;
   }
 
+  /** Lo menos que alumbran las lámparas de un edificio (índice de pieza) aunque sea de día: a bordo de un yate, bajo cubierta, no hay ventanas. */
+  minimo(k) { const p = D.piezas[k]; return (p && this.tipos?.[modeloDe(p)]?.min) || 0; }
+
   /** Nivel de las lámparas: `general` según la hora; `propio` = el del edificio (índice de pieza) donde está el visitante. */
   pon(general, pieza, propio, color) { this.general = general; this.pieza = pieza; this.propio = propio; this.color = color; }
 
@@ -78,7 +81,7 @@ export class Horneada {
     }
     const B = HORNO.cajas, G = HORNO.celdas; let i = 0;
     for (const e of (!this.apagado && this.cerca) || []) {
-      const { h, m } = e, [W, H, F] = this.tam, nivel = e.k === this.pieza ? this.propio : this.general; h.entra = this.t > 3 ? Math.min(1, h.entra + dt * 2 / this.cerca.length) : 1;     // al empezar, de una vez; la que llega después entra suave
+      const { h, m } = e, [W, H, F] = this.tam, nivel = e.k === this.pieza ? this.propio : Math.max(this.general, h.min || 0); h.entra = this.t > 3 ? Math.min(1, h.entra + dt * 2 / this.cerca.length) : 1;     // al empezar, de una vez; la que llega después entra suave
       // cajas: [centro, seno] [medio tamaño, coseno] · celdas: [centro en la textura, brinco a las lámparas] [límite, entrada] [metros → textura, nivel]
       B.set([e.x, e.y, e.z, e.s, m[0] / 2, m[1] / 2, m[2] / 2, e.c], i * 8);
       G.set([(h.en[0] + h.n[0] / 2) / W, (h.en[1] + h.n[1] / 2) / H, (h.en[2] + h.n[2] / 2) / F, h.n[1] / H, (h.n[0] / 2 - 0.5) / W, (h.n[1] / 2 - 0.5) / H, (h.n[2] / 2 - 0.5) / F, h.entra, 1 / h.paso / W, 1 / h.paso / H, 1 / h.paso / F, nivel], i * 12); i++;

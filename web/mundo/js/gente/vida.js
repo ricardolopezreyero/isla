@@ -20,6 +20,7 @@ const OFICIOS = [
   [/chef|cociner|pasteler|steward/, { postura: ['manos_cintura', 'brazos_cruzados'], hace: ['toma_nota:7', 'piensa', 'seca_copa:7', 'se_frota_manos', 'pulgar_arriba'] }],
   [/jardiner/, { hace: ['regadera:14', 'poda:12', 'siembra:14', 'regadera:14', 'se_tapa_sol', 'estira_cuello'] }],
   [/camarista|lavander|ama de llaves/, { postura: ['lleva_toallas'], hace: ['mira_alrededor', 'asiente_poco'] }],
+  [/sobrecargo/, { postura: ['charola', 'manos_atras'], hace: ['reverencia', 'pase_usted', 'saluda'] }],
   [/salvavidas/, { postura: ['brazos_cruzados', 'manos_cintura', 'manos_atras'], hace: ['binoculares:8', 'se_tapa_sol', 'binoculares:8', 'radio', 'mira_alrededor'] }],
   [/guardia/, { postura: ['manos_atras', 'manos_juntas'], hace: ['radio', 'mira_alrededor', 'binoculares:6', 've_reloj'] }],
   [/mozo|moza/, { postura: ['lleva_toallas', 'manos_atras'], hace: ['mira_alrededor', 'saluda', 'barre:12'] }],
@@ -61,6 +62,7 @@ export function creaVida(mundo) {
 
   /** Le toca su tabla según quién es y cómo está. */
   function tabla(o) {
+    if (o.tarea) return o.tarea;                                                                         // su puesto le dice qué hace (ancla «puesto» del modelo)
     if (o.staff) { const f = o.persona?.oficio || ''; for (const [re, t] of OFICIOS) if (re.test(f)) return t; }
     return o.modo === 'sentado' && (o.lugar === 'restaurante' || o.lugar === 'club_playa') ? RATOS.mesa : RATOS[o.modo] || RATOS.pie;
   }

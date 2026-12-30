@@ -51,6 +51,9 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | Qué escultura va en qué lugar | `GUSTO`, `LEJOS` y `TEMAS` en `arte/reparto.py` | `python3 herramientas/arte/reparto.py` (respeta lo que ya estaba bien; `revisa` sólo comprueba) |
 | De qué se ve hecha una escultura | `MATERIAS` y `ACENTOS` en `objetos/capa_arte.js` | nada; para verlas juntas, `herramientas/arte/vitrina.html?ids=…` |
 | Las casas del árbol | `CASAS` en `edificios/capa_casas.js` | nada |
+| **Un yate** (forma, cuartos, muebles, colores) | `estudio/yates.py`: medidas en `M41` y `M58`, colores en `FLOTA` | `$PY herramientas/estudio/fabrica.py yate yate_b yate_c yate_insignia`, `python3 herramientas/estudio/luz.py` y `node herramientas/pruebas/yates.cjs` |
+| **Dónde está cada yate y cómo se llama** | su línea en `data/mundo.json` (`yate_laguna`…); con él se mueven pasarela, cabos y defensas. El letrero lo da `letra` (`NOMBRES` en `objetos/familias/yate.py`) | `python3 herramientas/mundo.py rehaz` y `yates.cjs` |
+| Quién trabaja a bordo, dónde y haciendo qué | el lugar y sus gestos: `tripulacion()` en `estudio/yates.py` · nombres y uniforme: `TRIPULACION` en `estudio/personas.py` | fábrica (lo primero) · `personas.py` (lo segundo) |
 
 Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` → `mundo.py rehaz`, en ese orden.
 
@@ -186,6 +189,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |
 | ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
 | ¿Se puede ir a pie de cualquier lugar a cualquier otro? | `paseos.cjs` (1 segundo, sin abrir el mundo) |
+| ¿Se puede recorrer a pie cada yate, de la pasarela a todos sus cuartos, sin caerse? | `yates.cjs` (uno de cada modelo; `yates.cjs yate_brisa` prueba ése) |
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
 | ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
@@ -264,4 +268,9 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | La imagen se congelaba al aparecer la gente | Se preparaba al momento de mostrarse, y dos veces | `mundo.estrena()` |
 | Las personas no cargaban de cerca y las fotos no lo decían | El compresor dañaba los gestos y las fotos eran sin gente | `glb.py` reabre y verifica cada archivo; correr también `gente.cjs` |
 | Dos fotos «iguales» salían distintas | El viento avanzaba durante la carga | `captura=1` y `gente=7` |
+| En un yate se caminaba por el aire o no se pasaba una puerta | Se tocaba el dibujo entero y no una pieza aparte | Los yates traen su parte `__choque` (pisos, muros, barandas y muebles en cajas), que no se dibuja; `yates.cjs` la recorre |
+| Los cuartos bajo cubierta salían negros a mediodía | No tienen ventana al cielo y las lámparas se apagan de día | `MINIMO` en `luz.py`: a bordo las lámparas nunca bajan de ese nivel (el apagador sí las apaga) |
+| Los yates «flotaban» sobre un metro de agua | La bahía es muy baja junto al muelle | `CALADO` en `estudio/plano.py`: el fondo se draga solo bajo cada yate, esté donde esté |
+| A bordo se dibujaba la isla tres veces | Los espejos se elegían sólo por distancia y se encendían los de la cubierta de abajo | `luz/capa_espejos.js`: los de otro piso no cuentan; en los yates, sólo los del cuarto. Se ve con el desglose de llamadas por capa |
+| En celular, etiquetas y placas nuevas salían en blanco | El celular pide la versión `.ktx2` de cada `impreso_*.webp` y no se había hecho | Tras una familia de objetos con hoja `impreso_` nueva: `node herramientas/materiales/ktx2.mjs` |
 | Un cuarto oscuro de día o brillante de noche | Modelo nuevo con luz vieja | `luz.py` después de `fabrica.py` |
