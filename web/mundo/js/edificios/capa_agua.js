@@ -179,7 +179,7 @@ function aire(u, boquillas, porBoquilla, brincos, radio, nubes = 0, alto = 1.7, 
       }
       vec3 transformed = pG;`).replace('#include <project_vertex>', 'vec4 mvPosition = ojo; gl_Position = projectionMatrix * mvPosition;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGota; varying vec4 vHilo; uniform float uT, uAbre, uCierra, uOpaca, uCaudal;\n' + RUIDO).replace('#include <map_fragment>', `
-      if ( vGota.w > 2.5 ) { float rN = length( vGota.xy ); diffuseColor.rgb = vec3( 0.97 ); diffuseColor.a = vGota.z * 0.42 * smoothstep( 1.0, 0.05, rN ) * ( 0.25 + 0.95 * ruA( vGota.xy * 2.6 + vec2( uT * 0.12, - uT * 0.25 ) ) ); }
+      if ( vGota.w > 2.5 ) { float rN = length( vGota.xy ); diffuseColor.rgb = vec3( 1.0 ); diffuseColor.a = vGota.z * ${alto > 1 ? '0.68' : '0.26'} * smoothstep( 1.0, 0.0, rN ) * ( 0.25 + 0.95 * ruA( vGota.xy * 2.6 + vec2( uT * 0.12, - uT * 0.25 ) ) ); }
       else {
         float orA = 1.0 - vGota.x * vGota.x, puA = smoothstep( 0.0, 0.18, vGota.y ) * smoothstep( 1.0, 0.75, vGota.y ), onda = vViewPosition.y * 160.0;
         if ( vHilo.w > 0.5 ) {                                                    // el hilo: su dibujo es de cuándo salió cada pedacito de agua, así que corre solo y se estira al caer
@@ -235,7 +235,7 @@ function vapor(u, n, alto, ancho) {
       float vV = fract( uT * ( 0.07 + 0.04 * aAz.y ) + aAz.x ), anV = aAz.z * 6.2832 + uT * 0.12; vec3 transformed = vec3( uCae.x + cos( anV ) * ${(ancho * 0.5).toFixed(3)} * aAz.w, ${(alto * 0.12).toFixed(3)} + vV * ${alto.toFixed(3)}, - uCae.y + sin( anV ) * ${(ancho * 0.5).toFixed(3)} * aAz.w );
       vNu = vec3( position.xy * 2.0, sin( vV * 3.1416 ) ); vec2 esqV = position.xy * ${ancho.toFixed(3)} * ( 0.7 + 0.8 * vV );`).replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 ); mvPosition.xy += esqV; gl_Position = projectionMatrix * mvPosition;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNu; uniform float uT, uVaho;\n' + RUIDO).replace('#include <map_fragment>', `
-      float rN = length( vNu.xy ); diffuseColor.a = uVaho * 0.27 * vNu.z * smoothstep( 1.0, 0.1, rN ) * ( 0.25 + 0.95 * ruA( vNu.xy * 2.6 + vec2( uT * 0.12, - uT * 0.25 ) ) ); if ( diffuseColor.a < 0.002 ) discard;`);
+      float rN = length( vNu.xy ); diffuseColor.a = uVaho * 0.20 * vNu.z * smoothstep( 1.0, 0.1, rN ) * ( 0.25 + 0.95 * ruA( vNu.xy * 2.6 + vec2( uT * 0.12, - uT * 0.25 ) ) ); if ( diffuseColor.a < 0.002 ) discard;`);
   };
   m.customProgramCacheKey = () => `agua_vapor${alto}_${ancho}`;
   const malla = new THREE.Mesh(g, m); malla.frustumCulled = false; malla.receiveShadow = true; malla.renderOrder = 6;
