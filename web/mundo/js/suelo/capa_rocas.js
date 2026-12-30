@@ -3,7 +3,8 @@
 //   · riscos oscuros y mojados metidos en el mar al pie de los acantilados, con su espuma;
 //   · puntas de piedra que rematan las playas de las villas (nunca la playa principal, la marina ni la pista);
 //   · peñas en la orilla frente a algunas villas, como en la foto de referencia;
-//   · afloramientos con musgo en la selva y bloques sueltos en la ladera del volcán;
+//   · afloramientos con musgo y derrumbes: nacen donde la ladera se para, y lo suelto rueda cuesta abajo;
+//   · bajo el agua, pedregales al pie de las paredes y arcos de roca (lista ARCOS);
 //   · cantos rodados decorativos junto a las calles del jardín.
 // Las formas salen de una esfera tallada con planos de corte (caras de fractura) y un poco de relieve; todas las
 // rocas de una zona se hornean en UNA malla. Las grandes estorban el paso y se pueden pisar.
@@ -14,6 +15,7 @@ import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeomet
 import { D, altura, pol } from '../nucleo/datos.js';
 import { pixeles } from '../nucleo/red.js';
 import { material } from '../materiales/materiales.js';
+import { deBoca } from '../mar/fondo_traza.js';
 
 function azarDe(semilla) {
   let s = semilla >>> 0 || 1;
@@ -49,6 +51,9 @@ function forma(semilla, detalle, { cortes = 6, tapas = 0, hondo = [0.5, 0.85], r
   return { p: g.getAttribute('position').array, n: g.getAttribute('normal').array, nv: g.getAttribute('position').count };
 }
 
+
+/** Arcos de roca bajo el agua: [e, n, rumbo de pata a pata, ancho, alto, grueso] en metros. */
+const ARCOS = [[168, -1630, 80, 11, 6.5, 2.0], [96, -1650, 100, 9, 5.5, 1.7], [1160, -1318, 70, 10, 5.0, 1.8], [-1852, 270, 10, 10, 3.9, 1.6]];
 
 export async function monta(mundo) {
   const [mk, sv] = await Promise.all([pixeles('./datos/mascaras.png'), pixeles('./datos/selva.png')]);
@@ -123,6 +128,7 @@ export async function monta(mundo) {
     }
   }
   const BASALTO = () => { const k = 0.52 + r() * 0.2; return [k * 0.84, k * 0.93, k * 1.02]; };
+  const FONDO = () => { const k = 0.78 + r() * 0.3; return [k * 1.02, k * 0.94, k * 0.78]; };      // piedra con costra viva: tibia
   const CLARA = () => { const k = 0.95 + r() * 0.3; return [k, k * 0.95, k * 0.86]; };
 
   /** Risco que sale del mar: base en el fondo, `sobre` metros fuera del agua. Devuelve su radio a flor de agua. */
@@ -211,21 +217,47 @@ export async function monta(mundo) {
     guijarros(be - s * 2, bn - c * 2, 6, 5, BASALTO);
   });
 
-  // ── 3) Tierra adentro: afloramientos con musgo en la selva y bloques en la ladera del volcán ──
+  // ── 3) Tierra adentro: afloramientos con musgo y derrumbes donde la ladera se para ───────────
+  const cuesta = (e, n) => { const x = (altura(e + 5, n) - altura(e - 5, n)) / 10, y = (altura(e, n + 5) - altura(e, n - 5)) / 10; return [x, y, Math.hypot(x, y)]; };      // hacia dónde sube y cuánto
   const PASO_S = 72;
   for (let n = -media + 120; n < media - 120; n += PASO_S) for (let e = -media + 120; e < media - 120; e += PASO_S) {
     r.en(e, n);
-    const ce = e + (r() - 0.5) * PASO_S, cn = n + (r() - 0.5) * PASO_S, h = altura(ce, cn);
-    if (h < 7) continue;
+    let ce = 0, cn = 0, gx = 0, gy = 0, pe0 = -1;
+    for (let i = 0; i < 4; i++) { const a = e + (r() - 0.5) * PASO_S, b = n + (r() - 0.5) * PASO_S, [x, y, p] = cuesta(a, b); if (p > pe0) { ce = a; cn = b; gx = x; gy = y; pe0 = p; } }      // de cuatro lugares, el más parado
+    const h = altura(ce, cn);
+    if (h < 4) continue;
     const ro = roca(ce, cn), se = selva(ce, cn), alto = h > 170;
     if (jardin(ce, cn) > 0.25 || arena(ce, cn) > 0.2) continue;
-    if (r() > (ro > 0.4 ? 0.5 : alto ? 0.36 : se > 0.4 ? 0.2 : 0.07) * menos) continue;
+    if (r() > (ro > 0.4 ? 0.30 : 0.05) * menos + Math.max(0, Math.min(1, (pe0 - 0.16) / 0.45)) * (alto ? 0.42 : 0.50) * menos) continue;
     if (enPieza(ce, cn, 12) || distCalle(ce, cn) < 5 || enVedado(ce, cn, 6)) continue;
     const m = 2 + (r() * 3 | 0), grande = (alto || ro > 0.4 ? 1.3 : 0.9) + r() * 1.5, musgo = alto ? 0.25 : 0.85, tono = () => { const k = 0.62 + r() * 0.25; return [k, k * 0.97, k * 0.92]; };
     for (let i = 0; i < m; i++) {
-      const a = r() * 6.283, d = i ? grande * (0.9 + r() * 1.6) : 0, pe = ce + Math.cos(a) * d, pn = cn + Math.sin(a) * d, rad = i ? 0.35 + r() * grande * 0.55 : grande;
-      if (enVedado(pe, pn, rad)) continue;
+      const a = r() * 6.283, d = i ? grande * (0.9 + r() * 1.6) : 0, rueda = i ? (2 + r() * 13) * Math.min(1, pe0 * 2.2) / Math.max(pe0, 0.05) : 0, pe = ce + Math.cos(a) * d - gx * rueda, pn = cn + Math.sin(a) * d - gy * rueda, rad = i ? 0.35 + r() * grande * 0.55 : grande;      // lo suelto acaba ladera abajo
+      if (enVedado(pe, pn, rad) || (i && (enPieza(pe, pn, 3) || distCalle(pe, pn) < 2))) continue;
       peña(rad > 0.6 ? 'bloque' : 'guijarro', pe, pn, rad, { tono: tono(), musgo, sale: 0.3 + r() * 0.3, vuelco: 0.35 });
+    }
+  }
+
+  // ── 3b) Bajo el agua: pedregales al pie de las paredes ───────────────────────────────────────
+  for (let n = -media + 60; n < media - 60; n += 56) for (let e = -media + 60; e < media - 60; e += 56) {
+    r.en('fondo', e, n);
+    let ce = 0, cn = 0, gx = 0, gy = 0, p0 = -1;
+    for (let i = 0; i < 4; i++) { const a = e + (r() - 0.5) * 56, b = n + (r() - 0.5) * 56, [x, y, p] = cuesta(a, b); if (p > p0) { ce = a; cn = b; gx = x; gy = y; p0 = p; } }
+    const h = altura(ce, cn);
+    if (h > -5 || h < -34 || p0 < 0.24 || r() > 0.42 * menos || deBoca(ce, -cn) < 60 || cercaMuelle(ce, cn)) continue;
+    const m = 2 + (r() * 3 | 0), g = 0.9 + r() * r() * 2.6;
+    for (let i = 0; i < m; i++) {
+      const baja = 3 + r() * 11, a = r() * 6.283, d = i * g * 0.7, pe = ce - gx / p0 * baja + Math.cos(a) * d, pn = cn - gy / p0 * baja + Math.sin(a) * d;
+      peña('bloque', pe, pn, i ? 0.4 + r() * g * 0.6 : g, { tono: FONDO(), sale: 0.3 + r() * 0.25, vuelco: 0.4 });
+    }
+  }
+  // Arcos: dos patas y un lomo de bloques encajados; se pasa nadando por debajo
+  for (const [ae, an, rumbo, ancho, alto, grueso] of ARCOS) {
+    r.en('arco', ae, an);
+    const a = rumbo * Math.PI / 180, dx = Math.sin(a), dn = Math.cos(a), h0 = altura(ae - dx * ancho / 2, an - dn * ancho / 2), h1 = altura(ae + dx * ancho / 2, an + dn * ancho / 2), N = 13;
+    for (let i = 0; i <= N; i++) {
+      const u = i / N, t = Math.PI * u, x = -Math.cos(t) * ancho / 2, y = Math.pow(Math.sin(t), 0.72) * alto, g = grueso * (1.15 - 0.42 * Math.sin(t)) * (0.85 + r() * 0.3), w = (r() - 0.5) * 0.7;
+      pon(i % 3 ? 'bloque' : 'risco', ae + dx * x + dn * w, an + dn * x - dx * w, h0 + (h1 - h0) * u + y, g * 1.05, g * 0.95, g * (1.0 + r() * 0.3), { giro: a + r() * 0.6, vuelco: 0.3, tono: FONDO(), choca: true });
     }
   }
 

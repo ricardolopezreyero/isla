@@ -195,6 +195,7 @@ class Terreno:
         ax = np.linspace(-MEDIA, MEDIA, k)
         self.E, self.N = np.meshgrid(ax, ax)           # [fila = n, columna = e]
         self.H, self.D, self.X = _base(self.E, self.N)
+        self.base = self.H.copy()                      # la forma general, antes de aplanar nada (de ahí parte relieve.py)
         self.jardin = np.zeros_like(self.H)
         self.claro = np.zeros_like(self.H)
         for p in plataformas:
@@ -261,4 +262,8 @@ class Terreno:
         jardin = np.maximum(self.jardin, self.claro * 0.8) * tierra * (1 - arena) * (1 - roca)
         selva = tierra * (1 - arena) * (1 - suave(0.7, 1.1, pend)) * suave(235, 310, rho) * (1 - self.claro)
         selva = selva * suave(60, 110, self.D + 60 * wa)
-        return {"arena": arena, "roca": roca, "jardin": jardin, "selva": selva, "pend": pend}
+        m = {"arena": arena, "roca": roca, "jardin": jardin, "selva": selva, "pend": pend}
+        if hasattr(self, "relieve"):                   # lo que agrega relieve.py: lava, dunas y cauces
+            import relieve
+            m = relieve.viste(self, m)
+        return m

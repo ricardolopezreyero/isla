@@ -8,6 +8,9 @@ import { D } from '../nucleo/datos.js';
 const CELDAS = 50;                 // celdas de 4 m por bloque
 const PASOS = [1, 2, 5, 10];       // salto de vértices por nivel
 const DIST = [420, 900, 1900];     // hasta qué distancia vale cada nivel
+/** Cuánto se oscurece el azul del agua al mirar hacia abajo (y = altura de la mirada, −1 a 1). La usan el terreno, el fondo y la cúpula de mar.js: si no son iguales, el borde del fondo se ve como una raya. */
+export const GLSL_AZUL = 'float azulHondo(float y){ return 1.0 - 0.72 * pow(max(-y - 0.10, 0.0), 0.75); }';
+const VE_HONDO = 430;                     // buceando, hasta aquí (m) se dibujan los bloques del mar profundo: más allá los tapa el agua
 
 function tex(ruta, srgb = true) {
   return textura(ruta, { color: srgb });
@@ -70,7 +73,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
       .replace('#include <common>', `#include <common>
         varying vec3 vPosM;
         uniform sampler2D uMask, tArena, tPasto, nArena, nPasto, tPena, nPena, tHoja, nHoja;
-        uniform float uLado; uniform vec4 uPasto;
+        uniform float uLado; uniform vec4 uPasto; float gParada, gFondo;
         float h21(vec2 p){ uvec2 q = uvec2(ivec2(floor(p))) * uvec2(1597334673u, 3812015801u); return float((q.x ^ q.y) * 1597334673u) * (1.0 / 4294967295.0); }
         float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }
@@ -83,6 +86,7 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
           vec3 ca = textureGrad(t, uv + a, dx, dy).rgb, cb = textureGrad(t, uv + b, dx, dy).rgb;
           return mix(ca, cb, smoothstep(0.2, 0.8, f - 0.1 * dot(ca - cb, vec3(1.0)))); }
         vec3 gMk; vec2 gUv; float gSeco, gLejos;
+        ${GLSL_AZUL}
         ${GLSL_HUECOS}`)
       .replace('#include <map_fragment>', `
         gUv = vec2(vPosM.x, -vPosM.z);
@@ -93,6 +97,10 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         float gHueco = huecoTerreno(vPosM);
         float gLabio = smoothstep(0.25, 0.7, gHueco + (fbm(gUv * 0.9) - 0.5) * 0.7 * step(0.001, gHueco));
         gMk.g = max(gMk.g, gLabio); gMk.r *= 1.0 - gLabio;
+        // Donde la tierra está muy parada no se sostiene ni pasto ni arena: asoma la roca, con orilla quebrada
+        gFondo = smoothstep(-1.0, -2.2, alt);
+        gParada = 1.0 - inverseTransformDirection(normalize(vNormal), viewMatrix).y;
+        float asoma = smoothstep(0.17, 0.30, gParada + (g2 - 0.47) * 0.22) * (1.0 - gMk.b); gMk.g = max(gMk.g, asoma); gMk.r *= 1.0 - asoma;
         // Arena blanca de coral; mojada junto al agua; arrecife y pasto marino en el fondo
         vec3 ar = dosEscalas(tArena, gUv, 3.1, 19.0);
         ar = (0.74 + 0.52 * dot(ar, vec3(0.3333))) * vec3(0.76, 0.655, 0.49);     // arena de coral, clara y tibia (albedo real ≈ 0.6)
@@ -119,12 +127,15 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
         float mata = fbm(gUv * 0.16), mata2 = fbm(gUv * 0.55 + 5.0);
         vec3 sotobosque = mix(vec3(0.012, 0.026, 0.008), vec3(0.075, 0.125, 0.034), smoothstep(0.25, 0.75, mata * 0.55 + mata2 * 0.45)) * (0.75 + 0.5 * g1);
         su = mix(su, sotobosque, smoothstep(30.0, 105.0, distance(cameraPosition, vPosM)) * 0.92);
-        // Roca: caliza clara en la costa, basalto con óxido arriba
+        // Roca: caliza clara en la costa, basalto con óxido de ahí para arriba (coladas, repisas y volcán)
         vec3 pe = suelto(tPena, gUv, 5.2), pg = texture2D(tPena, gUv / 43.0).rgb; pe *= 0.45 + 1.1 * pg;
         float oxido = smoothstep(0.45, 0.7, fbm(gUv * 0.012 + 2.0) + (pg.r - 0.5) * 0.3);
         vec3 ro = pe * vec3(0.34, 0.30, 0.245) * 2.0;
         vec3 vo = pe * mix(vec3(0.105, 0.092, 0.088), vec3(0.215, 0.105, 0.068), oxido * 0.8) * 2.0;
-        ro = mix(ro, vo, smoothstep(120.0, 300.0, alt));
+        ro = mix(ro, vo, smoothstep(20.0, 75.0, alt + (g2 - 0.47) * 30.0));
+        // Capas de la roca: franjas casi a nivel, onduladas, que sólo se ven en la pared. Bajo el agua, costra viva
+        float capa = fbm(vec2(alt * 0.55 + g1 * 5.0, g2 * 1.7)); ro *= 1.0 + (capa - 0.47) * 1.5 * smoothstep(0.12, 0.34, gParada);
+        ro = mix(ro, pe * mix(vec3(0.20, 0.17, 0.13), vec3(0.17, 0.20, 0.11), smoothstep(0.3, 0.6, fbm(gUv * 0.13 + 3.0))) * 2.0, gFondo);
         ro = mix(ro, ro * 0.6, g1 * 0.5);
         vec3 col = mix(su, ce, gMk.b);
         // Bajo el pasto vivo: tierra y hojarasca; en el césped, verde hondo entre las hojas. A lo lejos vuelve el color de las hojas
@@ -152,8 +163,13 @@ transformed.y -= smoothstep(-0.15, -1.2, position.y) * distance(cameraPosition, 
             vec2 hu = vec2(fbm(gUv * 2.1), fbm(gUv * 2.1 + 17.0)) - 0.5; mapN.xy += hu * 0.35 * k; }
         }
         mapN.xy *= mix(mix(1.15, 0.8, gMk.b), 1.7, gMk.g);
+        mapN.xy += (texture2D(nPena, gUv / 19.0).xy - 0.5) * 2.0 * mix(0.45, 1.25, gMk.g) * (1.0 - gMk.b) * (1.0 - gMk.r);      // bultos de 2 a 8 m que la retícula no alcanza a dibujar
         { vec3 nW = inverseTransformDirection(normal, viewMatrix), tE = normalize(vec3(1.0, 0.0, 0.0) - nW * nW.x), tN = normalize(vec3(0.0, 0.0, -1.0) + nW * nW.z);
-          normal = normalize((viewMatrix * vec4(normalize(tE * mapN.x + tN * mapN.y + nW * mapN.z), 0.0)).xyz); }`);
+          normal = normalize((viewMatrix * vec4(normalize(tE * mapN.x + tN * mapN.y + nW * mapN.z), 0.0)).xyz); }`)
+      .replace('#include <fog_fragment>', `#ifdef USE_FOG
+          // Buceando, el azul se oscurece hacia abajo igual que la cúpula de mar.js: el borde del fondo no se dibuja como una raya
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, cameraPosition.y < 0.0 ? fogColor * azulHondo(normalize(vPosM - cameraPosition).y) : fogColor, 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth));
+        #endif`);
   };
   m.customProgramCacheKey = () => 'terreno-isla';
   m.userData.u = u;
@@ -188,10 +204,9 @@ export class Terreno {
     const nb = Math.floor((D.k - 1) / CELDAS);
     for (let bi = 0; bi < nb; bi++) for (let bj = 0; bj < nb; bj++) {
       const info = this._rango(bi, bj);
-      if (info.max < -16) continue;                       // mar profundo: no se ve el fondo
       const { media, paso } = D.meta;
       const cx = -media + (bj + 0.5) * CELDAS * paso, cn = -media + (bi + 0.5) * CELDAS * paso;
-      this.bloques.push({ bi, bj, cx, cz: -cn, cy: (info.min + info.max) / 2, nivel: -1, mallas: [null, null, null, null], visible: null });
+      this.bloques.push({ bi, bj, cx, cz: -cn, cy: (info.min + info.max) / 2, nivel: -1, mallas: [null, null, null, null], visible: null, hondo: info.max < -16, risco: info.min < 0 && info.max > 14 });      // hondo: desde arriba no se ve; sólo se dibuja buceando cerca · risco: pared junto al mar, de lejos conserva más detalle o sale con almenas
     }
     this.actualiza(new THREE.Vector3(0, 0, 0), true);
   }
@@ -262,8 +277,12 @@ export class Terreno {
   /** Elige el nivel de detalle de cada bloque según la distancia a la cámara. */
   actualiza(camPos, forzar = false) {
     for (const b of this.bloques) {
+      if (b.hondo) {
+        const cerca = camPos.y < 0.5 && Math.max(Math.abs(camPos.x - b.cx), Math.abs(camPos.z - b.cz)) < VE_HONDO;
+        if (!cerca) { if (b.visible) { b.visible.visible = false; b.visible = null; b.nivel = -1; } continue; }
+      }
       const d = Math.hypot(camPos.x - b.cx, camPos.z - b.cz, (camPos.y - b.cy) * 0.6);
-      let nivel = d < DIST[0] ? 0 : d < DIST[1] ? 1 : d < DIST[2] ? 2 : 3;
+      let nivel = d < DIST[0] ? 0 : d < DIST[1] ? 1 : d < DIST[2] ? 2 : 3; if (b.risco && nivel > 1) nivel = 1;
       if (!forzar && nivel > b.nivel && d < (DIST[b.nivel] || 1e9) * 1.12) nivel = b.nivel;   // histéresis
       if (nivel === b.nivel) continue;
       if (b.visible) b.visible.visible = false;
