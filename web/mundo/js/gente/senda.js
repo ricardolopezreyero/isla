@@ -18,6 +18,7 @@ export function creaSenda(mundo) {
     for (let i = 0; i < l.length;) {                                  // se quitan los escalones de la cuadrícula: de cada punto, al más lejano que se alcanza derecho
       p.push(X(l[i]), alto[l[i]], Z(l[i])); if (i === l.length - 1) break; let s = Math.min(l.length - 1 - i, 12); while (s > 1 && !derecho(l[i], l[i + s])) s >>= 1; i += Math.max(1, s);
     }
+    if (falta(mejor) < 0.45) p.push(mx, alto[mejor], mz);             // el último pasito, a la meta exacta
     return p;
   }
   function derecho(a, b) { const d = Math.hypot(X(b) - X(a), Z(b) - Z(a)), m = Math.ceil(d / 0.22); let y = alto[a]; for (let i = 1; i < m; i++) { const t = i / m, x = X(a) + (X(b) - X(a)) * t, z = Z(a) + (Z(b) - Z(a)) * t, h = suelo(x, z, y); if (Math.abs(h - y) > 0.4 || !libre(x, h, z)) return false; y = h; } return true; }
