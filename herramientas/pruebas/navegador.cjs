@@ -20,6 +20,7 @@ function lanza() {
   return pw.chromium.launch(process.env.ISLA_GPU ? { channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info'] } : { args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 }
 async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes, pronto = false } = {}) {
+  tope *= +process.env.PACIENCIA || 1;                              // PACIENCIA=4: cuatro veces más tiempo para abrir, en una máquina ocupada
   const srv = process.env.ISLA_URL ? null : await sirve(), base = process.env.ISLA_URL || `http://127.0.0.1:${srv.address().port}`;
   const nav = await lanza();
   const ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: escala, isMobile: movil, hasTouch: movil }), pagina = await ctx.newPage(), errores = [];
