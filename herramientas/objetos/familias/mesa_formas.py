@@ -207,7 +207,7 @@ def facetado(o, pf, n, z0, z1, mat, color_=None):
     `pf` es el perfil completo (afuera, labio, adentro)."""
     k = int(np.argmax([z for _, z in pf]))
     k = min(k, next(i for i in range(len(pf)) if pf[i][1] > z1 + 0.004))                # de aquí para allá ya es sólo torneado
-    m = 4 * n
+    m = (4 if n > 10 else 6) * n
     aro = lambda r, z, q: (np.column_stack([r * np.cos(2 * PI * np.arange(q) / q), r * np.sin(2 * PI * np.arange(q) / q), np.full(q, z)]), np.arange(q) / q)
     lista = [aro(r, z, m) for r, z in pf[:k] if z < z0 - 1e-4] + [aro(radio_en(pf, z0), z0, m)]
     lista += [aro(radio_en(pf, z), z, n) for z in (z0 + 0.0030, z1)] + [aro(radio_en(pf, z1 + 0.0035), z1 + 0.0035, m)]
@@ -455,6 +455,25 @@ def canuto(o, puntos, radios, mat, seg=6, color_=None, n=3, tapas=False, **k):
 # ── Lo hecho a mano no es parejo ────────────────────────────────────────────────────────────────────────
 # Cuánto varía el color de cada material de un punto a otro (cocción, veta, teñido) y cuánto se apaga donde la pieza toca la mesa.
 MATIZ = {"madera_obj": 0.075, "piedra_obj": 0.07, "mimbre": 0.085, "cuero": 0.055, "loza": 0.040, "comida": 0.050, "comida_brillo": 0.040, "cera": 0.030, "textil": 0.030, "papel": 0.018, "mate": 0.028, "satinado": 0.018}
+
+
+def gotas(o, pf, z0, z1, n, sem=0, mat="vidrio_color"):
+    """Botella recién salida del hielo: gotitas de agua, más juntas y gordas hacia abajo."""
+    P, N, T = [], [], []
+    for i in range(n):
+        t = ((i * 0.6180339 + 0.13 * sem) % 1.0) ** 0.85
+        a, z = i * 2.39996 + sem + 0.5 * math.sin(i * 3.7), z0 + (z1 - z0) * (1 - t)
+        g = (0.0006 + 0.0007 * abs(math.sin(i * 5.1 + sem))) * (1.25 - 0.45 * (1 - t))
+        r, k = radio_en(pf, z), len(P)
+        e, q = np.array([math.cos(a), math.sin(a), 0.0]), np.array([-math.sin(a), math.cos(a), 0.0])
+        P.append(e * (r + g * 0.75) + [0, 0, z]); N.append(e)
+        for h in range(6):
+            w = PI / 3 * h
+            d = q * math.cos(w) * g + np.array([0, 0, 1.0]) * math.sin(w) * g * (1.25 if math.sin(w) > 0 else 0.95)
+            P.append(e * (r + 0.00005) + [0, 0, z] + d); m = e * 0.45 + d / g; N.append(m / np.linalg.norm(m))
+            T.append((k, k + 1 + h, k + 1 + (h + 1) % 6))
+    P, N = np.array(P), np.array(N)
+    o._crudo(mat, P, N, lib._uv_caja(P, N), np.tile(lib.color("#f2f7f7"), (len(P), 1)), np.array(T))
 
 
 def matiz(o):

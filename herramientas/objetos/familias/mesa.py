@@ -9,7 +9,7 @@ import math
 import numpy as np
 
 import lib
-from familias.mesa_formas import _cremallera, _pasa, anillos, canuto, con_aros, con_matiz, cuantos, entre, estrias, facetado, flor, forja, lados, martillado, ovalo, pano_doblado, perfil, por_curva, retoca, rotulo, tela, vuelta
+from familias.mesa_formas import _cremallera, _pasa, anillos, canuto, con_aros, con_matiz, cuantos, entre, estrias, facetado, flor, forja, gotas, lados, martillado, ovalo, pano_doblado, perfil, por_curva, retoca, rotulo, tela, vuelta
 from lib import PI, Atlas, circulo, fuente, mezcla, objeto, rect_redondo
 
 _RLR = "Ricardo López Reyero"
@@ -354,11 +354,42 @@ def _mango_fino(y0, y1, a=0.0088, a1=0.0027, z1=0.0125, g=0.0030, k=8, sigue=(),
     return [ovalo(*e, k=k) for e in punta + cuerpo], por_curva(E, ys)
 
 
+CERRO = [[(-1.0, -0.42), (-0.36, 0.66), (-0.06, 0.14), (0.30, 0.50), (1.0, -0.42)], [(-1.0, -0.86), (-0.33, -0.68), (0.33, -0.86), (1.0, -0.68)]]
+
+
+def _sello(o, cuerpo, y, e=0.0040, mat=ACERO, g=0.00042):
+    """El cerro y su ola grabados a buril en el mango: cada raya es una canalita en V sobre el lomo, y por eso brilla al revés que el metal que la rodea."""
+    A = [np.asarray(p) for p, _ in cuerpo]
+    ys = [float(p[:, 1].mean()) for p in A]
+
+    def lomo(p, x):                                            # la altura de arriba del anillo en x
+        q = p[p[:, 2] >= p[:, 2].mean() - 1e-9]; q = q[np.argsort(q[:, 0])]
+        return float(np.interp(x, q[:, 0], q[:, 2]))
+
+    def en(x, v):
+        i = min(max(int(np.searchsorted(ys, v)) - 1, 0), len(A) - 2)
+        t = (v - ys[i]) / (ys[i + 1] - ys[i])
+        return np.array([x, v, lomo(A[i], x) * (1 - t) + lomo(A[i + 1], x) * t + 0.00005])
+    P, N, T = [], [], []
+    for raya in CERRO:
+        for (a, b), (c, d) in zip(raya[:-1], raya[1:]):
+            p, q = np.array([a * e, y + b * e]), np.array([c * e, y + d * e])
+            l = (q - p) / np.linalg.norm(q - p); n = np.array([-l[1], l[0]])
+            for s in (1, -1):
+                k = len(P)
+                P += [en(*p), en(*q), en(*(q + n * g * s)), en(*(p + n * g * s))]
+                N += [np.array([-n[0] * s * 0.62, -n[1] * s * 0.62, 0.78])] * 4
+                T += [(k, k + 1, k + 2), (k, k + 2, k + 3)] if s > 0 else [(k, k + 2, k + 1), (k, k + 3, k + 2)]
+    P, N = np.array(P), np.array(N)
+    o._crudo(mat, P, N, lib._uv_caja(P, N), np.ones((len(P), 3)), np.array(T))
+
+
 def _cabeza_tenedor(o, y0, z1, yc, yr, y1, w, dientes, zc, dz, mat):
     """La cabeza del tenedor en una sola cáscara con su mango: palma honda, ranuras de fondo redondo y dientes que se afinan y levantan."""
     L, am = yr - yc, 0.0027
-    mango, filas = _mango_fino(y0, yc, z1=z1, sigue=[(yc + L * 0.34, z1 - (z1 - zc) * 0.42, am + (w - am) * 0.26, 0.0030, 0.0004), (yc + L * 0.66, zc + (z1 - zc) * 0.12, am + (w - am) * 0.80, 0.0023, 0.0013), (yr, zc, w, 0.0019, 0.0017)],
-                               ys=[yc + L * t for t in (0.15, 0.30, 0.46, 0.62, 0.80)])
+    mango, filas = _mango_fino(y0, yc, z1=z1, sigue=[(yc + L * 0.34, z1 - (z1 - zc) * 0.42, am + (w - am) * 0.26, 0.0030, 0.0004), (yc + L * 0.66, zc + (z1 - zc) * 0.12, am + (w - am) * 0.80, 0.0023, 0.0013), (yc + L * 0.86, zc + (z1 - zc) * 0.025, w * 0.970, 0.0020, 0.0016), (yr, zc, w, 0.0019, 0.0017)],
+                               ys=[yc + L * t for t in (0.15, 0.30, 0.46, 0.62, 0.77, 0.90)])
+    _sello(o, mango, y0 + 0.0155 * min(1.0, (yc - y0) / 0.115) ** 0.6, 0.0040 * min(1.0, (yc - y0) / 0.115) ** 0.6, mat)
     P, T, ini = [], [], []
     for p, _ in mango:                                         # el mango, anillo por anillo
         ini.append(len(P)); P += [tuple(q) for q in p]
@@ -478,6 +509,8 @@ def _cuchara(o, L, ancho, lc, hondo=0.0065, mat=ACERO, redonda=False):
         mango, cola = _mango_fino(y0, yc - 0.020, z1=z1, sigue=[(yc - 0.009, orilla + 0.0018, 0.0027, 0.0033), (yc - 0.001, orilla - 0.0009, 0.0037 * k ** 0.5, 0.0021)], ys=[yc - 0.0165, yc - 0.013, yc - 0.009, yc - 0.0045, yc - 0.001])
         cola += [(yc + lc * 0.06, zb - hondo * (0.72 if redonda else 0.64) - 0.0006, 0.0034 * k, 0.0014), (yc + lc * 0.20, zb - hondo * 0.93 - 0.0011, 0.0020 * k, 0.0010)]
         anillos(o, mango + [ovalo(*e, k=8) for e in cola], mat, None, 60)
+        q = min(1.0, (yc - 0.020 - y0) / 0.115) ** 0.6
+        _sello(o, mango, y0 + 0.0155 * q, 0.0040 * q, mat)
         _pala_cuchara(o, yc, lc, ancho, hondo, zb, mat, redonda)
         return
     forja(o, _mango(y0, yc - 0.020, z1=zb + 0.0052) + [(yc - 0.004, zb + 0.0022, 0.0027, 0.0032), (yc + 0.006, zb - hondo * 0.42, 0.0042, 0.0018), (yc + lc * 0.24, zb - hondo * 0.80, 0.0016, 0.0010)], mat, n=3)
@@ -546,6 +579,7 @@ def _cuchillo(o, L, ancho, mango_frac=0.42, punta="redonda", mat=ACERO, mango_ma
                 o.revolucion([(0.0021, 0), (0.0019, 0.00045), (0, 0.0006)], mat, lados(o, 6, 12))
     else:
         anillos(o, cuerpo, mat, None, 60)
+        _sello(o, cuerpo, y0 + 0.0165, 0.0036, mat)
     anillos(o, [ovalo(*e, k=14) for e in virola], mat, None, 35)
     anillos(o, [ovalo(*e, k=12) for e in cuello], mat, None, 60)
     anillos(o, H, mat, None, 24)
@@ -675,7 +709,9 @@ def pala_pastel(o):
             u = np.array([1, 0.62, 0.2, -0.2, -0.62, -1.0])
             h = min(0.0016, w * 0.06) * (1 - u ** 2)
             return np.vstack([np.column_stack([w * u, np.full(6, y), z - h + t / 2 * (1 - 0.35 * np.abs(u) ** 6)]), np.column_stack([w * u[::-1], np.full(6, y), z - h[::-1] - t / 2 * (1 - 0.35 * np.abs(u) ** 6)])]), [0.03, 0.12, 0.21, 0.29, 0.38, 0.47, 0.53, 0.62, 0.71, 0.79, 0.88, 0.97]
-        anillos(o, _mango_fino(-0.1275, -0.026, z1=0.021, sigue=[(-0.010, 0.0170, 0.0046, 0.0032)], k=12)[0] + [corte(*e) for e in E], ACERO, None, 42)
+        asa = _mango_fino(-0.1275, -0.026, z1=0.021, sigue=[(-0.010, 0.0170, 0.0046, 0.0032)], k=12)[0]
+        anillos(o, asa + [corte(*e) for e in E], ACERO, None, 42)
+        _sello(o, asa, -0.1125, 0.0040)
         Q, T, n = [], [], 34
         for i, y in enumerate(np.linspace(0.034, 0.112, n)):
             x = -float(entre([e[0] for e in E], [e[2] for e in E], y))
@@ -701,7 +737,7 @@ def pinzas_hielo(o):
                 def garra(u, v):
                     x, d = (u - 0.5) * 2, abs(((u * 5) % 1.0) - 0.5) * 2 if u < 1 else 1.0
                     y = 0.0004 + 0.0231 * v - 0.0065 * d * max(0.0, v - 0.75) * 4
-                    return (x * (0.0062 - 0.0008 * v), y, -s * (0.0072 * v ** 2.2 - 0.0016 * (1 - x * x) * math.sin(PI * v)))
+                    return (x * (0.00625 - 0.0008 * v), y, -s * (0.0072 * v ** 2.2 - 0.0016 * (1 - x * x) * math.sin(PI * v)) + s * 0.075 * y * (1 - v) ** 2)
                 tela(o, garra, 10, 6, 0.0013, ACERO)
             else:
                 o.barrido([(-0.002, 0, 0.0056, 0.0011), (0.012, -s * 0.0004, 0.0044, 0.0010), (0.0235, -s * 0.0058, 0.0020, 0.0004)], ACERO, k=1)
@@ -792,9 +828,9 @@ def _cuenco(o, d, alto, mat="porcelana", seg=14, color_=None, pie=0.42, grosor=0
     den = [(R - g, alto - g * 0.6, 1), (R * (0.94 + panza * 0.35) - g, alto * 0.74), (R * (0.80 + panza) - g, alto * 0.46), (R * (0.46 + pie * 0.30 + panza * 0.7) - g, alto * 0.20 + g * 0.6), (rp * 0.72, g + 0.0030), (0, g + 0.002)]
     if o.fino:
         m = round(seg * 0.62) if o.ligero else round(seg * lib.FINO)
-        m = round(m * 1.24 / 4) * 4
+        m = round(m * 1.36 / 4) * 4
         if dentro is None:
-            vuelta(o, perfil(o, fuera + labio + den[1:], 0.00026), mat, m, color_)
+            vuelta(o, perfil(o, fuera + labio + den[1:], 0.00015), mat, m, color_)
         else:
             vuelta(o, perfil(o, fuera + labio, 0.00020), mat, m, color_); vuelta(o, perfil(o, den, 0.00020), mat, m, dentro)
     elif dentro is None:
@@ -810,7 +846,7 @@ def _asa(o, x, z0, z1, mat, vuelo=0.022, r=0.0035, color_=None, n=5, xb=None, bo
     ctrl = [(x - 0.003, 0, z1 - h * 0.02), (x + vuelo * 0.42, 0, z1 + h * 0.05), (x + vuelo * 0.92, 0, z1 - h * 0.12), (x + vuelo, 0, z0 + h * 0.58), (x + vuelo * 0.72, 0, z0 + h * 0.24), ((x if xb is None else xb) + vuelo * 0.28, 0, z0 + h * 0.06), ((x if xb is None else xb) - 0.003, 0, z0)]
     pts = _pasa(ctrl, 4 if o.fino else 1)
     t = np.linspace(0, 1, len(pts))
-    rs = r * (1 + boca * np.abs(2 * t - 1) ** 6 - 0.10 * np.sin(PI * t))
+    rs = r * (1 + boca * np.abs(2 * t - 1) ** 6 - 0.10 * np.sin(PI * t) + (0.38 * np.abs(2 * t - 1) ** 11 if o.fino and boca > 0.2 else 0))     # de cerca, la barbotina que la pega al cuerpo
     o.tubo([tuple(p) for p in pts], rs, mat, seg=n, color_=color_, tapas=False, aplasta=1.25, suave=80)
 
 
@@ -1015,14 +1051,17 @@ COPAS = {
 }
 
 
-def _cristal(o, fuera, dentro, n=13, mat="cristal", color_=None, d=None, alto=None, tallado=None, nf=30):
+def _cristal(o, fuera, dentro, n=13, mat="cristal", color_=None, d=None, alto=None, tallado=None, nf=30, tol=0.00022, piso=True):
     """Copa o vaso a partir de sus dos perfiles en centímetros. `d`, `alto` = medidas reales (estira el perfil). `tallado` = (cuántas caras planas, z0, z1) en metros."""
     kr, kz = (d / 2 / max(p[0] for p in fuera) if d else 0.01), (alto / fuera[-1][1] if alto else 0.01)
     F, D = ([(p[0] * kr, p[1] * kz) + tuple(p[2:]) for p in q] for q in (fuera, dentro))
     (rb, zb), rd = F[-1][:2], D[-1][0]
     g = rb - rd
     if o.fino:
-        pf = perfil(o, F[:-1] + [(rb, zb - g * 0.45, 1), (rb - g * 0.16, zb - g * 0.10), (rb - g * 0.5, zb), (rb - g * 0.84, zb - g * 0.10), (rd, zb - g * 0.45, 1)] + D[-2:0:-1] + [D[0]], 0.00038)
+        if piso and F[0][1] < 1e-6:                                            # por debajo el pie y el culo van hundidos: esa segunda cara es la que hace el aro de luz en la base
+            r0, h = F[0][0], min(0.0026, D[0][1] * 0.30)
+            F = [(0.0002, h), (r0 * 0.55, h * 0.72), (r0 * 0.86, h * 0.16), (r0 * 0.94, 0.0)] + F
+        pf = perfil(o, F[:-1] + [(rb, zb - g * 0.45, 1), (rb - g * 0.16, zb - g * 0.10), (rb - g * 0.5, zb), (rb - g * 0.84, zb - g * 0.10), (rd, zb - g * 0.45, 1)] + D[-2:0:-1] + [D[0]], tol)
         if tallado:
             facetado(o, pf, *tallado, mat, color_)
         else:                                                 # la boca con el doble de lados que antes; el tallo, con los que le bastan
@@ -1085,17 +1124,17 @@ def _hielos(o, n, r, z, lado=0.022):
 
 @objeto("copa_agua", "Copa de agua", "cristalería", medidas=(0.085, 0.085, 0.17), donde="arriba del cuchillo", max_tris=180, v=2)
 def copa_agua(o):
-    _copa(o, "agua", 0.085, 0.17)
+    _copa(o, "agua", 0.085, 0.17, tol=0.00034, piso=False)
 
 
 @objeto("copa_tinto", "Copa de vino tinto", "cristalería", medidas=(0.095, 0.095, 0.225), donde="a la derecha de la copa de agua", max_tris=180, v=2)
 def copa_tinto(o):
-    _copa(o, "tinto", 0.095, 0.225)
+    _copa(o, "tinto", 0.095, 0.225, tol=0.00034, piso=False)
 
 
 @objeto("copa_blanco", "Copa de vino blanco", "cristalería", medidas=(0.08, 0.08, 0.205), donde="a la derecha de la copa de tinto", max_tris=180, v=2)
 def copa_blanco(o):
-    _copa(o, "blanco", 0.08, 0.205)
+    _copa(o, "blanco", 0.08, 0.205, tol=0.00034, piso=False)
 
 
 @objeto("copa_flauta", "Copa flauta", "cristalería", medidas=(0.066, 0.066, 0.23), donde="brindis y espumosos", max_tris=150, v=2)
@@ -1120,7 +1159,7 @@ def copa_cognac(o):
 
 @objeto("vaso_old_fashioned", "Vaso old fashioned", "cristalería", medidas=(0.085, 0.085, 0.09), donde="barra: whisky, negroni, mezcal derecho", max_tris=50, v=2)
 def vaso_old_fashioned(o):
-    _copa(o, "rocas", 0.085, 0.09, tallado=(14, 0.005, 0.050))
+    _copa(o, "rocas", 0.085, 0.09, tallado=(10, 0.0045, 0.056))
 
 
 @objeto("vaso_highball", "Vaso highball", "cristalería", medidas=(0.068, 0.068, 0.15), donde="tragos largos, agua, refrescos", max_tris=50, v=2)
@@ -1140,7 +1179,7 @@ def vaso_cervecero(o):
 
 @objeto("tarro_cerveza", "Tarro de cerveza escarchado", "cristalería", medidas=(0.128, 0.09, 0.14), donde="bar de playa", max_tris=130, v=2)
 def tarro_cerveza(o):
-    _copa(o, "tarro", 0.09, 0.14, tallado=(12, 0.012, 0.096))
+    _copa(o, "tarro", 0.09, 0.14, tallado=(10, 0.0115, 0.098))
     _asa(o, 0.043, 0.030, 0.108, "cristal", vuelo=0.036, r=0.0062, n=6)
 
 
@@ -1151,7 +1190,7 @@ def caballito(o):
 
 @objeto("copita_mezcal", "Copita veladora de mezcal", "cristalería", medidas=(0.058, 0.058, 0.06), donde="mezcal, con naranja y sal de gusano", max_tris=50, v=2)
 def copita_mezcal(o):
-    _copa(o, "veladora", 0.058, 0.06, n=12, nf=28, tallado=(12, 0.004, 0.040))
+    _copa(o, "veladora", 0.058, 0.06, n=12, nf=28, tallado=(10, 0.0040, 0.042))
 
 
 @objeto("jicara", "Jícara para mezcal", "cristalería", medidas=(0.087, 0.086, 0.047), donde="mezcal a la antigua, sobre su aro de palma", max_tris=230, v=2)
@@ -1252,6 +1291,7 @@ def botella_agua_mesa(o):
             a = 2 * PI * i / 24
             with o.en(0.0189 * math.cos(a), 0.0189 * math.sin(a), 0.2545, rz=math.degrees(a)):
                 o.caja(0.0009, 0.0018, 0.0120, "acero_cepillado")
+        gotas(o, [(p[0] / 100, p[1] / 100) for p in fuera], 0.012, 0.215, 70, 2, "cristal")          # recién sacada del frío
     rotulo(o, 0.0425, n, 52, 0.060, 0.128, 90, 96, IMP, ATLAS.uv("et_agua"))
 
 
@@ -1458,6 +1498,10 @@ def _pespunte(o, w, h, z, color_, paso=0.0075, r=0.0004, mat="cuero"):
 @objeto("portavasos", "Portavasos de la casa", "mantelería", medidas=(0.095, 0.095, 0.004), donde="debajo de cada trago", max_tris=60, v=2)
 def portavasos(o):
     o.extrusion(circulo(0.0475, 48 if o.fino else 16), 0.0038, IMP, bisel=0.0006 if o.fino else 0.0, uv=ATLAS.uv("posavasos"))
+    if o.fino:                                                 # cartón de dos hojas: la de abajo es kraft y se asoma en el canto
+        a, b, d, e = ATLAS.uv("et_tequila_reposado")
+        pf = [(0.0462, 0.0001), (0.0472, 0.0003), (0.0478, 0.0008), (0.0478, 0.0016), (0.0474, 0.0019)]
+        o.rejilla(lambda u, v: (pf[round(v * 4)][0] * math.cos(2 * PI * u), pf[round(v * 4)][0] * math.sin(2 * PI * u), pf[round(v * 4)][1]), 60, 4, IMP, uv=(a + (d - a) * 0.015, b + (e - b) * 0.30, a + (d - a) * 0.03, b + (e - b) * 0.70))
 
 
 # ── Centro de mesa ──────────────────────────────────────────────────────────────────────────────────────
@@ -1557,7 +1601,7 @@ def florero_mesa(o):
 @objeto("salero", "Salero de porcelana", "centro de mesa", medidas=(0.04, 0.04, 0.075), donde="centro de mesa", max_tris=130, v=2)
 def salero(o):
     n = lados(o, 12, 46)
-    o.revolucion(perfil(o, [(0.0165, 0, 1), (0.0190, 0.0012), (0.0200, 0.0080), (0.0190, 0.0300), (0.0150, 0.0520), (0.0126, 0.0600, 1)]), "porcelana", n)
+    o.revolucion(perfil(o, [(0.0165, 0, 1), (0.0190, 0.0012), (0.0200, 0.0080), (0.0190, 0.0300), (0.0150, 0.0520), (0.0126, 0.0600, 1)], 0.00006), "porcelana", lados(o, 12, 60))
     if o.fino:                                                # tapón de rosca: filete, cuello y domo sin aristas
         o.revolucion(perfil(o, [(0.0126, 0.0592, 1), (0.0134, 0.0596), (0.0134, 0.0612), (0.0129, 0.0617, 1), (0.0130, 0.0660), (0.0126, 0.0690), (0.0112, 0.0718), (0.0078, 0.0741), (0.0040, 0.0749), (0, 0.0750)], 0.00006), "acero_pulido", n)
     else:
@@ -1598,8 +1642,14 @@ def aceitera(o):
 
 @objeto("numero_mesa", "Número de mesa", "centro de mesa", medidas=(0.066, 0.04, 0.125), donde="centro de mesa, viendo hacia el pasillo", max_tris=90, v=2)
 def numero_mesa(o, n=7):
-    o.revolucion(perfil(o, [(0.0190, 0, 1), (0.0200, 0.0010), (0.0196, 0.0056), (0.0180, 0.0066, 1), (0.0030, 0.0072)]), "laton", lados(o, 12, 32))
-    o.cilindro(0.0019, 0.043, "laton", 5, tapa=False)
+    o.revolucion(perfil(o, [(0.0190, 0, 1), (0.0200, 0.0010), (0.0196, 0.0056), (0.0180, 0.0066, 1), (0.0030, 0.0072)]), "laton", lados(o, 12, 48))
+    if o.fino:                                                 # poste torneado: roseta abajo y, arriba, la mordaza que abraza el marco
+        o.revolucion([(0.0052, 0.0070), (0.0052, 0.0082), (0.0036, 0.0098), (0.0021, 0.0106), (0.0019, 0.0130), (0.0019, 0.0385), (0.0030, 0.0392), (0.0030, 0.0412), (0.0019, 0.0420), (0.0019, 0.0430)], "laton", 18 / lib.FINO)
+        with o.en(0, 0, 0.0405):
+            o.caja(0.0110, 0.0040, 0.0060, "laton", r=0.0008)
+        o.revolucion([(0.0176, 0.0067), (0.0168, 0.0073), (0.0160, 0.0068)], "laton", 48 / lib.FINO)
+    else:
+        o.cilindro(0.0019, 0.043, "laton", 5, tapa=False)
     with o.en(0, 0, 0.0835, rx=90):
         for s in (0, 180):
             with o.en(0, 0, 0, ry=s), o.en(0, 0, 0.0007):
