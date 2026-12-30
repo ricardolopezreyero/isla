@@ -15,6 +15,9 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "isla", "database_id": "33c4e9bc-e84e-4cea-ac80-8979bb9b4e20", "migrations_dir": "migraciones" }
   ],
+  // Los visitantes en vivo y su chat privado (src/plaza.js). Con SQLite caben en lo gratis: 100 mil peticiones al día y 5 GB
+  "durable_objects": { "bindings": [{ "name": "PLAZA", "class_name": "Plaza" }, { "name": "BAUL", "class_name": "Baul" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Plaza", "Baul"] }],
   "vars": {
     // Correos que abren /proyecciones (todos son de Ricardo; el primero es el que se muestra)
     "PERMITIDOS": "ricardo@superleads.mx,contacto@ingenieriadigital.mx,reyero.ricardo@gmail.com",
@@ -24,16 +27,13 @@
     // Topes diarios de turnos redactados con el modelo: en total y por visitante (pasado el tope contesta el motor local)
     "CHARLA_TOPE_DIA": "4000",
     "CHARLA_TOPE_VISITANTE": "250",
-    // Voz de los habitantes (/api/voz, ElevenLabs). La llave va aparte, como secreto: npx wrangler secret put ELEVENLABS_API_KEY
-    // eleven_v4_turbo es la versión 4 rápida (contesta en ~0.1 s). Topes diarios en letras: en total y por visitante
-    "MODELO_VOZ": "eleven_v4_turbo",
-    "VOZ_TOPE_DIA": "6000",
-    "VOZ_TOPE_VISITANTE": "2500",
     // Llaves y luces compartidas entre visitantes (/api/estados). "0" = apagado: cada aparato recuerda lo suyo. "1" = encendido
     // (antes: npx wrangler d1 migrations apply isla --remote). Topes diarios de cambios: en total y por visitante
     "ESTADOS": "1",
     "ESTADOS_TOPE_DIA": "20000",
-    "ESTADOS_TOPE_VISITANTE": "600"
+    "ESTADOS_TOPE_VISITANTE": "600",
+    // "1" = los visitantes se ven y platican. "0" = apagado: la isla sigue igual, cada quien solo (no se borra nada de lo guardado)
+    "PLAZA_ABIERTA": "1"
   },
   "routes": [{ "pattern": "isla.capitaltorreon.com", "custom_domain": true }],
   "workers_dev": false,

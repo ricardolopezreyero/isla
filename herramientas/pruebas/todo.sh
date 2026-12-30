@@ -28,7 +28,6 @@ corre "La primera visita abre pronto y todo aparece" node herramientas/pruebas/t
 corre "Se llega, se viaja por el mapa y se vuelve al mismo punto" node herramientas/pruebas/llegada.cjs baja
 corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
 corre "Se oye, y el primer paso no congela la imagen" node herramientas/pruebas/oye.cjs baja
-corre "El servidor de voz" node herramientas/pruebas/voz.mjs
 corre "El servidor de llaves y luces" node herramientas/pruebas/estados.mjs
 corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
 corre "Las pláticas están bien escritas" node herramientas/pruebas/platicas.mjs

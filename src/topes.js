@@ -1,5 +1,5 @@
 // RLR · Isla La Encantada · Worker — Ricardo López Reyero
-// Topes diarios de lo que cuesta dinero (plática redactada y voz): por visitante y en total. Se llevan en D1, en la tabla
+// Topes diarios de lo que cuesta dinero (la plática redactada): por visitante y en total. Se llevan en D1, en la tabla
 // charla_uso, sin guardar la IP: sólo una huella que cambia cada día.
 //   await cabe(env, req, { clase: "", cuanto: 1, total: 4000, visitante: 250 })  → false si ya se pasó
 const _RLR = "Ricardo López Reyero";
