@@ -6,7 +6,7 @@
 "kb":{"A":23.6,"B":25.5,"C":23.6,"D":25.5},
 "mats":["madera_obj","mate","rizo","textil"],"donde":"banca de teca dentro de la regadera","caja":[-0.18,-0.158,-0.003,0.219,0.158,0.106],"fino":{"B":4129,"D":4129}},
 "barra_estacion":{"familia":"mesa","nombre":"Estación del cantinero","variantes":["A","B","C","D"],"radio":22,"esencial":false,"tris":{"A":2971,"B":2340,"C":2621,"D":1322},
-"kb":{"A":62.1,"B":49.4,"C":54.1,"D":34.3},
+"kb":{"A":61.9,"B":49.4,"C":54.1,"D":34.3},
 "mats":["acero_cepillado","acero_pulido","comida","comida_brillo","cristal","impreso_mesa","laton","liquido","luz_pantalla","madera_obj","mate","negro","papel","porcelana","satinado","vidrio_color"],"donde":"sobre la barra del lado de trabajo; origen al centro de un tramo de 1.1 × 0.5 m, +Y hacia el cantinero","fino":{"A":54564,"B":33822,"C":38356,"D":25068},
 "caja":[-0.5,-0.158,0.0,0.542,0.132,0.512]},
 "barra_exhibidor":{"familia":"mesa","nombre":"Exhibidor de barra con botellas de reserva","variantes":["A","B"],"radio":28,"esencial":false,"tris":{"A":2773,"B":3182},

@@ -824,12 +824,12 @@ def tabla_bar(o):
     _tabla(o, 0.3, 0.2, 0.018, "teca")
     with o.en(-0.085, 0.028, 0.018, rx=90, rz=35), o.en(0, 0.026, -0.028):
         _citrico(o, 0.026, "limon")
-    with o.en(-0.022, 0.052, 0.018, rz=30):                    # media lima, con la cara al aire
+    with o.en(-0.045, -0.045, 0.018, rz=30):                    # media lima, con la cara al aire
         _media(o, 0.026, "lima")
     for i in range(4):
         with o.en(0.026 + i * 0.020, -0.042 + 0.008 * (i % 2), 0.0183 + (0.0016 * i if i else 0), rz=i * 37, ry=-5 if i else 0):
             _rueda(o, 0.0240 - 0.0008 * i, 0.0036, "limon")
-    with o.en(0.074, 0.052, 0.018, rz=-70):
+    with o.en(0.055, 0.047, 0.018, rz=-76):                     # cabe entero en la tabla y no toca la fruta
         o.pon("cuchillo_mantequilla", 0, 0, 0, s=1.15)
 
 
