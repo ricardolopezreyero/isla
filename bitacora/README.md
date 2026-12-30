@@ -1,6 +1,6 @@
 # Bitácora de imágenes · Isla La Encantada
 
-Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **264 imágenes**. Las más recientes están al final de cada día.
+Cada captura que se toma mientras se construye el mundo queda guardada aquí, en orden. Van **267 imágenes**. Las más recientes están al final de cada día.
 
 Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --frente cielo`.
 
@@ -11,6 +11,22 @@ Se agregan con `python3 herramientas/bitacora.py captura.png "Pie de foto" --fre
 **07:52 UTC** — La isla completa desde el aire, al caer la tarde
 
 ![La isla completa desde el aire, al caer la tarde](img/2026-12-30_0752_isla-desde-el-aire.jpg)
+
+### Arquitectura e interiores
+
+**21:46 UTC** — El Muelle de Bienvenida: lo primero que ve quien llega, con el mapa gigante, el volcán y los yates
+
+![El Muelle de Bienvenida: lo primero que ve quien llega, con el mapa gigante, el volcán y los yates](img/2026-12-30_2146_llegada.jpg)
+
+**21:46 UTC** — El Muelle de Bienvenida desde el aire, junto a la marina
+
+![El Muelle de Bienvenida desde el aire, junto a la marina](img/2026-12-30_2146_muelle.jpg)
+
+### Interfaz
+
+**21:46 UTC** — Un mapa gigante: se toca un lugar y se viaja ahí
+
+![Un mapa gigante: se toca un lugar y se viaja ahí](img/2026-12-30_2146_mapa.jpg)
 
 ## 2026-12-29
 
