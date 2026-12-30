@@ -48,6 +48,7 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | Cómo se mueve lo que se usa · su sonido · lo que trae adentro | `objetos/usos_obras.js` · `sonido/toques.js` · `objetos/conjuntos/usos.py` | la misma; si cambió lo de adentro, antes `python3 herramientas/objetos/fabrica_objetos.py --familia usos` |
 | **Qué hay en un cajón** (o de qué va forrado) | su renglón en `objetos/contenido_cajones.py` | `python3 herramientas/objetos/cajones.py` y `node herramientas/pruebas/usos.cjs cajones` |
 | Una cosa nueva para los cajones | su `@pieza` en `objetos/familias/cajon_*.py`, y nombrarla en el renglón del cajón | `python3 herramientas/objetos/fabrica_objetos.py --familia cajon` y la misma prueba. Si trae etiqueta impresa, además `node herramientas/materiales/ktx2.mjs` (la versión de celular) |
+| **Una puerta** (hoja, marco, bisagras, chapa) | hoja y medidas: `PUERTAS`, `puerta`, `portada` y `corrediza` en `estudio/kit.py`; herrajes: `objetos/familias/puerta.py` (tallas A–D) | `$PY herramientas/objetos/fabrica_objetos.py --familia puerta`, `$PY herramientas/estudio/fabrica.py` con los edificios que la llevan, `luz.py` y `node herramientas/pruebas/puertas.cjs` (revisa 5 bisagras, 5 pernos y contra; con `fotos <carpeta>` las retrata) |
 | **Un mueble nuevo con cajones** | dale `clase` a sus `frentes` (o llama `guarda`) en `estudio/kit.py`, y un renglón a esa clase en `objetos/contenido_cajones.py` | `$PY herramientas/estudio/fabrica.py --cajones`, `cajones.py` (avisa cuál quedó sin contenido) y la prueba |
 | Lo que dice el aviso, cuánto se abre, los colores del forro | `CAJONES`, al final de `objetos/usos_tabla.js` | la misma prueba |
 | Volver a colgar los cuadros de un edificio | — | `python3 herramientas/arte/muros.py villa` |
@@ -68,6 +69,7 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | Un material en toda la isla | su receta en `materiales/materiales.js` | nada |
 | Sol, cielo, niebla y tono según la hora | `luz/cielo.js` | nada |
 | Las nubes: cuántas, altura, tamaño, velocidad, sombra y cuántas a cada hora | la tabla `NUBES` de `luz/nubes.js` (también se mueven en el panel) | fotos a 7, 13, 18 y 22 h |
+| Las estrellas y la Vía Láctea · cuántas por equipo | `luz/firmamento.js` · el renglón `estrellas` de `nucleo/ajustes.js` | fotos a las 22 h desde playa, mirador y mar |
 | La forma de las nubes · cuánto pesan por equipo | `luz/nubes_glsl.js` · el renglón `nubes` de `nucleo/ajustes.js` | `frio.cjs`, y comparar con `?nubes=0` |
 | Los interiores más claros o más oscuros | `HORNO.ajuste` en `luz/horneada.js` | nada |
 | El acabado de cámara (halo, grano, contraste) | `luz/revelado.js` y `luz/tono.js` | nada |
@@ -81,7 +83,10 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 
 - **Color y hora.** La bóveda guarda cuánta luz recibe cada nube, no su color; el color se pone en vivo según el sol, el cielo y la luna.
 - **Sombra y reflejo** salen de las mismas nubes, en dos imágenes chicas: una la leen los materiales y el mar (`sombraNube`), otra el mar (`conNubes`). No hay luces nuevas.
-- **La corona del volcán** es aparte: jirones sueltos que rodean la cima (columna «corona» de `NUBES.horas`) y se abren al acercarte.
+- **La corona del volcán** es aparte: jirones sueltos que rodean la cima (columna «corona» de `NUBES.horas`): pasan de lado con el viento, sólo a ratos, y siempre dejan ver el cráter.
+- **De noche el cielo se despeja** (pedido de Ricardo): las nubes se van tras el ocaso y regresan al amanecer; sólo quedan unas cuantas, bajas y lejanas, sobre el mar. Está en la misma tabla.
+- **Al abrir** se pinta primero una bóveda chica; la completa la releva en los primeros segundos, sin que se note.
+- **Las estrellas** del catálogo están en su lugar, color y brillo verdaderos; el polvo tenue que les da profundidad es sorteado y sigue a la Vía Láctea. Ninguna mide menos de un par de puntos de pantalla: si se hace más chica, hierve al girar.
 
 ### Naturaleza, gente y sonido
 
