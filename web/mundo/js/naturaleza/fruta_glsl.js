@@ -78,7 +78,7 @@ const VERTICE_ARBOL = `
     q = giraY(q, B.x); n = giraY(n, B.x);
     vec3 p = A.xyz; float fase = P0.x * 0.11 + P0.z * 0.13, w1 = sin(uT * 1.1 + fase + p.y * 0.15), w2 = sin(uT * 2.7 + fase * 1.7 + p.x * 0.8 + p.z * 0.6), w3 = sin(uT * 6.1 + p.x * 3.7 + p.y * 2.9 + fase);      // el mismo viento del enjambre: la fruta va con su rama
     p += A.w * vec3(w1 * 0.15 + w2 * 0.045 + w3 * 0.010, w2 * 0.03 + w3 * 0.010, w1 * 0.085 - w2 * 0.04 + w3 * 0.008);
-    float dist = distance(uOjo.xz, P0.xz); q *= 1.0 - smoothstep(uFunde.x, uFunde.y, dist);
+    float dist = distance(uOjo.xz, P0.xz); q *= (1.0 - smoothstep(uFunde.x, uFunde.y, dist)) * mix(1.0, 1.6, smoothstep(9.0, 32.0, dist));      // de lejos, un poco más grande: si no, se pierde entre las hojas
     fMundo = P0.xyz + giraY((p + q) * vec3(P1.x, P1.y, P1.x), P0.w); fNormal = giraY(n, P0.w);
     vF = vec4(float(k), float(clase < ${TALLO} ? 0 : clase - ${TALLO - 1}), smoothstep(0.45, 1.0, u), luz);
   }`;

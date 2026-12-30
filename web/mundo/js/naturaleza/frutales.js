@@ -85,6 +85,7 @@ export const LUGAR = 8;                                      // números por lug
 const LUGARES = new Map();                                    // los mismos 33 lugares para todos los detalles del mismo árbol
 function frutal(semilla, tipo, det) {
   const T = TIPOS[tipo], o = PORTE[T.id], r = azarDe(semilla), rd = azarDe(semilla * 17 + 3), M = new Malla(); M.menuda = true;
+  const vence = M.medio ? Math.min(0.2, o.cuelga) : o.cuelga;                              // de lejos cada ramita va en una sola pieza: el doblez ya no se nota
   const H = lerp(o.H[0], o.H[1], r()), rx = lerp(o.rx[0], o.rx[1], r()), gi = r() * 6.283, ix = Math.cos(gi) * 0.10, iz = Math.sin(gi) * 0.10, yM = lerp(o.falda, H, 0.46);
   // Penachos: en la falda, a media altura y arriba. La copa sale dispareja: unos se asoman, otros se quedan adentro
   const pen = [], lob = r() * 6.283, sobre = (a, y) => { const q = y < yM ? (yM - y) / (yM - o.falda + 0.35) : (y - yM) / (H - yM + 0.12); return rx * Math.sqrt(Math.max(0.05, 1 - q * q)) * (1 + 0.09 * Math.sin(a * 2 + lob) + 0.07 * Math.sin(a * 3 - lob)); };
@@ -136,7 +137,7 @@ function frutal(semilla, tipo, det) {
   LUGARES.set(semilla, frutas);
 
   /** ¿Esta ramita taparía una fruta vista desde afuera? Al árbol cargado la fruta se le asoma. */
-  const estorba = (x, y, z, dx, dy, dz, s) => { for (const f of frutas) { const a = Math.atan2(f[2] - iz, f[0] - ix), ca = Math.cos(a), sa = Math.sin(a), cy = f[1] - T.tallo + T.abajo * 0.5; for (const t of [0.55, 0.95]) { const ex = x + dx * s * t - f[0], ey = y + dy * s * t - cy, ez = z + dz * s * t - f[2], l = ex * ca + ez * sa; if (l > -0.02 && l < 0.5 && Math.hypot(ex - ca * l, ey, ez - sa * l) < T.radio + s * 0.26) return true; } } return false; };
+  const estorba = (x, y, z, dx, dy, dz, s) => { if (M.medio) s *= M.crece; for (const f of frutas) { const a = Math.atan2(f[2] - iz, f[0] - ix), ca = Math.cos(a), sa = Math.sin(a), cy = f[1] - T.tallo + T.abajo * 0.5; for (const t of [0.45, 0.75, 1.0]) { const ex = x + dx * s * t - f[0], ey = y + dy * s * t - cy, ez = z + dz * s * t - f[2], l = ex * ca + ez * sa; if (l > -0.02 && l < 0.75 && Math.hypot(ex - ca * l, ey, ez - sa * l) < T.radio + s * 0.34) return true; } } return false; };
   // Hojas
   const ch = o.col, tono = t => [ch[0] * (0.90 + t * 0.24), ch[1] * (0.95 + t * 0.10), ch[2] * (1.06 - t * 0.2)];
   if (!det) {                                                 // silueta: una rama grande por penacho, y la fruta como puntos de color (para verla de lejos no hace falta más)
@@ -154,9 +155,9 @@ function frutal(semilla, tipo, det) {
         if (y + dy * s < o.falda - 0.12) { dy = Math.max(dy, 0.04); }
         if (estorba(x, y, z, dx, dy, dz, s)) { rd(); rd(); rd(); continue; }
         const luz = (0.44 + 0.50 * fuera * fuera) * (0.84 + 0.16 * Math.max(-0.4, Math.min(1, sube + dy * 0.5))) * (0.88 + rd() * 0.24), tierna = rd() < o.brote && fuera > 0.7 ? [1.55, 1.36, 0.80] : [1, 1, 1];
-        rama(M, x, y, z, dx, dy, dz, s, (rd() + rd() - 1) * 1.25, [cc[0] * luz * tierna[0], cc[1] * luz * tierna[1], cc[2] * luz * tierna[2]], 0.34, cn, { hondo: 0.58, vence: o.cuelga, segs: 2 });
+        rama(M, x, y, z, dx, dy, dz, s, (rd() + rd() - 1) * 1.25, [cc[0] * luz * tierna[0], cc[1] * luz * tierna[1], cc[2] * luz * tierna[2]], 0.34, cn, { hondo: 0.58, vence, segs: 2 });
       }
-      if (!M.medio) for (let i = 0; i < 2; i++) { const a = p.a + 3.14 + (rd() - 0.5) * 2.4; rama(M, p.x, p.y, p.z, Math.cos(a), 0.3 + rd() * 0.5, Math.sin(a), o.tam * 0.9, rd() * 3, por(cc, 0.34), 0.25, cn, { hondo: 0.7, vence: o.cuelga, segs: 1 }); }      // adentro, en penumbra: por los claros se ven hojas y madera, no el otro lado
+      if (!M.medio) for (let i = 0; i < 2; i++) { const a = p.a + 3.14 + (rd() - 0.5) * 2.4; rama(M, p.x, p.y, p.z, Math.cos(a), 0.3 + rd() * 0.5, Math.sin(a), o.tam * 0.9, rd() * 3, por(cc, 0.34), 0.25, cn, { hondo: 0.7, vence, segs: 1 }); }      // adentro, en penumbra: por los claros se ven hojas y madera, no el otro lado
     }
     M.tile(o.corteza); for (const f of frutas) { const p = pen[f[8]]; if (!M.medio) tubo(M, [{ x: lerp(p.x, f[0], 0.18), y: p.y, z: lerp(p.z, f[2], 0.18), r: 0.0065, w: 0.21 }, { x: lerp(p.x, f[0], 0.72), y: lerp(p.y, f[1], 0.60) + 0.035, z: lerp(p.z, f[2], 0.72), r: 0.0045, w: 0.23 }, { x: f[0], y: f[1], z: f[2], r: 0.0030, w: f[3] }], 3, { vm: 0.5, col: mez(por(ct, 0.6), [0.40, 0.46, 0.22], 0.6) }); }      // la ramita de la que cuelga cada fruta
     M.tile(o.hojas); if (!M.medio) for (const f of frutas) { const p = pen[f[8]], a = Math.atan2(f[2] - iz, f[0] - ix) + (rd() - 0.5) * 1.2, x = lerp(p.x, f[0], 0.55), y = lerp(p.y, f[1], 0.45) + 0.04, z = lerp(p.z, f[2], 0.55); rama(M, x, y, z, Math.cos(a) * 0.8 + (f[0] - x) * 2, 0.22 + rd() * 0.35, Math.sin(a) * 0.8 + (f[2] - z) * 2, o.tam * (0.50 + rd() * 0.16), (rd() - 0.5) * 0.9, por(tono(p.t), 0.88 + rd() * 0.2), 0.24, [lerp(C[0], x, 0.5), y - 0.5, lerp(C[2], z, 0.5)], { hondo: 0.7, vence: 0.10, segs: 1 }); }      // y sus hojas, por encima: ninguna cuelga de un palo pelón

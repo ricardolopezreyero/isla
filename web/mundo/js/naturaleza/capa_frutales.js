@@ -15,7 +15,7 @@ import { Consumos } from '../objetos/consumo.js';
 
 const _RLR = 'Ricardo López Reyero', G = Math.PI / 180;
 // Hasta cuántos metros llega cada detalle (el último llega hasta donde el árbol se vuelve silueta) y cuántos paquetes caben
-const CERCA = { alta: [2.4, 5, 11, 26], media: [2.0, 4, 8.5, 18], baja: [1.5, 2.8, 5.5, 11] }, CABEN = { alta: 9000, media: 6500, baja: 4200 };
+const CERCA = { alta: [2.4, 5, 11, 26], media: [2.0, 4, 8.5, 18], baja: [1.3, 2.4, 4.4, 7.5] }, CABEN = { alta: 9000, media: 6500, baja: 4200 };
 const BRAZO = 2.05;                                          // metros de los ojos a la fruta que se alcanza
 const TIRADA = 70;                                           // segundos que dura en el piso lo que se suelta
 // Cómo se come cada una: porciones · primero se abre (texto, sonido, modo) · luego cada bocado
