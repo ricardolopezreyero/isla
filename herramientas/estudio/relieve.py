@@ -247,8 +247,8 @@ def _ventana(T, e, n, r):
     return slice(i0, i1), slice(j0, j1)
 
 
-# Cuánto suelo alrededor de cada pieza queda intacto, más allá de su huella (m), y qué piezas conservan además todo su redondel plano
-ORILLA = {"villa": 5.0, "ala": 6.0, "mirador": 3.0, "cabina_spa": 3.0, "tienda": 4.0, "marina": 22.0, "pista": 60.0, "club_playa": 14.0, "staff": 16.0}
+# Cuánto suelo alrededor de cada pieza queda intacto, más allá de su huella (m; el mirador y las cabinas del spa, más: por atrás llega a pie quien les da servicio), y qué piezas conservan además todo su redondel plano
+ORILLA = {"villa": 5.0, "ala": 6.0, "mirador": 7.5, "cabina_spa": 9.5, "tienda": 4.0, "marina": 22.0, "pista": 60.0, "club_playa": 14.0, "staff": 16.0}
 FLOTA = {"marina", "pista"}
 CON_VISTA = {"villa", "ala", "suite", "spa", "lobby", "restaurante"}      # frente a éstos las lomas se bajan para que se vea el mar
 EN_PILOTES = {"mirador"}      # su terraza vuela a propósito sobre la ladera

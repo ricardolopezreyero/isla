@@ -674,8 +674,8 @@ def _contrabarra(P, x, y, z, rz=0.0, largo=2.0, alto_=0.92):
     m = P.inicio(); h = largo / 2
     P.caja(-h, h, 0.0, 0.42, 0.08, alto_ - 0.04, "teca", sin="yz"); P.caja(-h + 0.03, h - 0.03, 0.03, 0.38, 0, 0.08, "negro", sin="zZ"); P.bloque(-h - 0.02, h + 0.02, 0.0, 0.45, alto_ - 0.04, alto_, "marmol", r=0.006, sin="y")
     K.frentes(P, -h + 0.01, h - 0.01, 0.4215, 0.10, alto_ - 0.06, 3, 1, mat="teca", tira="acero", parada=True)
-    P.bloque(-h, h, 0.0, 0.03, alto_, alto_ + 0.42, "teca", r=0.004, sin="z"); K.frente(P, -h + 0.05, h - 0.05, 0.031, alto_ + 0.04, alto_ + 0.36, "luz_botellero")      # las botellas se leen a contraluz
-    P.bloque(-h, h, 0.0, 0.20, alto_ + 0.42, alto_ + 0.445, "teca", r=0.005)                                 # repisa que tapa esa luz por arriba: el cielo se queda oscuro (pruebas/luces.cjs)
+    P.bloque(-h, h, 0.0, 0.03, alto_, alto_ + 0.42, "teca", r=0.004, sin="z"); K.frente(P, -h + 0.05, h - 0.05, 0.031, alto_ + 0.14, alto_ + 0.38, "luz_botellero")      # las botellas se leen a contraluz
+    P.bloque(-h, h, 0.0, 0.30, alto_ + 0.42, alto_ + 0.445, "teca", r=0.005); P.bloque(-h, h, 0.28, 0.30, alto_ + 0.37, alto_ + 0.42, "teca", r=0.004, sin="Z")                                 # repisa que tapa esa luz por arriba: el cielo se queda oscuro (pruebas/luces.cjs)
     n = max(1, int(largo)); con = 1 if n >= 2 else 0; K.tarja_bar(P, h - 0.30, 0.034, alto_, fondo=0.26) if con else None      # la tarja, en el último tramo
     [K.conjunto(P, "repisa_botellas", -h + (i + 0.5) * largo / n, 0.10, alto_ + 0.001, var="ABCDEF"[(i * 2 + int(abs(x * 3 + z))) % 6]) for i in range(n - con)]
     P.mueve_desde(m, (x, y, z), rz)
