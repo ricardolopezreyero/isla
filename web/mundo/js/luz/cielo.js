@@ -58,7 +58,7 @@ export class Ambiente {
     escena.add(this.hemi);
 
     // Estrellas reales, Vía Láctea y luna (traídas del proyecto «tierra»); y las nubes, con volumen
-    this.firmamento = new Firmamento(escena, renderer);
+    this.firmamento = new Firmamento(escena, renderer, calidad.estrellas);
     this.nubes = calidad.nubes ? new Nubes(escena, renderer, calidad.nubes, captura) : null;
 
     escena.fog = new THREE.FogExp2(0xbfd4e6, 0.00011);
@@ -129,7 +129,7 @@ export class Ambiente {
     this.hemi.color.copy(this.cenit).lerp(this.horizonte, 0.45 - 0.25 * azul);
     this.hemi.groundColor.copy(this.horizonte).multiplyScalar(0.22).add(c(0.20, 0.165, 0.11).multiplyScalar((1 - noche) * (1 - 0.8 * azul))).add(c(0.02, 0.018, 0.014));
     this.hemi.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(1.5, 0.36, bajo), 0.9, noche) * (noche > 0.5 ? 5.0 : 1.0);
-    this.escena.fog.color.copy(this.horizonte).lerp(this.cenit, 0.25);
+    this.escena.fog.color.copy(this.horizonte).lerp(this.cenit, 0.25).multiplyScalar(1 - 0.52 * noche);      // de noche el mar lejano se funde con un cielo oscuro
     this.escena.fog.density = THREE.MathUtils.lerp(0.00007, 0.00015, suave(20, 0, elev));
     this.renderer.toneMappingExposure = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.84, 0.50, bajo), 1.15, noche);
     // Revelado: de día balance cálido de película; al ocaso se respeta el dorado; de noche, sombras frías y luces con más halo

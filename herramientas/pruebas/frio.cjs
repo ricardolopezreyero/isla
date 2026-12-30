@@ -12,7 +12,7 @@ const _RLR = 'Ricardo López Reyero', cal = process.argv[2] || 'alta';
     s.original = (...a) => { sombra = true; try { return de(...a); } finally { sombra = false; } };
     r.renderBufferDirect = (c, e, g, m, o, gr) => { const n = r.info.programs.length; pinta(c, e, g, m, o, gr); if (r.info.programs.length > n) window.__frios.push(`${sombra ? 'la sombra de' : 'el dibujo de'} ${o.name || o.type} (${m.name || m.type})`); };
   });
-  await p.waitForFunction('window.__completo', null, { timeout: 400000 }); await p.waitForTimeout(15000);
+  await p.waitForFunction('window.__completo', null, { timeout: +process.env.TOPE || 400000 }); await p.waitForTimeout(15000);
   const frios = await p.evaluate(() => window.__frios); await cierra();
   console.log(frios.length ? `✗ ${frios.length} entraron en frío:\n   ${frios.join('\n   ')}` : `✓ nada entró en frío (${cal})`); if (errores.length) console.log('✗ errores:', errores.slice(0, 3));
   process.exit(frios.length || errores.length ? 1 : 0);
