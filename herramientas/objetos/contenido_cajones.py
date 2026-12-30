@@ -77,7 +77,7 @@ CONTENIDO = {
     "recamara:consola_tele 3": ("vino", "difusor_varas%70 foto_atardecer villa_cerillos / villa_libro_cocteles@90 reloj_arena"),
     "recamara:consola_tele 4": ("vino", "cuaderno_viaje villa_binoculares / tarjetero caracol_rosa"),
     "consola_entrada 1": ("noche", "llavero_maestro lentes_sol:aviador|carey|aviador|marfil cartera_noche? tarjetero? timbres? monio_gala? panuelos_bolsillo? / tarjeta_llave linterna_laton guia_huesped@90%60? libreta_piel:verde? panama_plegable%90? brujula? catalejo?"),
-    "consola_entrada 2": ("noche", "cepillo_saco postales:tierra? mentas_lata? bolsa_zapatos%90? alpargatas%90? calzador_cuerno? agenda:verde? / abanico_seda:coral|mar|coral|mar villa_cerillos cerillos_largos@90"),
+    "consola_entrada 2": ("noche", "cepillo_saco postales:tierra? mentas_lata? bolsa_zapatos%90? alpargatas%90? calzador_cuerno? agenda:verde? / abanico_seda:coral|mar|coral|mar villa_cerillos? cerillos_largos@90?"),
     "vitrina 1": ("nogal", "copa_flauta*4%80 copa_martini*2%80 // copa_tinto*3%80 copa_blanco*3%80 // decantador%80 villa_licorera%80"),
     "vitrina 2": ("nogal", "copa_cognac*4 copita_mezcal*3 // vaso_old_fashioned*4 vaso_highball*3 // villa_jarra_talavera%80 villa_sifon%70"),
     "asador 1": ("teca", "villa_guantes_horno trapo_cocina@0%80 // pinzas_cocina@90 / botella_salsa*3"),
