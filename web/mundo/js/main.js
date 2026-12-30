@@ -22,7 +22,7 @@ import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
 import { instalaSombraNubes } from './luz/nubes.js';
 import { instalaCopas } from './luz/luminarias.js';
-import { preparaCarga, estrena, texturasListas, abreTelon } from './nucleo/carga.js';
+import { preparaCarga, estrena, estrenaPorPartes, texturasListas, abreTelon } from './nucleo/carga.js';
 import { Horneada } from './luz/horneada.js';
 import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
 
@@ -123,6 +123,7 @@ async function inicia() {
     mundo.techos.actualiza(dt, camara.position);
     montador.actualiza(dt, t);
     ui.actualiza(dt);
+    if (mundo.ciego) return;                                // al abrir: todo en su lugar, sin dibujarlo todavía
     if (revelado) revelado.dibuja(raiz, camara, amb, t, dt);
     else {                                                  // sin revelado (calidad baja): el ojo se abre bajo techo a partir de cuánto cielo llega
       const meta = 1 + (Math.min(1.7, 1 / Math.sqrt(mundo.techos.claridad(camara.position) ** 1.2)) - 1) * (1 - 0.75 * (amb.noche ?? 0)), base = renderer.toneMappingExposure;
@@ -144,11 +145,14 @@ async function inicia() {
   };
   mundo.corre = si => renderer.setAnimationLoop(si ? cuadro : null);
 
-  // Antes de abrir el telón: compilar todo lo que ya está puesto (en paralelo, en la tarjeta) y dar una vuelta completa a escondidas,
-  // para que la gráfica reciba ahora los modelos y texturas de alrededor y no cuando el visitante voltee a verlos.
+  // Antes de abrir el telón: compilar lo que se tiene enfrente y luego lo demás (en paralelo, en la tarjeta), y dar una vuelta completa a escondidas,
+  // para que la gráfica reciba ahora los modelos y texturas de alrededor y no cuando el visitante voltee a verlos. En la primera visita la gráfica
+  // tarda medio minuto en hacer los ~160 programas: a los 6 segundos se abre y lo que falte aparece solo. Las capturas sí esperan a todo.
+  // ?telon=0 obliga a abrir de inmediato, como en la visita más lenta: así lo revisa pruebas/telon.cjs.
   avance('Encendiendo el atardecer…', 0.9);
   window.__puesto = true;                                   // ya no falta nada por bajar para entrar: el vigilante de index.html descansa
-  paso(0); await Promise.all([Promise.race([estrena(raiz), new Promise(r => setTimeout(r, 30000))]), texturasListas(8)]);
+  mundo.ciego = true; paso(0); mundo.ciego = false;
+  const [porPartes] = await Promise.all([estrenaPorPartes(raiz, q.has('telon') ? +q.get('telon') : q.has('captura') ? Infinity : 6), texturasListas(8)]); mundo.alAbrir = porPartes.faltan;
   const rumbo = jugador.rumbo;
   for (let k = 1; k <= 8; k++) { jugador.rumbo = rumbo + k * Math.PI / 4; paso(0); avance('Encendiendo el atardecer…', 0.9 + k / 80); await new Promise(r => setTimeout(r, 0)); }
   jugador.rumbo = rumbo; paso(0);
@@ -156,6 +160,7 @@ async function inicia() {
   avance('Listo', 1); document.body.classList.add('listo'); window.__listo = true; adelantaResto();
 
   // Segunda tanda, ya caminando: cada capa se arma escondida, compila y aparece
+  await porPartes.listo;                                    // primero lo de aquí cerca que haya quedado escondido
   await montaCapas(montador, true); colisiones.construye(); window.__completo = true; sueltaAdelanto(); comparte(mundo);
   if (q.has('panel')) import('./desarrollo/panel.js').then(m => m.montaPanel(mundo)).catch(err => console.error('[panel]', err));
 }

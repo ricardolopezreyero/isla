@@ -333,6 +333,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Las mariposas, las aves y los búhos hacen lo suyo? (secciones, 15:33, noche) | `node herramientas/pruebas/fauna.cjs baja` |
 | ¿Alguna luz de afuera mira al cielo o no tiene tapa? | `luces.cjs` |
 | ¿Algo congela la imagen por entrar sin prepararse? | `frio.cjs alta` |
+| ¿La primera visita abre pronto y después aparece todo? | `telon.cjs baja` (la tanda que espera la decide `estrenaPorPartes`, en `nucleo/carga.js`) |
 | ¿Abre aunque el internet falle? | `red.cjs baja` |
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
 | ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |

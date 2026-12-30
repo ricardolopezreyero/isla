@@ -5,6 +5,8 @@
 //   await tabla(url)             → JSON compartido: quien lo pida recibe el mismo objeto (no modificarlo)
 //   await estrena(objeto)        → compila sus materiales y sube sus texturas ANTES de enseñarlo. Todo lo que entre a la escena con el mundo ya
 //                                  abierto debe pasar por aquí (mundo.estrena): si no, el cuadro se detiene a compilar justo cuando aparece.
+//   await estrenaPorPartes(raiz, s) → lo mismo para todo lo que ya está puesto al llegar: primero lo que se tiene enfrente; lo demás, hasta `s` segundos.
+//                                  Lo que no alcance queda escondido y aparece solo, ya listo. Es la primera visita: después la computadora ya lo tiene hecho.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -73,6 +75,30 @@ export async function estrena(objeto) {
   await mundo.sombras?.adelanta(objeto)?.catch(err => console.error('[estrena] sombra', err));
   objeto.traverse(o => { for (const m of [o.material].flat()) if (m) for (const k in m) { const t = m[k]; if (t?.isTexture && t.version > 0 && t.image && !t.isRenderTargetTexture && !subidas.has(t)) tx.add(t); } });
   for (const t of tx) { subidas.add(t); await enTurno(() => t.image?.width ? sube(t) : tarjeta.initTexture(t)); }
+}
+
+const juntos = l => ({ traverse: f => l.forEach(f), traverseVisible() {} });         // unas cuantas cosas, con cara de escena
+/** Separa lo que se dibujaría en este instante (`aqui`) de lo que queda a la espalda, tapado o apagado (`resto`: primero lo más grande). */
+function deVista(raiz, camara) {
+  camara.updateMatrixWorld(); const ojo = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camara.projectionMatrix, camara.matrixWorldInverse)), b = new THREE.Sphere(), m = new THREE.Matrix4(), aqui = [], resto = [];
+  const seVe = o => {
+    if (o.isSprite || !o.frustumCulled && !o.isBatchedMesh) return true;
+    if (o.isBatchedMesh) { for (let i = 0; i < o.instanceCount; i++) if (o.getVisibleAt(i) && ojo.intersectsSphere(o.getBoundingSphereAt(o.getGeometryIdAt(i), b).applyMatrix4(m.multiplyMatrices(o.matrixWorld, o.getMatrixAt(i, MI))))) return true; return false; }
+    if (o.isInstancedMesh && !o.boundingSphere) o.computeBoundingSphere(); if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    return ojo.intersectsSphere(b.copy(o.boundingSphere || o.geometry.boundingSphere).applyMatrix4(o.matrixWorld));
+  };
+  const anda = (o, prendido) => { prendido &&= o.visible; if (o.material) { const si = prendido && o.count !== 0 && seVe(o); (si ? aqui : resto).push(o); if (!si) o.userData.__talla = prendido ? o.boundingSphere?.radius ?? o.geometry?.boundingSphere?.radius ?? 0 : -1; } for (const h of o.children) anda(h, prendido); };
+  raiz.updateMatrixWorld(); anda(raiz, true); resto.sort((x, y) => y.userData.__talla - x.userData.__talla); for (const o of resto) delete o.userData.__talla;
+  return { aqui, resto };
+}
+const MI = new THREE.Matrix4(), TANDA = 12;                                          // cuántas cosas se preparan juntas
+export async function estrenaPorPartes(raiz, tope) {
+  const t0 = performance.now(), { aqui, resto } = deVista(raiz, mundo.camara), capas = new Map(); let k = 0;
+  await estrena(juntos(aqui));
+  const sigue = async hasta => { while (k < resto.length && performance.now() - t0 < hasta) { const l = resto.slice(k, k += TANDA); await estrena(juntos(l)); if (capas.size) { for (const o of l) if (capas.has(o)) { o.layers.mask = capas.get(o); capas.delete(o); } mundo.sombras?.marca(); } } };
+  await sigue(tope * 1000); const faltan = Math.max(0, resto.length - k); if (!faltan) return { faltan, listo: Promise.resolve() };
+  for (const o of resto.slice(k)) { capas.set(o, o.layers.mask); o.layers.mask = 0; }     // escondido sin tocar `visible`, que es de cada capa
+  return { faltan, listo: sigue(Infinity) };
 }
 
 /** color: false en relieves y rugosidades · m: metros que cubre una repetición · volteada: false si el modelo cuenta la V de arriba abajo · repite: false para láminas */

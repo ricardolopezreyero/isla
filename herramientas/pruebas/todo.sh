@@ -24,6 +24,7 @@ corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
 corre "Ninguna luz mira al cielo" node herramientas/pruebas/luces.cjs baja
 corre "Nada entra a la isla en frío" node herramientas/pruebas/frio.cjs alta
+corre "La primera visita abre pronto y todo aparece" node herramientas/pruebas/telon.cjs baja
 corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
 corre "Se oye, y el primer paso no congela la imagen" node herramientas/pruebas/oye.cjs baja
 corre "El servidor de voz" node herramientas/pruebas/voz.mjs
