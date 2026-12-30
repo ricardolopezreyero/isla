@@ -356,7 +356,7 @@ aplicar();
   const q = new URLSearchParams(location.search);
   const sigue = /^\/mundo\/(\?[\w=&.,%-]*)?$/.test(q.get("sigue") || "") ? q.get("sigue") : "/mundo/";   // sólo de vuelta a la isla
   let invitado = false, cambiando = false, cuerpos = [], sexo = lee("isla-sexo") === "m" ? "m" : "f", elegido = lee("isla-yo");
-  const AVATAR = "https://avatar.capitaltorreon.com/isla/";           // todos los cuerpos los hace el Avatar y viven allá (mundo/js/gente/generador.js)
+  const AVATAR = "https://avatar.capitaltorreon.com/isla/2/";           // todos los cuerpos los hace el Avatar y viven allá (mundo/js/gente/generador.js)
   const MINI = id => `${AVATAR}mini/${id}.webp`;
 
   function nombre() {                                   // nombre de pila, del pase de la casa

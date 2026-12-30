@@ -1,11 +1,12 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // De dónde salen los cuerpos de toda la gente: los hace el Avatar (avatar.capitaltorreon.com) y se guardan allá; la isla sólo los lee al abrir.
-//   isla/gente.json        quiénes hay: 5.1 a 5.50 (v51…v550) son para las visitas; de la 5.51 en adelante trabajan aquí y llevan uniforme
-//   isla/comun.json        lo que comparten todas: huesos, clips de caminar y respirar
-//   isla/cuerpo.glb · uniforme.glb       el cuerpo vestido, igual para todas: se baja y se guarda UNA vez
-//   isla/v56.glb           su cabeza y su pelo · mini/v56.webp  su foto
-//   isla/….ligera.glb      lo mismo con la quinta parte de triángulos: los mismos huesos y los mismos 52 gestos (la usa multitud.js cuando hay mucha gente)
-//   isla/lejos.0.glb…      las figuras de lejos, de 20 en 20
+// Todo cuelga de avatar.capitaltorreon.com/isla/2/ (el 2 es el formato: si un día cambia, se publica en otra carpeta y la isla nunca se queda sin gente)
+//   gente.json        quiénes hay: 5.1 a 5.50 (v51…v550) son para las visitas; de la 5.51 en adelante trabajan aquí y llevan uniforme
+//   comun.json        lo que comparten todas: huesos, clips de caminar y respirar
+//   cuerpo.glb · uniforme.glb       el cuerpo vestido, igual para todas: se baja y se guarda UNA vez
+//   v56.glb           su cabeza y su pelo · mini/v56.webp  su foto
+//   ….ligera.glb      lo mismo con la quinta parte de triángulos: los mismos huesos y los mismos 52 gestos (la usa multitud.js cuando hay mucha gente)
+//   lejos.0.glb…      las figuras de lejos, de 20 en 20
 // Una mujer nueva aparece aquí sola en cuanto se publica allá: no hay que tocar la isla; entre más haya, menos se repiten (repartidas()).
 // Los archivos los hace fabrica/web/isla.py en el repositorio «avatar».
 import * as THREE from 'three';

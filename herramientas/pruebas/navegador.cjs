@@ -22,7 +22,7 @@ function lanza() {
 /** AVATAR_DIR=<carpeta>: las personas que hace el Avatar se leen de esa carpeta en vez del sitio publicado (así se prueban antes de publicarlas); AVATAR_DIR=caido: como si no contestara. */
 async function delAvatar(p) {
   const D = process.env.AVATAR_DIR; if (!D) return; const cors = { 'access-control-allow-origin': '*' };
-  await p.route('https://avatar.capitaltorreon.com/isla/**', r => { const f = path.join(D, new URL(r.request().url()).pathname.replace('/isla/', '')); if (D === 'caido') return r.abort(); if (!fs.existsSync(f)) return r.fulfill({ status: 404, headers: cors }); r.fulfill({ body: fs.readFileSync(f), headers: { ...cors, 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream' } }); });
+  await p.route('https://avatar.capitaltorreon.com/isla/**', r => { const f = path.join(D, new URL(r.request().url()).pathname.replace(/^\/isla\/(2\/)?/, '')); if (D === 'caido') return r.abort(); if (!fs.existsSync(f)) return r.fulfill({ status: 404, headers: cors }); r.fulfill({ body: fs.readFileSync(f), headers: { ...cors, 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream' } }); });
 }
 async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes, pronto = false } = {}) {
   tope *= +process.env.PACIENCIA || 1;                              // PACIENCIA=4: cuatro veces más tiempo para abrir, en una máquina ocupada

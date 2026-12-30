@@ -10,7 +10,7 @@
 import { eligeCalidad } from './ajustes.js';
 
 const CALLADA = 9000, INTENTOS = 6, A_LA_VEZ = 8, NUESTRO = /^\/mundo\/(modelos|datos|tex|lib)\//;     // ms sin que llegue nada para darla por muerta
-export const GENERADOR = 'https://avatar.capitaltorreon.com/isla/';                                                // las personas que hace el Avatar también bajan por aquí (gente/generador.js)
+export const GENERADOR = 'https://avatar.capitaltorreon.com/isla/2/';                                                // las personas que hace el Avatar también bajan por aquí (gente/generador.js)
 const real = window.fetch.bind(window), guardado = new Map(), pedidos = new Set(), leidos = new Map();
 const base = new URL('../../', import.meta.url), espera = ms => new Promise(r => setTimeout(r, ms));
 window.__latido = 0;
