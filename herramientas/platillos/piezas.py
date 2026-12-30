@@ -125,7 +125,9 @@ def charco(p, contorno, h, piel, z=0.0, x=0, y=0, aros=6, seg=48, sy=1.0, rizo=0
     R = contorno if callable(contorno) else (lambda A: contorno); gi = rad(giro)
     def f(U, V):
         A = U * 2 * PI; r = 1 - (1 - V) ** 1.6; ra = R(A) * r; X, Y = ra * np.cos(A), ra * np.sin(A) * sy; q = np.stack([X + x, Y + y, X * 0 + k], -1); alto = h * np.sqrt(np.clip(1 - r ** 5, 0, 1)) * (1 + rizo * nubes(q, 70, 2, k)) + rizo * .0012 * np.sin((X * math.cos(1) + Y) * 420 + 6 * nubes(q, 40, 2, k + 1)) * (1 - r ** 4) * (rizo > .3); return x + X * math.cos(gi) - Y * math.sin(gi), y + X * math.sin(gi) + Y * math.cos(gi), z + alto
-    return p.hoja(f, seg, aros, piel, doble=False, uv=lambda u, v: ((lambda r, A: np.stack([.5 + r * np.cos(A) * .5, .5 + r * np.sin(A) * .5], 1))(1 - (1 - v) ** 1.6, u * 2 * PI)))
+    n = len(p.partes); p.hoja(f, seg, aros, piel, doble=False, uv=lambda u, v: ((lambda r, A: np.stack([.5 + r * np.cos(A) * .5, .5 + r * np.sin(A) * .5], 1))(1 - (1 - v) ** 1.6, u * 2 * PI)))
+    if seg >= 24 and len(p.partes) > n: q = p.partes[-1]; q["fijo"] = np.arange(len(q["P"])) % (aros + 1) == aros                   # la orilla de la salsa se queda redonda al aligerar
+    return p
 
 
 def orilla(r, k=0, a=0.10, n=3):
@@ -164,8 +166,8 @@ def embarrada(p, x0, y0, x1, y1, w, piel, z=0.0, k=0, hilos=5):
     q = g(k); d = np.array([x1 - x0, y1 - y0]); L = np.hypot(*d); u = d / L; n = np.array([-u[1], u[0]])
     for i in range(hilos):
         o = (i - (hilos - 1) / 2) * w / hilos + q.normal(0, w * .04); a, b = q.random() * .25, .65 + q.random() * .35; ww = w / hilos * (.35 + .5 * q.random()); c = q.normal(0, .12)
-        def f(U, V, o=o, a=a, b=b, ww=ww, c=c): s = a + (b - a) * U; e = np.sin(PI * np.clip(U, .02, 1)) ** .5 * ww * (V - .5) * 2 * (1 + .5 * np.sin(U * 23 + o * 900)); l = o + e + c * L * (U - .5) ** 2; return x0 + d[0] * s + n[0] * l, y0 + d[1] * s + n[1] * l, z + .0002 + .0007 * (1 - (2 * V - 1) ** 2) * np.ones_like(U)
-        p.hoja(f, 12, 3, piel, doble=False)
+        def f(U, V, o=o, a=a, b=b, ww=ww, c=c): s = a + (b - a) * U; e = np.sin(PI * np.clip(U, .004, .996)) ** .5 * ww * (V - .5) * 2 * (1 + .22 * np.sin(U * 7 + o * 900) + .10 * np.sin(U * 17 + o * 500)); l = o + e + c * L * (U - .5) ** 2; return x0 + d[0] * s + n[0] * l, y0 + d[1] * s + n[1] * l, z + .0002 + .0007 * (1 - (2 * V - 1) ** 2) * np.ones_like(U)
+        p.hoja(f, 30, 4, piel, doble=False)
     return p
 
 

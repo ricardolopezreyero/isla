@@ -269,7 +269,7 @@ export async function monta(mundo) {
       const soplos = capas.usos?.soplos;
       for (const s of puestas) {
         const e = estadoDe(s.c); if (s.h.e !== e) lote.estado(s.h, e);
-        if (soplos && e < 3 && s.d2 < 9 && carta[s.que].vapor && (s.humo -= dt) <= 0) { s.humo = 0.08; const a = Math.floor(t / 2.6) * 2.4 + s.pos.x; soplos.sopla('humo', s.pos.x + 0.035 * Math.cos(a), s.pos.y + carta[s.que].caja[5] * s.esc * 0.8, s.pos.z + 0.035 * Math.sin(a), 0, 0.09, 0, 1.3, 0.016, 0); }      // una hebra delgada que cambia de lugar, no nubecitas
+        if (soplos && e < 3 && s.d2 < 9 && carta[s.que].vapor && (s.humo -= dt) <= 0) { s.humo = 0.11; const a = Math.floor(t / 2.6) * 2.4 + s.pos.x; soplos.sopla('humo', s.pos.x + 0.035 * Math.cos(a), s.pos.y + carta[s.que].caja[5] * s.esc * 0.8, s.pos.z + 0.035 * Math.sin(a), 0, 0.09, 0, 1.3, 0.016, 0); }      // una hebra delgada que cambia de lugar, no nubecitas
       }
       lote.actualiza(t);
     },

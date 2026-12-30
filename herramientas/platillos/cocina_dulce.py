@@ -8,12 +8,16 @@ _RLR = "Ricardo López Reyero"
 CHOC = Piel("mole", m=.07, tinte="#ffe8d8", jugo=.9); CARA = Piel("lisa", m=.06, tinte="#b85a10", jugo=1); BATIDA = Piel("crema", m=.05, tinte="#fffaf0", jugo=.25); ROJO = Piel("lisa", m=.05, tinte="#c0142c", jugo=.95)
 
 
-def rebanada_pastel(p, x, y, z, rz, capas, fuera, L=.105, w=.062, h=.072, quita=None, tris=1300, k=0, det=.0008):
+def rebanada_pastel(p, x, y, z, rz, capas, fuera, L=.105, w=.062, h=.072, quita=None, tris=1300, k=0, det=.0004):
     """Cuña de pastel: capas = [(alto acumulado, celda-tinte)…] que se ven en los costados y donde pasó el tenedor."""
     c = [(0, 0), (L, -w / 2), (L * 1.04, -w / 4), (L * 1.055, 0), (L * 1.04, w / 4), (L, w / 2)]; f = prisma(c, h, .0022); alt = np.array([a for a, _ in capas]); col = np.array([rgb(t) for _, t in capas])
-    def ti(P, N): zz = P[:, 2] + .0007 * nubes(P, 170, 2, k); i = np.clip(np.searchsorted(alt, zz), 0, len(alt) - 1); return col[i] * (.93 + .14 * np.clip(nubes(P, 420, 2, k) + .5, 0, 1))[:, None]
-    es_crema = lambda P: (lambda i: np.array([len(t) > 7 for _, t in [(0, "#")] ] * 0 + [0.0]))(0)
-    fu = lambda P: (P[:, 2] > h - .0035) | (P[:, 0] > L * .985); Q = Plato(); Q.solido(f, ([0, -w / 2, 0], [L * 1.06, w / 2, h]), .0020, Piel("bizcocho", m=.045, tinte=ti, jugo=.05), tris, Piel("bizcocho", m=.045, tinte=ti, jugo=.10), quita, det=lambda P: det * nubes(P, 330, 2, k), amp=det, error=.008)
+    ti = lambda P, N: col[0] * (.90 + .20 * np.clip(nubes(P, 260, 2, k) + .5, 0, 1))[:, None]; miga = Piel("bizcocho", uv=lambda P, N: np.stack([P[:, 0] / .115 + .01, np.where(np.abs(N[:, 2]) > .7, P[:, 1] + w / 2, P[:, 2]) / .115 + .01], 1), tinte=ti, jugo=.06)
+    Q = Plato(); Q.solido(f, ([0, -w / 2, 0], [L * 1.06, w / 2, h]), .0020, miga, tris, miga, quita, det=lambda P: det * nubes(P, 330, 2, k), amp=det, error=.008)
+    # el relleno: cada franja es su propia lámina, apenas salida, para que la raya quede derecha y limpia
+    ancha = infla(prisma(c, h, .0022), .0005)
+    for (a, _), (b, t) in zip(capas[:-1], capas[1:]):
+        if b - a > .009 or b > h: continue
+        Q.solido(lambda P, a=a, b=b: smax(ancha(P), np.abs(P[..., 2] - (a + b) / 2 - .0005 * nubes(P * [1, 1, 0], 120, 2, k)) - (b - a) / 2, .0012), ([-.001, -w / 2 - .001, a - .001], [L * 1.06, w / 2 + .001, b + .001]), .0018, Piel("mole", m=.05, tinte="#ffe6d6", jugo=.7), 150, None, quita, error=.01)
     # la cubierta: un forro liso arriba y atrás
     cub = lambda P: smax(np.abs(smax(P[..., 2] - h - .0002, P[..., 0] - L * 1.05 + .0018 + 2.2 * P[..., 1] ** 2 * 3.2, .006)) - .0024, np.maximum(prisma_lados(P, L, w), -P[..., 2]), .0012); Q.solido(cub, ([-.002, -w / 2 - .002, -.002], [L * 1.08, w / 2 + .002, h + .004]), .0019, fuera, 700, fuera, quita, error=.008); return Q, lambda G=None: p.pon(Q if G is None else Q.pon(G), x, y, z, rz)
 def prisma_lados(P, L, w): n = np.array([w / 2, L]) / math.hypot(w / 2, L); return np.abs(P[..., 1]) * n[1] - P[..., 0] * n[0]
@@ -28,7 +32,7 @@ def rosa_crema(tinte="#fffaf0", r=.010):
 
 @platillo("pastel_chocolate", "Pastel de chocolate con frutos rojos", "postre")
 def pastel_chocolate(p, e):
-    pl, z = plato(.135, "blanca", "coupe"); p.pon(pl); B, G_ = "#9a5a36", "#4a2214"; H = .070; q = {0: None, 1: [medio([-1, 0, -.12], -.030)], 2: [medio([-1, 0, -.12], -.056)], 3: [medio([-1, 0, -.12], -.080)]}.get(e)
+    pl, z = plato(.135, "blanca", "coupe"); p.pon(pl); B, G_ = "#aa6840", "#5e2c1a"; H = .070; q = {0: None, 1: [medio([-1, 0, -.12], -.030)], 2: [medio([-1, 0, -.12], -.056)], 3: [medio([-1, 0, -.12], -.080)]}.get(e)
     embarrada(p, -.085, .045, .080, .070, .030, CHOC, z, 4, 1) if e < 4 else embarrada(p, -.05, -.02, .04, .02, .05, CHOC, z, 4, 6)
     if e < 4:
         Q, pon = rebanada_pastel(p, -.052, -.026, z, 16, [(.012, B), (.018, G_), (.030, B), (.036, G_), (.048, B), (.054, G_), (.064, B), (H + .01, G_)], CHOC, h=H, quita=q); T = Plato(); T.pon(fresa(1, False, 1.05), .080, .004, H + .017, 20, 14); T.pon(frambuesa(), .058, -.006, H + .001); T.pon(arandano(), .064, .012, H + .006, 0, 20); T.pon(perejil(2, .9), .070, .010, H + .002, 60); [T.pon(loncha(i, "mole", .024, .009, "#ffd8c0", .5), .036 + .008 * i, .004 * (-1) ** i, H + .002, 60 * i + 20) for i in range(3)]

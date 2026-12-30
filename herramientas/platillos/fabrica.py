@@ -34,12 +34,15 @@ def parte(a):
     P, N, UV, C, J, T = a; return P, N, UV, np.column_stack([C, J]), T
 
 
-def aligera(a, tope, error):
+def aligera(a, tope, error, fijos=None):
     """Media distancia: la misma malla con menos triángulos, cuidando el color."""
-    P, N, UV, C, J, T = a; at = np.column_stack([C, N * .25, UV * 2]); return limpia_todo((P, N, UV, C, J), afloja(P, T, tope, at, np.full(at.shape[1], .35), error, True))
+    P, N, UV, C, J, T = a; at = np.column_stack([C, N * .25, UV * 2]); return limpia_todo((P, N, UV, C, J), afloja(P, T, tope, at, np.full(at.shape[1], .35), error, True, fijos))
 
 
-def limpia_todo(q, T): u, inv = np.unique(T, return_inverse=True); return tuple(x[u] for x in q) + (inv.reshape(-1, 3),)
+def limpia_todo(q, T):
+    """Quita lo que ya nadie usa y voltea los triángulos que al simplificar quedaron de espaldas (en las salsas se veían como hoyos)."""
+    P, N = q[:2]; al = (np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]) * N[T].sum(1)).sum(1) < 0; T = T.copy(); T[al] = T[al][:, [0, 2, 1]]
+    u, inv = np.unique(T, return_inverse=True); return tuple(x[u] for x in q) + (inv.reshape(-1, 3),)
 
 
 _lamina = None
@@ -65,7 +68,7 @@ def hace(ident, estados=range(5)):
     for e in estados:
         t0 = time.time(); p = Plato(ident); d["fn"](p, e); n0 = p.tris(); p.sombra(); a = p.arreglos()
         tot = sum(len(v[5]) for v in a.values())
-        if len(a["platillo"][5]) > CERCA: a["platillo"] = aligera(a["platillo"], CERCA, .004)
+        if len(a["platillo"][5]) > CERCA: a["platillo"] = aligera(a["platillo"], CERCA, .004, np.concatenate([q.get("fijo", np.zeros(len(q["P"]), bool)) for q in p.partes if q["mat"] == "platillo"]))
         cerca = {m: parte(v) for m, v in a.items()}; medio = {m: parte(aligera(v, MEDIO if m == "platillo" else 200, .03)) for m, v in a.items()}
         lib.escribe_glb(SAL / f"{ident}.{e}.glb", [("cerca", cerca), ("medio", medio)]); lej = lejano(a["platillo"], LEJOS); np.savez_compressed(CRUDO / f"{ident}.{e}.npz", *lej)
         lo, hi = p.caja(); info[e] = dict(cerca=sum(len(v[4]) for v in cerca.values()), medio=sum(len(v[4]) for v in medio.values()), lejos=len(lej[5]), caja=[round(float(x), 3) for x in (*lo, *hi)])

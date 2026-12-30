@@ -227,7 +227,7 @@ def tallito(k=0, l=.03, r=.0009, tinte="#ffffff"): q = g(k); t = np.linspace(0, 
 
 
 @guarda
-def anillito(tinte="#ffffff"): return Plato().pon(aro(.0021, .0008, .0016, "lisa", "#86b83e"))                                                  # cebollín picado
+def anillito(tinte="#ffffff"): return Plato().pon(aro(.0018, .0013, .0018, "lisa", "#86b83e"))                                                  # cebollín picado
 
 
 def microhojas(p, x, y, z, n, r, k=0, zf=None, s=(.7, 1.1)):

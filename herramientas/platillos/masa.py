@@ -200,11 +200,12 @@ _reduce = ctypes.CDLL(_S.lib._name).meshopt_simplifyWithAttributes          # la
 _reduce.restype = ctypes.c_size_t; _reduce.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_float, ctypes.c_uint, ctypes.c_void_p]
 
 
-def afloja(P, T, tope, attr=None, peso=None, error=0.02, poda=False):
-    """Menos triángulos, cuidando la forma (y, si se dan, los atributos de cada vértice). poda: puede desaparecer piezas sueltas muy chicas."""
+def afloja(P, T, tope, attr=None, peso=None, error=0.02, poda=False, fijos=None):
+    """Menos triángulos, cuidando la forma (y, si se dan, los atributos de cada vértice). poda: puede desaparecer piezas sueltas muy chicas. fijos: vértices que no se mueven."""
     if len(T) <= tope: return T
+    L = np.ascontiguousarray(fijos, np.uint8) if fijos is not None else None
     I = np.ascontiguousarray(T.ravel(), np.uint32); d = np.empty_like(I); Q = np.ascontiguousarray(P, F); A = np.ascontiguousarray(attr if attr is not None else np.zeros((len(P), 1)), F); W = np.ascontiguousarray(peso if peso is not None else [0.0], F)
-    k = _reduce(d.ctypes.data, I.ctypes.data, len(I), Q.ctypes.data, len(Q), 12, A.ctypes.data, 4 * A.shape[1], W.ctypes.data, len(W), None, int(tope) * 3, error, 8 if poda else 0, None); return d[:k].reshape(-1, 3).astype(np.int64)
+    k = _reduce(d.ctypes.data, I.ctypes.data, len(I), Q.ctypes.data, len(Q), 12, A.ctypes.data, 4 * A.shape[1], W.ctypes.data, len(W), L.ctypes.data if fijos is not None else None, int(tope) * 3, error, 8 if poda else 0, None); return d[:k].reshape(-1, 3).astype(np.int64)
 
 
 def limpia(P, T, *otros):
@@ -304,7 +305,10 @@ class Plato:
         U, V = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing="ij"); P = np.stack(np.broadcast_arrays(*fn(U, V)), -1).reshape(-1, 3).astype(float); i, j = np.meshgrid(np.arange(nu), np.arange(nv), indexing="ij"); a = (i * (nv + 1) + j).ravel(); b = a + nv + 1
         T = np.concatenate([np.stack([a, b, b + 1], 1), np.stack([a, b + 1, a + 1], 1)]); ar = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); grosor = abs(grosor)
         if (ar[:, 2].sum() < 0) if abs(ar[:, 2].sum()) > .15 * np.linalg.norm(ar, axis=1).sum() else np.einsum("ij,ij->", ar, P[T].mean(1) - P.mean(0)) < 0: T = T[:, ::-1]      # la cara buena mira hacia arriba (o hacia afuera, si es un tubo)
-        N = normales(P, T); q = np.stack([U.ravel(), V.ravel()], 1) if uv is None else uv(U.ravel(), V.ravel())
+        N = normales(P, T); nada = np.linalg.norm(N, axis=1) < .5
+        if nada.any():                                                       # el centro de una salsa: muchos puntos en el mismo lugar, y alguno sin cara propia (se veía negro)
+            _, gr = np.unique(np.round(P * 1e6).astype(np.int64), axis=0, return_inverse=True); gr = gr.ravel(); su = np.stack([np.bincount(gr, N[:, k]) for k in range(3)], 1)[gr]; N[nada] = su[nada] / np.maximum(np.linalg.norm(su[nada], axis=1, keepdims=True), 1e-9)
+        q = np.stack([U.ravel(), V.ravel()], 1) if uv is None else uv(U.ravel(), V.ravel())
         if quita: c = P[T].mean(1).astype(F); T = T[une(*quita)(c) > 0]
         if not len(T): return self
         _, _, _, _, C, J = piel.con(uv=lambda P, N: q).viste(P, T, N, None); x, y, l = CELDAS[piel.celda][:3]; uv_ = (np.array([x, y]) + MARGEN + np.clip(q, 0, 1) * (l - 2 * MARGEN)) / LADO; u = np.unique(T); re = np.zeros(len(P), int); re[u] = np.arange(len(u)); T = re[T]
