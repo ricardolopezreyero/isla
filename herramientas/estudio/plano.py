@@ -16,7 +16,7 @@ import relieve
 _RLR = "Ricardo López Reyero"
 RAIZ = Path(__file__).resolve().parents[2]
 MUNDO = RAIZ / "data" / "mundo.json"
-SOBRE_EL_MAR = {"marina", "pista", "yate", "yate_b", "yate_c", "yate_insignia"}      # van sobre el agua: ni aplanan terreno ni apartan caminos
+SOBRE_EL_MAR = {"marina", "muelle_llegada", "pista", "yate", "yate_b", "yate_c", "yate_insignia"}      # van sobre el agua: ni aplanan terreno ni apartan caminos
 CALADO = {"yate": (15.0, 4.2), "yate_b": (15.0, 4.2), "yate_c": (15.0, 4.2), "yate_insignia": (22.0, 4.8)}      # (medio largo, metros de agua): el fondo se draga bajo cada yate
 PROPIOS = {"id", "tipo", "e", "n", "h", "mira", "sube", "plano", "jardin", "claro"}      # lo demás de la línea viaja tal cual a la web
 

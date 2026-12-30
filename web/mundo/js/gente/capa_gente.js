@@ -119,12 +119,14 @@ export async function monta(mundo) {
   }
   // La llegada: lo primero que ve quien entra tiene que estar vivo. Se ocupan los camastros y sillas más
   // cercanos al punto de llegada (aparte del cupo: son pocos y es la primera impresión).
-  const llegada = LUGARES.find(l => l.id === 'llegada')?.punto();
-  const pLlegada = llegada && new THREE.Vector3(llegada.e, altura(llegada.e, llegada.n), -llegada.n);
-  if (pLlegada) {
-    const cerca = asientos.filter(a => !a.ocupado && a.pos.distanceToSquared(pLlegada) < 34 * 34 && a.pos.distanceToSquared(pLlegada) > 16)
+  // Son dos sitios (el muelle de bienvenida y la terraza de la alberca) y entre los dos se reparte el mismo número de siempre.
+  const llegada = LUGARES.find(l => l.id === 'llegada')?.punto(), pisoDe = p => Math.max(altura(p.e, p.n), mundo.colisiones.piso(p.e, altura(p.e, p.n) + (p.alto ?? 1.2), -p.n) ?? -99);
+  if (llegada) llegada.h = pisoDe(llegada);
+  for (const [id, parte] of [['llegada', 0.34], ['terraza', 0.66]]) {
+    const p0 = LUGARES.find(l => l.id === id)?.punto(); if (!p0) continue; const pLlegada = new THREE.Vector3(p0.e, pisoDe(p0), -p0.n);
+    const cerca = asientos.filter(a => !a.ocupado && a.pos.distanceToSquared(pLlegada) < 34 * 34 && a.pos.distanceToSquared(pLlegada) > (id === 'terraza' ? 16 : 4))
       .sort((a, b) => a.pos.distanceToSquared(pLlegada) - b.pos.distanceToSquared(pLlegada));
-    const cuantos = mundo.calidad.nombre === 'baja' ? 4 : mundo.calidad.nombre === 'media' ? 8 : 12;
+    const cuantos = Math.round((mundo.calidad.nombre === 'baja' ? 4 : mundo.calidad.nombre === 'media' ? 8 : 12) * parte);
     for (const a of cerca.filter((_, i) => i % 2 === 0).slice(0, cuantos)) {            // uno sí y uno no: quedan camastros libres para el visitante
       a.ocupado = true;
       const o = nueva(RECOSTADOS.has(a.tipo) ? 'recostado' : 'sentado', { staff: false, escena: true });
@@ -250,9 +252,9 @@ export async function monta(mundo) {
     }
     for (const c of mundo.capas.casas?.sitios || []) if (Number.isFinite(c.e)) puesto(c.e + 1.4, c.n + 1.0, c.h ?? null, (c.rumbo || 0) + 180, 'villas', /mayordom/, { fijo: c.h != null });
   }
-  // quien recibe: a tres pasos de donde aparece el visitante, de frente a él
+  // quien recibe: a cuatro pasos de donde aparece el visitante, a su derecha: junto a la vista, no enfrente
   { const ll = llegada;
-    if (ll) { const q = THREE.MathUtils.degToRad(ll.rumbo - 8), e = ll.e + Math.sin(q) * 3.8, n = ll.n + Math.cos(q) * 3.8; puesto(e, n, altura(e, n) + 0.6, ll.rumbo + 180 - 8, 'recepcion', /anfitri/, { anfitrion: true }); } }
+    if (ll) { const q = THREE.MathUtils.degToRad(ll.rumbo + 27), e = ll.e + Math.sin(q) * 4.3, n = ll.n + Math.cos(q) * 4.3; puesto(e, n, ll.h + 0.05, ll.rumbo + 180 + 20, 'recepcion', /anfitri/, { anfitrion: true }); } }
   for (const s of puestos) {
     const o = nueva('pie', { staff: true, zona: s.zona, oficio: s.oficio, villa: s.villa, puesto: true, asentado: !!s.fijo, anfitrion: !!s.anfitrion, tarea: s.tarea || null, hasta: s.hasta || 0, frase: s.frase });
     o.pos.set(s.e, s.h ?? altura(s.e, s.n) + 0.05, -s.n); mira(o, s.rumbo);

@@ -79,6 +79,8 @@ export async function monta(mundo) {
   const api = {
     get vista() { return vista; },
     get sentado() { return !!sentado; },
+    /** Dónde estaba parado antes de sentarse (o null si no está sentado): ahí vuelve si cierra la página (nucleo/sitio.js). */
+    get dePie() { return sentado?.de || null; },
     get cuerpo() { return yo.obj; },
     vistas: VISTAS,
     ponVista(v) {

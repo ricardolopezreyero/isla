@@ -249,7 +249,7 @@ def _ventana(T, e, n, r):
 
 # Cuánto suelo alrededor de cada pieza queda intacto, más allá de su huella (m; el mirador y las cabinas del spa, más: por atrás llega a pie quien les da servicio), y qué piezas conservan además todo su redondel plano
 ORILLA = {"villa": 5.0, "ala": 6.0, "mirador": 7.5, "cabina_spa": 9.5, "tienda": 4.0, "marina": 22.0, "pista": 60.0, "club_playa": 14.0, "staff": 16.0}
-FLOTA = {"marina", "pista"}
+FLOTA = {"marina", "muelle_llegada", "pista"}
 CON_VISTA = {"villa", "ala", "suite", "spa", "lobby", "restaurante"}      # frente a éstos las lomas se bajan para que se vea el mar
 EN_PILOTES = {"mirador"}      # su terraza vuela a propósito sobre la ladera
 REDONDEL = {"lobby": 40, "alberca": 52, "restaurante": 60, "horizonte": 92}

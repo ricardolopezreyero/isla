@@ -3,6 +3,7 @@
 // tarjetas de los lugares y el menú del restaurante. Todo vive aquí: el mundo no sabe nada de botones.
 import { D, altura } from '../nucleo/datos.js';
 import { LUGARES } from '../nucleo/lugares.js';
+import { pintaMapa } from './mapa.js';
 
 const FICHAS = {
   horizonte: ['Villa Horizonte', 'La villa más especial de la isla: 25 suites para 60 personas, alberca de 40 m y vista de 270° sobre la península norte.'],
@@ -12,6 +13,8 @@ const FICHAS = {
   lobby: ['Lobby', 'Gran palapa abierta con espejo de agua: la llegada a La Encantada.'],
   spa: ['Spa', 'Patio de agua, sala de relajación y 8 cabinas privadas entre jardines.'],
   club_playa: ['Club de playa', 'Bar de palapa sobre la arena de la bahía sur.'],
+  muelle_llegada: ['Muelle de Bienvenida', 'Desde aquí se ve toda la isla: el volcán, los yates y las villas. El mapa gigante te lleva a donde quieras.'],
+  portal: ['Mapa gigante', 'Toca un lugar del mapa y viajas ahí. Hay cinco en la isla.'],
   club_nautico: ['Marina y club náutico', 'Siete yates amarrados, de 41 a 58 metros. Sube por la pasarela: se recorren enteros.'],
   mirador: ['Mirador del cráter', 'A casi 400 m de altura: toda la isla y la laguna a tus pies.'],
   pista: ['Pista aérea', '1,800 m sobre el mar para jets privados, unida a la isla por una calzada.'],
@@ -23,45 +26,10 @@ const FICHAS = {
   yate_b: [null, '41 metros en nogal, coral y latón: salón, comedor puesto para la cena, cinco camarotes con baño, jacuzzi y club de playa.'],
   yate_c: [null, '41 metros en madera oscura y bronce: salón, comedor puesto para la cena, cinco camarotes con baño, jacuzzi y club de playa.'],
 };
-const RADIO = { horizonte: 120, restaurante: 80, suite: 26, alberca: 60, lobby: 50, spa: 45, club_playa: 26, club_nautico: 40, mirador: 22, pista: 140, villa: 30, ala: 42, tienda: 16, yate_insignia: 30, yate: 22, yate_b: 22, yate_c: 22 };
+const RADIO = { muelle_llegada: 14, portal: 8, horizonte: 120, restaurante: 80, suite: 26, alberca: 60, lobby: 50, spa: 45, club_playa: 26, club_nautico: 40, mirador: 22, pista: 140, villa: 30, ala: 42, tienda: 16, yate_insignia: 30, yate: 22, yate_b: 22, yate_c: 22 };
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 const horaTexto = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
-
-/** Pinta el mapa de la isla (relieve, playa, laguna, calles y edificios) en un lienzo cuadrado. */
-function pintaMapa(lado) {
-  const cv = document.createElement('canvas');
-  cv.width = cv.height = lado;
-  const g = cv.getContext('2d'), img = g.createImageData(lado, lado), { media } = D.meta;
-  for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) {
-    const e = (x / (lado - 1) * 2 - 1) * media, n = (1 - y / (lado - 1) * 2) * media;
-    const h = altura(e, n), i = (y * lado + x) * 4;
-    let r, v, a;
-    if (h < 0) { const t = Math.min(1, -h / 9); r = 70 - 58 * t; v = 200 - 120 * t; a = 205 - 75 * t; }
-    else {
-      const luz = 0.86 + Math.max(-0.3, Math.min(0.35, (altura(e - 9, n + 9) - h) * -0.035));
-      if (h < 2.4) { r = 232; v = 218; a = 184; }
-      else if (h > 300) { r = 118; v = 96; a = 84; }
-      else { const t = Math.min(1, h / 260); r = 86 - 30 * t; v = 140 - 38 * t; a = 70 - 20 * t; }
-      r *= luz; v *= luz; a *= luz;
-    }
-    img.data[i] = r; img.data[i + 1] = v; img.data[i + 2] = a; img.data[i + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  const X = e => (e / media + 1) / 2 * lado, Y = n => (1 - n / media) / 2 * lado;
-  g.lineJoin = 'round';
-  for (const c of D.caminos) {
-    g.strokeStyle = 'rgba(255,246,225,0.9)'; g.lineWidth = Math.max(1, lado / 420);
-    g.beginPath(); c.pts.forEach(([e, n], k) => k ? g.lineTo(X(e), Y(n)) : g.moveTo(X(e), Y(n))); g.stroke();
-  }
-  for (const p of D.piezas) {
-    if (p.tipo === 'pista') { g.fillStyle = '#d9d4c8'; g.fillRect(X(p.e - 22), Y(p.n + 900), X(p.e + 22) - X(p.e - 22), Y(p.n - 900) - Y(p.n + 900)); continue; }
-    const s = { ala: 3.4, villa: 2.2, horizonte: 6, restaurante: 5, lobby: 4, alberca: 4 }[p.tipo] || 2.4;
-    g.fillStyle = p.tipo === 'alberca' ? '#4fd3e0' : '#fff7ea';
-    g.fillRect(X(p.e) - s * lado / 1024, Y(p.n) - s * lado / 1024, 2 * s * lado / 1024, 2 * s * lado / 1024);
-  }
-  return { cv, X, Y, E: x => (x / lado * 2 - 1) * media, N: y => (1 - y / lado * 2) * media };
-}
 
 export function montaUI(mundo) {
   const raiz = document.getElementById('ui');
@@ -109,30 +77,30 @@ export function montaUI(mundo) {
     LUGARES.filter(l => !l.secreto).forEach(l => {
       const p = l.punto(), d = el('b', 'pin', `<span>${l.nombre}</span>`);
       d.style.left = M.X(p.e) / 6.4 + '%'; d.style.top = M.Y(p.n) / 6.4 + '%';
-      d.onclick = e => { e.stopPropagation(); ir(p.e, p.n, p.rumbo, p.alto); };
+      d.onclick = e => { e.stopPropagation(); ir(p); };
       caja.append(d);
-      const b = el('button', '', l.nombre); b.onclick = () => ir(p.e, p.n, p.rumbo, p.alto);
+      const b = el('button', '', l.nombre); b.onclick = () => ir(p);
       mapa.querySelector('.lista').append(b);
     });
     // Sitios de buceo y snorkel (los declara la capa del arrecife)
     for (const s of mundo.capas.arrecife?.sitios || []) {
       const d = el('b', 'pin mar', `<span>${s.nombre}</span>`);
       d.style.left = M.X(s.e) / 6.4 + '%'; d.style.top = M.Y(s.n) / 6.4 + '%';
-      d.onclick = e => { e.stopPropagation(); ir(s.e, s.n, s.rumbo ?? 180); };
+      d.onclick = e => { e.stopPropagation(); ir({ e: s.e, n: s.n, rumbo: s.rumbo ?? 180 }); };
       caja.append(d);
-      const b = el('button', 'mar', `Buceo · ${s.nombre}`); b.onclick = () => ir(s.e, s.n, s.rumbo ?? 180);
+      const b = el('button', 'mar', `Buceo · ${s.nombre}`); b.onclick = () => ir({ e: s.e, n: s.n, rumbo: s.rumbo ?? 180 });
       mapa.querySelector('.lista').append(b);
     }
     caja.onclick = e => {
       const r = M.cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 640, y = (e.clientY - r.top) / r.height * 640;
       const pe = M.E(x), pn = M.N(y);
-      if (altura(pe, pn) > 0.6) ir(pe, pn, jugador.mapa.rumbo);
+      if (altura(pe, pn) > 0.6) ir({ e: pe, n: pn, rumbo: jugador.mapa.rumbo });
     };
     mini = el('canvas'); mini.width = mini.height = 176;
     mm.append(mini, el('i', 'yo'));
     mm.onclick = () => abre(mapa);
   };
-  function ir(e, n, rumbo, alto) { jugador.libre = false; bVuelo.classList.remove('on'); jugador.coloca(e, n, rumbo, undefined, alto); cierra(); }
+  function ir(p) { bVuelo.classList.remove('on'); cierra(); mundo.viaja(p); }
 
   // ── Menú del restaurante ─────────────────────────────────────────────────────────────────
   const carta = el('section', 'mapa carta oculto');
@@ -153,11 +121,11 @@ export function montaUI(mundo) {
   // ── Ayuda / entrada ──────────────────────────────────────────────────────────────────────
   const ayuda = el('section', 'ayuda');
   let tuNombre = ''; try { tuNombre = (JSON.parse(localStorage.getItem('isla-charla') || '{}').v || '').split(' ')[0]; } catch { /* sin memoria */ }
-  const hola = `<h1>${tuNombre ? 'Hola, ' + tuNombre.replace(/[<>&"]/g, '') : 'Isla La Encantada'}</h1><p class="pista">Enfrente te espera alguien del equipo de la isla: acércate y platica, escribiendo o hablando.</p>`;
+  const hola = `<h1>${tuNombre ? 'Hola, ' + tuNombre.replace(/[<>&"]/g, '') : 'Isla La Encantada'}</h1><p class="pista">A tu izquierda está el mapa gigante: toca un lugar y viajas ahí. Alguien del equipo te espera junto a ti: acércate y platica, escribiendo o hablando.</p>`;
   ayuda.innerHTML = tactil
     ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien.</p><button>Empezar a caminar</button></div>`
     : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>N</kbd> sonido · <kbd>Esc</kbd> soltar el ratón</p><button>Empezar a caminar</button></div>`;
-  raiz.append(ayuda);
+  raiz.append(ayuda); if (mundo.comienzo?.de === 'guardado') { ayuda.classList.add('oculto'); const s = el('div', 'dicho ve sigues', 'Sigues donde te quedaste'); raiz.append(s); setTimeout(() => s.classList.remove('ve'), 5200); setTimeout(() => s.remove(), 6200); }
   const entra = () => { ayuda.classList.add('oculto'); if (!tactil) mundo.renderer.domElement.requestPointerLock?.(); };
   ayuda.querySelector('button').onclick = entra;
 
@@ -182,20 +150,20 @@ export function montaUI(mundo) {
   };
   pide.onclick = punto.onclick = e => { e.stopPropagation(); usa(); };
   const teclea = tactil ? '' : '<kbd>E</kbd>';
-  const lienzo = mundo.renderer.domElement;
+  const lienzo = mundo.renderer.domElement, toca = (x, y) => !!(mundo.capas.botones?.toca(x, y) || mundo.capas.portales?.toca(x, y));
   lienzo.addEventListener('mousedown', e => {
     if (jugador.desvia) return;                                                                                   // trae algo en la mano y lo está girando
-    if (!document.pointerLockElement) { if (!tactil && mundo.capas.botones?.toca(e.clientX, e.clientY)) esperaI = 0; return; }      // con el ratón suelto se pica directo sobre el botón
-    if (mundo.capas.botones?.cerca.length) buscaInteraccion();                                                     // picando rápido, que cuente a dónde miras AHORA
+    if (!document.pointerLockElement) { if (!tactil && toca(e.clientX, e.clientY)) esperaI = 0; return; }      // con el ratón suelto se pica directo sobre el botón
+    if (mundo.capas.botones?.cerca.length || mundo.capas.portales?.cerca) buscaInteraccion();                                                     // picando rápido, que cuente a dónde miras AHORA
     if (actual || mundo.capas.yo?.sentado) usa();
   });
   // Con el dedo: un toque corto y quieto encima de un botón lo pica (arrastrar sigue siendo caminar o mirar)
   const dedos = new Map();
   lienzo.addEventListener('touchstart', e => { for (const t of e.changedTouches) dedos.set(t.identifier, [t.clientX, t.clientY, performance.now()]); }, { passive: true });
-  lienzo.addEventListener('touchend', e => { for (const t of e.changedTouches) { const d = dedos.get(t.identifier); dedos.delete(t.identifier); if (d && performance.now() - d[2] < 350 && Math.hypot(t.clientX - d[0], t.clientY - d[1]) < 14 && mundo.capas.botones?.toca(t.clientX, t.clientY)) esperaI = 0; } });
+  lienzo.addEventListener('touchend', e => { for (const t of e.changedTouches) { const d = dedos.get(t.identifier); dedos.delete(t.identifier); if (d && performance.now() - d[2] < 350 && Math.hypot(t.clientX - d[0], t.clientY - d[1]) < 14 && toca(t.clientX, t.clientY)) esperaI = 0; } });
   function buscaInteraccion() {
     const yo = jugador.mapa, r = yo.rumbo * Math.PI / 180, fx = Math.sin(r), fz = -Math.cos(r);
-    let mejor = null, pm = 1e9; const tecla = mundo.capas.botones?.mira();      // un botón al que le apuntas gana siempre (objetos/capa_botones.js)
+    let mejor = null, pm = 1e9; const boton = mundo.capas.botones?.mira(), mapa = mundo.capas.portales?.mira(), tecla = boton || mapa;      // un botón o un lugar del mapa gigante al que le apuntas gana siempre (objetos/capa_botones.js, capa_portales.js)
     if (tecla) mejor = tecla;
     else if (!jugador.libre) for (const it of mundo.interacciones) {
       if (it.manda) { mejor = it; pm = 0; break; }                    // lo que se trae en la mano va primero: soltarlo
@@ -270,6 +238,8 @@ export function montaUI(mundo) {
 
   let espera = 0;
   return {
+    /** La hora cambió por otro lado (la llegada, lo guardado): que el control lo diga. */
+    ponHora,
     actualiza(dt) {
       if (corre) { amb.fijaHora(amb.hora + dt * 0.05); desliza.value = amb.hora < 5 ? 24 : amb.hora; salida.textContent = horaTexto(amb.hora); }
       esperaI -= dt;

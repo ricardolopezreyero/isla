@@ -20,11 +20,12 @@ import arquitectura  # noqa: E402
 import azoteas  # noqa: E402
 import base  # noqa: E402
 import glb  # noqa: E402
+import llegada  # noqa: E402
 import yates  # noqa: E402
 
 _RLR = "Ricardo López Reyero"
 SAL = AQUI.parent.parent / "web" / "mundo" / "modelos"
-FABRICAS = [arquitectura, yates, azoteas]
+FABRICAS = [arquitectura, yates, azoteas, llegada]
 try:
     import flora  # noqa: E402
     FABRICAS.append(flora)
