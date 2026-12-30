@@ -8,7 +8,7 @@
 import { GENERADOR, trae } from '../nucleo/red.js';
 
 const _RLR = 'Ricardo López Reyero', PACIENCIA = 7000;                // ms que se le esperan a su lista: la gente de la isla no se detiene por esto
-const VIVE = { v56: 102 };                                            // quién del censo tiene cuál cuerpo; a las que no estén aquí se les escoge a alguien
+const VIVE = { v51: 86, v52: 131, v53: 93, v54: 139, v55: 149, v56: 102 };   // quién del censo tiene cuál cuerpo; a las que no estén aquí se les escoge a alguien
 let lista = null;
 
 export const esGenerada = id => /^v\d+$/.test(id);

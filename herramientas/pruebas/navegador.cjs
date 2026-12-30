@@ -19,6 +19,11 @@ function lanza() {
   let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
   return pw.chromium.launch(process.env.ISLA_GPU ? { channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info'] } : { args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 }
+/** AVATAR_DIR=<carpeta>: las personas que hace el Avatar se leen de esa carpeta en vez del sitio publicado (así se prueban antes de publicarlas); AVATAR_DIR=caido: como si no contestara. */
+async function delAvatar(p) {
+  const D = process.env.AVATAR_DIR; if (!D) return; const cors = { 'access-control-allow-origin': '*' };
+  await p.route('https://avatar.capitaltorreon.com/isla/**', r => { const f = path.join(D, new URL(r.request().url()).pathname.replace('/isla/', '')); if (D === 'caido') return r.abort(); if (!fs.existsSync(f)) return r.fulfill({ status: 404, headers: cors }); r.fulfill({ body: fs.readFileSync(f), headers: { ...cors, 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream' } }); });
+}
 async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes, pronto = false } = {}) {
   tope *= +process.env.PACIENCIA || 1;                              // PACIENCIA=4: cuatro veces más tiempo para abrir, en una máquina ocupada
   const srv = process.env.ISLA_URL ? null : await sirve(), base = process.env.ISLA_URL || `http://127.0.0.1:${srv.address().port}`;
@@ -26,11 +31,11 @@ async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil
   const ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: escala, isMobile: movil, hasTouch: movil }), pagina = await ctx.newPage(), errores = [];
   pagina.on('pageerror', e => errores.push(String(e).slice(0, 300)));
   pagina.on('console', m => { if (m.type() === 'error' && !/favicon|api\/|avatar\.capitaltorreon/.test(m.text() + m.location().url)) errores.push((m.text() + (/Failed to load/.test(m.text()) ? ' ' + m.location().url : '')).slice(0, 300)); });
-  if (antes) await antes(pagina, ctx);
+  await delAvatar(ctx); if (antes) await antes(pagina, ctx);
   const t0 = Date.now();
   await pagina.goto(`${base}/mundo/?ui=0&${consulta}`);
   await pagina.waitForFunction('window.__listo || window.__error', null, { timeout: tope });
   const carga = (Date.now() - t0) / 1000; if (!pronto) await pagina.waitForFunction('window.__completo || window.__error', null, { timeout: tope });   // pronto: no esperar la segunda tanda
   return { nav, ctx, pagina, errores, carga, cierra: async () => { await nav.close(); srv?.close(); } };
 }
-module.exports = { abre, sirve, lanza, _RLR };
+module.exports = { abre, sirve, lanza, delAvatar, _RLR };

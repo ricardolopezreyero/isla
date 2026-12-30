@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
+import { dotaFino, esFino } from './fino.js';
 import { deLejos, rutaDe } from './generador.js';
 import { adelantaDetalle, preparaModelo, vistePersona } from './molde_gente.js';
 
@@ -148,17 +149,21 @@ export class Multitud {
     if (!o.vestuario) {
       const clon = clona(molde.gltf.scene), mallas = []; let lentes = null;
       clon.traverse(x => { if (x.isSkinnedMesh) mallas.push(x); if (x.name === 'lentes') lentes = x; });
-      const deNombre = Object.fromEntries(o.lista.map(b => [b.name, b])), s0 = mallas[0].skeleton, sk = new THREE.Skeleton(s0.bones.map(b => deNombre[b.name]), s0.boneInverses);
+      const deNombre = Object.fromEntries(o.lista.map(b => [b.name, b])), s0 = mallas[0].skeleton, mas = [];
+      for (const b of s0.bones) if (!deNombre[b.name] && deNombre[b.parent.name]) mas.push([b, deNombre[b.parent.name]]);      // el cuerpo completo trae más huesos (gente/fino.js): se cuelgan de los suyos
+      for (const b of s0.bones) deNombre[b.name] ||= b;
+      for (const [b, p] of mas) p.add(b);
+      const sk = new THREE.Skeleton(s0.bones.map(b => deNombre[b.name]), s0.boneInverses);
       for (const m of mallas) { m.bind(sk, m.bindMatrix); o.obj.add(m); }                       // un solo esqueleto para todas sus prendas
       if (lentes) deNombre.cabeza.add(lentes);
       vistePersona(o.obj, { ...o.viste, ficha: this.fichas.get(o.archivo), mundo: this.mundo });
-      o.vestuario = { mallas, lentes, sk, molde };
-    } else { for (const m of o.vestuario.mallas) o.obj.add(m); if (o.vestuario.lentes) o.huesos.cabeza.add(o.vestuario.lentes); }
-    o.obj.updateMatrixWorld = refresca; o.completo = o.vestuario; molde.uso = this.mundo.reloj.t; if (!o.obj.parent) this.grupo.add(o.obj);
+      o.vestuario = { mallas, lentes, sk, molde, mas, fino: esFino(sk) ? dotaFino(sk) : null };
+    } else { for (const m of o.vestuario.mallas) o.obj.add(m); for (const [b, p] of o.vestuario.mas) p.add(b); if (o.vestuario.lentes) o.huesos.cabeza.add(o.vestuario.lentes); }
+    o.obj.updateMatrixWorld = refresca; o.completo = o.vestuario; o.fino = o.completo.fino; molde.uso = this.mundo.reloj.t; if (!o.obj.parent) this.grupo.add(o.obj);
     this.completos.add(o); this.lote.setVisibleAt(o.fila, false);
   }
   _guarda(o) {
-    for (const m of o.completo.mallas) m.removeFromParent(); o.completo.lentes?.removeFromParent(); o.obj.removeFromParent();
+    for (const m of o.completo.mallas) m.removeFromParent(); for (const [b] of o.completo.mas) b.removeFromParent(); o.fino = null; o.completo.lentes?.removeFromParent(); o.obj.removeFromParent();
     o.obj.updateMatrixWorld = () => {}; o.completo.molde.uso = this.mundo.reloj.t; o.completo.t = this.mundo.reloj.t; o.completo = null;
     this.completos.delete(o); this.lote.setVisibleAt(o.fila, o.visible); (this.guardados ||= new Set()).add(o);
   }

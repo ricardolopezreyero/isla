@@ -17,6 +17,7 @@ import { D, altura } from '../nucleo/datos.js';
 import { azarDe } from '../naturaleza/flora.js';
 import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { LUGARES } from '../nucleo/lugares.js';
+import { mueveFino } from './fino.js';
 import { generadas, habitan } from './generador.js';
 import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
 import { dotaGestos, aplicaGestos, haz, suelta } from './gestos.js';
@@ -588,6 +589,7 @@ export async function monta(mundo) {
         }
         if (o.horario || o.actua || o.modo === 'acompana') { /* su grupo le dice qué hacer */ } else if (!o.atento && !recien) vida.sigue(o, dt);
         if (cercaya || o.g.postura.g?.piernas) aplicaGestos(o, dt); else o.g.objeto = null;
+        mueveFino(o, dt);
         util.lleva(o, cercaya);
         multitud.escribe(o); dt = real;
       }

@@ -28,6 +28,7 @@
 // Todo es MeshStandardMaterial con onBeforeCompile: respeta sombras, niebla, tonemapping, reversedDepthBuffer
 // y mallas con esqueleto; un programa por tipo de material (se comparte entre todas las personas).
 import * as THREE from 'three';
+import { dotaCara, escribeCara } from './fino.js';
 
 export const VERSION = 7;
 
@@ -658,9 +659,11 @@ function avivaCara(cara, camara) {
   // hablar: sílabas irregulares mientras `habla` esté encendido
   if (q.habla) { if (t > c.silaba) { c.silaba = t + 0.07 + r() * 0.11; c.abre = r() < 0.22 ? 0 : 0.10 + r() * 0.26; } } else c.abre = q.boca ?? 0;
   v.boca = sigue(v.boca, c.abre, 18, dt);
-  escribe(c);
+  escribe(c, dt);
 }
-function escribe(c) { for (const m of c.mallas) { const I = m.morphTargetInfluences; for (let i = 0; i < c.orden.length; i++) I[i] = c.v[c.orden[i]]; } }
+function escribe(c, dt = 1) {
+  if (c.fina) { escribeCara(c.fina, c.v, !!c.pide.habla, c.t, dt); for (const m of c.mallas) { const I = m.morphTargetInfluences, W = c.fina.W; for (let i = 0; i < W.length; i++) I[i] = W[i]; } return; }
+  for (const m of c.mallas) { const I = m.morphTargetInfluences; for (let i = 0; i < c.orden.length; i++) I[i] = c.v[c.orden[i]]; } }
 const _ojosDe = new WeakMap();
 /** Centro de los ojos en la pose de reposo (se mide una vez por geometría). */
 function ojosDe(geo) {
@@ -674,13 +677,13 @@ function ojosDe(geo) {
 }
 function daVida(obj) {
   const mallas = [];
-  obj.traverse(o => { if (o.isSkinnedMesh && o.geometry.morphAttributes.position && o.morphTargetDictionary && 'parpadeo' in o.morphTargetDictionary) { o.morphTargetInfluences = o.morphTargetInfluences.slice(); mallas.push(o); } });
+  obj.traverse(o => { if (o.isSkinnedMesh && o.geometry.morphAttributes.position && o.morphTargetDictionary && ('parpadeo' in o.morphTargetDictionary || 'EyeBlinkLeft' in o.morphTargetDictionary)) { o.morphTargetInfluences = o.morphTargetInfluences.slice(); mallas.push(o); } });
   const cabeza = mallas.find(m => m.material.name === 'cabeza');
-  if (!cabeza) return;
+  if (!cabeza) return; let deOjos = cabeza; obj.traverse(o => { if (o.isSkinnedMesh && o.material.name === 'cabeza' && o !== cabeza && !mallas.includes(o) && o.geometry.attributes._zona?.getY(0) > 0.5) deOjos = o; });   // en el cuerpo completo los ojos van aparte: giran con su hueso
   const i = cabeza.skeleton.bones.findIndex(b => b.name === 'cabeza');
   if (i < 0) return;
   const t = performance.now() / 1000, r = Math.random;
-  const c = { mallas, hueso: cabeza.skeleton.bones[i], inversa: cabeza.skeleton.boneInverses[i], ojos: ojosDe(cabeza.geometry), orden: Object.keys(cabeza.morphTargetDictionary).sort((a, b) => cabeza.morphTargetDictionary[a] - cabeza.morphTargetDictionary[b]),
+  const c = { mallas, hueso: cabeza.skeleton.bones[i], inversa: cabeza.skeleton.boneInverses[i], ojos: ojosDe(deOjos.geometry), fina: 'EyeBlinkLeft' in cabeza.morphTargetDictionary ? dotaCara(cabeza.morphTargetDictionary, cabeza.skeleton) : null, orden: Object.keys(cabeza.morphTargetDictionary).sort((a, b) => cabeza.morphTargetDictionary[a] - cabeza.morphTargetDictionary[b]),
     t, vivo: true, ve: true, cambia: t + 1 + r() * 4, salto: 0, sx: 0, sy: 0, lx: 0, ly: 0, parpadea: t + 0.8 + r() * 4, silaba: 0, abre: 0, pide: {}, v: { parpadeo: 0, sonrisa: 0, cejas: 0, boca: 0, mira_x: 0, mira_y: 0 } };
   obj.userData.cara = null; Object.defineProperty(obj, 'cara', { value: c, enumerable: false, configurable: true });   // fuera de userData: no se clona por JSON
   delete obj.userData.cara;

@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { modelo as cargaGLB } from '../nucleo/carga.js';
 import { moldea } from './molde_gente.js';
+import { dotaFino, esFino, mueveFino } from './fino.js';
 import { esGenerada, generadas, rutaDe } from './generador.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
@@ -41,6 +42,7 @@ export async function monta(mundo) {
     obj.rotation.order = 'YXZ';
     obj.name = 'Yo';
     yo.huesos = huesosDe(obj); yo.huesos.apoyo = esGenerada(cual) ? (await generadas()).find(f => f.id === cual)?.apoyo || 0 : 0;
+    obj.traverse(m => { if (m.isSkinnedMesh && !yo.fino && esFino(m.skeleton)) yo.fino = dotaFino(m.skeleton); });
     yo.mezcla = new THREE.AnimationMixer(obj);
     const clip = n => gltf.animations.find(c => c.name === n) || gltf.animations[0];
     if (gltf.animations.length) {
@@ -160,6 +162,7 @@ export async function monta(mundo) {
           o.position.copy(jugador.pos);
           o.rotation.set(0, Math.PI - jugador.rumbo, 0);
         }
+        yo.modo = sentado ? 'sentado' : 'pie'; mueveFino(yo, dt);
       }
 
       // ── La cámara ──

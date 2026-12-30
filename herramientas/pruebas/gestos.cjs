@@ -1,11 +1,12 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Estudio de gestos: cada gesto de gente/gestos.js en una persona de verdad, a dos tiempos, para verlos todos juntos de un vistazo.
 //   node herramientas/pruebas/gestos.cjs <carpeta> [filtro: parte del nombre, o varios con coma] [persona, su acompañante] [ángulo]
-const fs = require('fs'), path = require('path'), { sirve, lanza } = require('./navegador.cjs');
+const fs = require('fs'), path = require('path'), { sirve, lanza, delAvatar } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero';
 (async () => {
   const [, , dir = 'gestos', filtro = '', ids = 'p03,p05', ang = '28'] = process.argv; fs.mkdirSync(dir, { recursive: true });
   const srv = await sirve(), nav = await lanza(), p = await nav.newPage({ viewport: { width: 1520, height: 900 } }); let errores = 0; p.on('pageerror', e => { errores++; console.log('error', String(e).slice(0, 400)); }); p.on('console', m => m.type() === 'error' && !/favicon/.test(m.text() + m.location().url) && (errores++, console.log(m.text().slice(0, 400))));
+  await delAvatar(p);
   await p.route('**/gestos.html', r => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(__dirname, 'gestos.html')) }));
   await p.goto(`http://127.0.0.1:${srv.address().port}/gestos.html`); await p.waitForFunction('window.__lista', null, { timeout: 60000 });
   const f = filtro.split(',').filter(Boolean), todos = (await p.evaluate('nombres')).filter(n => !f.length || f.some(x => n.includes(x)));
