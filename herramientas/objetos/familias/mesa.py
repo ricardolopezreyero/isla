@@ -186,13 +186,13 @@ ETIQUETAS = {
     "tequila_reposado": ("Casa Encantada", "tequila reposado", "#efe2c2", "#3a2412", "agave", "marco", "100 % DE AGAVE AZUL"),
     "tequila_anejo": ("Casa Encantada", "extra añejo", "#17110c", "#d9b77a", "casa", "sello", "LOTE DE LA CASA · BARRICA 7"),
     "mezcal": ("Volcán Dormido", "mezcal espadín", "#e9e2d0", "#27301f", "volcan", "franja", "HORNO DE PIEDRA · LOTE 12"),
-    "mezcal_ancestral": ("Humo Viejo", "mezcal tobalá", "#2b2a26", "#e6dcc4", "humo", "alta", ""),
+    "mezcal_ancestral": ("Humo Viejo", "mezcal tobalá", "#d8c8a4", "#2a2018", "humo", "alta", ""),
     "whisky": ("Cráter Doce", "whisky de malta", "#1c1410", "#d9b77a", "volcan", "marco", "DOCE AÑOS EN ROBLE"),
     "ron": ("Arrecife", "ron añejo", "#f0e6cf", "#5a1c12", "arrecife", "sello", "SOLERA · MELAZA DE CAÑA"),
     "ginebra": ("Laguna Clara", "ginebra botánica", "#e4eee9", "#12404a", "hierbas", "marco", "ENEBRO · LIMÓN · ALBAHACA"),
     "vodka": ("Brisa Norte", "vodka", "#f4f4f2", "#1b2c4a", "viento", "alta", ""),
     "licor_naranja": ("Naranjo Real", "licor de naranja", "#f2dcb0", "#8a3a0c", "naranja", "sello", "CÁSCARA SECADA AL SOL"),
-    "licor_cafe": ("Bruma", "licor de café", "#2a1a12", "#e8d5b0", "cafe", "alta", ""),
+    "licor_cafe": ("Bruma", "licor de café", "#e9d8bb", "#3a2012", "cafe", "alta", ""),
     "vino_tinto": ("Viña del Cráter", "tinto reserva", "#f2ece0", "#4a0f18", "vid", "marco", "SUELO VOLCÁNICO"),
     "vino_blanco": ("Risco Blanco", "blanco seco", "#f4f1e6", "#4a5a2a", "vid", "alta", ""),
     "vino_rosado": ("Coralina", "rosado", "#f6e6e0", "#9a4a48", "arrecife", "alta", ""),
@@ -804,13 +804,13 @@ def _cuenco(o, d, alto, mat="porcelana", seg=14, color_=None, pie=0.42, grosor=0
         o.revolucion(perfil(o, den, 0.00034, 0.0026), mat, seg, dentro)
 
 
-def _asa(o, x, z0, z1, mat, vuelo=0.022, r=0.0035, color_=None, n=5, xb=None):
+def _asa(o, x, z0, z1, mat, vuelo=0.022, r=0.0035, color_=None, n=5, xb=None, boca=0.55):
     """Asa de taza o jarra en el lado +X: oreja que nace y muere abierta en la pared. `xb` = radio de la pared abajo, si el cuerpo se cierra."""
     h = z1 - z0
     ctrl = [(x - 0.003, 0, z1 - h * 0.02), (x + vuelo * 0.42, 0, z1 + h * 0.05), (x + vuelo * 0.92, 0, z1 - h * 0.12), (x + vuelo, 0, z0 + h * 0.58), (x + vuelo * 0.72, 0, z0 + h * 0.24), ((x if xb is None else xb) + vuelo * 0.28, 0, z0 + h * 0.06), ((x if xb is None else xb) - 0.003, 0, z0)]
     pts = _pasa(ctrl, 4 if o.fino else 1)
     t = np.linspace(0, 1, len(pts))
-    rs = r * (1 + 0.55 * np.abs(2 * t - 1) ** 6 - 0.10 * np.sin(PI * t))
+    rs = r * (1 + boca * np.abs(2 * t - 1) ** 6 - 0.10 * np.sin(PI * t))
     o.tubo([tuple(p) for p in pts], rs, mat, seg=n, color_=color_, tapas=False, aplasta=1.25, suave=80)
 
 

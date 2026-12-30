@@ -420,6 +420,30 @@ def torno(o, puntos, mat, n=13, nf=36, color_=None, normal=0.0024, fino=0.00035,
     o.revolucion(perfil(o, puntos, fino, normal), mat, lados(o, n, nf), color_, **k)
 
 
+def gira(o, puntos, mat, n=13, nf=44, color_=None, normal=0.0024, fino=0.00016, suave=50.0):
+    """`torno` para lo pulido y lo vidriado: la misma silueta de lejos; de cerca, perfil más fino y los lados repartidos con `vuelta`."""
+    if o.fino:
+        vuelta(o, perfil(o, puntos, fino), mat, round(nf * 0.75) if o.ligero else nf, color_, suave)
+    else:
+        o.revolucion(perfil(o, puntos, fino, normal), mat, lados(o, n, nf), color_, suave=suave)
+
+
+def mango(o, est, mat, color_=None, k=14, n=4, remate=(True, False), largo=0.8, suave=60.0, **lejos):
+    """Mango macizo de sección ovalada con la punta cerrada en redondo. `est` como en `forja`; de lejos es esa misma forja. `remate` = qué puntas cierran."""
+    if not o.fino:
+        return forja(o, est, mat, color_, **lejos)
+    E = np.array([tuple(e) + (0.0,) * (6 - len(e)) for e in est], dtype=float)
+    y0, y1 = E[0, 0], E[-1, 0]
+    l0, l1 = (largo * E[i, 2] if si else 0.0 for i, si in ((0, remate[0]), (-1, remate[1])))
+    q = [math.radians(v) for v in (14, 34, 56, 78)]
+    lee = lambda y: [float(entre(E[:, 0], E[:, c], y)) for c in range(1, 6)]
+    punta = lambda y, s, e: (y, e[0], e[1] * math.sin(s), e[2] * (0.30 + 0.70 * math.sin(s)), e[3], e[4])
+    F = [punta(y0 + l0 * (1 - math.cos(s)), s, lee(y0 + l0)) for s in q] if remate[0] else []
+    F += [(y, *lee(y)) for y in np.linspace(y0 + l0, y1 - l1, n * (len(E) - 1) + 1)]
+    F += [punta(y1 - l1 * (1 - math.cos(s)), s, lee(y1 - l1)) for s in q[::-1]] if remate[1] else []
+    anillos(o, [ovalo(*e, k=k) for e in F], mat, color_, suave)
+
+
 def canuto(o, puntos, radios, mat, seg=6, color_=None, n=3, tapas=False, **k):
     """`tubo` por una curva suave: picos de cafetera, asas, alambres. `radios`: uno, o uno por punto."""
     r = np.full(len(puntos), radios, dtype=float) if np.isscalar(radios) else np.asarray(radios, dtype=float)
