@@ -136,6 +136,7 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Cómo van vestidos a cenar, y cuántos se sientan de noche en las fogatas | `SPORT`, `EN_FOGATA` arriba en `gente/capa_gente.js`; los colores, `DE_GALA` en `gente/molde_gente.js` | `node herramientas/pruebas/convive.cjs` |
 | Pláticas entre habitantes | `gente/platicas.js` y `gente/platicas_caracter.js` | `node herramientas/pruebas/platicas.mjs` |
 | Un gesto, un carácter, un juego en grupo o algo que hacer con el visitante | [docs/14](14-habitantes-y-charla.md), sección 7 | `convive.cjs` |
+| **Cómo pone la mano, los ojos o los labios una persona de cuerpo completo** | `gente/fino.js` (`MANOS`, `CUANDO`, `EN_MANO`, `BOCA`) | `AVATAR_DIR=<carpeta> node herramientas/pruebas/gestos.cjs <carpeta> <gesto> v56,p05` |
 | **Agregar una persona hecha en el Avatar** | nada aquí: se hace y se publica en avatar.capitaltorreon.com. Quién del censo tiene cuál cuerpo: `VIVE` en `gente/generador.js` | allá, `fabrica/web/isla.py` ([docs/14](14-habitantes-y-charla.md), sección 2) |
 | La voz de los habitantes | `gente/voz.js` (navegador) y `src/voz.js` (ElevenLabs) | [docs/14](14-habitantes-y-charla.md), sección 4 |
 | Cuerpo, ropa o cara de **una** persona | su ficha en `estudio/gente.py` | `$PY herramientas/estudio/gente.py --solo p03`, luego `python3 herramientas/estudio/multitud.py` y `node herramientas/estudio/minis.cjs p03` |
