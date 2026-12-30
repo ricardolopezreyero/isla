@@ -192,7 +192,7 @@ export async function mariposas(mundo, H, S) {
       m.ang += (q - m.ang) * Math.min(1, dt * 4); m.listo += (1 - m.listo) * Math.min(1, dt * 4); m.flex = 0; m.barre += ((m.ang > 1 ? -0.42 : 0.02) - (m.barre || 0)) * Math.min(1, dt * 3); m.angH = m.ang * 0.99 + 0.01;
       // de pie sobre la flor: el lomo sigue a la flor, pero nunca de cabeza
       Y.copy(N).multiplyScalar(0.55).addScaledVector(ARRIBA, 0.75).normalize(); Z.set(Math.sin(m.yaw + 0.05 * Math.sin(reloj * 0.7 + m.azar * 9)), 0.12, Math.cos(m.yaw)); X.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y); m.q.slerp(Q.setFromRotationMatrix(M4.makeBasis(X, Y, Z)), Math.min(1, dt * 6 + (m.nueva ? 1 : 0))); m.nueva = false; m.p.addScaledVector(Y, 0.150 * m.tam);
-      if ((m.t <= 0 || espanta) && m.mision !== 'charco') { if (!espanta && d < 18 && R() < (d > 8 ? 0.5 : 0.3)) { porDelante(m, 2.6 + R() * 4.5); return; } const a = ancla(m, espanta ? 2.5 : 0.8, espanta ? 12 : 8); if (a) vuela(m, a); else m.t = 6; } return;
+      if ((m.t <= 0 || espanta) && m.mision !== 'charco') { if (!espanta && d < 18 && R() < (d > 8 ? 0.5 : 0.3)) { porDelante(m, 2.2 + R() * 2.8); return; } const a = ancla(m, espanta ? 2.5 : 0.8, espanta ? 12 : 8); if (a) vuela(m, a); else m.t = 6; } return;
     }
     // En el aire
     m.t += dt; const s = m.azar * 40, tt = reloj, zx = Math.sin(tt * 2.3 + s) * 0.6 + Math.sin(tt * 5.1 + s * 1.7) * 0.4, zz = Math.cos(tt * 2.0 + s * 1.3) * 0.6 + Math.sin(tt * 4.6 + s * 2.1) * 0.4, zy = Math.sin(tt * 3.1 + s * 0.7) * 0.6 + Math.sin(tt * 6.7 + s) * 0.4; let vel = vu.vel, dx, dy, dz, zig = vu.zig * 0.55, llega = 1e9;
