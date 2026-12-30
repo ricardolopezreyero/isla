@@ -60,10 +60,21 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 |---|---|---|
 | Un material en toda la isla | su receta en `materiales/materiales.js` | nada |
 | Sol, cielo, niebla y tono según la hora | `luz/cielo.js` | nada |
+| Las nubes: cuántas, altura, tamaño, velocidad, sombra y cuántas a cada hora | la tabla `NUBES` de `luz/nubes.js` (también se mueven en el panel) | fotos a 7, 13, 18 y 22 h |
+| La forma de las nubes · cuánto pesan por equipo | `luz/nubes_glsl.js` · el renglón `nubes` de `nucleo/ajustes.js` | `frio.cjs`, y comparar con `?nubes=0` |
 | Los interiores más claros o más oscuros | `HORNO.ajuste` en `luz/horneada.js` | nada |
 | El acabado de cámara (halo, grano, contraste) | `luz/revelado.js` y `luz/tono.js` | nada |
 | El agua del mar (color, olas, luz bajo el agua) | `mar/mar.js` | nada |
 | Una textura escaneada nueva | `materiales/prepara.py` | `python3 herramientas/materiales/prepara.py <id>` y `node herramientas/materiales/ktx2.mjs` |
+
+### Las nubes
+
+Las nubes no se calculan completas en cada imagen: se dibujan sobre una **bóveda**, un pedacito por imagen, y al terminar la bóveda nueva se funde
+con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabajo va repartido (más nubes sí cuestan más, pero poquito en cada imagen) y no brincan al voltear.
+
+- **Color y hora.** La bóveda guarda cuánta luz recibe cada nube, no su color; el color se pone en vivo según el sol, el cielo y la luna.
+- **Sombra y reflejo** salen de las mismas nubes, en dos imágenes chicas: una la leen los materiales y el mar (`sombraNube`), otra el mar (`conNubes`). No hay luces nuevas.
+- **La corona del volcán** es aparte: jirones sueltos que rodean la cima (columna «corona» de `NUBES.horas`) y se abren al acercarte.
 
 ### Naturaleza, gente y sonido
 
@@ -128,7 +139,7 @@ Quien visita la isla nunca lo descarga.
 
 Agregados útiles a la dirección: `lugar=villa` · `hora=20` · `calidad=alta|media|baja` · `pos=e,n,rumbo` · `ui=0` ·
 `solo=terreno,mar` · `sin=gente` · `gente=7` (siempre la misma gente) · `captura=1` (imagen repetible) ·
-`vivero=1` (todas las plantas en fila) · `yo=p05` · `habla=<id>`.
+`nubes=0|1|2` (sin nubes, ligeras o completas, para comparar cuánto cuestan) · `vivero=1` (todas las plantas en fila) · `yo=p05` · `habla=<id>`.
 
 ## 4. Agregar algo que no existe: una capa
 

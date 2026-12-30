@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { textura } from '../nucleo/carga.js';
 import { D, alturaXZ } from '../nucleo/datos.js';
+import { SOMBRA_NUBES, GLSL_SOMBRA_NUBES, REFLEJO_NUBES, GLSL_REFLEJO_NUBES } from '../luz/nubes.js';
 
 const TAU = Math.PI * 2;
 
@@ -134,7 +135,7 @@ export class Mar {
       tAlt: { value: D.texAlturas }, tNor: { value: n }, tArr: { value: sinArrecife }, uLado: { value: 2 * D.meta.media + D.meta.paso },
       uT: { value: 0 }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color(1, 1, 1) },
       uCenit: { value: new THREE.Color(0.2, 0.4, 0.8) }, uHoriz: { value: new THREE.Color(0.7, 0.8, 0.9) },
-      uLuz: { value: new THREE.Color(1, 1, 1) }, uNoche: { value: 0 },
+      uLuz: { value: new THREE.Color(1, 1, 1) }, uNoche: { value: 0 }, ...SOMBRA_NUBES, ...REFLEJO_NUBES,
       ...THREE.UniformsLib.fog,
     };
     const mat = new THREE.ShaderMaterial({
@@ -157,6 +158,7 @@ export class Mar {
         #include <common>
         #include <fog_pars_fragment>
         ${RUIDO}
+        ${GLSL_SOMBRA_NUBES}${GLSL_REFLEJO_NUBES}
         vec3 cielo(vec3 d){
           float y = clamp(d.y, 0.0, 1.0);
           vec3 c = mix(uHoriz, uCenit, pow(y, 0.45));
@@ -194,7 +196,7 @@ export class Mar {
             float ct = max(T.y, 0.0);
             float Fb = mix(1.0, 0.02 + 0.98 * pow(1.0 - ct, 5.0), pasa);
             vec3 Tc = normalize(vec3(T.x, max(T.y, 0.02), T.z));
-            vec3 arriba = cielo(Tc);
+            vec3 arriba = conNubes(cielo(Tc), Tc, 1.0);
             float s = max(dot(Tc, uSol), 0.0);
             arriba += uColSol * (pow(s, 700.0) * 30.0 + pow(s, 40.0) * 0.6) * (1.0 - uNoche);
             arriba *= vec3(0.80, 0.97, 1.0) * 1.25;                  // lo que pasa el agua, y el contraste del círculo
@@ -215,9 +217,9 @@ export class Mar {
           // Fresnel de mar rizado: a ras de agua el oleaje nunca refleja todo el cielo, así la laguna conserva su turquesa
           float F = 0.02 + 0.60 * pow(1.0 - max(dot(N, V), 0.0), 4.0);
           vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.10; R = normalize(R);
-          vec3 refl = cielo(R);
+          vec3 refl = conNubes(cielo(R), normalize(reflect(-V, normalize(vec3(nn.x * 0.18, 1.0, nn.y * 0.18))) + vec3(0.0, 0.03, 0.0)), 0.28);       // las nubes se reflejan más quietas que el brillo: así no chispean
           float sol = pow(max(dot(R, uSol), 0.0), 520.0) * 26.0 + pow(max(dot(R, uSol), 0.0), 60.0) * 0.35;
-          refl += uColSol * sol * (1.0 - uNoche);
+          float claro = sombraNube(vW); refl += uColSol * sol * claro * claro * (1.0 - uNoche);
 
           // Cuerpo del agua: turquesa lechoso en lo somero, azul profundo en lo hondo
           vec3 somero = vec3(0.10, 0.78, 0.74), medio = vec3(0.02, 0.42, 0.56), hondo = vec3(0.006, 0.075, 0.20);
@@ -230,7 +232,7 @@ export class Mar {
           float difusa = 0.55 + 0.45 * max(dot(N, uSol), 0.0);
           // El agua conserva su color aunque la luz venga cálida (atardecer): sólo toma una parte del tinte
           vec3 luzC = mix(vec3(dot(uLuz, vec3(0.30, 0.50, 0.20))), uLuz, 0.5);
-          cuerpo *= luzC * difusa;
+          cuerpo *= luzC * difusa * mix(1.0, claro, 0.8);
           float opaco = 1.0 - exp(-prof * 3.4);
 
           // Espuma: encaje que entra y sale en el filo de la orilla + líneas de rompiente que avanzan

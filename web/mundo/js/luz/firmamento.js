@@ -1,7 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // El firmamento real de la isla, traído del proyecto «tierra» (herramientas/estudio/cielo_tierra.py):
 //   · las estrellas del catálogo HYG que se ven desde la latitud de la isla, cada una en su lugar, color y brillo;
-//   · el resplandor de la Vía Láctea; · la luna; · y las nubes reales (VIIRS, 29-may-2026) de su pedazo de cielo.
+//   · el resplandor de la Vía Láctea; · la luna; · el arrebol. Las nubes van aparte, en nubes.js.
 // El cielo gira con la hora: a las 22:00 el centro de la Vía Láctea queda al sur, sobre el mar de la playa.
 import * as THREE from 'three';
 import { imagenDe } from '../nucleo/red.js';
@@ -10,16 +10,7 @@ import { imagenDe } from '../nucleo/red.js';
 const laminaDe = url => { const t = new THREE.Texture(); imagenDe(url).then(i => { t.image = i; t.needsUpdate = true; }).catch(err => console.error('[firmamento]', url, err)); return t; };
 
 const RADIO = 50000;             // a qué distancia se pinta la bóveda (dentro del plano lejano de la cámara)
-const ALTO_NUBES = 1500;         // altura de la capa de nubes (m)
-const RADIO_NUBES = 56000;       // hasta dónde llega la capa (m); el recorte real se comprime a este radio
 const suave = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-
-const RUIDO = /* glsl */`
-  float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  float ruido(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
-  float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++){ s += a * ruido(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
-`;
 
 export class Firmamento {
   constructor(escena, renderer) {
@@ -36,7 +27,6 @@ export class Firmamento {
     this._viaLactea();
     this._arrebol(escena);
     this._luna(escena);
-    this._nubes(escena);
     this._estrellas();
     fetch('./datos/cielo.json').then(r => r.json()).then(j => { this.lat = THREE.MathUtils.degToRad(j.lat); }).catch(() => {});
   }
@@ -171,68 +161,7 @@ export class Firmamento {
     escena.add(this.luna);
   }
 
-  _nubes(escena) {
-    const tex = laminaDe('./datos/nubes_isla.jpg');
-    tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
-    this.uNubes = {
-      tMapa: { value: tex }, uT: this.uT, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color(1, 1, 1) },
-      uCenit: { value: new THREE.Color() }, uHorizonte: { value: new THREE.Color() }, uNoche: { value: 0 }, uBajo: { value: 1 }, uLuz: { value: 1 },
-    };
-    const m = new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: this.uNubes,
-      vertexShader: /* glsl */`
-        varying vec3 vW;
-        void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: /* glsl */`
-        uniform sampler2D tMapa; uniform vec3 uSol, uColSol, uCenit, uHorizonte; uniform float uT, uNoche, uBajo, uLuz;
-        varying vec3 vW;
-        ${RUIDO}
-        float campoEn(vec2 p, vec2 viento){
-          float real = texture2D(tMapa, 0.5 + vec2(p.x + viento.x, -(p.y + viento.y)) / ${(RADIO_NUBES * 2.04).toFixed(1)}).r;
-          vec2 q = (p + viento) * 0.00026;
-          float grande = fbm(q);
-          return real * 0.46 + grande * 0.66 + fbm(q * 3.7 + grande * 1.9) * 0.30;
-        }
-        void main(){
-          vec2 p = vW.xz;
-          vec3 mira = normalize(vW - cameraPosition);
-          float lejos = length(p - cameraPosition.xz) / ${RADIO_NUBES.toFixed(1)};
-          vec2 viento = vec2(uT * 9.0, uT * 3.5);
-          // Dónde hay nubes: el mapa real del día (a gran escala) + detalle fino por ruido
-          float campo = campoEn(p, viento);
-          float fino = fbm((p + viento) * 0.0031 + campo * 2.0);
-          campo += (fino - 0.5) * 0.16;                                              // bordes deshilachados
-          float dens = smoothstep(0.50, 0.78, campo);
-          float borde = smoothstep(0.50, 0.57, campo);
-          if (borde < 0.003) discard;
-          // Volumen: donde la nube adelgaza hacia el sol, le da la luz; donde engrosa, queda en sombra
-          vec2 alSol = normalize(uSol.xz + 1e-4) * 520.0;
-          float luzPropia = clamp((campo - campoEn(p + alSol, viento)) * 4.5 + 0.55, 0.0, 1.0);
-          // Luz: el sol alto las deja blancas con panza gris; el sol bajo las enciende por debajo (naranja → rosa)
-          float haciaSol = max(dot(mira, uSol), 0.0);
-          float grosor = smoothstep(0.52, 0.92, campo);
-          vec3 dia = mix(vec3(0.50, 0.56, 0.68), vec3(1.0, 0.99, 0.96), luzPropia * (1.0 - grosor * 0.35)) * uLuz * 2.7;
-          vec3 fuego = mix(vec3(1.0, 0.50, 0.22), vec3(1.0, 0.36, 0.42), clamp(1.0 - haciaSol * 1.3 + fino * 0.4, 0.0, 1.0));
-          vec3 tarde = mix(fuego * (0.80 + 1.5 * pow(haciaSol, 4.0)), uCenit * 0.9 + vec3(0.16, 0.10, 0.18), grosor * (0.7 - 0.5 * haciaSol) * (1.0 - 0.5 * luzPropia)) * (0.35 + 0.65 * uLuz) * 1.15;
-          vec3 col = mix(tarde, dia, uBajo);
-          col += uColSol * pow(haciaSol, 14.0) * (1.0 - grosor) * mix(0.5, 1.3, uBajo) * uLuz;           // borde de plata hacia el sol
-          vec3 noche = vec3(0.0035, 0.005, 0.010) + vec3(0.020, 0.027, 0.045) * (1.0 - grosor) * (0.25 + 0.75 * luzPropia) * 0.7;
-          col = mix(col, noche, uNoche);
-          col = mix(col, uHorizonte * (1.0 - 0.72 * uNoche), smoothstep(0.35, 1.0, lejos) * 0.45);   // se pierden en la bruma
-          float a = borde * (0.55 + 0.45 * dens) * (1.0 - smoothstep(0.62, 0.98, lejos));
-          gl_FragColor = vec4(col, a);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-    });
-    this.nubes = new THREE.Mesh(new THREE.CircleGeometry(RADIO_NUBES, 72).rotateX(-Math.PI / 2), m);
-    this.nubes.frustumCulled = false;
-    this.nubes.renderOrder = -1;
-    this.nubes.name = 'Nubes';
-    escena.add(this.nubes);
-  }
-
-  /** Al cambiar la hora: gira el cielo y ajusta la luz de nubes, estrellas y luna. */
+  /** Al cambiar la hora: gira el cielo y ajusta la luz de estrellas y luna. */
   fija(amb) {
     this.uA.value = suave(0.25, 0.95, amb.noche);
     // Hora sideral local: 17.6 h a las 22:00 (cielo de verano: el corazón de la Vía Láctea al sur)
@@ -240,12 +169,6 @@ export class Firmamento {
     const cf = Math.cos(this.lat), sf = Math.sin(this.lat);
     const M = new THREE.Matrix4().set(0, 1, 0, 0, cf, 0, sf, 0, sf, 0, -cf, 0, 0, 0, 0, 1);
     this.giro.copy(M).multiply(new THREE.Matrix4().makeRotationZ(-tsl));
-    const u = this.uNubes;
-    u.uSol.value.copy(amb.dirSol); u.uColSol.value.copy(amb.colSol);
-    u.uCenit.value.copy(amb.cenit); u.uHorizonte.value.copy(amb.horizonte);
-    u.uNoche.value = suave(0.25, 0.9, amb.noche);
-    u.uBajo.value = suave(7, 26, amb.elev);
-    u.uLuz.value = 0.25 + 0.75 * suave(-4, 8, amb.elev);
     this.uArrebol.uSol.value.copy(amb.dirSol);
     this.uArrebol.uF.value = suave(22, 5, amb.elev) * suave(-9, -1, amb.elev) * (1 - suave(0.5, 0.95, amb.noche));
     this.arrebol.visible = this.uArrebol.uF.value > 0.01;
@@ -259,6 +182,5 @@ export class Firmamento {
     this.ecuatorial.matrix.copy(this.giro).setPosition(camPos);
     this.ecuatorial.matrixWorldNeedsUpdate = true;
     this.luna.position.copy(camPos).addScaledVector(this.dirLuna, RADIO * 0.98);
-    this.nubes.position.set(camPos.x, ALTO_NUBES, camPos.z);
   }
 }
