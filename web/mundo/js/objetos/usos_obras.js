@@ -10,7 +10,7 @@
 //   fin(c)       cuando se detiene      empieza(c)  justo antes de moverse, ya con todo cargado      asoma(c, si)  al acercarse o alejarse uno
 // Reglas: nada de crear objetos dentro de `cuadro`; todo movimiento por dt; el azar, por U.r.en(c.id).
 import * as THREE from 'three';
-import { mando, ventanas, recortes } from '../materiales/mando.js';
+import { mando, recortes } from '../materiales/mando.js';
 
 const { degToRad, clamp } = THREE.MathUtils;
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _uno = new THREE.Vector3(1, 1, 1);
@@ -81,11 +81,6 @@ export function creaObras(U) {
       }
     },
     fin(c) { if (!c.uso) { c.grupo.visible = false; if (c.fila.caja) recortes.quita(c.id); c.d.suelto?.pon(); } },
-  };
-  const corre = {
-    arma(c) { const v = c.ancla; c.d.v = ventanas.pon(c.id, v.pos, v.eje, v.mitad, v.izq, v.der); U.reparte(); },
-    cuadro(c, u) { c.d.v.nivel = u; },
-    fin(c) { if (!c.uso) { ventanas.quita(c.id); c.d.v = null; c.armada = null; U.reparte(); } },
   };
 
   // ── Servir y tomar ──
@@ -276,5 +271,5 @@ export function creaObras(U) {
     },
     sigue: c => c.uso && U.cerca(c, 16),
   };
-  return { luz, humea, aspas, abre, corre, toma, sirve, gira, sacude, aprieta, golpea, voltea, late, contesta, rueda, disco, hojea, mira, melodia, riega, burbujea };
+  return { luz, humea, aspas, abre, toma, sirve, gira, sacude, aprieta, golpea, voltea, late, contesta, rueda, disco, hojea, mira, melodia, riega, burbujea };
 }

@@ -182,11 +182,21 @@ export function montaUI(mundo) {
   };
   pide.onclick = punto.onclick = e => { e.stopPropagation(); usa(); };
   const teclea = tactil ? '' : '<kbd>E</kbd>';
-  mundo.renderer.domElement.addEventListener('mousedown', () => { if (document.pointerLockElement && !jugador.desvia && (actual || mundo.capas.yo?.sentado)) usa(); });
+  const lienzo = mundo.renderer.domElement;
+  lienzo.addEventListener('mousedown', e => {
+    if (!document.pointerLockElement) { if (!tactil && mundo.capas.botones?.toca(e.clientX, e.clientY)) esperaI = 0; return; }      // con el ratón suelto se pica directo sobre el botón
+    if (mundo.capas.botones?.cerca.length) buscaInteraccion();                                                     // picando rápido, que cuente a dónde miras AHORA
+    if (!jugador.desvia && (actual || mundo.capas.yo?.sentado)) usa();
+  });
+  // Con el dedo: un toque corto y quieto encima de un botón lo pica (arrastrar sigue siendo caminar o mirar)
+  const dedos = new Map();
+  lienzo.addEventListener('touchstart', e => { for (const t of e.changedTouches) dedos.set(t.identifier, [t.clientX, t.clientY, performance.now()]); }, { passive: true });
+  lienzo.addEventListener('touchend', e => { for (const t of e.changedTouches) { const d = dedos.get(t.identifier); dedos.delete(t.identifier); if (d && performance.now() - d[2] < 350 && Math.hypot(t.clientX - d[0], t.clientY - d[1]) < 14 && mundo.capas.botones?.toca(t.clientX, t.clientY)) esperaI = 0; } });
   function buscaInteraccion() {
     const yo = jugador.mapa, r = yo.rumbo * Math.PI / 180, fx = Math.sin(r), fz = -Math.cos(r);
-    let mejor = null, pm = 1e9;
-    if (!jugador.libre) for (const it of mundo.interacciones) {
+    let mejor = null, pm = 1e9; const tecla = mundo.capas.botones?.mira();      // un botón al que le apuntas gana siempre (objetos/capa_botones.js)
+    if (tecla) mejor = tecla;
+    else if (!jugador.libre) for (const it of mundo.interacciones) {
       if (it.manda) { mejor = it; pm = 0; break; }                    // lo que se trae en la mano va primero: soltarlo
       const dx = it.pos.x - yo.e, dz = it.pos.z + yo.n, R = it.radio || 1.6;
       if (dx > R || dx < -R || dz > R || dz < -R || Math.abs(it.pos.y - yo.h) > 2.6) continue;
@@ -210,7 +220,7 @@ export function montaUI(mundo) {
       if (nota < pm) { pm = nota; mejor = it; }
     }
     actual = mejor;
-    const sentado = mundo.capas.yo?.sentado && !(mejor?.punto && pm < 0.45) && !mejor?.manda;      // sentado también se puede prender la lámpara de junto si la miras
+    const sentado = mundo.capas.yo?.sentado && !tecla && !(mejor?.punto && pm < 0.45) && !mejor?.manda;      // sentado también se puede prender la lámpara de junto si la miras
     if (sentado) actual = null;
     const txt = sentado ? 'Levantarte' : mejor ? (typeof mejor.texto === 'function' ? mejor.texto(mejor) : mejor.texto) : '';
     pide.classList.toggle('oculto', !txt);
