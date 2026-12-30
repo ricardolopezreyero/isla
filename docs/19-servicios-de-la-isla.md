@@ -128,7 +128,7 @@ Está al noreste, detrás de las casas del personal, con su propio camino. Una c
 |---|---|---|
 | Mover una máquina o un tubo, agregar una red | `herramientas/estudio/servicios_redes.py` | `python3 herramientas/estudio/servicios.py`, luego `fabrica_objetos.py --familia maquinas` y `fabrica.py servicio_<edificio>` |
 | El diseño de una azotea, un patio, una celosía | `herramientas/estudio/azoteas.py` | `fabrica.py servicio_<edificio>` (no hay que hornear luz) |
-| Cómo se ve una máquina | `herramientas/objetos/familias/maquinas.py` y `maquinas_electrico.py` | `fabrica_objetos.py --familia maquinas` |
+| Cómo se ve una máquina | `herramientas/objetos/familias/maquinas.py` y `maquinas_electrico.py` | `fabrica_objetos.py --familia maquinas`; si cambió un letrero, también `node herramientas/materiales/ktx2.mjs` |
 | Ventiladores, zumbido, puertas que no dejan pasar | `web/mundo/js/edificios/capa_servicios.js` | — |
 | Comprobar que todo conecta y se llega a pie | — | `node herramientas/pruebas/servicios.cjs` |
 

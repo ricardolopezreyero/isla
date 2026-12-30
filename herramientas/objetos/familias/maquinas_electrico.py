@@ -406,7 +406,7 @@ def maq_contenedores(o):
     for i, c in enumerate(("#3e7d52", "#1f5f9e", "#c98a1c", "#6d7478")):
         with o.en(-0.96 + i * 0.64, 0, 0):
             o.malla([(-0.24, -0.27, 0.10), (0.24, -0.27, 0.10), (0.24, 0.27, 0.10), (-0.24, 0.27, 0.10), (-0.29, -0.34, 1.0), (0.29, -0.34, 1.0), (0.29, 0.34, 1.0), (-0.29, 0.34, 1.0)],
-                    [(0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7), (0, 2, 1), (0, 3, 2)], "satinado", c, 0)
+                    [(0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7), (0, 2, 1), (0, 3, 2)], "satinado", c, 5)
             L(o, -0.30, 0.30, -0.36, 0.36, 1.0, 1.06, "satinado", c, r=0.02); o.tubo([(-0.24, -0.34, 1.02), (-0.24, -0.38, 1.05), (0.24, -0.38, 1.05), (0.24, -0.34, 1.02)], 0.014, "satinado", 6, NEGRO)
             for s in (-1, 1):
                 with acostado(o, s * 0.24, -0.24, 0.10, "+x" if s > 0 else "-x"): o.cilindro(0.10, 0.05, "mate", 14, NEGRO, bisel=0.015)
@@ -439,6 +439,60 @@ def maq_domo_tragaluz(o):
 def maq_difusor_sol(o):
     o.revolucion([(0.18, 0.03), (0.22, 0.03), (0.22, 0.0), (0.18, 0.006)], INOX, 24, suave=30)
     with o.en(0, 0, 0.012): o.revolucion([(0.18, 0.0), (0, 0.0)], "satinado", 24, "#f6f3ea")
+
+
+# ── Taller y lavandería ────────────────────────────────────────────────────────────────────────────────────────────
+@objeto("maq_banco_trabajo", "Banco de trabajo con prensa y cajones", "taller", medidas=(1.80, 0.72, 1.05), donde="naves del patio de servicio", max_tris=680)
+def maq_banco_trabajo(o):
+    L(o, -0.90, 0.90, -0.35, 0.35, 0.86, 0.92, "madera_obj", "#b98a5a", r=0.008)
+    for sx in (-1, 1):
+        for sy in (-1, 1): L(o, sx * 0.85 - 0.03, sx * 0.85 + 0.03, sy * 0.30 - 0.03, sy * 0.30 + 0.03, 0, 0.86, "satinado", AZUL)
+    L(o, -0.82, 0.82, -0.30, 0.28, 0.20, 0.23, INOX); L(o, 0.24, 0.80, -0.28, 0.30, 0.42, 0.85, "satinado", ROJO)
+    for z in (0.44, 0.58, 0.72):
+        L(o, 0.26, 0.78, 0.30, 0.312, z, z + 0.12, "satinado", "#c5362c"); L(o, 0.38, 0.66, 0.312, 0.326, z + 0.085, z + 0.097, INOX)
+    with o.en(-0.62, 0.16, 0.92):                                                    # prensa
+        L(o, -0.07, 0.07, -0.10, 0.10, 0, 0.05, "satinado", GRAFITO); L(o, -0.08, 0.08, -0.02, 0.03, 0.05, 0.13, "satinado", AZUL); L(o, -0.08, 0.08, 0.075, 0.115, 0.05, 0.13, "satinado", AZUL)
+        with acostado(o, 0, 0.115, 0.08, "+y"): o.cilindro(0.014, 0.12, INOX, 8)
+        o.tubo([(-0.08, 0.225, 0.08), (0.08, 0.225, 0.08)], 0.006, INOX, 6)
+    for i, (x, c) in enumerate(((-0.30, "#c9b27a"), (-0.18, "#8fa6ad"), (-0.06, "#c9b27a"))):       # frascos de tornillos y un trapo doblado
+        with o.en(x, -0.20, 0.92): o.cilindro(0.045, 0.10, "satinado", 12, c); 
+        with o.en(x, -0.20, 1.02): o.cilindro(0.047, 0.016, "satinado", 12, ROJO)
+    L(o, 0.30, 0.52, -0.05, 0.13, 0.92, 0.945, "textil", "#d8cfbd", r=0.008)
+    for i in range(3): L(o, -0.60 + i * 0.36, -0.32 + i * 0.36, -0.22, 0.14, 0.23, 0.38, "satinado", ("#3e7d52", "#1f5f9e", "#c98a1c")[i], r=0.012)
+
+
+def _pila(o, x, y, z, n, w=0.36, d=0.26, h=0.032, c="#f6f3ea"):
+    """Toallas dobladas, una sobre otra; el lomo redondo queda al frente y ninguna cae igual."""
+    for i in range(n):
+        with o.en(x + 0.006 * math.sin(i * 2.3 + x * 7), y + 0.005 * math.cos(i * 1.7), z + i * h, rz=2.0 * math.sin(i * 3.1 + x)):
+            o.caja(w, d, h - 0.002, "textil", c if (i + int(x * 10)) % 7 else "#e6dcc8", r=0.012 if i == n - 1 else 0.0)
+
+
+@objeto("maq_mesa_doblado", "Mesa de doblado con toallas y sábanas", "lavandería", medidas=(2.40, 1.02, 1.34), donde="lavandería del patio de servicio", max_tris=2600)
+def maq_mesa_doblado(o):
+    L(o, -1.20, 1.20, -0.50, 0.50, 0.86, 0.90, "satinado", "#f1ede2", r=0.008)
+    for sx in (-1, 1):
+        for sy in (-1, 1): L(o, sx * 1.12 - 0.025, sx * 1.12 + 0.025, sy * 0.43 - 0.025, sy * 0.43 + 0.025, 0, 0.86, INOX)
+    L(o, -1.12, 1.12, -0.43, 0.43, 0.26, 0.285, INOX)
+    for x, n in ((-0.98, 11), (-0.58, 13), (-0.18, 8)): _pila(o, x, -0.26, 0.90, n)
+    for x, n in ((0.42, 6), (0.90, 9)): _pila(o, x, -0.20, 0.90, n, 0.44, 0.40, 0.026)
+    with o.en(0.30, 0.24, 0.90): o.caja(0.62, 0.34, 0.012, "textil", "#f6f3ea", r=0.004)               # la que se está doblando
+    with o.en(0.18, 0.24, 0.912): o.caja(0.34, 0.33, 0.014, "textil", "#f6f3ea", r=0.005)
+    for x, n in ((-0.80, 12), (-0.30, 10), (0.22, 12), (0.74, 9)): _pila(o, x, 0.0, 0.285, n, 0.42, 0.52, 0.036)
+
+
+@objeto("maq_carro_ropa", "Carro de ropa blanca", "lavandería", medidas=(0.98, 0.64, 1.00), donde="lavandería del patio de servicio", max_tris=1260)
+def maq_carro_ropa(o):
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            with acostado(o, sx * 0.40 - 0.015, sy * 0.24, 0.055, "+x"): o.cilindro(0.055, 0.03, "mate", 12, NEGRO, fondo=True)
+            o.tubo([(sx * 0.44, sy * 0.27, 0.11), (sx * 0.47, sy * 0.30, 0.86)], 0.013, INOX, 7)
+    L(o, -0.45, 0.45, -0.28, 0.28, 0.10, 0.125, INOX)
+    o.malla([(-0.43, -0.26, 0.13), (0.43, -0.26, 0.13), (0.43, 0.26, 0.13), (-0.43, 0.26, 0.13), (-0.465, -0.295, 0.84), (0.465, -0.295, 0.84), (0.465, 0.295, 0.84), (-0.465, 0.295, 0.84)],
+            [(0, 1, 5), (0, 5, 4), (1, 2, 6), (1, 6, 5), (2, 3, 7), (2, 7, 6), (3, 0, 4), (3, 4, 7)], "textil", "#cdbf9f", 5)          # bolsa de lona
+    o.tubo([(-0.47, -0.30, 0.85), (0.47, -0.30, 0.85), (0.47, 0.30, 0.85), (-0.47, 0.30, 0.85)], 0.015, INOX, 7, cerrado=True)
+    for i, (x, y, r, z) in enumerate(((-0.24, -0.08, 0.20, 0.76), (0.02, 0.09, 0.22, 0.78), (0.26, -0.06, 0.19, 0.76), (-0.10, -0.14, 0.15, 0.82), (0.16, 0.14, 0.15, 0.82), (-0.30, 0.13, 0.15, 0.77))):
+        with o.en(x, y, 0): o.esfera(r, "textil", 12, 7, "#f4f1e8" if i % 3 else "#e4dcc9", sz=0.62, z=z)
 
 
 # ── Puertas de servicio ────────────────────────────────────────────────────────────────────────────────────────────────

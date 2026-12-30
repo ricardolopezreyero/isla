@@ -127,6 +127,18 @@ def _letrero(o, tipo, p, t, r, ojo):
     o.malla(P, T, IMP, None, 180, UV)
 
 
+POSTES = []                                                        # patas ya puestas en este conjunto: [x, y, piso, hasta dónde llega]
+
+
+def _junto(p, t, a, b, r, R):
+    """Si ya hay una pata a un brazo de distancia, el apoyo se corre a lo largo del tubo hasta quedar frente a ella."""
+    mejor, dist = p, 0.75
+    for x, y, z, h in POSTES:
+        v = np.array([x - p[0], y - p[1], 0.0]); s = float(v @ t); lado = np.linalg.norm(v - t * s)
+        if h >= p[2] - r and z < p[2] and r + 0.03 < lado < 0.55 and abs(s) < dist and 0.12 < float((p + t * s - a) @ t) < np.linalg.norm(b - a) - 0.12: mejor, dist = p + t * s, abs(s)
+    return mejor
+
+
 def _soporte(o, p, t, r, R):
     """Pata con zapata y abrazadera desde el piso de abajo, o varilla colgada del techo si ése queda más cerca."""
     dentro = lambda c: c[0] <= p[0] <= c[1] and c[2] <= p[1] <= c[3]
@@ -146,6 +158,15 @@ def _soporte(o, p, t, r, R):
     if h > 3.6: return False
     if h < 0.03: return True
     ang = math.degrees(math.atan2(t[1], t[0]))
+    if h > 0.7:
+        for x, y, z0, z1 in POSTES:                                    # se cuelga de la pata de junto con una ménsula
+            dx, dy = x - p[0], y - p[1]; d = math.hypot(dx, dy)
+            if z1 >= p[2] - r and abs(z0 - z) < 0.05 and r + 0.03 < d < 0.55 and abs(dx * t[0] + dy * t[1]) < 0.06:
+                with o.en(p[0], p[1], p[2] - r - 0.026, rz=math.degrees(math.atan2(dy, dx))):
+                    with o.en(d / 2 - 0.02): o.caja(d + 0.04, 0.026, 0.026, "satinado", GRIS)
+                with o.en(p[0], p[1], p[2] - r, rz=ang): o.tubo([(0, math.cos(a) * (r + 0.004), r - math.sin(a) * (r + 0.004)) for a in [math.pi * k / 4 for k in range(4, 9)]], 0.0045, "satinado", 3, GRIS, tapas=False)
+                return True
+        POSTES.append((p[0], p[1], z, p[2] - r))
     with o.en(p[0], p[1], z, rz=ang):
         w = max(0.030, r * 0.9)
         if h > 0.25:
@@ -231,7 +252,7 @@ def _linea(o, l, R, ojo):
             n = max(1, round(L / paso))
             for k in range(n):
                 p = a + (b - a) * (k + 0.5) / n
-                if abs(t[2]) < 0.5: _soporte(o, p, t, r, R)
+                if abs(t[2]) < 0.5: _soporte(o, _junto(p, t, a, b, r, R), t, r, R)
                 elif L > 1.0: _abrazadera(o, p, r, l["muro"])
         if abs(t[2]) > 0.9:                                            # donde cruza una losa, su pase sellado
             for x0, x1, y0, y1, z in R.pisos:
@@ -289,7 +310,8 @@ def _dibuja(c, R, zona, espejo):
         for s in R.sueltos:
             if s["zona"] == zona: c.pon(s["que"], s["x"], s["y"], s["z"], s["rz"], s=s["s"])
         hechas = set()
-        for l in R.lineas:
+        POSTES.clear()
+        for l in sorted(R.lineas, key=lambda l: -max(p[2] for p in l["pts"])):              # primero lo más alto: lo de abajo se cuelga de su misma pata
             if l["zona"] != zona or l["bajo"]: continue
             _linea(c, l, R, ojo)
             for k in (l["de"], l["a"]):

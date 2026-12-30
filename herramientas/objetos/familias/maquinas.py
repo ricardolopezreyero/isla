@@ -198,14 +198,14 @@ def maq_chiller(o):
         x0, x1 = -2.42 + i * 1.21 + 0.03, -2.42 + (i + 1) * 1.21 - 0.03
         for sy in (-1, 1):
             P = [(x0, sy * 1.07, 2.18), (x1, sy * 1.07, 2.18), (x1, sy * 0.42, 1.24), (x0, sy * 0.42, 1.24)]
-            o.malla(P, [(0, 1, 2), (0, 2, 3)] if sy < 0 else [(0, 2, 1), (0, 3, 2)], "satinado", "#54595c", 0)
+            o.malla(P, [(0, 1, 2), (0, 2, 3)] if sy < 0 else [(0, 2, 1), (0, 3, 2)], "satinado", "#54595c", 5)
             for k in range(1, 14):                                         # las aletas, a contraluz
                 t = k / 14; y, z = sy * (1.075 - 0.65 * t), 2.18 - 0.94 * t
                 L(o, x0, x1, y - 0.004, y + 0.004, z - 0.004, z + 0.004, "satinado", GRIS)
     L(o, -2.5, 2.5, -1.10, 1.10, 2.19, 2.33, "satinado", BLANCO)
     for sx in (-1, 1):
         P = [(sx * 2.49, -1.08, 2.20), (sx * 2.49, 1.08, 2.20), (sx * 2.49, 0.44, 1.24), (sx * 2.49, -0.44, 1.24)]
-        o.malla(P, [(0, 1, 2), (0, 2, 3)], "satinado", BLANCO, 0)
+        o.malla(P, [(0, 1, 2), (0, 2, 3)], "satinado", BLANCO, 5)
     for x, y, z, r, e in MAQ["chiller"]["aspas"]: rejilla_aspas(o, x, y, z, r, e)
     # dos compresores de tornillo, evaporador y tubería de cobre
     for x in (-1.25, 0.35):

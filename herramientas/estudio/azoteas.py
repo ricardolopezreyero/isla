@@ -17,12 +17,24 @@ REDES = servicios.todas()
 G = math.radians
 
 # Qué tan grande se ve de lejos cada máquina: (material, recorte por lado, recorte de frente, alto que cuenta). De cerca la tapa la de verdad.
-BULTO = {"condensadora": ("blanco_laca", 0.05, 0.10, 0.96), "bomba_calor": ("blanco_laca", 0.05, 0.10, 0.96), "unidad_frio": ("blanco_laca", 0.08, 0.14, 0.92), "manejadora": ("blanco_laca", 0.06, 0.06, 0.96),
-         "extractor_cocina": ("acero", 0.20, 0.20, 0.80), "osmosis": ("acero", 0.12, 0.42, 0.85), "reactor": ("bronce_oscuro", 0.10, 0.10, 0.96), "transferencia": ("blanco_laca", 0.05, 0.05, 0.98),
-         "tablero_general": ("blanco_laca", 0.05, 0.06, 0.98), "rack_baterias": ("blanco_laca", 0.05, 0.08, 0.98), "rack_datos": ("negro", 0.05, 0.08, 0.98), "transformador": ("acero", 0.12, 0.14, 0.95),
-         "planta": ("estuco_arena", 0.08, 0.08, 0.88), "tanque_diesel": ("blanco_laca", 0.20, 0.25, 0.85), "lavadora": ("blanco_laca", 0.06, 0.12, 0.96), "secadora": ("blanco_laca", 0.06, 0.12, 0.96), 
-         "bomba_par": ("negro", 0.25, 0.30, 0.45), "bateria": ("blanco_laca", 0.04, 0.03, 0.96)}
-REDONDA = {"tanque_caliente": ("acero", 0.29), "tanque_inercia": ("acero", 0.55), "cisterna": ("estuco_arena", 1.17), "tanque_medios": ("vidrio_oscuro", 0.44), "filtro_arena": ("piedra_bola", 0.28), "hidroneumatico": ("vidrio_oscuro", 0.18)}
+# BULTO: una caja que sale de su medida, metida (x, y) metros y a tal fracción de alto · REDONDA: un cilindro (material, radio, z0, z1, x, y)
+# A_MEDIDA: las que no son caja, pedazo por pedazo. Ninguna asoma de su máquina: si se cambia una, se cambia aquí su bulto.
+BULTO = {"condensadora": ("blanco_laca", 0.05, 0.10, 0.96), "bomba_calor": ("blanco_laca", 0.05, 0.10, 0.96), "manejadora": ("blanco_laca", 0.06, 0.06, 0.96), "transferencia": ("blanco_laca", 0.05, 0.05, 0.98),
+         "tablero_general": ("blanco_laca", 0.06, 0.08, 0.95), "rack_baterias": ("blanco_laca", 0.05, 0.08, 0.98), "rack_datos": ("negro", 0.05, 0.08, 0.98), "lavadora": ("blanco_laca", 0.06, 0.12, 0.96),
+         "secadora": ("blanco_laca", 0.06, 0.12, 0.96), "bateria": ("blanco_laca", 0.04, 0.03, 0.96)}
+REDONDA = {"tanque_caliente": ("acero", 0.29, 0.10, 1.49, 0, 0), "tanque_inercia": ("acero", 0.50, 0.36, 1.96, 0, 0), "cisterna": ("estuco_arena", 1.14, 0.10, 2.50, 0, 0), "tanque_medios": ("vidrio_oscuro", 0.40, 0.34, 1.90, 0, 0),
+           "filtro_arena": ("estuco_arena", 0.24, 0.20, 0.64, 0, 0), "hidroneumatico": ("vidrio_oscuro", 0.17, 0.30, 1.04, 0.12, -0.05)}
+A_MEDIDA = {
+    "chiller": [(-2.35, 2.35, -0.36, 0.36, 1.27, 1.72, "negro"), (-2.35, 2.35, -0.68, 0.68, 1.72, 2.18, "negro"), (-2.46, 2.46, -1.06, 1.06, 2.21, 2.31, "blanco_laca"), (-1.6, 1.8, 0.26, 0.58, 0.44, 0.72, "negro"),
+                *[(x + 0.02, x + 0.48, -0.67, -0.43, 0.48, 0.76, "negro") for x in (-1.60, 0.0)]],
+    "unidad_frio": [(-0.50, 0.30, 0.08, 0.32, 0.08, 0.70, "acero")],
+    "extractor_cocina": [(-0.40, 0.40, -0.40, 0.40, 0.02, 0.34, "acero"), (-0.28, 0.28, -0.28, 0.28, 0.36, 0.90, "acero")],
+    "osmosis": [(-0.52, 1.78, y - 0.065, y + 0.065, z - 0.065, z + 0.065, "blanco_laca") for z in (0.98, 1.36, 1.74) for y in (-0.20, 0.20)],
+    "reactor": [(-1.62, 1.62, -0.86, 0.86, 0.14, 2.16, "bronce_oscuro")],
+    "transformador": [(-0.82, 0.82, 0.13, 0.76, 0.13, 1.42, "bronce_oscuro"), (-0.76, 0.76, -0.46, 0.13, 0.13, 1.26, "bronce_oscuro")],
+    "planta": [(-2.2, 2.2, -0.65, 0.65, 0.05, 0.36, "negro"), (-2.2, 2.2, -0.73, 0.73, 0.36, 2.00, "estuco_arena")],
+    "tanque_diesel": [(-1.05, 1.05, -0.55, 0.55, 0.05, 0.34, "acero"), (-0.85, 0.85, -0.29, 0.29, 0.68, 1.28, "blanco_laca")],
+    "bomba_par": [(-0.76, 0.76, -0.56, 0.56, 0.10, 0.18, "negro"), *[(0.05, 0.50, y - 0.06, y + 0.06, 0.34, 0.46, "negro") for y in (-0.33, 0.33)]]}
 
 
 # ── Piezas del diseño ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -121,15 +133,14 @@ def bultos(B, R):
     for m in R.maq.values():
         t = m["tipo"]; sx, sy, sz = MAQ[t]["m"]
         g = B.inicio()
-        if t == "chiller":                                      # en V, como él: patas angostas, serpentines que abren y tapa blanca
-            for x, y0, y1, z0, z1, mat in ((2.3, -0.28, 0.10, 0.20, 1.24, "negro"), (2.35, -0.42, 0.42, 1.24, 1.72, "negro"), (2.35, -0.70, 0.70, 1.72, 2.18, "negro"), (2.46, -1.06, 1.06, 2.20, 2.31, "blanco_laca")):
-                B.caja(-x, x, y0, y1, z0, z1, mat)
+        if t in A_MEDIDA:
+            for *c, mat in A_MEDIDA[t]: B.caja(*c, mat)
         elif t in BULTO:
             mat, rx, ry, k = BULTO[t]
             B.caja(-sx / 2 + rx, sx / 2 - rx, -sy / 2 + min(ry, 0.06), sy / 2 - ry, 0.05, sz * k, mat, sin="z")
         elif t in REDONDA:
-            mat, r = REDONDA[t]
-            B.cilindro(0, 0, 0.10, sz * 0.90, r, mat, seg=10)
+            mat, r, z0, z1, x, y = REDONDA[t]
+            B.cilindro(x, y, z0, z1, r, mat, seg=10)
         B.mueve_desde(g, (m["x"], m["y"], m["z"]), G(m["rz"]))
 
 
@@ -284,7 +295,7 @@ def tragaluz(B, x, y, z, w, d, alto=0.30):
 
 def espejo_agua(B, x0, x1, y0, y1, z):
     """Espejo de agua de dos dedos sobre piedra oscura: enfría la losa y refleja el cielo."""
-    B.caja(x0, x1, y0, y1, z, z + 0.20, "piedra_volcanica", sin="z"); B.piso(x0 + 0.16, x1 - 0.16, y0 + 0.16, y1 - 0.16, z + 0.215, "vidrio_oscuro")
+    B.caja(x0, x1, y0, y1, z, z + 0.20, "piedra_volcanica", sin="z"); B.piso(x0 + 0.16, x1 - 0.16, y0 + 0.16, y1 - 0.16, z + 0.215, "agua_jacuzzi")
 
 
 def _lobby(B, Ls, D, R):
@@ -315,6 +326,17 @@ def _horizonte(B, Ls, D, R):
         a, b = sorted((s * 9.2, s * 11.9)); verde(Ls, a, b, -16.9, -13.2, z, 0.26, matas=5, D=D); verde(Ls, a, b, -10.4, -5.6, z, 0.26, matas=5, D=D)
         a, b = sorted((s * 1.4, s * 8.2)); espejo_agua(Ls, a, b, -8.6, -5.8, z)
     andador(Ls, R, z)
+    # las azoteas de las dos alas de suites: piso de travertino con franjas de grava y setos en las orillas
+    t, Lw = 11.50, 26.4
+    for s in (-1, 1):
+        g, gd = Ls.inicio(), D.inicio()
+        for x0, x1 in ((-0.8, 13.0), (13.4, Lw - 0.1)): Ls.piso(x0, x1, -8.75, 5.33, t + 0.012, "travertino")
+        Ls.piso(13.0, 13.4, -8.75, 5.33, t + 0.010, "grava")
+        verde(Ls, -0.7, 11.6, 5.35, 6.25, t, 0.30, matas=9, D=D); verde(Ls, 14.8, Lw + 0.6, 5.35, 6.25, t, 0.30, matas=9, D=D)
+        verde(Ls, -0.7, 13.0, -9.55, -8.75, t, 0.38, matas=9, D=D); verde(Ls, 13.4, Lw - 0.3, -9.55, -8.75, t, 0.38, matas=9, D=D)
+        for P, q in ((Ls, g), (D, gd)):
+            P.mueve_desde(q, (19.9, -14.0, 0), math.radians(-24))
+            if s < 0: P.espejo_x(q)
 
 
 def _restaurante(B, Ls, D, R):
@@ -333,6 +355,7 @@ def _pista(B, Ls, D, R):
     pretil(Ls, -128.5, -80.5, -37, 37, z, 0.26); grava(Ls, -128.36, -80.64, -36.86, 36.86, z)
     for x0, x1 in ((-127.6, -114.4), (-94.6, -81.4)):
         for y0, y1 in ((-35.6, -23.0), (-20.6, -1.6), (0.8, 24.0)): verde(Ls, x0, x1, y0, y1, z, 0.28, matas=8, D=D)
+    verde(Ls, -127.6, -114.4, 26.4, 35.6, z, 0.28, matas=6, D=D); verde(Ls, -94.6, -81.4, 26.4, 35.6, z, 0.28, matas=6, D=D)
     for y in (-30.0, 1.0): tragaluz(Ls, -104.5, y, z, 15.0, 2.2)
     andador(Ls, R, z)
 

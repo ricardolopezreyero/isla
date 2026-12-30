@@ -226,7 +226,7 @@ function panelSolar(g, w, h) {                                     // panel mono
 function azoteaVerde(g, L) {                                        // cubresuelos en manchones: suculentas, cola de borrego y pasto fino, vistos desde arriba
   const a = ruidoTeja(4, 3), b = ruidoTeja(9, 6);
   g.fillStyle = 'rgb(52,48,34)'; g.fillRect(0, 0, L, L);
-  const TONOS = [[58, 82, 38], [84, 104, 54], [104, 116, 74], [70, 96, 66], [120, 112, 62]];
+  const TONOS = [[66, 82, 34], [84, 102, 48], [98, 112, 62], [76, 94, 46], [106, 108, 58]];
   for (let k = 0; k < L * 26; k++) {
     const x = azar() * L, y = azar() * L, n = a(x / L, y / L) * 0.7 + b(x / L, y / L) * 0.3, t = TONOS[Math.min(4, Math.max(0, (n * 0.5 + 0.5) * 5 | 0))], v = 0.55 + azar() * 0.75, r = (1.2 + azar() * 2.6) * L / 512;
     g.fillStyle = rgb(t[0] * v, t[1] * v, t[2] * v);
@@ -619,8 +619,8 @@ const RECETAS = {
   mosaico: () => S({ color: col(0.80, 0.98, 1.0), map: t('mosaico', () => pinta(CHICO ? 512 : 1024, 1.6, mosaico)), roughness: 0.3 }),
   // Azoteas (herramientas/estudio/azoteas.py)
   panel_solar: () => S({ color: col(1, 1, 1), map: t('panel_solar', () => pinta([256, 420], 1, panelSolar, true, true)), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.1 }),
-  azotea_verde: () => { const tx = t('azotea_verde', () => pinta(CHICO ? 256 : 512, 2.2, azoteaVerde)); return S({ color: col(1, 1, 1), map: tx, bumpMap: tx, bumpScale: 3, roughness: 1 }); },
-  grava: () => { const tx = t('grava', () => pinta(CHICO ? 256 : 512, 1.9, grava)); return S({ color: col(0.92, 0.92, 0.92), map: tx, bumpMap: tx, bumpScale: 2, roughness: 0.95 }); },
+  azotea_verde: () => { const tx = t('azotea_verde', () => pinta(CHICO ? 256 : 512, 3.4, azoteaVerde)); return S({ color: col(1, 1, 1), map: tx, bumpMap: tx, bumpScale: 3, roughness: 1 }); },
+  grava: () => { const tx = t('grava', () => pinta(CHICO ? 256 : 512, 1.25, grava)); return S({ color: col(0.92, 0.92, 0.92), map: tx, bumpMap: tx, bumpScale: 2, roughness: 0.95 }); },
   // Madera y techos
   teca: () => esc('teca', 1, PALETA.teca, { rug: 0.9 }),
   nogal: () => esc('nogal', 1, PALETA.nogal, { rug: 0.62 }),
