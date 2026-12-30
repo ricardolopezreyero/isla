@@ -1,7 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Lo que comparten las pruebas de los visitantes en vivo (plaza.mjs, visitantes.mjs):
 //   firma()          pases de mentiras: una llave nueva cada vez, que sólo vale para el servidor local al que se le pasa como JWKS_PRUEBA
-//   servidor(jwks)   el servidor completo de la isla en esta máquina (wrangler dev), en un puerto libre: { base, TMP, prende(), apaga(), limpia() }
+//   servidor(jwks)   el servidor completo de la isla en esta máquina (wrangler dev; WRANGLER=wrangler@4.177.0 si el de aquí es viejo), en un puerto libre: { base, TMP, prende(), apaga(), limpia() }
 //   visitantes(base) personas sin navegador, con el mismo cerebro que usa la página: { persona(nombre, x), llavero() }
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -22,7 +22,7 @@ export async function servidor(jwks) {
   return {
     base, TMP, limpia: () => fs.rmSync(TMP, { recursive: true, force: true }),
     async prende() {
-      w = spawn('npx', ['--yes', 'wrangler', 'dev', '--port', puerto, '--ip', '127.0.0.1', '--persist-to', TMP, '--var', 'JWKS_PRUEBA:' + JSON.stringify(jwks), '--show-interactive-dev-session=false'], { cwd: RAIZ, detached: true, env: { ...process.env, NO_PROXY: '127.0.0.1,localhost', CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_CF_FETCH_ENABLED: 'false' } });
+      w = spawn('npx', ['--yes', process.env.WRANGLER || 'wrangler', 'dev', '--port', puerto, '--ip', '127.0.0.1', '--persist-to', TMP, '--var', 'JWKS_PRUEBA:' + JSON.stringify(jwks), '--show-interactive-dev-session=false'], { cwd: RAIZ, detached: true, env: { ...process.env, NO_PROXY: '127.0.0.1,localhost', CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_CF_FETCH_ENABLED: 'false' } });
       const dicho = []; for (const s of [w.stdout, w.stderr]) s.on('data', d => { dicho.push(String(d)); if (process.env.VERBOSO) process.stdout.write(d); });
       for (let i = 0; i < 240; i++) { try { if ((await fetch(base + '/robots.txt')).ok) return; } catch { /* aún no */ } await ya(250); } console.log(dicho.join('')); throw new Error('no arrancó wrangler');
     },
