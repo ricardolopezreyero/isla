@@ -25,7 +25,7 @@ En el mundo andan a la vez unas **190 personas** (140 o 70 en calidad media o ba
 
 **Llegada.** Quien entra por primera vez aparece en `LUGARES[0]` (`llegada`: la terraza de la alberca viendo al poniente) y a tres pasos lo espera un anfitrión o anfitriona de llegada que lo saluda por su nombre. El nombre de pila y el cuerpo elegido vienen de la portada (`web/index.html`: sesión de la casa → avatar → entrar) y viven sólo en el navegador (`isla-charla.v`, `isla-yo`). `/mundo/` manda a la portada a quien aún no eligió avatar.
 
-> Hoy los avatares se arman con los cuerpos base + ropa y talla distintas. Cuando el Generador de Avatares V2 esté aprobado, cada quien tendrá además su propio rostro: basta cambiar `avatar` en el censo.
+> **Las personas que hace el Avatar** (avatar.capitaltorreon.com) se hacen allá y la isla las lee sola al abrir (`gente/generador.js`): su ficha, su cuerpo de cerca, el de lejos y su foto para la portada. Una nueva aparece en cuanto se publica allá: toma el lugar de un visitante del censo (`VIVE` dice de quién; la V5.6 es Savannah, 102) y sale todos los días. También se puede entrar con su cuerpo: portada o `?yo=v56`. Si aquel sitio no contesta en 7 segundos, la isla abre con la gente de siempre. `?generadas=0` las quita para comparar. Sus archivos no se guardan aquí (licencia de MetaHuman) y sólo los puede leer la isla publicada: en una copia local no salen. `?habla=102` la deja de pie, para ir directo con ella.
 
 ## 2. El algoritmo de naturalidad (`web/mundo/js/gente/naturalidad.js`)
 
