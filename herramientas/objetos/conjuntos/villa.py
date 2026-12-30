@@ -120,10 +120,10 @@ def villa_sala_mesa(c, var):
 
 def _par_cojines(c, a, b, peq=None):
     """Dos o tres cojines recargados en el rincón del sofá: origen = asiento, junto al brazo izquierdo, frente al respaldo."""
-    _p(c, a, 0.27, 0.10, 0.0, rx=20, rz=-6)
-    _p(c, b, 0.60, 0.17, 0.0, rx=24, rz=7)
+    _p(c, a, 0.27, 0.115, 0.0, rx=5, rz=-6)          # casi parados: el respaldo del sofá se echa hacia adelante y, más acostados, se los comía
+    _p(c, b, 0.60, 0.205, 0.0, rx=10, rz=7)
     if peq:
-        _p(c, peq, 0.40, 0.30, -0.004, rx=30, rz=-3)
+        _p(c, peq, 0.40, 0.335, -0.004, rx=15, rz=-3)
 
 
 COJ = {"A": ("cojin_turquesa", "cojin_bordado", "cojin_lumbar"), "B": ("cojin_coral", "cojin_rizo", "cojin_bordado"), "C": ("cojin_olivo", "cojin_piel", "cojin_lino_arena")}
@@ -136,8 +136,8 @@ def villa_cojines_izq(c, var):
 
 @conjunto("villa_cojines_der", "Cojines del rincón derecho del sofá", variantes="ABC", radio=22, donde="asiento del sofá, junto al brazo derecho (origen en el brazo)")
 def villa_cojines_der(c, var):
-    _p(c, COJ[var][1], -0.27, 0.10, 0.0, rx=20, rz=6)
-    _p(c, COJ[var][0], -0.60, 0.17, 0.0, rx=24, rz=-7)
+    _p(c, COJ[var][1], -0.27, 0.115, 0.0, rx=5, rz=6)
+    _p(c, COJ[var][0], -0.60, 0.205, 0.0, rx=10, rz=-7)
 
 
 @conjunto("villa_manta", "Manta sobre el brazo del sofá", variantes="ABC", radio=20, donde="arriba del brazo del sofá (20 cm de ancho), cae hacia afuera por +X")
