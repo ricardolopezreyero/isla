@@ -236,7 +236,7 @@ def _normales(P, T, ang=40.0):
             np.add.at(acc, wc[:, k], fn)
         cn = acc[wc].reshape(-1, 3)
     else:
-        cosang = math.cos(math.radians(ang))
+        cosang = min(math.cos(math.radians(ang)), 1 - 1e-9)                              # con 0° cada cara se reconoce a sí misma (si no, sale negra)
         f = np.repeat(np.arange(m), 3)
         wid = wc.ravel()
         orden = np.argsort(wid, kind="stable")
