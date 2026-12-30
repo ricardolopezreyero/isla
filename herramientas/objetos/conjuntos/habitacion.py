@@ -28,8 +28,8 @@ def placa_cuarto(c, var):
 
 @conjunto("puerta_herrajes", "Lector, mirilla y tarjetón de la puerta", variantes=V4, radio=11, donde="en la manija de la puerta del cuarto")
 def puerta_herrajes(c, var):
-    c.pon("cerradura_tarjeta", 0, -0.022, 0.11, rz=180)
-    for g, y in ((0, 0.022), (180, -0.022)):
+    c.pon("cerradura_tarjeta", 0, -0.024, 0.105, rz=180)
+    for g, y in ((0, 0.024), (180, -0.024)):
         c.pon("mirilla", -0.38, y, 0.49, rz=g)
     if var != "D":
         c.pon("tarjeton_arreglar" if var == "B" else "tarjeton_no_molestar", -0.055, -0.064 if var != "C" else 0.064, -0.270, rz=180 if var != "C" else 0)

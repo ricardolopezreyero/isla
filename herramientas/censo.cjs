@@ -16,7 +16,7 @@ const NOMBRES = {
   costilla: 'costilla de Adán', filodendro: 'filodendro', anturio: 'anturio', nido: 'nido de ave (helecho)', oreja: 'oreja de elefante', calatea: 'calatea', bromelia: 'bromelia', cuerno: 'cuerno de alce', vinca: 'vinca', gazania: 'gazania',
   luciernagas: 'luciérnaga', momoto: 'momoto', cenzontle: 'cenzontle',          // mariposas, colibríes, aves y búhos ya traen su nombre (data/mariposas.json y data/aves.json)
 };
-const DONDE = { bano: 'para el baño', habitacion: 'para la habitación', mesa: 'para mesa, bar y cocina', resort: 'para el resort', servicio: 'para el servicio de alberca y restaurante', villa: 'para las villas y Villa Horizonte', cajon: 'para los cajones' };
+const DONDE = { bano: 'para el baño', habitacion: 'para la habitación', mesa: 'para mesa, bar y cocina', resort: 'para el resort', servicio: 'para el servicio de alberca y restaurante', villa: 'para las villas y Villa Horizonte', cajon: 'para los cajones', puerta: 'para las puertas' };
 const bonito = (n, mapa = NOMBRES) => mapa[n] || n.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
 const VARIANTE = /(Joven|Playa|Trepa|Techo|\d+)$/;             // el mismo cocotero, joven o de playa, es una sola especie
 

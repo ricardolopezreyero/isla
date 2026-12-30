@@ -131,16 +131,24 @@ def guarda(P, clase, frentes_, fondo):
 
 
 def marco_puerta(P, x, y, z, ancho=1.0, alto=2.3, fondo=0.22, rz=0.0, mat="nogal"):
-    """Marco de madera de un vano: (x, y) = esquina izquierda del vano a medio muro; corre hacia +X local."""
+    """Marco de madera de un vano: (x, y) = esquina izquierda del vano a medio muro; corre hacia +X local. La chambrana lleva el
+    canto de adentro matado y se despega del muro con una línea de sombra; al pie, umbral de bronce."""
     g = P.inicio()
-    t, v, f = 0.035, 0.05, fondo / 2 + 0.012
+    t, v, f, k = 0.035, 0.058, fondo / 2 + 0.012, 0.006
     P.caja(0.0, t, -f, f, 0.012, alto, mat, sin="xzZ"); P.caja(ancho - t, ancho, -f, f, 0.012, alto, mat, sin="XzZ")
     P.caja(0.0, ancho, -f, f, alto - t, alto, mat, sin="ZxX")
+    P.caja(t, ancho - t, -0.045, 0.045, 0.008, 0.0165, "bronce", sin="zxX")
     for s in (-1, 1):                                       # chambrana por las dos caras
-        ya, yb = s * (f - 0.012), s * (f + 0.006)
-        o = "y" if s > 0 else "Y"
-        P.caja(-v, 0.004, ya, yb, 0.012, alto + v, mat, sin="z" + o); P.caja(ancho - 0.004, ancho + v, ya, yb, 0.012, alto + v, mat, sin="z" + o)
-        P.caja(0.004, ancho - 0.004, ya, yb, alto - 0.004, alto + v, mat, sin="xX" + o)
+        ym, yb = s * fondo / 2, s * (f + 0.008); ys = ym + s * 0.004; o = "y" if s > 0 else "Y"; F_ = frente if s > 0 else atras
+        for x0, x1 in ((-v, 0.004), (ancho - 0.004, ancho + v)):
+            P.caja(x0 + 0.004, x1 - 0.004, ym, ys, 0.012, alto + v - 0.004, "negro", sin="yYzZ"); P.caja(x0, x1, ys, yb - s * k, 0.012, alto + v, mat, sin="zyY"); F_(P, x0 + k, x1 - k, yb, 0.012, alto + v - k, mat)
+            for xa, xb in ((x0, x0 + k), (x1, x1 - k)):         # cantos matados
+                p, q = (xa, yb - s * k), (xb, yb); de = (p, q) if (xa < xb) == (s < 0) else (q, p)
+                P.quad((*de[0], 0.012), (*de[1], 0.012), (*de[1], alto + v - k), (*de[0], alto + v - k), mat)
+            P.quad(*[(xx, yy, zz) for xx, yy, zz in ((x1 - k, yb, alto + v - k), (x0 + k, yb, alto + v - k), (x0 + k, yb - s * k, alto + v), (x1 - k, yb - s * k, alto + v))][:: 1 if s > 0 else -1], mat)
+        P.caja(0.004, ancho - 0.004, ys, yb - s * k, alto - 0.004, alto + v, mat, sin="xXyY"); F_(P, 0.004 - k, ancho - 0.004 + k, yb, alto - 0.004 + k, alto + v - k, mat)
+        for za, zb_, ya, yc in ((alto - 0.004, alto - 0.004 + k, yb - s * k, yb), (alto + v - k, alto + v, yb, yb - s * k)):
+            P.quad(*[(ancho - 0.004, ya, za), (0.004, ya, za), (0.004, yc, zb_), (ancho - 0.004, yc, zb_)][:: 1 if s > 0 else -1], mat)
     P.mueve_desde(g, (x, y, z), rz)
 
 
@@ -616,29 +624,87 @@ def tapete(P, x0, x1, y0, y1, z, mat="tapete"):
             P.quad((x1, y0, zt - 0.003), (x0, y0, zt - 0.003), (x0, y0 - f, zf), (x1, y0 - f, zf), "flecos", uv=((0, 1), (L, 1), (L, 0), (0, 0)))
 
 
-def puerta(P, x, y, z, ancho=1.0, alto=2.3, rz=0.0, abre=G(82), mat="nogal", vestir=None):
-    """Hoja de puerta con su bisagra en (x, y); cerrada corre hacia +X local; `abre` la gira hacia +Y. Entrecalles
-    horizontales y manija de palanca por las dos caras. `vestir` pone cerradura de tarjeta, mirilla y el tarjetón
-    colgado de la manija (conjunto `puerta_herrajes`)."""
+# ── Puertas ───────────────────────────────────────────────────────────────────────────────────────────────────
+# Un solo diseño en cuatro tallas (la altura decide): canto matado, ranuras en V de verdad, filete de latón embutido, zoclo de
+# bronce y barredera al pie. La hoja va en el edificio; los herrajes (5 bisagras macizas, chapa con cerrojo de 5 pernos y su
+# contra) son objetos: herramientas/objetos/conjuntos/puerta.py, con las mismas medidas de aquí abajo.
+#          alto hasta, letra, medio grueso, ranuras a lo alto,            zoclo, radio del perno de la bisagra
+PUERTAS = ((2.45, 0, 0.024, (0.26, 0.60, 0.86), 0.13, 0.013),
+           (2.90, 1, 0.027, (0.25, 0.50, 0.75), 0.16, 0.015),
+           (3.90, 2, 0.032, (0.20, 0.40, 0.60, 0.80), 0.20, 0.018),
+           (9.90, 3, 0.050, (0.125, 0.25, 0.375, 0.50, 0.625, 0.75, 0.875), 0.34, 0.032))
+
+
+def talla_puerta(alto):
+    return next(t for t in PUERTAS if alto <= t[0])
+
+
+def _cara_puerta(P, x0, x1, z0, z1, y, s, ranuras, xf, mat, filete="laton"):
+    """Una cara de la hoja en y (s = hacia dónde ve): tablas separadas por ranuras en V y un filete de latón de piso a techo en xf."""
+    f = frente if s > 0 else atras
+    w, h, q, hf = 0.0045, 0.0040, 0.0012, 0.0030                  # media ranura, su hondo, su fondo plano, medio filete
+    cols = ((x0, xf - hf), (xf + hf, x1)); zs = [z0] + [r for r in ranuras] + [z1]
+    for a, b in cols:
+        for i in range(len(zs) - 1):
+            za, zb = zs[i] + (w if i else 0), zs[i + 1] - (w if i < len(zs) - 2 else 0); f(P, a, b, y, za, zb, mat)
+        for r in ranuras:
+            yo = y - s * h; f(P, a, b, yo, r - q, r + q, "negro")
+            for zu, zv, yu, yv in ((r - w, r - q, y, yo), (r + q, r + w, yo, y)):
+                (P.quad((b, yu, zu), (a, yu, zu), (a, yv, zv), (b, yv, zv), mat) if s > 0 else P.quad((a, yu, zu), (b, yu, zu), (b, yv, zv), (a, yv, zv), mat))
+    f(P, xf - hf, xf + hf, y - s * 0.0008, z0, z1, filete)
+
+
+def puerta(P, x, y, z, ancho=1.0, alto=2.3, rz=0.0, abre=G(82), mat="nogal", vestir=None, doble=False, pasiva=False, tope=True):
+    """Hoja de puerta: (x, y) = su canto de las bisagras, a medio grueso; cerrada corre hacia +X local y `abre` la gira
+    alrededor del perno de sus bisagras. `vestir` pone lector de tarjeta, mirilla y tarjetón (conjunto `puerta_herrajes`).
+    `doble` = es una de dos hojas (no hay jamba del otro lado); `pasiva` = la hoja que recibe los pernos de la otra."""
+    _, letra, e, ranuras, zoc, rp = talla_puerta(alto)
+    s = 1 if abre >= 0 else -1                                    # hacia qué cara abre: de ese lado van los pernos
+    c, z0, zm, xf = 0.0035, 0.012, 1.02 if alto < 3.9 else 1.25, ancho * 0.16
+    ax, ay = -0.002, s * (e + rp * 0.55)                          # el eje de giro es el perno, como en una bisagra de verdad
     g = P.inicio()
-    P.caja(0.0, ancho, -0.022, 0.022, 0.01, alto, mat, sin="z")
-    zm, xm = 1.02, ancho - 0.075
-    for zb in (0.24, alto * 0.52, alto - 0.26):
-        P.cilindro(-0.004, 0.024, zb - 0.05, zb + 0.05, 0.0065, "bronce", seg=6)
-    P.caja(0.01, ancho - 0.01, -0.006, 0.006, 0.0, 0.012, "negro", sin="zZxX")               # guardapolvo
-    for s in (-1, 1):
-        f = frente if s > 0 else atras
-        for zz in (alto * 0.26, alto * 0.60, alto * 0.86):
-            f(P, 0.0, ancho, s * 0.0226, zz - 0.004, zz + 0.004, "negro")
-        f(P, ancho * 0.16 - 0.004, ancho * 0.16 + 0.004, s * 0.0224, 0.01, alto, "negro")
-        P.caja(xm - 0.024, xm + 0.024, s * 0.022, s * 0.030, zm - 0.10, zm + 0.10, "bronce", sin="y" if s > 0 else "Y")
-        for zb in (0.24, alto * 0.52, alto - 0.26):                        # bisagras de libro: la hoja y el perno
-            P.caja(0.0, 0.032, s * 0.022, s * 0.0245, zb - 0.045, zb + 0.045, "bronce", sin="y" if s > 0 else "Y")
-        P.caja(xm - 0.009, xm + 0.009, s * 0.030, s * 0.066, zm + 0.030, zm + 0.048, "bronce", sin="yY")
-        P.caja(xm - 0.125, xm + 0.010, s * 0.054, s * 0.068, zm + 0.029, zm + 0.049, "bronce")
+    for q in (-1, 1): _cara_puerta(P, c, ancho - c, z0, alto - c, q * e, q, [round(alto * r, 4) for r in ranuras], xf, mat)
+    izquierda(P, 0.0, -e + c, e - c, z0, alto - c, mat); derecha(P, ancho, -e + c, e - c, z0, alto - c, mat); P.piso(c, ancho - c, -e + c, e - c, alto, mat)
+    for q in (-1, 1):                                             # canto matado: agarra la luz en toda la orilla
+        u, v = (c, q * e), (0.0, q * (e - c)); m, n = (ancho, q * (e - c)), (ancho - c, q * e)
+        for (xa, ya), (xb, yb) in ((u, v), (m, n)) if q > 0 else ((v, u), (n, m)): P.quad((xa, ya, z0), (xb, yb, z0), (xb, yb, alto - c), (xa, ya, alto - c), mat)
+        A, B, C, D_ = (c, q * e, alto - c), (ancho - c, q * e, alto - c), (ancho - c, q * (e - c), alto), (c, q * (e - c), alto)
+        P.quad(*((B, A, D_, C) if q > 0 else (A, B, C, D_)), mat)
+        yz, m_ = q * (e + 0.0016), 0.022                          # zoclo de bronce: cuida la madera de zapatos y maletas
+        P.caja(m_, ancho - m_, q * e, yz, 0.020, 0.020 + zoc, "bronce", sin="yz" if q > 0 else "Yz")
+    P.caja(0.006, ancho - 0.006, -0.007, 0.007, 0.0, z0 + 0.002, "negro", sin="zZxX")                          # barredera
+    n = 5; lo, hi = (0.20, alto - 0.20) if alto < 3.9 else (0.42, alto - 0.42)
+    zb = [lo + (hi - lo) * i / (n - 1) for i in range(n)]
+    for zz in zb: conjunto(P, "puerta_bisagra", ax, ay, zz, var="ABCDEFGH"[letra + (0 if s > 0 else 4)])
+    conjunto(P, "puerta_chapa", ancho, 0.0, zm, var="ABCDEFGH"[letra + (4 if pasiva else 0)])
     if vestir is not None:
-        conjunto(P, "puerta_herrajes", xm, 0.0, zm, var=vestir or None)
-    P.mueve_desde(g, (x, y, z), rz + abre)
+        conjunto(P, "puerta_herrajes", ancho - 0.075, 0.0, zm, var=vestir or None)
+    co, si = math.cos(rz), math.sin(rz); gx, gy = ax - (ax * math.cos(abre) - ay * math.sin(abre)), ay - (ax * math.sin(abre) + ay * math.cos(abre))
+    P.mueve_desde(g, (x + gx * co - gy * si, y + gx * si + gy * co, z), rz + abre)
+    # Lo que se queda en el marco: la otra ala de cada bisagra, la contra de los pernos y el tope con su empaque
+    g = P.inicio(); hol = 0.004
+    for zz in zb: conjunto(P, "puerta_ala", ax, ay, zz, var="ABCDEFGH"[letra + (0 if s > 0 else 4)])
+    if not doble: conjunto(P, "puerta_contra", ancho + hol, 0.0, zm, var="ABCD"[letra])
+    if tope:
+        t, ya, yb = 0.013, -s * (e + 0.0045), -s * (e + 0.024); zt = alto + hol
+        for x0, x1 in ((-hol, -hol + t),) + (() if doble else ((ancho + hol - t, ancho + hol),)): P.caja(x0, x1, ya, yb, z0, zt, mat, sin="zZ")
+        P.caja(-hol, ancho + (0 if doble else hol), ya, yb, zt - t, zt, mat, sin="xXZ")
+        f = frente if s > 0 else atras; yy = ya + s * 0.0022                                                   # empaque: la puerta cierra callada
+        f(P, -hol + 0.003, -hol + 0.010, yy, z0, zt - 0.003, "negro"); f(P, 0.0, ancho, yy, zt - 0.010, zt - 0.003, "negro")
+        if not doble: f(P, ancho + hol - 0.010, ancho + hol - 0.003, yy, z0, zt - 0.003, "negro")
+    P.mueve_desde(g, (x, y, z), rz)
+
+
+def corrediza(P, x, y, z, ancho=1.0, alto=2.27, rz=0.0, asoma=0.17, mat="nogal"):
+    """Puerta corrediza guardada en el muro: (x, y) = orilla del muro de donde sale; hacia +X asoma su canto con uñero de bronce
+    por las dos caras, filete de latón, tirador de canto y guía de piso."""
+    g = P.inicio(); e, c = 0.018, 0.003
+    for q in (-1, 1): _cara_puerta(P, 0.0, asoma - c, 0.012, alto, q * e, q, [round(alto * r, 4) for r in PUERTAS[0][3]], asoma * 0.30, mat)
+    derecha(P, asoma, -e + c, e - c, 0.012, alto, mat)
+    P.quad((asoma, e - c, 0.012), (asoma - c, e, 0.012), (asoma - c, e, alto), (asoma, e - c, alto), mat); P.quad((asoma - c, -e, 0.012), (asoma, -e + c, 0.012), (asoma, -e + c, alto), (asoma - c, -e, alto), mat)
+    P.caja(0.0, asoma + 0.02, -0.006, 0.006, 0.0, 0.012, "bronce", sin="zx")
+    conjunto(P, "puerta_unero", asoma, 0.0, 1.02)
+    P.mueve_desde(g, (x, y, z), rz)
 
 
 def almohada(P, cx, y0, y1, z0, z1, ancho, mat, rx=0.0, fina=True):
