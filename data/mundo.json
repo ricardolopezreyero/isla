@@ -2,7 +2,7 @@
  "ayuda": [
   "EL MUNDO EN DATOS. Mover, girar, agregar o quitar un edificio = cambiar UNA línea de «piezas» y correr: python3 herramientas/mundo.py rehaz",
   "e = metros al este, n = metros al norte (0,0 = centro de la isla). mira = hacia dónde ve el frente: 0 norte, 90 este, 180 sur, 270 oeste.",
-  "sube = metros sobre el terreno natural; h = altura fija sobre el mar. El terreno se aplana solo alrededor de cada pieza (tipos.plano) y crece su jardín (tipos.jardin).",
+  "sube = metros sobre el terreno natural; h = altura fija sobre el mar. El terreno se aplana solo alrededor de cada pieza (tipos.plano) y crece su jardín (tipos.jardin). tipos.claro = [[x, y, radio]…]: dónde se abre la selva, si no es en todo el redondel.",
   "caminos: «por» son los puntos por donde pasa. [e, n] = punto fijo; [\"lobby\", x, y] = amarrado al lobby (x a su derecha, y hacia su frente): si el lobby se mueve, el camino lo sigue. «costa» = sigue la orilla entre dos rumbos, «atras» metros tierra adentro.",
   "El orden de las piezas importa: donde dos plataformas se tocan, manda la de abajo.",
   "actividades: lo que la gente hace junta (cómo se juega cada una: web/mundo/js/gente/actividades.js). hora = [de, a]; desde = a partir de qué calidad se arma; «en» = amarrada a un edificio (e, n en metros desde su centro). Después de mover una: python3 herramientas/mundo.py actividades"
@@ -21,7 +21,7 @@
   "horizonte": {"plano": [96, 138], "jardin": 150},
   "club_nautico": {"plano": [20, 36], "jardin": 55},
   "staff": {"plano": [20, 34], "jardin": 0},
-  "patio_servicio": {"plano": [40, 64], "jardin": 40},
+  "patio_servicio": {"plano": [40, 64], "jardin": 0, "claro": [[-27, 0, 19], [-9, 0, 18], [9, 0, 18], [27, 0, 19]]},
   "mirador": {"plano": [9, 16], "jardin": 0}
  },
  "piezas": [

@@ -220,6 +220,10 @@ class Terreno:
         self.claro[i0:i1, j0:j1] = np.maximum(self.claro[i0:i1, j0:j1], suave(c + 6, c - 2, dist))
         return h
 
+    def despeja(self, e, n, r):
+        """Un redondel sin selva de radio `r` (sin tocar la altura): varios juntos siguen la forma de un lugar alargado."""
+        d = np.hypot(self.E - e, self.N - n); self.claro = np.maximum(self.claro, suave(r + 6, r - 2, d))
+
     def alt(self, e, n):
         """Altura bilineal en (e, n); acepta escalares o arreglos."""
         return self._bil(self.H, e, n)
