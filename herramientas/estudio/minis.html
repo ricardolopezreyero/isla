@@ -20,7 +20,7 @@ const contra = new THREE.DirectionalLight(0x9fd6ff, 1.5); contra.position.set(-2
 const relleno = new THREE.DirectionalLight(0xffffff, 0.5); relleno.position.set(-1.5, 0.6, 2.0); escena.add(relleno);
 const cam = new THREE.PerspectiveCamera(24, 336 / 504, 0.1, 30);
 let actual = null;
-/** Retrata un cuerpo: de la coronilla a medio muslo, tres cuartos, en su pose de reposo. Devuelve un data URL webp. */
+/** Retrata un cuerpo: de la coronilla al pecho (la ropa es la misma: lo que las distingue es la cara), tres cuartos, en su pose de reposo. Devuelve un data URL webp. */
 window.quienes = async () => (await generadas()).map(f => f.id);
 window.retrata = async id => {
   const ficha = (await generadas()).find(f => f.id === id), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
@@ -34,7 +34,7 @@ window.retrata = async id => {
   escena.add(actual); actual.updateMatrixWorld(true);
   const caja = new THREE.Box3();
   actual.traverse(m => { if (m.isSkinnedMesh) { m.computeBoundingBox(); caja.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
-  const alto = caja.max.y - caja.min.y, arriba = caja.max.y + alto * 0.035, abajo = caja.min.y + alto * 0.40;
+  const alto = caja.max.y - caja.min.y, arriba = caja.max.y + alto * 0.035, abajo = caja.min.y + alto * 0.64;
   const cy = (arriba + abajo) / 2, d = (arriba - abajo) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
   cam.position.set(0, cy + 0.05, d); cam.lookAt(0, cy, 0);
   r.render(escena, cam);
