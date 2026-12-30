@@ -59,6 +59,12 @@ K.conjunto(D, "centro_lineal", x, y, z + 0.75, rz=giro, var="A")     # sin var, 
 
 Luego: `fabrica_objetos.py` y `herramientas/estudio/fabrica.py <modelo>` (ver «Regenerar un edificio»).
 
+## Lo de servicio: la familia `maquinas`
+
+Las máquinas son objetos como los demás (`familias/maquinas.py` y `maquinas_electrico.py`), pero **sus conjuntos no se escriben a mano**: `conjuntos/maquinas.py`
+arma uno por zona (`red_villa_patio`, `red_ala_azotea`…) con las redes de `herramientas/estudio/servicios_redes.py`, y ahí mismo dibuja tubos, codos, flechas,
+letreros y soportes. Para mover una bomba se cambia la red, no el conjunto. El plano completo está en `docs/19-servicios-de-la-isla.md`.
+
 ## Lo que se abre, se prende y se sirve: la familia `usos`
 
 `conjuntos/usos.py` modela lo que sólo se ve cuando alguien usa algo: la puerta de la caja fuerte, el disco que gira, la regadera. No son

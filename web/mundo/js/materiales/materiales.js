@@ -222,6 +222,38 @@ function flores(g, L) {                                            // ramo: orqu
   }
   for (let k = 0; k < 6; k++) { g.fillStyle = rgb(30 + azar() * 30, 100 + azar() * 50, 40); g.beginPath(); g.ellipse(L / 2 + (k - 2.5) * 22, L * 0.72, 9, 50, (k - 2.5) * 0.28, 0, 6.3); g.fill(); }
 }
+function panelSolar(g, w, h) {                                     // panel monocristalino de media celda: 6 × 20 celdas casi negras, hilos de plata finísimos y marco
+  g.fillStyle = 'rgb(20,24,30)'; g.fillRect(0, 0, w, h);
+  const m = w * 0.022, a = (w - 2 * m) / 6, b = (h - 2 * m) / 20;
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 20; j++) {
+    const k = azar(), x = m + i * a, y = m + j * b;
+    g.fillStyle = rgb(13 + k * 6, 24 + k * 9, 46 + k * 14); g.fillRect(x + 0.8, y + 0.8, a - 1.6, b - 1.6);
+    g.fillStyle = 'rgba(190,200,215,0.20)'; for (let q = 1; q < 5; q++) g.fillRect(x + a * q / 5, y, 0.6, b);
+  }
+  g.fillStyle = 'rgb(60,64,70)'; g.fillRect(m, h / 2 - 1, w - 2 * m, 2);
+  g.strokeStyle = 'rgb(150,154,160)'; g.lineWidth = m; g.strokeRect(m / 2, m / 2, w - m, h - m);
+}
+function azoteaVerde(g, L) {                                        // cubresuelos en manchones: suculentas, cola de borrego y pasto fino, vistos desde arriba
+  const a = ruidoTeja(4, 3), b = ruidoTeja(9, 6);
+  g.fillStyle = 'rgb(52,48,34)'; g.fillRect(0, 0, L, L);
+  const TONOS = [[66, 82, 34], [84, 102, 48], [98, 112, 62], [76, 94, 46], [106, 108, 58]];
+  for (let k = 0; k < L * 26; k++) {
+    const x = azar() * L, y = azar() * L, n = a(x / L, y / L) * 0.7 + b(x / L, y / L) * 0.3, t = TONOS[Math.min(4, Math.max(0, (n * 0.5 + 0.5) * 5 | 0))], v = 0.55 + azar() * 0.75, r = (1.2 + azar() * 2.6) * L / 512;
+    g.fillStyle = rgb(t[0] * v, t[1] * v, t[2] * v);
+    for (const dx of [0, x < 8 ? L : x > L - 8 ? -L : 0]) for (const dy of [0, y < 8 ? L : y > L - 8 ? -L : 0]) { g.beginPath(); g.arc(x + dx, y + dy, r, 0, 6.3); g.fill(); }
+  }
+  for (let k = 0; k < 90; k++) { g.fillStyle = k % 3 ? 'rgba(214,206,150,0.8)' : 'rgba(196,120,140,0.8)'; g.fillRect(azar() * L, azar() * L, 2, 2); }
+}
+function grava(g, L) {                                              // piedra bola clara de río, de 2 a 4 cm
+  g.fillStyle = 'rgb(118,108,92)'; g.fillRect(0, 0, L, L);
+  for (let k = 0; k < 5200; k++) {
+    const x = azar() * L, y = azar() * L, v = 0.72 + azar() * 0.42, f = azar(), r = (3.4 + azar() * 4.6) * L / 512, e = 0.6 + azar() * 0.4, q = azar() * 3.2;
+    for (const dx of [0, x < 9 ? L : x > L - 9 ? -L : 0]) for (const dy of [0, y < 9 ? L : y > L - 9 ? -L : 0]) {
+      g.fillStyle = 'rgba(60,52,42,0.45)'; g.beginPath(); g.ellipse(x + dx + 1, y + dy + 1.6, r, r * e, q, 0, 6.3); g.fill();
+      g.fillStyle = rgb((196 + f * 18) * v, (182 + f * 10) * v, (158 - f * 8) * v); g.beginPath(); g.ellipse(x + dx, y + dy, r * 0.93, r * e * 0.93, q, 0, 6.3); g.fill();
+    }
+  }
+}
 function celosia(g, L) {                                           // listones verticales de madera con hueco entre uno y otro
   g.clearRect(0, 0, L, L);
   const n = 8, w = L / n;
@@ -658,6 +690,10 @@ const RECETAS = {
   blanco_laca: () => S({ color: col(0.95, 0.95, 0.94), roughness: 0.22, envMapIntensity: 1.2 }),
   adoquin: () => esc('adoquin', 2.4, PALETA.adoquin, { rug: 1.15 }),
   mosaico: () => S({ color: col(0.80, 0.98, 1.0), map: t('mosaico', () => pinta(CHICO ? 512 : 1024, 1.6, mosaico)), roughness: 0.3 }),
+  // Azoteas (herramientas/estudio/azoteas.py)
+  panel_solar: () => S({ color: col(1, 1, 1), map: t('panel_solar', () => pinta([256, 420], 1, panelSolar, true, true)), roughness: 0.12, metalness: 0.35, envMapIntensity: 1.1 }),
+  azotea_verde: () => { const tx = t('azotea_verde', () => pinta(CHICO ? 256 : 512, 3.4, azoteaVerde)); return S({ color: col(1, 1, 1), map: tx, bumpMap: tx, bumpScale: 3, roughness: 1 }); },
+  grava: () => { const tx = t('grava', () => pinta(CHICO ? 256 : 512, 1.25, grava)); return S({ color: col(0.92, 0.92, 0.92), map: tx, bumpMap: tx, bumpScale: 2, roughness: 0.95 }); },
   // Madera y techos
   teca: () => esc('teca', 1, PALETA.teca, { rug: 0.9 }),
   nogal: () => esc('nogal', 1, PALETA.nogal, { rug: 0.62 }),

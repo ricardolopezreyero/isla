@@ -309,6 +309,24 @@ export const TEX = {
     for (let k = 0; k < dur * 26; k++) { const f = 500 + r() * 1300; chirrido(o, r() * dur, f, f * 1.5, 0.02 + r() * 0.03, 0.02 + r() * 0.06); }
     return nivela(o, 0.085);
   },
+  // Lo de servicio (edificios/capa_servicios.js): parejo, suave y sin costura, porque está montado sobre neopreno
+  ventila(r) {                                                         // ventilador y compresor: aire que pasa por las aletas y un tono grave que apenas late
+    const dur = 6, n = dur * SR, N = n + SR / 2 | 0, a = pasa(rosa(N, r), 'bp', 420, 0.5), b = pasa(blanco(N, r), 'bp', 1500, 0.5), e = vaiven(r, 0.4);
+    for (let i = 0; i < N; i++) a[i] = a[i] * (0.85 + 0.15 * e(i / SR)) + b[i] * 0.07;
+    const o = cose(a, n); for (let i = 0; i < n; i++) { const t = i / SR; o[i] += 0.05 * Math.sin(TAU * 58 * t) * (1 + 0.25 * Math.sin(TAU * 1.5 * t)) + 0.030 * Math.sin(TAU * 116 * t) + 0.008 * Math.sin(TAU * 348 * t); }
+    return nivela(o, 0.07);
+  },
+  trafo(r) {                                                           // transformador, inversores y racks: 120 Hz con sus armónicos, muy quedo
+    const dur = 4, n = dur * SR, N = n + SR / 2 | 0, o = cose(pasa(rosa(N, r), 'lp', 500, 0.6), n);
+    for (let i = 0; i < n; i++) { const t = i / SR; o[i] = o[i] * 0.18 + 0.10 * Math.sin(TAU * 120 * t) + 0.045 * Math.sin(TAU * 240 * t + 0.6) + 0.02 * Math.sin(TAU * 480 * t + 1.1) + 0.008 * Math.sin(TAU * 720 * t); }
+    return nivela(o, 0.05);
+  },
+  bombeo(r) {                                                          // bomba de alta presión: tres pistones y agua que corre por el tubo
+    const dur = 5, n = dur * SR, N = n + SR / 2 | 0, a = pasa(rosa(N, r), 'bp', 300, 0.8), b = pasa(blanco(N, r), 'bp', 2600, 0.7);
+    for (let i = 0; i < N; i++) { const t = i / SR, p = 0.5 + 0.5 * Math.sin(TAU * 18 * t); a[i] = a[i] * (0.55 + 0.45 * p * p) + b[i] * 0.06; }
+    const o = cose(a, n); for (let i = 0; i < n; i++) o[i] += 0.05 * Math.sin(TAU * 54 * i / SR) + 0.03 * Math.sin(TAU * 90 * i / SR);
+    return nivela(o, 0.08);
+  },
 };
 Object.assign(TEX, toques({ SR, TAU, lim, blanco, rosa, pasa, cose, nivela, chirrido, soplo, cuerda, vaiven }));      // al final: el azar de cada receta sale de su lugar en la lista
 const texturas = new Map(), esperan = new Map();

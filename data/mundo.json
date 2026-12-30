@@ -2,7 +2,7 @@
  "ayuda": [
   "EL MUNDO EN DATOS. Mover, girar, agregar o quitar un edificio = cambiar UNA línea de «piezas» y correr: python3 herramientas/mundo.py rehaz",
   "e = metros al este, n = metros al norte (0,0 = centro de la isla). mira = hacia dónde ve el frente: 0 norte, 90 este, 180 sur, 270 oeste.",
-  "sube = metros sobre el terreno natural; h = altura fija sobre el mar. El terreno se aplana solo alrededor de cada pieza (tipos.plano) y crece su jardín (tipos.jardin).",
+  "sube = metros sobre el terreno natural; h = altura fija sobre el mar. El terreno se aplana solo alrededor de cada pieza (tipos.plano) y crece su jardín (tipos.jardin). tipos.claro = [[x, y, radio]…]: dónde se abre la selva, si no es en todo el redondel.",
   "caminos: «por» son los puntos por donde pasa. [e, n] = punto fijo; [\"lobby\", x, y] = amarrado al lobby (x a su derecha, y hacia su frente): si el lobby se mueve, el camino lo sigue. «costa» = sigue la orilla entre dos rumbos, «atras» metros tierra adentro.",
   "El orden de las piezas importa: donde dos plataformas se tocan, manda la de abajo.",
   "actividades: lo que la gente hace junta (cómo se juega cada una: web/mundo/js/gente/actividades.js). hora = [de, a]; desde = a partir de qué calidad se arma; «en» = amarrada a un edificio (e, n en metros desde su centro). Después de mover una: python3 herramientas/mundo.py actividades"
@@ -21,6 +21,7 @@
   "horizonte": {"plano": [96, 138], "jardin": 150},
   "club_nautico": {"plano": [20, 36], "jardin": 55},
   "staff": {"plano": [20, 34], "jardin": 0},
+  "patio_servicio": {"plano": [40, 64], "jardin": 0, "claro": [[-27, 0, 19], [-9, 0, 18], [9, 0, 18], [27, 0, 19]]},
   "mirador": {"plano": [9, 16], "jardin": 0}
  },
  "piezas": [
@@ -151,6 +152,7 @@
   {"id": "staff_4", "tipo": "staff", "e": 666.558, "n": 988.213, "mira": 34},
   {"id": "staff_5", "tipo": "staff", "e": 723.992, "n": 946.942, "mira": 34},
   {"id": "staff_6", "tipo": "staff", "e": 778.877, "n": 902.338, "mira": 34},
+  {"id": "patio_servicio", "tipo": "patio_servicio", "e": 900, "n": 930, "mira": 34},
   {"id": "mirador", "tipo": "mirador", "e": 77.827, "n": 32.927, "mira": 196},
   {"id": "yate_insignia", "tipo": "yate_insignia", "e": 1027.818, "n": -1224.905, "mira": 140, "h": 0, "nombre": "Yate Luna Encantada", "letra": "A"},
   {"id": "yate_laguna", "tipo": "yate", "e": 955.04, "n": -1100.213, "mira": 50, "h": 0, "nombre": "Yate Laguna", "letra": "B"},
@@ -177,7 +179,9 @@
   {"nombre": "A Villa Horizonte", "ancho": 5, "por": [[0, 1570], ["horizonte", 0, -33]], "tramos": 40},
   {"nombre": "Camino norte", "ancho": 4, "por": [[-713.96, 792.94], [0, 1570]], "tramos": 60, "luz": false},
   {"nombre": "Enlace este", "ancho": 4, "por": [[1310.2, -45.75], [1296.99, -228.69]], "tramos": 40},
-  {"nombre": "Calzada del aeropuerto", "ancho": 7, "por": [[1299.24, -159.53], ["pista", -82.5, 0]], "tramos": 30, "puente": 2.95}
+  {"nombre": "Calzada del aeropuerto", "ancho": 7, "por": [[1299.24, -159.53], ["pista", -82.5, 0]], "tramos": 30, "puente": 2.95},
+  {"nombre": "Camino de servicio", "ancho": 4, "por": [[1251.0, 782.0], ["patio_servicio", 90, -1.8], ["patio_servicio", 35.4, -1.8]], "cada": 8, "luz": false},
+  {"nombre": "Del patio de servicio a las casas del personal", "ancho": 3.5, "por": [["patio_servicio", -36.4, -1.8], ["patio_servicio", -80, -1.8], ["staff_6", 0, 14], ["staff_5", 0, 14], ["staff_4", 0, 14]], "cada": 8, "luz": false}
  ],
  "actividades": [
   {"id": "voli", "tipo": "voli", "e": -32, "n": -1322, "claro": 8, "mira": 0, "hora": [8, 20], "desde": "baja"},

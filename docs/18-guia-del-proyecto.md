@@ -42,6 +42,8 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | Quiero… | Toco | Corro |
 |---|---|---|
 | Cambiar un edificio | su `def` en `estudio/arquitectura.py` | `$PY herramientas/estudio/fabrica.py villa` y `python3 herramientas/estudio/luz.py` |
+| **Una azotea** o un patio de máquinas ([plano completo](19-servicios-de-la-isla.md)) | `estudio/azoteas.py`: el diseño de cada techo | `$PY herramientas/estudio/fabrica.py servicio_villa` (no necesita `luz.py`) |
+| **Una máquina de servicio o un tubo:** dónde está y a qué se conecta | su `@red` en `estudio/servicios_redes.py` | `python3 herramientas/estudio/servicios.py`, la fábrica de objetos con `--familia maquinas`, y `node herramientas/pruebas/servicios.cjs` |
 | Cambiar un mueble | `estudio/kit.py` | lo mismo, con cada edificio que lo use |
 | Cambiar o agregar un objeto chico | `objetos/familias/` y `objetos/conjuntos/` ([guía](../herramientas/objetos/LEEME.md)) | `python3 herramientas/objetos/fabrica_objetos.py --familia mesa` |
 | **Que algo se pueda usar** (abrir, prender, servir, tocar) | un renglón de `objetos/usos_tabla.js` | `node herramientas/pruebas/usos.cjs <id>` |
@@ -303,6 +305,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿La comida se come, se acaba, se la llevan y traen otra? | `platillos.cjs` (no dibuja) |
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
 | ¿Las bebidas se toman, bajan, se acaban y alguien las recoge? | `bebidas.cjs` (`baja`, `media` o `alta`) |
+| ¿Cada techo tiene lo suyo, cada tubo llega y se entra caminando a los cuartos de máquinas? | `servicios.cjs` (`servicios.cjs datos`: 1 segundo, sin abrir el mundo) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
@@ -342,6 +345,7 @@ Los navegadores guardan modelos y datos 10 minutos, y texturas y bibliotecas un 
 
 ```
 data/mundo.json            EL MUNDO: piezas, caminos y tamaños. Se edita a mano.
+data/servicios.json        máquinas y tubos de cada edificio. Lo escribe servicios.py; no se edita a mano.
 web/mundo/js/
   main.js · capas.js         arranque y lista de capas
   nucleo/                    contrato de capas, carga, lotes, choques, jugador, lugares, ajustes, sorteo
@@ -354,7 +358,7 @@ web/mundo/js/
 web/mundo/{datos,modelos,tex}   lo que producen las herramientas. No se edita a mano.
 herramientas/
   mundo.py                   mover, revisar y rehacer
-  estudio/                   isla, edificios, luz horneada, gente
+  estudio/                   isla, edificios, azoteas y servicios (azoteas.py, servicios*.py), luz horneada, gente
   objetos/ arte/ materiales/ fábricas de objetos, de arte y de texturas
   pruebas/                   todo lo de la sección 5
 archivo/                   lo anterior (Unreal). Se conserva, no se usa.
@@ -387,4 +391,5 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | Los cubiertos se hundían en el mantel | Las anclas de los conjuntos se guardaban al centímetro | `estudio/base.py`: las de conjunto van al milímetro |
 | A bordo se dibujaba la isla tres veces | Los espejos se elegían sólo por distancia y se encendían los de la cubierta de abajo | `luz/capa_espejos.js`: los de otro piso no cuentan; en los yates, sólo los del cuarto. Se ve con el desglose de llamadas por capa |
 | En celular, etiquetas y placas nuevas salían en blanco | El celular pide la versión `.ktx2` de cada `impreso_*.webp` y no se había hecho | Tras una familia de objetos con hoja `impreso_` nueva: `node herramientas/materiales/ktx2.mjs` |
+| Al cambiar un tubo, la máquina quedó en un lugar y su bulto en otro | Se rehízo la azotea sin rehacer el conjunto, o al revés | `servicios.py`, `fabrica_objetos.py --familia maquinas` y `fabrica.py servicio_…`, siempre los tres |
 | Un cuarto oscuro de día o brillante de noche | Modelo nuevo con luz vieja | `luz.py` después de `fabrica.py` |

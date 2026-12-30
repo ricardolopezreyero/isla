@@ -98,13 +98,14 @@ export async function monta(mundo) {
 
   /** Hay muebles que en ciertos edificios son distintos (`salvo`), y en calidad baja hay objetos que no se dibujan: de ésos sólo se usa lo que es del mueble. */
   const sirveAhi = (q, ref) => !(q.f.salvo && ref.par && q.f.salvo.includes(ref.par.p.tipo)) && !(ref.oculto && (q.f.objeto || q.f.pieza));
-  function deConjunto(ref, sal) {
+  function deConjunto(ref, sal, todo = false) {
     if (!ref.usos) {
       ref.usos = recetaDe(ref.clave).filter(q => sirveAhi(q, ref)).map(q => {
         const m = new THREE.Matrix4().multiplyMatrices(ref.m, q.lugar); return cosa(`${ref.id}:${q.f.id}:${q.marca}`, q, ref, m, centroDe(q).applyMatrix4(m));
       });
     }
-    for (const c of ref.usos) sal.push(c);
+    const yo = mundo.jugador.pos;
+    for (const c of ref.usos) if (todo || !ref.grande || c.pos.distanceToSquared(yo) < ALCANCE * ALCANCE) sal.push(c);      // de un patio de máquinas, sólo lo que queda a la mano
   }
   // Anclas que no son conjuntos: ventiladores y fuegos (cortinas, persianas y ventanales: capa_vanos.js)
   const fijas = new Map();                                             // «cx,cz» → cosas
@@ -211,7 +212,7 @@ export async function monta(mundo) {
     /** La cosa número `cual` de un uso, esté donde esté (para guiones y pruebas). */
     una(id, cual = 0) {
       let c = null, n = 0; for (const l of fijas.values()) for (const x of l) if (x.fila.id === id && n++ === cual) c = x;
-      if (!c) { n = 0; const l = []; objetos?.todos?.(ref => { if (c) return; if (!recetaDe(ref.clave).some(q => q.f.id === id && sirveAhi(q, ref))) return; l.length = 0; deConjunto(ref, l); for (const x of l) if (x.fila.id === id && n++ === cual) c = x; }); }
+      if (!c) { n = 0; const l = []; objetos?.todos?.(ref => { if (c) return; if (!recetaDe(ref.clave).some(q => q.f.id === id && sirveAhi(q, ref))) return; l.length = 0; deConjunto(ref, l, true); for (const x of l) if (x.fila.id === id && n++ === cual) c = x; }); }
       return c;
     },
     get moviendose() { return vivas.length + (cajones?.moviendose || 0); }, servicio,

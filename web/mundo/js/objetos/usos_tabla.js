@@ -83,6 +83,16 @@ export const USOS = [
   { id: 'lampara_carta', objeto: ['servicio_lampara_mesa_sin_cable', 'servicio_lampara_lectura', 'servicio_lampara_atril'], hace: 'luz', texto: ['Prender la lamparita', 'Apagar la lamparita'], suena: ['clic', 'clic'], alcance: 0.22, siempre: true, alumbra: 0.02, radio: 1.5 },
 
   { id: 'jacuzzi', conjunto: ['villa_jacuzzi'], hace: 'burbujea', texto: ['Prender el burbujeo', 'Apagar el burbujeo'], suena: ['encendido', 'apagado'], bucle: { tipo: 'jacuzzi', vol: 0.9, radio: 18 }, en: [0, 0, 0.06], radio: 2.4 },
+
+  // ── Servicio: patios y cuartos de máquinas ──  (paso = la hoja cerrada no deja pasar: edificios/capa_servicios.js)
+  { id: 'patio_maquinas', objeto: ['maq_puerta_patio'], hace: 'abre', paso: true, texto: ['Asomarte al patio de máquinas', 'Cerrar el patio de máquinas'], suena: ['puerta_abre', 'puerta_cierra'], en: [0.30, 0, 1.04], quita: [-0.52, -0.09, 0, 0.52, 0.09, 2.1], piezas: [{ que: 'uso_marco_patio' }, { que: 'uso_puerta_patio', gira: 98, eje: [-0.448, 0.036] }], radio: 1.9, dura: 1.1 },
+  { id: 'cuarto_maquinas', objeto: ['maq_puerta_nave'], hace: 'abre', paso: true, texto: ['Entrar al cuarto de máquinas', 'Cerrar el cuarto de máquinas'], suena: ['puerta_abre', 'puerta_cierra'], en: [0, 0, 1.04], quita: [-1.00, -0.09, 0, 1.00, 0.09, 2.55], piezas: [{ que: 'uso_marco_nave' }, { que: 'uso_puerta_nave_izq', gira: 98, eje: [-0.926, 0.036] }, { que: 'uso_puerta_nave_der', gira: -98, eje: [0.926, 0.036] }], radio: 2.2, dura: 1.3 },
+  { id: 'centro_carga', objeto: ['maq_centro_carga'], hace: 'abre', texto: ['Abrir el centro de carga', 'Cerrar el centro de carga'], suena: ['puerta_abre', 'clic'], en: [0.06, 0.07, 0.32], quita: [-0.215, 0.0405, 0.002, 0.215, 0.075, 0.618], piezas: [{ que: 'uso_tablero_hueco' }, { que: 'uso_tablero_puerta', gira: 112, eje: [-0.198, 0.044] }], dura: 0.8 },
+  { id: 'manometro', objeto: ['maq_manometro'], hace: 'lee', texto: ['Leer el manómetro'], suena: ['lente'], dice: ['4.1 bar: la aguja está en la zona verde.', '3.8 bar, parejito. Así llega el agua a la regadera.', '4.0 bar. No tiembla: la bomba trabaja descansada.'] },
+  { id: 'termometro', objeto: ['maq_termometro'], hace: 'lee', texto: ['Leer el termómetro'], suena: ['lente'], dice: ['7 °C: el agua helada sale en su punto.'] },
+  { id: 'medidor', objeto: ['maq_medidor'], hace: 'lee', texto: ['Leer el medidor'], suena: ['lente'], dice: ['Hoy el sol ha puesto más de lo que se ha gastado.', 'Ahorita todo sale de los paneles; las baterías están llenas.'] },
+  { id: 'bitacora', objeto: ['maq_bitacora'], hace: 'lee', texto: ['Leer la bitácora'], suena: ['pagina'], dice: ['«Lunes, 7:10. Filtros lavados. Presión 4.0 bar. Sin fugas.»', '«Miércoles. Se engrasaron los baleros. La bomba 2 descansa, trabaja la 1.»', '«Viernes. Prueba de emergencia: 9 segundos en entrar. Todo bien.»', '«Domingo. Se limpiaron los paneles al amanecer, antes de que calentaran.»'] },
+  { id: 'planos', objeto: ['maq_planos'], hace: 'lee', texto: ['Ver los planos'], suena: ['pagina'], dice: ['Verde, agua fría; naranja, caliente; azul, helada; rojo, incendio. Las flechas dicen hacia dónde va.', 'Todo sale de aquí y todo regresa: cada tubo trae su letrero.'] },
 ];
 
 /** Asientos: cómo se le dice a cada uno. Los declaran los edificios y las capas del paisaje; aquí sólo se nombran. */

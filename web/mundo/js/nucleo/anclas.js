@@ -15,6 +15,11 @@ export const indiceModelos = () => (indice ??= tabla('./modelos/indice.json').ca
 /** Nombre del modelo que le toca a una pieza del plano. */
 export const modeloDe = p => p.tipo === 'villa' ? VARIANTES_VILLA[p.variante || 0] : p.tipo;
 
+/** Todo lo que se dibuja en el lugar de una pieza: su modelo y, si lo tiene, el de sus servicios (azotea, patio de máquinas, tuberías:
+ *  `servicio_<modelo>`, de herramientas/estudio/azoteas.py). Van en el mismo marco; el segundo lleva otro número para que sus cosas no se confundan. */
+export const APARTE = 1000;
+export function modelosDe(p, k, idx) { const mo = modeloDe(p), s = 'servicio_' + mo; return idx[s] ? [[mo, k], [s, k + APARTE]] : [[mo, k]]; }
+
 /** Punto del mundo (Vector3) → marco local de la pieza { x derecha, y frente, z alto }. */
 export function aLocal(p, v, sal = {}) {
   const a = p.mira * Math.PI / 180, s = Math.sin(a), c = Math.cos(a), de = v.x - p.e, dn = -v.z - p.n;
@@ -37,16 +42,15 @@ export function cuartoEn(cuartos, l, margen = 0) {
  *  con el id de la pieza hace un nombre que no cambia de una visita a otra (nucleo/estados.js). */
 export async function anclasMundo(clase) {
   const idx = await indiceModelos(), sal = [], m = new THREE.Matrix4();
-  D.piezas.forEach((p, k) => {
-    const modelo = modeloDe(p);
+  D.piezas.forEach((p, k0) => { for (const [modelo, k] of modelosDe(p, k0, idx)) {
     const lista = idx[modelo]?.anclas?.[clase];
-    if (!lista?.length) return;
+    if (!lista?.length) continue;
     matrizDe(p.e, p.n, p.h, p.mira, 1, m);
     for (let i = 0; i < lista.length; i++) {
       const a = lista[i];
       const rumbo = p.mira - (a.rz || 0), r = THREE.MathUtils.degToRad(rumbo);
       sal.push({ ...a, pos: new THREE.Vector3(a.x, a.z, -a.y).applyMatrix4(m), rumbo, frente: new THREE.Vector3(Math.sin(r), 0, -Math.cos(r)), pieza: p, lugar: `${k}:${a.zona || ''}`, modelo, orden: i });
     }
-  });
+  } });
   return sal;
 }

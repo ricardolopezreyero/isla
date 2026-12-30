@@ -825,6 +825,24 @@ function maceta(T, x, y, z, s = 1) {
   penacho(T, T.azar, x, y + 0.72 * s, z, 0.46 * s, 0.4 * s, T.fino ? 10 : 5, 0.36 * s, MOS.ramB, [1.05, 1.15, 0.95], [x, y + 0.4 * s, z], 0.1);
 }
 
+/** Repisa de servicio: tarima a ras del suelo y biombo de celosía, bajo la plataforma. Lo que lleva encima es el conjunto `red_casa_arbol_repisa`
+ *  (herramientas/estudio/servicios_redes.py); aquí se le pone el piso y suben sus tres tubos hasta la casa. Su frente ve al tronco. */
+function repisa(T, H) {
+  const px = 4.35, esq = []; for (const dx of [-0.6, 0.6]) for (const dz of [-1.3, 1.3]) esq.push(T.suelo(px + dx, dz));
+  const y = Math.max(...esq) + 0.14, x = px + 0.55;                              // el biombo va hacia afuera
+  T.caja('madera', px, y - 0.05, 0, 1.24, 0.10, 2.64, { col: TECA });
+  for (const dx of [-0.5, 0.5]) for (const dz of [-1.2, 1.2]) { const g = T.suelo(px + dx, dz) - 0.4; T.caja('madera', px + dx, (y - 0.1 + g) / 2, dz, 0.12, y - 0.1 - g, 0.12, { col: NOGAL }); }
+  for (const dz of [-1.28, 0, 1.28]) T.caja('madera', x + 0.02, y + 1.06, dz, 0.07, 2.12, 0.07, { col: NOGAL });
+  for (let k = 0; k < 15; k++) T.caja('madera', x, y + 0.12 + k * 0.137, 0, 0.022, 0.10, 2.56, { col: tabla(0.95 + (k % 3) * 0.05) });
+  T.chocaPoli([[px - 0.62, -1.32], [px + 0.62, -1.32], [px + 0.62, 1.32], [px - 0.62, 1.32]], y); T.chocaPared(x, -1.3, x, 1.3, y, y + 2.1);
+  T.conj('red_casa_arbol_repisa', px, y, 0, 270, 'A');
+  for (const [cx, r, col] of [[1.20, 0.020, [0.24, 0.50, 0.32]], [1.06, 0.013, [0.75, 0.75, 0.74]], [-1.10, 0.013, [0.70, 0.52, 0.16]]]) {      // agua, luz y sol: del biombo a la plataforma
+    T.tubo('madera', V(px + 0.44, y + 2.05, -cx), V(px + 0.44, H - 0.30, -cx), r, r, 8, { col });
+  }
+  for (const h of [0.42, 0.72]) { const yy = y + 2.1 + (H - 2.4 - y) * h; T.caja('madera', px + 0.46, yy, 0, 0.05, 0.07, 2.62, { col: NOGAL }); }   // travesaños donde se abrazan
+  for (const dz of [-1.28, 1.28]) T.caja('madera', px + 0.50, (y + 2.1 + H - 0.3) / 2, dz, 0.07, H - 2.4 - y, 0.07, { col: NOGAL });
+}
+
 // ── Una casa completa ───────────────────────────────────────────────────────────────────────
 function construye(T, c) {
   const H = c.alto, R = RADIO, ap = APOTEMA, caracolCasa = c.acceso === 'caracol', r = T.azar;
@@ -898,6 +916,7 @@ function construye(T, c) {
 
   // 4) Techo, cortinas de gasa en los postes y linternas bajo el alero
   techo(T, H, { R, rc: radio(H + 6) + 0.1, tipo: c.techo });
+  repisa(T, H);
   for (let k = 0; k < LADOS; k++) {
     const [x, z] = poste(k), a = (k + 0.5) * 45;
     if (k !== 0) cortina(T, x, z, H, 1);
