@@ -1,7 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Dos personas en la isla de verdad, cada una en su navegador: se ven, caminan, se sientan, nadan, platican y mueven la boca. Y luego MUCHOS a la vez
 // (sin navegador, pero con el mismo cerebro), para medir cuánto más lento se pone el mundo con gente de verdad encima.
-//   AVATAR_DIR=<carpeta con las personas> ISLA_GPU=1 node herramientas/pruebas/juntos.mjs <carpeta de fotos> [cuántos = 46] [calidad]        (≈ 1 min en la Mac; necesita npx wrangler)
+//   ISLA_GPU=1 node herramientas/pruebas/juntos.mjs <carpeta de fotos> [cuántos = 46] [calidad]        (≈ 1 min en la Mac; necesita npx wrangler)
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -10,7 +10,8 @@ const _RLR = 'Ricardo López Reyero', [, , dir = '', cuantos = '46', calidad = '
 setTimeout(() => { console.error('se pasó del tiempo'); process.exit(3); }, 240000 * (+process.env.PACIENCIA || 1)).unref();
 const { jwks } = await firma(), S = await servidor(jwks), base = S.base.replace('127.0.0.1', 'localhost'), { persona } = visitantes(S.base); let mal = 0, nav; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); }, errores = [], ya = ms => new Promise(r => setTimeout(r, ms));
 async function entra(nombre, avatar, movil) {
-  const ctx = await nav.newContext({ viewport: movil ? { width: 390, height: 780 } : { width: 1280, height: 800 }, isMobile: movil, hasTouch: movil, permissions: ['microphone'], locale: 'es-MX' }); await delAvatar(ctx); await ctx.addInitScript(([n, a]) => { localStorage.setItem('isla-charla', JSON.stringify({ v: n })); localStorage.setItem('isla-yo', a); localStorage.setItem('isla-llego', '1'); }, [nombre, avatar]);
+  const ctx = await nav.newContext({ viewport: movil ? { width: 390, height: 780 } : { width: 1280, height: 800 }, isMobile: movil, hasTouch: movil, permissions: ['microphone'], locale: 'es-MX' }); if (process.env.AVATAR_DIR) await delAvatar(ctx); else await ctx.route('https://avatar.capitaltorreon.com/isla/**', async r => { const x = await r.fetch(); await r.fulfill({ response: x, headers: { ...x.headers(), 'access-control-allow-origin': '*' } }); });      // el sitio del Avatar sólo le contesta a la isla publicada
+   await ctx.addInitScript(([n, a]) => { localStorage.setItem('isla-charla', JSON.stringify({ v: n })); localStorage.setItem('isla-yo', a); localStorage.setItem('isla-llego', '1'); }, [nombre, avatar]);
   const p = await ctx.newPage(); p.nombre = nombre; p.on('pageerror', e => errores.push(nombre + ': ' + e)); await p.goto(`${base}/mundo/?plaza=1&calidad=${movil ? 'baja' : calidad}&hora=17&lugar=playa`); await p.waitForFunction('window.__completo || window.__error', null, { timeout: 150000 * (+process.env.PACIENCIA || 1) }); await p.addStyleTag({ content: '.ayuda { display: none !important; }' });
   await p.waitForFunction('mundo.capas.visitantes?.p?.viva', null, { timeout: 30000 }); return p;
 }
