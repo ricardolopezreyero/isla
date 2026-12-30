@@ -8,19 +8,31 @@
 //   mando.quita(clave)                    vuelve a mandar la hora
 //   mando.acomoda(camara)                 elige las más cercanas (caben 8 a la vez); lo llama capa_usos.js al caminar
 //   mando.pulsa()                         cada cuadro: pasa los niveles a la gráfica
+// Y `zonas` hace lo mismo con un cuarto entero: la caja que abarca un apagador (luz/capa_luces.js). La lámpara que alguien tocó manda sobre su cuarto.
 // En este archivo viven también `recortes` (abrir el frente de un mueble) y `vanos` (correr una cortina, una persiana o un ventanal): la misma idea, cambiar
 // UNA copia de algo repetido desde el sombreador.
 import * as THREE from 'three';
 
 const CUPO = 8, fichas = new Map(), puestas = [];
 const uMando = { value: Array.from({ length: CUPO }, () => new THREE.Vector4(0, -9999, 0, 0)) }, uNivel = { value: new Float32Array(CUPO) }, uCuantas = { value: 0 };
-export const UNIFORMES = { uMando, uNivel, uCuantas };
+const ZONAS = 4, uZonas = { value: Array.from({ length: ZONAS * 3 }, () => new THREE.Vector4()) }, uCuantasZ = { value: 0 };
+export const UNIFORMES = { uMando, uNivel, uCuantas, uZonas, uCuantasZ };
+/** Cuartos cuyo apagador pide algo distinto a lo que dice la hora. `lista` = [{ centro, medio: Vector3, sin, cos, nivel }], de la más cercana a la más lejana. */
+export const zonas = {
+  CUPO: ZONAS,
+  pon(lista) {
+    const n = Math.min(ZONAS, lista.length), U = uZonas.value; uCuantasZ.value = n;
+    for (let i = 0; i < n; i++) { const z = lista[i]; U[i * 3].set(z.centro.x, z.centro.y, z.centro.z, z.nivel); U[i * 3 + 1].set(z.medio.x, z.medio.y, z.medio.z, 0); U[i * 3 + 2].set(z.sin, z.cos, 0, 0); }
+  },
+};
 
 /** GLSL: `mandoDe(punto)` da el nivel que alguien pidió para ese punto, o −1 si ahí sigue mandando la hora. */
 export const GLSL = `
-  uniform vec4 uMando[ ${CUPO} ]; uniform float uNivel[ ${CUPO} ]; uniform int uCuantas;
+  uniform vec4 uMando[ ${CUPO} ]; uniform float uNivel[ ${CUPO} ]; uniform int uCuantas; uniform vec4 uZonas[ ${ZONAS * 3} ]; uniform int uCuantasZ;
   float mandoDe( vec3 p ) {
     for ( int i = 0; i < ${CUPO}; i ++ ) { if ( i >= uCuantas ) break; vec3 d = p - uMando[ i ].xyz; if ( dot( d, d ) < uMando[ i ].w ) return uNivel[ i ]; }
+    for ( int i = 0; i < ${ZONAS}; i ++ ) { if ( i >= uCuantasZ ) break; vec4 a = uZonas[ i * 3 ], c = uZonas[ i * 3 + 2 ]; vec3 d = p - a.xyz, h = uZonas[ i * 3 + 1 ].xyz;
+      if ( abs( d.x * c.y - d.z * c.x ) < h.x && abs( d.y ) < h.y && abs( d.x * c.x + d.z * c.y ) < h.z ) return a.w; }
     return - 1.0;
   }`;
 const VERTICE = `#include <project_vertex>
@@ -34,7 +46,9 @@ const VERTICE = `#include <project_vertex>
     vMando = ( modelMatrix * pM ).xyz; }`;
 
 // Qué materiales obedecen. `llama`: apagada desaparece (una vela sin flama). Los demás se quedan, sin brillo.
-const OBEDECEN = { pantalla_lino: {}, pantalla_luz: {}, halo_lampara: {}, halo_foco: {}, luz_foco: {}, luz_brasa: {}, linterna: {}, pantalla_mar: {}, cera: {}, luz_pantalla: {}, luz_vela: { llama: true } };
+const OBEDECEN = { pantalla_lino: {}, pantalla_luz: {}, halo_lampara: {}, halo_foco: {}, luz_foco: {}, luz_brasa: {}, linterna: {}, pantalla_mar: {}, cera: {}, luz_pantalla: {}, luz_vela: { llama: true },
+  // éstos no tienen quien los toque uno por uno: sólo obedecen al apagador de su cuarto
+  foco: {}, luz_indirecta: {}, luz_calida: {}, interior: {}, plafon: {}, nicho: {} };
 
 // ── Recortes ────────────────────────────────────────────────────────────────────────────────────────────
 // Los cajones y puertas de los muebles vienen pegados a la malla del edificio. Para abrir uno, su frente pintado se borra (sólo ése:
@@ -96,7 +110,7 @@ export const mando = {
     f.nivel = nivel; return f;
   },
   quita(clave) { fichas.delete(clave); },
-  limpia() { fichas.clear(); puestas.length = 0; uCuantas.value = 0; },
+  limpia() { fichas.clear(); puestas.length = 0; uCuantas.value = uCuantasZ.value = 0; },
   get cuantas() { return fichas.size; },
   acomoda(camara) {
     puestas.length = 0;

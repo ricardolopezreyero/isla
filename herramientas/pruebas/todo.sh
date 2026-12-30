@@ -22,9 +22,11 @@ corre "De cualquier lugar se llega a cualquier otro" node herramientas/pruebas/p
 corre "Los yates se recorren enteros a pie" node herramientas/pruebas/yates.cjs
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
+corre "Ninguna luz mira al cielo" node herramientas/pruebas/luces.cjs baja
 corre "Nada entra a la isla en frío" node herramientas/pruebas/frio.cjs alta
 corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
 corre "El servidor de voz" node herramientas/pruebas/voz.mjs
+corre "El servidor de llaves y luces" node herramientas/pruebas/estados.mjs
 corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
 corre "Las pláticas están bien escritas" node herramientas/pruebas/platicas.mjs
 corre "La gente juega, platica y se mueve" node herramientas/pruebas/convive.cjs
@@ -34,6 +36,7 @@ corre "Las bebidas se toman, se acaban y se recogen" node herramientas/pruebas/b
 corre "Cada techo y cada máquina, completos y conectados" node herramientas/pruebas/servicios.cjs
 corre "Los frutales: 594 árboles, 33 frutas, y vuelven a salir" node herramientas/pruebas/frutales.cjs baja
 corre "Los objetos: finos de cerca, normales de lejos" node herramientas/pruebas/finos.cjs alta
+corre "Llaves, apagadores y servicio" node herramientas/pruebas/agua_y_luz.cjs
 corre "El equipo de buceo funciona" node herramientas/pruebas/buceo.cjs baja
 corre "Los números de la portada están al día" node herramientas/censo.cjs revisa
 corre "Mariposas, aves y búhos" node herramientas/pruebas/fauna.cjs baja

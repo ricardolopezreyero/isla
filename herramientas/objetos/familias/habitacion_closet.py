@@ -221,7 +221,7 @@ def _zapato(o, pie, c, suela_c="#efe9dc", vestir=False):
             y = 0.066 - i * 0.0155; p = emp(y) + [0, 0, 0.0016]; an = 0.0165 + 0.0012 * i
             for s in (-1, 1):
                 with o.en(*(p + [s * (an + 0.0008), -0.002, -0.0056]), ry=s * 24, rx=-14):
-                    o.revolucion([(0.0032, 0), (0.0030, 0.0008), (0.0017, 0.0009), (0.0015, 0.0002)], "mate", 9, "#b8923f" if not vestir else "#3a2414")
+                    o.revolucion([(0.0032, 0), (0.0030, 0.0008), (0.0017, 0.0009), (0.0015, 0.0002)], "mate", 5, "#b8923f" if not vestir else "#3a2414")
                 if i < (4 if not vestir else 3):
                     p2 = emp(y - 0.0155) + [0, 0, 0.0016]; o.tubo([p + [s * an, -0.002, -0.0060], (p + p2) / 2 + [0, 0, 0.0004 + 0.0008 * (s > 0)], p2 + [-s * (an + 0.0012), -0.002, -0.0060]], 0.0016 if not vestir else 0.0010, "textil", 3, "#ebe4d2" if not vestir else "#24170f", aplasta=0.6)
         if not vestir:                                             # filo de color en la suela y talonera

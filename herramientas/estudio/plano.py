@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 import geo
+import relieve
 
 _RLR = "Ricardo López Reyero"
 RAIZ = Path(__file__).resolve().parents[2]
@@ -143,4 +144,5 @@ def plano(T, m=None):
     for c, x in zip(C, m["caminos"]):
         if "puente" not in x and x.get("esquiva", True):
             c["pts"] = esquiva(c["pts"], c["ancho"], P, {q[0] for q in x.get("por", []) if isinstance(q[0], str)})
+    relieve.aplica(T, P, C)                                                    # al final: el relieve natural entre lo ya puesto
     return P, C

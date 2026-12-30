@@ -3,7 +3,7 @@
 // vuelo si te acercas; de noche duermen esponjados, con la cabeza vuelta. Los cantores escondidos de la selva no se ven: se oyen.
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
-import { tabla } from '../nucleo/carga.js';
+import { TIPOS as LUMINARIA } from '../luz/luminarias.js';
 import { sorteo } from '../nucleo/sorteo.js';
 import { despiertas, horaGrande } from './calendario.js';
 import { Rejilla, dado } from './habitat.js';
@@ -13,12 +13,12 @@ const CANTORES = ['calandria', 'cardenal', 'reinita', 'zorzal', 'chipe', 'paloma
 const OCULTOS = ['zorzal', 'momoto', 'paloma', 'calandria', 'cenzontle', 'reinita', 'momoto', 'chipe', 'cardenal', 'cenzontle'];
 
 export async function pajaritos(mundo, H, V, k) {
-  const { suelo, arena, roca, jardin, selva, media } = H, ojo = mundo.camara.position, R = sorteo(4107), r = sorteo(77), rSuelo = new Rejilla(60), rPlaya = new Rejilla(80), rSelva = new Rejilla(80), farol = (await tabla('./modelos/indice.json').catch(() => ({}))).farol?.caja?.[5] ?? 3.6; let nid = 1;
+  const { suelo, arena, roca, jardin, selva, media } = H, ojo = mundo.camara.position, R = sorteo(4107), r = sorteo(77), rSuelo = new Rejilla(60), rPlaya = new Rejilla(80), rSelva = new Rejilla(80); let nid = 1;
   for (let z = -media + 60; z < media - 60; z += 18) for (let x = -media + 60; x < media - 60; x += 18) {
     r.en(x, z); const id = nid++, qx = x + (r() - 0.5) * 18, qz = z + (r() - 0.5) * 18, h = suelo(qx, qz); if (h < 0.55) continue;
     if (arena(qx, qz) > 0.3 && h < 3.2) { if (h < 1.6) rPlaya.mete({ x: qx, y: h, z: qz, id }); } else if (roca(qx, qz) > 0.55) continue; else if (jardin(qx, qz) > 0.35 && h > 1.5) { if (r() < 0.5) rSuelo.mete({ x: qx, y: h + 0.005, z: qz, id, tipo: 'suelo' }); } else if (selva(qx, qz) > 0.3 && h > 2 && h < 345) rSelva.mete({ x: qx, y: h, z: qz, id });
   }
-  for (const f of H.faroles) rSuelo.mete({ x: f.x, y: f.y + farol + 0.01, z: f.z, id: nid++, tipo: 'farol' });
+  for (const f of H.faroles) { const [sube, sale] = LUMINARIA[f.tipo].posa; rSuelo.mete({ x: f.x - Math.sin(f.giro) * sale, y: f.y + sube, z: f.z - Math.cos(f.giro) * sale, id: nid++, tipo: 'farol' }); }
 
   const N = new THREE.Vector3(), P = new THREE.Vector3(), tmp = [], arboles = [], ocupada = new Set();
   /** Ramas de verdad (dos de cada tres veces), faroles o el pasto. */

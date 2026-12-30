@@ -137,9 +137,9 @@ def secadora_pelo(o):
     if o.fino:                                                     # la rejilla de atrás de verdad: aros y rayos; y el protector del cable
         with o.en(0, 0.0372, 0.205, rx=-90):
             for r in (0.009, 0.0165, 0.024, 0.031):
-                anillo(o, r, 0.0007, "acero_cepillado", n=18, lados=4)
+                anillo(o, r, 0.0007, "satinado", "#b9bdbf", n=18, lados=4)
             for i in range(6):
-                a = i * PI / 3; o.tubo([(0.004 * math.cos(a), 0.004 * math.sin(a), 0), (0.0335 * math.cos(a), 0.0335 * math.sin(a), 0)], 0.0007, "acero_cepillado", 4, tapas=False)
+                a = i * PI / 3; o.tubo([(0.004 * math.cos(a), 0.004 * math.sin(a), 0), (0.0335 * math.cos(a), 0.0335 * math.sin(a), 0)], 0.0007, "satinado", 4, "#b9bdbf", tapas=False)
         for i in range(4):
             with o.en(0, 0.057 - 0.0004 * i, 0.0345 - i * 0.0032):
                 o.revolucion([(0.0052 - 0.0004 * i, 0), (0.0052 - 0.0004 * i, 0.0020), (0.0040, 0.0024)], "satinado", 10, "#1d2023")
@@ -201,7 +201,7 @@ def frasco_algodon(o):
 @objeto("frasco_cotonetes", "Frasco con cotonetes", "lavabo", medidas=(0.077, 0.077, 0.125), donde="lavabo, tocador", max_tris=860, v=3)
 def frasco_cotonetes(o):
     def d(o):
-        for i in range(17):
+        for i in range(17 if o.fino else 16):
             a, r = i * 2.4, 0.0066 * math.sqrt(i); x, y = r * math.cos(a), r * math.sin(a); h = 0.074 + 0.004 * math.sin(i * 5)
             q = (x * 1.10 + 0.002 * math.sin(i * 7), y * 1.10 + 0.002 * math.cos(i * 4), h)
             o.tubo([(x, y, 0.007), q], 0.0013, "madera_obj", 3, "#d8b98a", tapas=False)

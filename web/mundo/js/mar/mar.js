@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { textura } from '../nucleo/carga.js';
 import { D, alturaXZ } from '../nucleo/datos.js';
+import { GLSL_AZUL } from '../suelo/terreno.js';
 import { SOMBRA_NUBES, GLSL_SOMBRA_NUBES, REFLEJO_NUBES, GLSL_REFLEJO_NUBES } from '../luz/nubes.js';
 
 const TAU = Math.PI * 2;
@@ -100,7 +101,7 @@ vec3 fondoMar(vec3 p, vec3 n, vec3 tx, vec3 nt, float d){
   vec2 uv = vec2(p.x, -p.z);
   float prof = -p.y;
   // Arena de coral: clara, con grano y rizaduras de fondo
-  float tono = 0.55 + 0.9 * dot(tx, vec3(0.3333));
+  float tono = 0.55 + 0.9 * dot(tx, vec3(0.3333)), mo0 = fbm(uv * 0.23 + 2.0);
   float g1 = fbm(uv * 0.03);
   vec3 arena = tono * mix(vec3(0.95, 0.88, 0.74), vec3(0.88, 0.82, 0.70), g1);
   float fz = (uv.x * 0.83 + uv.y * 0.56) * 15.0 + fbm(uv * 0.30) * 12.0;
@@ -110,10 +111,12 @@ vec3 fondoMar(vec3 p, vec3 n, vec3 tx, vec3 nt, float d){
   float m = texture2D(tArr, uv / uLado + 0.5).r;
   m = smoothstep(0.22, 0.62, m + (fbm(uv * 0.11) - 0.5) * 0.55);
   m *= 0.30 + 0.70 * smoothstep(0.38, 0.62, fbm(uv * 0.33 + 5.0));      // entre los corales quedan canales de arena blanca
+  float empina = smoothstep(0.07, 0.20, 1.0 - n.y + (mo0 - 0.47) * 0.10); m = max(m, empina);      // en la pared la arena no se sostiene: roca con costra viva
   float mo = fbm(uv * 1.7);
   vec3 pav = mix(vec3(0.30, 0.27, 0.18), vec3(0.56, 0.47, 0.34), mo) * (0.55 + 0.55 * tono);
   pav = mix(pav, vec3(0.52, 0.30, 0.36) * tono, smoothstep(0.60, 0.72, fbm(uv * 0.9 + 31.0)) * 0.6);     // alga coralina rosada
-  vec3 alb = mix(arena * (0.97 + 0.03 * riz * cerca), pav, m * 0.8);
+  pav *= 1.0 - empina * (0.42 + 0.30 * smoothstep(0.40, 0.60, fbm(vec2(p.y * 0.9, mo0 * 4.0))));
+  vec3 alb = mix(arena * (0.97 + 0.03 * riz * cerca), pav, m * (0.8 + 0.2 * empina));
   // Relieve: grano de la arena y rizaduras (más planas donde hay pavimento)
   float kr = 0.10 * (1.0 - m) * cerca;
   vec3 N = normalize(n + vec3(nt.x * 0.22 + cos(fz) * 0.83 * kr, 0.0, -nt.y * 0.22 - cos(fz) * 0.56 * kr));
@@ -340,10 +343,11 @@ export class Submarino {
       vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */`
         uniform vec3 uCol, uLuzDir, uLuzCol; uniform float uProf; varying vec3 vD;
+        ${GLSL_AZUL}
         void main(){
           vec3 d = normalize(vD);
-          float arriba = pow(max(d.y, 0.0), 1.3), abajo = pow(max(-d.y, 0.0), 0.75);
-          vec3 c = uCol * (1.0 + 0.55 * arriba) * (1.0 - 0.72 * abajo);
+          float arriba = pow(max(d.y, 0.0), 1.3), abajo = azulHondo(d.y);
+          vec3 c = uCol * (1.0 + 0.55 * arriba) * abajo;
           float s = max(dot(d, uLuzDir), 0.0);
           c += min(uLuzCol, vec3(1.2)) * uCol * (pow(s, 5.0) * 0.30 + pow(s, 40.0) * 0.30) * exp(-uProf * 0.06);
           gl_FragColor = vec4(c, 1.0);
@@ -589,6 +593,7 @@ export class Submarino {
         #include <fog_pars_fragment>
         ${GLSL_AGUA}
         ${GLSL_FONDO}
+        ${GLSL_AZUL}
         void main(){
           for (int i = 0; i < 2; i++) if (uPozos[i].z > 0.0 && distance(vW.xz, uPozos[i].xy) + 0.6 * sin(vW.x * 1.3 + vW.z * 0.7) * sin(vW.z * 1.9) < uPozos[i].z) discard;      // los mismos huecos del terreno
           float entra = smoothstep(-0.22, -0.75, vH);            // en la orilla manda la arena del terreno
@@ -600,7 +605,7 @@ export class Submarino {
           gl_FragColor = vec4(traga(fondoMar(p, vN, tx, nt, distance(cameraPosition, vW)), vW), a);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-          #include <fog_fragment>
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor * azulHondo(normalize(vW - cameraPosition).y), 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth));
         }`,
     });
     this.sabana = new THREE.Mesh(g, m);

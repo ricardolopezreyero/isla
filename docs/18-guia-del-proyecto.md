@@ -32,9 +32,13 @@ Las rutas de JavaScript son dentro de `web/mundo/js/`; las de Python, dentro de 
 | Cambiar o agregar un camino | una línea de `caminos` en `data/mundo.json` | `python3 herramientas/mundo.py rehaz` |
 | Saber cómo se llama algo | — | `python3 herramientas/mundo.py lista villa` |
 | Cambiar la forma de la isla | `estudio/geo.py` | `python3 herramientas/mundo.py rehaz` |
+| **Cambiar el relieve** (lomas, barrancas, repisas, lava, dunas; terrazas, canales, cordones y pináculos del mar) | la tabla `AJUSTE` de `estudio/relieve.py`, en metros. Listas: `COLADAS` y `PINACULOS` | `python3 herramientas/mundo.py rehaz` |
+| Cómo se junta el relieve con un edificio o un camino | en `AJUSTE`: `talud`, `terraza`, `camino`, `corte` | `python3 herramientas/mundo.py rehaz` |
+| Un arco de roca bajo el agua | una línea de `ARCOS` en `suelo/capa_rocas.js` | nada |
 
-`rehaz` tarda unos 10 segundos. Avisa si algo quedó encimado, si un camino atraviesa un muro o si una pieza cayó al mar.
-El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto de camino escrito `["lobby", 0, -17.5]` está
+`rehaz` tarda unos 10 segundos (la primera vez después de tocar el relieve o `geo.py`, de 1 a 3 minutos: talla la isla con agua y derrumbes, y lo guarda en `herramientas/.cache`). Avisa si algo quedó encimado, si un camino atraviesa un muro o si una pieza cayó al mar.
+También avisa si algo flota o queda enterrado, si un yate se queda sin agua y si un camino queda muy parado (más de 20 %), ladeado o con escalón.
+El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. El relieve natural se pone al último, entre lo construido: bajo una pieza nunca cambia nada. Un punto de camino escrito `["lobby", 0, -17.5]` está
 **amarrado**: si el lobby se mueve, el camino lo sigue. Un punto `[1200, -45]` es fijo.
 
 ### Edificios, muebles y objetos
@@ -48,6 +52,10 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | Cambiar o agregar un objeto chico | `objetos/familias/` y `objetos/conjuntos/` ([guía](../herramientas/objetos/LEEME.md)) | `python3 herramientas/objetos/fabrica_objetos.py --familia mesa` |
 | **Que algo se pueda usar** (abrir, prender, servir, tocar) | un renglón de `objetos/usos_tabla.js` | `node herramientas/pruebas/usos.cjs <id>` |
 | Cómo se mueve lo que se usa · su sonido · lo que trae adentro | `objetos/usos_obras.js` · `sonido/toques.js` · `objetos/conjuntos/usos.py` | la misma; si cambió lo de adentro, antes `python3 herramientas/objetos/fabrica_objetos.py --familia usos` |
+| **A qué hora prende y apaga el servicio, y quién va** | un renglón de `gente/rutinas.js` | `node herramientas/pruebas/agua_y_luz.cjs` |
+| **Cuánta agua cae, cuánto suena o cuánto vapor hay en cada nivel** | `NIVELES` en `edificios/capa_agua.js` | la misma |
+| La forma de regaderas, lavabos, tarjas y tinas · dónde van sus controles | `regadera()`, `ovalin()`, `tarja()`, `tina()` en `estudio/kit.py` | `$PY herramientas/estudio/fabrica.py <edificios>`, `luz.py` y la misma prueba |
+| **Agregar un apagador** | `apagador(P, x, y, z, …, zona='…')` de `estudio/kit.py`, en el edificio. Si es área común, su `zona` se agrega a su renglón de `gente/rutinas.js` | lo mismo |
 | **Qué hay en un cajón** (o de qué va forrado) | su renglón en `objetos/contenido_cajones.py` | `python3 herramientas/objetos/cajones.py` y `node herramientas/pruebas/usos.cjs cajones` |
 | Una cosa nueva para los cajones | su `@pieza` en `objetos/familias/cajon_*.py`, y nombrarla en el renglón del cajón | `python3 herramientas/objetos/fabrica_objetos.py --familia cajon` y la misma prueba. Si trae etiqueta impresa, además `node herramientas/materiales/ktx2.mjs` (la versión de celular) |
 | **Una puerta** (hoja, marco, bisagras, chapa) | hoja y medidas: `PUERTAS`, `puerta`, `portada` y `corrediza` en `estudio/kit.py`; herrajes: `objetos/familias/puerta.py` (tallas A–D) | `$PY herramientas/objetos/fabrica_objetos.py --familia puerta`, `$PY herramientas/estudio/fabrica.py` con los edificios que la llevan, `luz.py` y `node herramientas/pruebas/puertas.cjs` (revisa 5 bisagras, 5 pernos y contra; con `fotos <carpeta>` las retrata) |
@@ -75,6 +83,7 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 |---|---|---|
 | Un material en toda la isla | su receta en `materiales/materiales.js` | nada |
 | Sol, cielo, niebla y tono según la hora | `luz/cielo.js` | nada |
+| **Poner una luz de afuera**, o cambiar cómo son los faroles, velas y antorchas | la lista `luminarias` de su capa, o `K.luminaria` en el edificio; la familia está en `luz/luminarias.js` ([cómo](19-cielo-oscuro.md)) | `node herramientas/pruebas/luces.cjs`: ninguna luz mira al cielo |
 | Las nubes: cuántas, altura, tamaño, velocidad, sombra y cuántas a cada hora | la tabla `NUBES` de `luz/nubes.js` (también se mueven en el panel) | fotos a 7, 13, 18 y 22 h |
 | Las estrellas y la Vía Láctea · cuántas por equipo | `luz/firmamento.js` · el renglón `estrellas` de `nucleo/ajustes.js` | fotos a las 22 h desde playa, mirador y mar |
 | La forma de las nubes · cuánto pesan por equipo | `luz/nubes_glsl.js` · el renglón `nubes` de `nucleo/ajustes.js` | `frio.cjs`, y comparar con `?nubes=0` |
@@ -150,7 +159,9 @@ y se queda como lo dejaste durante toda la visita. Es un solo sistema: todo entr
 
 - **Agregar un uso es copiar un renglón** de `usos_tabla.js`: qué objeto, qué dice el aviso, qué obra lo mueve y qué suena. Todas las copias de ese objeto en la isla responden desde ese momento.
 - **No cuesta si nadie usa nada.** Cada cuarto de segundo se pregunta sólo por lo que hay a 3 metros. Al usar algo se saca esa copia de su lote, se arma su pieza suelta (pasa por `estrena`) y se esconde a los 15 metros sin olvidar cómo quedó.
-- **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco.
+- **Prender y apagar** no agrega luces: `mando` le dice a los materiales que brillan cuánto brillar cerca de un punto, y `capa_luces.js` baja o sube ese foco. Las de afuera van por circuito: `mundo.capas.luminarias.pon(zona, 0…1)`, y `null` las devuelve a la hora ([zonas](19-cielo-oscuro.md)).
+- **Lámparas, velas y teles prendidas se recuerdan** (`objetos/usos_memoria.js`), igual que las llaves y los apagadores.
+- Si cambian las medidas de un mueble en `estudio/kit.py`, se cambian también en `objetos/conjuntos/usos.py` y en la `caja` de su renglón.
 
 ### Cortinas, persianas y ventanales
 
@@ -260,6 +271,15 @@ Se ve en `/catalogo/?ver=<id>`, con un control para ir bajando el nivel (`&queda
 | Cómo suena arrancar, morder, pelar y partir | `sonido/toques.js` |
 
 El tiempo es de reloj de verdad: irse lejos o dormir la pestaña no lo detiene. Para probar sin esperar: `mundo.capas.frutales.reloj.adelanta(213)`. La isla sin frutales, para comparar: `?sinfrutales=1`. Lo que arranca un visitante **no lo ven los demás** todavía; quien lo conecte escucha `frutales.al('arrancar', f)` (árbol, fruta y hora) y aplica lo ajeno con `frutales.arranca(árbol, fruta, hora)`.
+### Llaves, apagadores y servicio
+
+- **Un solo lugar se acuerda de todo:** `nucleo/estados.js`. Cada llave, apagador y lámpara tiene un id que no cambia (`r:suite:0`, `z:lobby:lobby`) y un número. Las capas sólo dibujan lo que ahí dice; por eso sigue igual al alejarse, al volver y al recargar. Se olvida a las 24 horas.
+- **Los botones** son de un solo sistema, `objetos/capa_botones.js`: todos se dibujan en una llamada, y gana el más cercano a donde miras o tocas. Regadera: presión a la izquierda y temperatura a la derecha. Lavabos, tarjas y tina: palanquita caliente a la izquierda, fría a la derecha.
+- **El servicio** (`gente/rutinas.js`) sólo tiene áreas comunes. Si estás cerca, alguien camina y toca la placa (`gente/capa_rondas.js`); si no, el resultado sale de una cuenta y no se mueve nadie. Lo que alguien pica a mano se respeta hasta el siguiente paso de esa zona. Cuartos, villas y camarotes no están en la tabla: nadie los toca.
+- **Otro nivel u otra clase de llave:** el número más grande que puede guardar está en `nucleo/clases_estado.js`; lo leen el mundo y el servidor.
+- **Entre visitantes** (apagado de fábrica): `src/estados.js` y la tabla de `migraciones/0003_estados.sql`. Para prenderlo: aplicar la migración en la base y poner `"ESTADOS": "1"` en `wrangler.jsonc`. Con `"0"`, cada quien guarda lo suyo en su aparato. La hora de la isla es de cada visitante y no se comparte: una llave o una lámpara vale a cualquier hora; el apagador de un área común viaja con el paso de su rutina y sólo se aplica a quien va en ese mismo paso.
+
+---
 
 ## 3. Probar valores en vivo: el panel
 
@@ -311,6 +331,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se ve igual o mejor? | `ISLA_GPU=1 GENTE=0 node herramientas/pruebas/fotos.cjs <carpeta>` antes y después; `HORA=21` para la noche |
 | ¿Se movió algo que no debía? | `node herramientas/pruebas/vecindad.cjs` · `huella.cjs antes.json` y `huella.cjs despues.json antes.json` |
 | ¿Las mariposas, las aves y los búhos hacen lo suyo? (secciones, 15:33, noche) | `node herramientas/pruebas/fauna.cjs baja` |
+| ¿Alguna luz de afuera mira al cielo o no tiene tapa? | `luces.cjs` |
 | ¿Algo congela la imagen por entrar sin prepararse? | `frio.cjs alta` |
 | ¿Abre aunque el internet falle? | `red.cjs baja` |
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
@@ -326,6 +347,8 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se puede usar todo lo que dice la tabla? | `usos.cjs` (no dibuja; `usos.cjs piano,velas` prueba sólo ésos) |
 | ¿Las bebidas se toman, bajan, se acaban y alguien las recoge? | `bebidas.cjs` (`baja`, `media` o `alta`) |
 | ¿Cada techo tiene lo suyo, cada tubo llega y se entra caminando a los cuartos de máquinas? | `servicios.cjs` (`servicios.cjs datos`: 1 segundo, sin abrir el mundo) |
+| ¿Llaves, apagadores, lámparas y rondas del servicio hacen lo suyo y se quedan como los dejaron? | `agua_y_luz.cjs` (no dibuja) |
+| ¿El servidor guarda sólo estados que existen? | `node herramientas/pruebas/estados.mjs` (1 segundo, sin red) |
 | ¿Los números de la portada son los de hoy? | `node herramientas/censo.cjs revisa` |
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
@@ -369,7 +392,7 @@ data/servicios.json        máquinas y tubos de cada edificio. Lo escribe servic
 web/mundo/js/
   main.js · capas.js         arranque y lista de capas
   nucleo/                    contrato de capas, carga, lotes, choques, jugador, lugares, ajustes, sorteo
-  luz/                       sol y cielo, sombras, luz horneada, cámara, espejos
+  luz/                       sol y cielo, sombras, luz horneada, luminarias, cámara, espejos
   suelo/ mar/ naturaleza/    terreno, caminos, playa, rocas · mar y arrecife (115 especies en mar/especies.js) · plantas, pasto, animales
   edificios/ objetos/        edificios, casas del árbol, agua y brisa · objetos chicos y arte
   gente/ sonido/ interfaz/   personas y pláticas · sonido espacial · botones y fichas

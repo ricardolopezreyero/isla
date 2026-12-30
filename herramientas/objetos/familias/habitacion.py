@@ -621,10 +621,10 @@ def cerradura_tarjeta(o):
     with o.en(0, 0.0236, 0.034, rx=-90):                           # el volcán, en su medalla
         o.revolucion([(0.0100, 0), (0.0096, 0.0010), (0.0084, 0.0006), (0, 0.0006)], "laton", 8)
         if o.fino:
-            o.malla([(-0.0052, 0.0030, 0.0009), (-0.0012, -0.0044, 0.0011), (0.0012, -0.0044, 0.0011), (0.0052, 0.0030, 0.0009)], [(0, 1, 2), (0, 2, 3)], "mate", "#6a4c22", 180)
+            o.malla([(-0.0052, 0.0030, 0.0009), (-0.0012, -0.0044, 0.0011), (0.0012, -0.0044, 0.0011), (0.0052, 0.0030, 0.0009)], [(0, 1, 2), (0, 2, 3)], "negro", None, 180)
     if o.fino:                                                     # la llave de emergencia: tapita abajo, con su ranura
         with o.en(0, 0.0236, 0.0165, rx=-90):
-            o.revolucion([(0.0042, 0), (0.0040, 0.0006), (0, 0.0007)], "negro", 14); o.caja(0.0050, 0.0008, 0.0009, "mate", "#050505")
+            o.revolucion([(0.0042, 0), (0.0040, 0.0006), (0, 0.0007)], "negro", 14); o.caja(0.0050, 0.0008, 0.0009, "negro")
 
 
 @objeto("mirilla", "Mirilla de latón", "puerta", medidas=(0.026, 0.008, 0.026), donde="a la altura de los ojos, por los dos lados", max_tris=180, v=3)
@@ -635,7 +635,7 @@ def mirilla(o):
             anillo(o, 0.0100, 0.0004, "laton", "#8a6a34", n=20, lados=3, z=0.0062)
             for s in (-1, 1):                                      # las dos muescas para apretarla con moneda
                 with o.en(s * 0.0078, 0, 0.00765):
-                    o.caja(0.0015, 0.0010, 0.0004, "mate", "#4a3618")
+                    o.caja(0.0015, 0.0010, 0.0004, "negro")
 
 
 @objeto("tope_puerta", "Tope de puerta", "puerta", medidas=(0.044, 0.044, 0.036), donde="en el piso, tras la puerta", max_tris=260, v=3)
@@ -728,7 +728,7 @@ def perchero_pared(o):
         for i in range(5):                                         # dos tornillos de cabeza ranurada por gancho
             for z in (0.0815, 0.1025):
                 with o.en(-0.32 + i * 0.16, 0.0262 - 0.0002, z, rx=-90, rz=0):
-                    o.revolucion([(0.0024, 0), (0.0020, 0.0008), (0, 0.0010)], "laton", 8); o.caja(0.0036, 0.0005, 0.0012, "mate", "#5e431c")
+                    o.revolucion([(0.0024, 0), (0.0020, 0.0008), (0, 0.0010)], "laton", 8); o.caja(0.0036, 0.0005, 0.0012, "satinado", "#5e431c")
         for z in (0.0345, 0.1355):                                 # filete rebajado a lo largo de la tabla
             with o.en(0, 0.0238, z):
                 o.caja(0.770, 0.0004, 0.0012, "madera_obj", mezcla("nogal", "#000000", 0.45))
@@ -892,7 +892,7 @@ def maleta_cuero(o):
         for s in (-1, 1):                                          # hoyos de la correa y su punta
             for k in range(4):
                 with o.en(s * w * 0.25, d / 2 + 0.0031, h * 0.60 - 0.062 - k * 0.022, rx=-90):
-                    o.revolucion([(0.0019, 0), (0.0018, 0.0002), (0, 0.0002)], "mate", 8, "#1c120b")
+                    o.revolucion([(0.0019, 0), (0.0018, 0.0002), (0, 0.0002)], "cuero", 8, "#1c120b")
         equipaje(o, -0.036, 0.0, h + 0.0225, 24, mezcla(CUERO, "#c98a52", 0.5), acuesta=74)
 
 

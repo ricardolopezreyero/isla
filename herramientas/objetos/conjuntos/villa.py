@@ -212,8 +212,10 @@ def villa_cocina_cafe(c, var):
         _p(c, "canasta_huevos", 0.52, 0.24, 0)
 
 
-@conjunto("villa_cocina_tarja", "Tarja con llave, jabón, escurridor y hierbas", variantes="ABC", radio=17, donde="tarja de la cocina; origen en el muro, al centro de la tarja")
+@conjunto("villa_cocina_tarja", "Tarja con llave, jabón, escurridor y hierbas", variantes="ABCD", radio=17, donde="tarja de la cocina; origen en el muro, al centro de la tarja")
 def villa_cocina_tarja(c, var):
+    if var == "D":                                              # la tarja ya trae su caño (kit.tarja_bar): sólo lo de alrededor
+        _p(c, "jabon_platos", 0.42, 0.14, 0); _p(c, "escurridor", -0.62, 0.27, 0); return
     _p(c, "llave_cocina", 0, 0.09, 0)
     _p(c, "jabon_platos", 0.32, 0.14, 0)
     if var != "B":

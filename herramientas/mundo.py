@@ -16,6 +16,7 @@ import numpy as np
 RAIZ = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(RAIZ / "herramientas/estudio"), str(RAIZ / "herramientas/arte")]
 import geo                                                                   # noqa: E402
+import relieve                                                               # noqa: E402
 import plano as PL                                                           # noqa: E402
 
 _RLR = "Ricardo López Reyero"
@@ -66,7 +67,7 @@ def revisa(m=None, T=None):
             n = int((np.linalg.norm(O[:, None] - (a + s[..., None] * d), axis=-1).min(1) < v["ancho"] / 2 - HOLGURA).sum())
             if n > 6:
                 mal.append(f"camino «{v['nombre']}» atraviesa {p['id']} ({n / 16:.1f} m² de muro o mueble en medio)")
-    return mal
+    return mal + relieve.apoyo(T, P, C, c, PL.CALADO)      # nada flota ni queda enterrado, y los caminos se pueden caminar
 
 
 def mueve(quien, de, dn, giro=0.0):

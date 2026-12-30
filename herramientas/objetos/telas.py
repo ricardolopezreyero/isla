@@ -447,7 +447,7 @@ class Prenda:
                     Q += [a, (a + b) / 2 + [0, 0, 0.0035 + 0.22 * y], b]
                 T = _malla_rejilla(k, 3); o.malla(np.array(Q), T if s < 0 else T[:, [0, 2, 1]], mat, c, 180)
                 if o.fino:
-                    pespunte(o, [q + [0, 0.0006, 0.0010] for q in Q[0::3]], mezcla(c, "#5a5040", 0.25), r=0.0005, paso=0.0055)
+                    pespunte(o, [q + [0, 0.0006, 0.0010] for q in Q[0::3]], mezcla(c, "#5a5040", 0.25), r=0.0005, paso=0.0055, mat=mat)
         if not o.ligero:                                           # dobladillo: la tela da la vuelta hacia adentro
             fin = np.array(P[-n:]); cen = np.array([0, 0, 0.0]); ad = fin * np.array([0.965, 0.80, 1.0]) + np.array([0, 0, 0.018])
             o.malla(np.vstack([fin, ad]), _malla_rejilla(2, n), mat, mezcla(c, "#2a241c", 0.30), 180)

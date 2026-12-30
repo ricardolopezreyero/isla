@@ -14,11 +14,13 @@ import { Colisiones } from './nucleo/colisiones.js';
 import { CAPAS } from './capas.js';
 import { montaUI } from './interfaz/ui.js';
 import { estados } from './nucleo/estados.js';
+import { comparte } from './nucleo/compartido.js';
 import { LUGARES } from './nucleo/lugares.js';
 import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
 import { instalaSombraNubes } from './luz/nubes.js';
+import { instalaCopas } from './luz/luminarias.js';
 import { preparaCarga, estrena, texturasListas, abreTelon } from './nucleo/carga.js';
 import { Horneada } from './luz/horneada.js';
 import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
@@ -77,7 +79,7 @@ function colocaCaminante({ capas, jugador, camara }) {
 async function inicia() {
   avance('Leyendo el plano de la isla…', 0.05);
   await cargaDatos();
-  instalaTono(); if (calidad.nubes) instalaSombraNubes(); if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
+  instalaTono(); if (calidad.nubes) instalaSombraNubes(); if (!q.has('sintechos')) instalaTechos(); if (!q.has('sincopas')) instalaCopas();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const conRevelado = calidad.revelado && !q.has('sinrevelado'), renderer = creaRenderer(conRevelado), lienzo = renderer.domElement;
   const raiz = new THREE.Scene(), camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 60000);
@@ -152,7 +154,7 @@ async function inicia() {
   avance('Listo', 1); document.body.classList.add('listo'); window.__listo = true; adelantaResto();
 
   // Segunda tanda, ya caminando: cada capa se arma escondida, compila y aparece
-  await montaCapas(montador, true); colisiones.construye(); window.__completo = true; sueltaAdelanto();
+  await montaCapas(montador, true); colisiones.construye(); window.__completo = true; sueltaAdelanto(); comparte(mundo);
   if (q.has('panel')) import('./desarrollo/panel.js').then(m => m.montaPanel(mundo)).catch(err => console.error('[panel]', err));
 }
 

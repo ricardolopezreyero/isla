@@ -184,9 +184,10 @@ export function montaUI(mundo) {
   const teclea = tactil ? '' : '<kbd>E</kbd>';
   const lienzo = mundo.renderer.domElement;
   lienzo.addEventListener('mousedown', e => {
+    if (jugador.desvia) return;                                                                                   // trae algo en la mano y lo está girando
     if (!document.pointerLockElement) { if (!tactil && mundo.capas.botones?.toca(e.clientX, e.clientY)) esperaI = 0; return; }      // con el ratón suelto se pica directo sobre el botón
     if (mundo.capas.botones?.cerca.length) buscaInteraccion();                                                     // picando rápido, que cuente a dónde miras AHORA
-    if (!jugador.desvia && (actual || mundo.capas.yo?.sentado)) usa();
+    if (actual || mundo.capas.yo?.sentado) usa();
   });
   // Con el dedo: un toque corto y quieto encima de un botón lo pica (arrastrar sigue siendo caminar o mirar)
   const dedos = new Map();

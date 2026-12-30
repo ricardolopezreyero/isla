@@ -69,6 +69,12 @@ export const adelantaResto = () => lista && adelantaEstos(lista.archivos.filter(
 /** Con todo puesto, lo adelantado que nadie usó se suelta. */
 export const sueltaAdelanto = () => { guardado.clear(); leidos.clear(); lista = null; };
 
+/** Preguntarle algo a nuestro servidor (/api/…): una sola vez, con prisa y sin insistir. Devuelve su respuesta o null: la isla nunca depende de esto. */
+export async function apiDe(ruta, cuerpo = null, tope = 6000) {
+  const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), tope);
+  try { const r = await real(ruta, { signal: corte.signal, ...(cuerpo ? { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : {}) }); return r.ok || r.status === 429 ? await r.json() : null; } catch { return null; } finally { clearTimeout(reloj); }
+}
+
 export async function imagenDe(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
   const img = new Image(), dir = URL.createObjectURL(await r.blob()); img.src = dir;

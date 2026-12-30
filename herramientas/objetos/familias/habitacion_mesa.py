@@ -553,7 +553,7 @@ def control_tele(o):
                     with o.en(0, 0, 0.00115):
                         o.lamina(0.0070, 0.0112, IMP, uv=(u0 + du * (j + 0.5 - 0.32), v0 + dv * (f + 0.5 - 0.32), u0 + du * (j + 0.5 + 0.32), v0 + dv * (f + 0.5 + 0.32)))
         with o.en(0, 0.0845, 0.0104, rx=-90):                      # ojo infrarrojo
-            o.extrusion(rect_redondo(0.012, 0.0032, 0.0015, 3), 0.0044, "vidrio_oscuro")
+            o.extrusion(rect_redondo(0.012, 0.0032, 0.0015, 3), 0.0044, "satinado", "#1a0a0c")
         with o.en(0.0120, 0.0735, 0.0142):
             o.cilindro(0.0011, 0.0003, "satinado", 9, "#c4503a")
 

@@ -25,7 +25,7 @@ async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil
   const nav = await lanza();
   const ctx = await nav.newContext({ viewport: { width: ancho, height: alto }, deviceScaleFactor: escala, isMobile: movil, hasTouch: movil }), pagina = await ctx.newPage(), errores = [];
   pagina.on('pageerror', e => errores.push(String(e).slice(0, 300)));
-  pagina.on('console', m => { if (m.type() === 'error' && !/favicon|api\//.test(m.text() + m.location().url)) errores.push(m.text().slice(0, 300)); });
+  pagina.on('console', m => { if (m.type() === 'error' && !/favicon|api\//.test(m.text() + m.location().url)) errores.push((m.text() + (/Failed to load/.test(m.text()) ? ' ' + m.location().url : '')).slice(0, 300)); });
   if (antes) await antes(pagina, ctx);
   const t0 = Date.now();
   await pagina.goto(`${base}/mundo/?ui=0&${consulta}`);
