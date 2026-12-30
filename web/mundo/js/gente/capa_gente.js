@@ -194,9 +194,9 @@ export async function monta(mundo) {
     } else if (p.tipo === 'mirador') {
       enPieza(p, 2.3, 0.4, -40, 'jardin', /guía/, 0.4);
     } else if (p.tipo === 'staff' && !baja) {                                                        // la trastienda: cocina, lavandería y taller
-      enPieza(p, -3, 9, 0, 'cocina', /cociner|pasteler|steward/, null); enPieza(p, 2.5, 9.6, 30, 'pisos', /lavander/, null); if (casas++ < 3) enPieza(p, 5, 8.4, -20, 'mantenimiento', /técnic/, null);
-    } else if (p.tipo === 'patio_servicio' && !baja) {                                                 // los otros tres técnicos, trabajando: revisa el tablero, oye los enfriadores, lee la presión
-      enPieza(p, 19.9, -11.9, 180, 'mantenimiento', /técnic/, 0.3); enPieza(p, 4.6, -6.6, 180, 'mantenimiento', /técnic/, 0.3); enPieza(p, -9.4, -8.6, 180, 'mantenimiento', /técnic/, 0.3);
+      enPieza(p, -3, 9, 0, 'cocina', /cociner|pasteler|steward/, null); enPieza(p, 2.5, 9.6, 30, 'pisos', /lavander/, null); if (casas++ < 3) enPieza(p, 5, 8.4, -20, 'mantenimiento', /técnica/, null);
+    } else if (p.tipo === 'patio_servicio' && !baja) {                                                 // los otros tres técnicos, trabajando: revisa el tablero, oye los enfriadores, lee la presión (de camisa y pantalón: el uniforme de ellas es de vestido)
+      enPieza(p, 19.9, -11.9, 180, 'mantenimiento', /técnico/, 0.3); enPieza(p, 4.6, -6.6, 180, 'mantenimiento', /técnico/, 0.3); enPieza(p, -9.4, -8.6, 180, 'mantenimiento', /técnico/, 0.3);
     }
   }
   // meseros entre las mesas: en el pasillo que queda entre dos mesas vecinas
