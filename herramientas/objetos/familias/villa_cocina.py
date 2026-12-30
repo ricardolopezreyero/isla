@@ -264,7 +264,7 @@ def canasta_huevos(o):
         _cuerpo(o, [(0.105, 0.06), (0.078, 0.005), (0, 0.004)], "mimbre", 16, "#7a5c36")
     else: _cuerpo(o, [(0.072, 0), (0.086, 0.006), (0.108, 0.048), (0.115, 0.076), (0.114, 0.083), (0.108, 0.082), (0.095, 0.04), (0.06, 0.02)], "mimbre", 16, "#a5814f")
     for i in range(26 if o.fino else 5):                                                # paja
-        a = i * 2.39996; r = 0.085 * math.sqrt((i + 0.5) / (26 if o.fino else 5))
+        a = i * 2.39996; r = 0.058 * math.sqrt((i + 0.5) / (26 if o.fino else 5))
         with o.en(r * math.cos(a), r * math.sin(a), 0.026 + 0.004 * (i % 3), rz=i * 71): F.hilo(o, [(-0.035, 0, 0), (-0.01, 0.008, 0.009), (0.012, -0.004, 0.006), (0.034, 0.004, 0.001)], 0.0013 if o.fino else 0.0034, "mate", 3, ("#d6bd84", "#c4a868")[i % 2], 1, tapas=False)
     for i in range(8):
         a = i * 0.898 if i else 0; q = 1.0 if i else 0

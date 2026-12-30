@@ -343,7 +343,8 @@ def _elote(o, largo, r, asado=False, k=0):
         if o.fino: q *= 0.93 + 0.11 * abs(math.sin(a * 7)) ** 0.7 * abs(math.sin(v * PI * 19.5)) ** 0.7
         return (q * math.cos(a), -largo / 2 + largo * v, q * math.sin(a))
     tono = lambda u, v: mezcla(mezcla("#e0b850", "#efd080", F.azar(int(u * 14), int(v * 19.5))), "#3a200e", (0.85 if F.azar(int(u * 14) + k, int(v * 19.5)) > 0.70 else 0.12) if asado and o.fino else 0.30 * (int(u * 7) % 2) if asado else 0)
-    F.tela(o, f, np.linspace(0, 1, 43 if o.fino else 9), np.linspace(0, 1, 40) if o.fino else (0, 0.25, 0.75, 1), "comida_brillo", tono, voltea=True)
+    surco = lambda u, v: mezcla(tono(u, v), "#7a5220", 0.55 * (1 - abs(math.sin(2 * PI * u * 7)) ** 0.5 * abs(math.sin(v * PI * 19.5)) ** 0.5)) if o.fino else tono(u, v)      # entre grano y grano se hace sombra
+    F.tela(o, f, np.linspace(0, 1, 57 if o.fino else 9), np.linspace(0, 1, 40) if o.fino else (0, 0.25, 0.75, 1), "comida_brillo", surco, voltea=True)
 
 
 @asa("parrillada", "Parrilla con carne, camarones, elotes y nopales", "sobre la rejilla del asador", 1290, None)
@@ -519,7 +520,7 @@ def farol_mimbre(o):
             for j in range(k):
                 z = z0 + j * 0.0062; m = n * 2; o.tubo([((r(z) + 0.0036 * (1 if (i // 2 + j) % 2 else -1)) * math.cos(2 * PI * (i + 0.5) / m), (r(z) + 0.0036 * (1 if (i // 2 + j) % 2 else -1)) * math.sin(2 * PI * (i + 0.5) / m), z) for i in range(m)], 0.0031, "mimbre", 3, ("#a9854e", "#8f6c3e")[j % 2], cerrado=True)
     else:
-        for z, h in ((0.018, 0.026), (0.150, 0.022), (0.284, 0.026)): F.torno(o, [(r(z) + 0.0055, z), (r(z + h) + 0.0055, z + h)], "mimbre", 14, "#9c7946"); F.tela(o, lambda u, v: ((r(z) - 0.004) * math.cos(-2 * PI * u), (r(z) - 0.004) * math.sin(-2 * PI * u), z + h * v), np.linspace(0, 1, 11), (0, 1), "mimbre", "#6a4c2a")
+        for z, h in ((0.018, 0.026), (0.150, 0.022), (0.284, 0.026)): F.torno(o, [(r(z) + 0.0055, z), (r(z + h) + 0.0055, z + h)], "mimbre", 12, "#9c7946"); F.tela(o, lambda u, v: ((r(z) - 0.004) * math.cos(-2 * PI * u), (r(z) - 0.004) * math.sin(-2 * PI * u), z + h * v), np.linspace(0, 1, 11), (0, 1), "mimbre", "#6a4c2a")
     with o.en(0, 0, 0.015): F.torno(o, [(0.040, 0), (0.0415, 0.002), (0.0415, 0.103), (0.0390, 0.107), (0.0300, 0.1035), (0.0120, 0.1010), (0, 0.1005)] if o.fino else [(0.0415, 0), (0.0415, 0.106), (0.0300, 0.1035), (0, 0.1005)], "cera", 12 if o.fino else 9, "#efe5cf")
     _llama(o, 0.125, 0.035)
     if o.fino: o.tubo([(0, 0, 0.114), (0.0008, 0, 0.122), (0.0004, 0, 0.128)], 0.0011, "cera", 4, "#2a2018")

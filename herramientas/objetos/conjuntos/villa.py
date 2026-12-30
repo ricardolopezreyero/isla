@@ -7,14 +7,57 @@
 # de piso → origen en el piso; cuadros → origen en el muro, al CENTRO del cuadro.
 import math
 
-from lib import OBJETOS, conjunto
+from lib import OBJETOS, conjunto, mezcla
+from familias import villa_forma as F
 
 _RLR = "Ricardo López Reyero"
 
 
+SUELTAS = {"limonada", "mojito", "paloma", "margarita", "negroni", "old_fashioned", "vaso_old", "vaso_alto", "copa_tinto_servida", "copa_blanco_servida", "copa_rosado_servida", "cerveza_servida", "jarron_gres",
+           "cuenco_llaves", "platos_gres", "vasos_villa", "sifon", "utensilios_jarra", "difusor_varitas", "frutero_citricos", "botanero", "coctelera", "jigger", "cubilete", "salero", "pimentero"}
+
+
 def _p(c, id_, *a, **k):
-    """Pone un objeto; los de la familia villa se piden sin su prefijo."""
+    """Pone un objeto; los de la familia villa se piden sin su prefijo. Lo que se deja a mano (vasos, frascos, copas) nunca queda igual de derecho dos veces."""
+    if id_ in SUELTAS and "rz" not in k: k["rz"] = 46 * (F.azar(round(97 * a[0] + 31 * a[1], 3), len(id_)) - 0.5)
     c.pon("villa_" + id_ if "villa_" + id_ in OBJETOS else id_, *a, **k)
+
+
+def _de(c, *mats):
+    """El primero de esos materiales que el conjunto ya usa: así un detalle chico no agrega ni una llamada de dibujo."""
+    return next((m for m in mats if m in c.partes), None)
+
+
+def _caidos(c, x, y, z, n, color, largo=0.026, radio=0.09, k=0):
+    """Pétalos que se soltaron del arreglo y nadie ha recogido."""
+    m = _de(c, "mate", "comida", "seda", "textil")
+    for i in range(n if m else 0):
+        a, r = i * 2.39996 + k, radio * math.sqrt((i + 0.6) / n); t = largo * (0.8 + 0.4 * F.azar(i, k)); cc = mezcla(color, "#ffffff", 0.25 * F.azar(i, k + 1))
+        with c.en(x + r * math.cos(a), y + r * math.sin(a), z + 0.0012, rz=math.degrees(a) * 1.7):
+            f = lambda u, v: ((u - 0.5) * t * 0.72 * math.sin(math.pi * (0.12 + 0.80 * v)) ** 0.7, (v - 0.5) * t, t * (0.16 * (2 * u - 1) ** 2 + 0.20 * (2 * v - 1) ** 2))
+            F.tela(c, f, (0, 0.25, 0.5, 0.75, 1) if c.fino else (0, 1), (0, 0.2, 0.5, 0.8, 1) if c.fino else (0, 0.55, 1), m, cc)
+
+
+def _migas(c, x, y, z, n, color, radio=0.07, tam=0.0026, k=0, mats=("comida",)):
+    """Migas, granos o sal que se cayeron. Sólo de cerca: a tres pasos no se verían."""
+    m = _de(c, *mats)
+    for i in range(n if c.fino and m else 0):
+        a, r = i * 2.39996 + k, radio * F.azar(i, k) ** 0.7; s = tam * (0.6 + 0.8 * F.azar(i, k + 2))
+        with c.en(x + r * math.cos(a), y + r * 0.7 * math.sin(a), z, rz=i * 53): c.esfera(s, m, 6, 4, mezcla(color, "#3a2414", 0.35 * F.azar(i, k + 3)), z=s * 0.55, sz=0.7)
+
+
+def _gotas(c, x, y, z, n, radio=0.10, k=0):
+    """Gotas que escurrieron del hielo."""
+    m = _de(c, "cristal", "vidrio_color")
+    for i in range(n if c.fino and m else 0):
+        a, r = i * 2.39996 + k, radio * (0.35 + 0.65 * F.azar(i, k)); s = 0.0022 + 0.0038 * F.azar(i, k + 1) ** 2
+        with c.en(x + r * math.cos(a), y + r * math.sin(a), z): F.torno(c, [(s, 0), (s * 0.82, s * 0.30), (s * 0.45, s * 0.46), (0, s * 0.5)], m, 9)
+
+
+def _corcho(c, x, y, z, rz, vino="#6a2436"):
+    """El corcho, acostado y manchado de un lado."""
+    m = _de(c, "mate", "madera_obj", "comida", "papel") or "mate"
+    with c.en(x, y, z + 0.0115, rz=rz, rx=90): F.torno(c, [(0.0104, -0.022), (0.0116, -0.020), (0.0114, 0.0), (0.0116, 0.021), (0.0106, 0.0225), (0, 0.0225)] if c.fino else [(0.0114, -0.0225), (0.0114, 0.0225), (0, 0.0225)], m, 9 if c.fino else 6, ["#c9a77a"] * 4 + [vino, vino] if c.fino else ["#c9a77a", "#c9a77a", vino])
 
 
 # ── Recibidor ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -26,6 +69,7 @@ def villa_recibidor(c, var):
     _p(c, "vela_tres_mechas", 0.38, 0.18, 0)
     _p(c, "caracola" if var != "C" else "geoda", 0.41, -0.10, 0, rz=60)
     _p(c, "libros_mesa_dos", -0.22, 0.38, 0, rz=70)
+    if var != "C": _caidos(c, 0.20, -0.17, 0, 4, "#f2e7ea" if var == "B" else "#d9663c", 0.030, 0.08, 1)
 
 
 @conjunto("villa_consola_entrada", "Consola del recibidor con bebidas de bienvenida", variantes="ABC", radio=16, donde="consola de 1.5 m junto a la puerta")
@@ -36,6 +80,7 @@ def villa_consola_entrada(c, var):
         _p(c, d, 0.13 + 0.03 * i, 0.12 + i * 0.13, 0.012)
     _p(c, "tarjeta_bienvenida", 0.43, 0.24, 0, rz=-14)
     _p(c, "tableta_casa", -0.60, 0.2, 0, rz=12)
+    _gotas(c, 0.15, 0.19, 0.012, 7, 0.07)
     _p(c, "jarron_gres" if var == "C" else "difusor_varitas", 0.62, 0.14, 0)
 
 
@@ -68,7 +113,7 @@ def villa_sala_mesa(c, var):
     _p(c, "control_tele", 0.54, -0.18, 0, rz=62); _p(c, "control_tele", 0.60, -0.13, 0, rz=70, ligero=True)
     _p(c, "revistas", 0.17, -0.25, 0, rz=-6)
     if var == "A":
-        _p(c, "copa_blanco_servida", -0.04, -0.28, 0); _p(c, "botanero", -0.1, -0.1, 0)
+        _p(c, "servilleta_coctel", -0.04, -0.28, 0, rz=11); _p(c, "copa_blanco_servida", -0.036, -0.284, 0.002); _p(c, "botanero", -0.1, -0.1, 0)
     else:
         _p(c, "cafe_servido", -0.04, -0.30, 0, rz=40)
 
@@ -181,7 +226,7 @@ def villa_juegos(c, var):
     elif var == "B":
         _p(c, "domino", 0, 0, 0); _p(c, "cubilete", 0.28, 0.24, 0); _p(c, "baraja_fichas", -0.27, 0.27, 0, rz=90); _p(c, "margarita", 0.33, -0.25, 0)
     else:
-        _p(c, "backgammon_mesa", 0, 0, 0); _p(c, "torre_bloques", -0.34, 0.3, 0, rz=20); _p(c, "copa_tinto_servida", 0.36, -0.3, 0); _p(c, "baraja_fichas", 0.26, 0.29, 0)
+        _p(c, "backgammon_mesa", 0, 0, 0); _p(c, "torre_bloques", -0.34, 0.3, 0, rz=20); _p(c, "servilleta_coctel", 0.36, -0.3, 0, rz=-17); _p(c, "copa_tinto_servida", 0.363, -0.296, 0.002); _p(c, "baraja_fichas", 0.26, 0.29, 0)
 
 
 # ── Bar de casa ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -193,7 +238,8 @@ def villa_bar(c, var):
     _p(c, "tabla_bar", 0.16, -0.08, 0); _p(c, "coctelera", 0.40, -0.10, 0); _p(c, "jigger", 0.33, -0.04, 0)
     _p(c, "humidor" if var == "C" else "frutero_citricos", 0.56, 0.02, 0, s=0.8 if var == "C" else 0.75, rz=180 if var == "C" else 0)
     _p(c, {"A": "margarita", "B": "negroni", "C": "old_fashioned"}[var], 0.02, 0.17, 0); _p(c, "botanero", -0.1, 0.12, 0)
-    _p(c, "libro_cocteles", 0.28, 0.17, 0, rz=-12); _p(c, "sacacorchos", 0.43, 0.12, 0.0)
+    _p(c, "libro_cocteles", 0.28, 0.17, 0, rz=-12); _p(c, "sacacorchos", 0.43, 0.12, 0.0); _corcho(c, 0.455, 0.055, 0, 34)
+    _gotas(c, 0.02, 0.17, 0, 9, 0.075); _migas(c, -0.1, 0.12, 0, 9, "#c8a468", 0.10, 0.0024, 2, ("comida", "comida_brillo"))
 
 
 @conjunto("villa_vitrina_copas", "Entrepaño de vitrina con copas (1 m)", variantes="AB", radio=15, donde="vitrina del bar, origen al centro del entrepaño")
@@ -210,6 +256,7 @@ def villa_cocina_cafe(c, var):
     _p(c, "tostador" if var != "C" else "bascula_cocina", 0.2, 0.2, 0, rz=-6)
     if var == "A":
         _p(c, "canasta_huevos", 0.52, 0.24, 0)
+    _migas(c, -0.02, 0.34, 0, 7, "#3c2415", 0.05, 0.0042, 3, ("comida", "comida_brillo", "madera_obj")); _migas(c, 0.22, 0.31, 0, 12 if var != "C" else 0, "#c89a5a", 0.09, 0.0018, 5)
 
 
 @conjunto("villa_cocina_tarja", "Tarja con llave, jabón, escurridor y hierbas", variantes="ABC", radio=17, donde="tarja de la cocina; origen en el muro, al centro de la tarja")
@@ -254,10 +301,11 @@ def villa_cocina_isla(c, var):
     _p(c, "frutero_tropical", -0.75 if var != "B" else 0.72, 0.05, 0)
     _p(c, "tabla_quesos" if var != "C" else "tabla_pan", 0.0, 0.06, 0, rz=6)   # la tabla de quesos, viva: se va acabando
     _p(c, "jarra_limonada" if var != "C" else "jarra_talavera", 0.42, 0.16, 0); _p(c, "limonada", 0.56, 0.24, 0); _p(c, "limonada", 0.60, 0.08, 0)
+    _gotas(c, 0.50, 0.15, 0, 12, 0.13); _migas(c, 0.02, -0.10, 0, 12, "#d8b071", 0.12, 0.0022, 4)
     if var == "A":
         _p(c, "recetario", 0.95, -0.12, 0, rz=170); _p(c, "tabla_cortar", 0.35, -0.24, 0)
     elif var == "B":
-        _p(c, "galletas_horno", -0.7, 0.0, 0, rz=12); _p(c, "recetario", -0.1, -0.28, 0, rz=175)
+        _p(c, "galletas_horno", -0.7, 0.0, 0, rz=12); _p(c, "recetario", -0.1, -0.28, 0, rz=175); _p(c, "servilleta_usada", -0.38, 0.12, 0, rz=35); _migas(c, -0.42, 0.02, 0, 10, "#a8713c", 0.08, 0.0026, 6)
     else:
         _p(c, "canasta_verduras", 0.98, -0.05, 0); _p(c, "botella_vino_blanco", -0.3, 0.2, 0); _p(c, "copa_blanco_servida", -0.36, 0.3, 0)
 
@@ -285,7 +333,8 @@ def villa_comedor_centro(c, var):
                 _p(c, "vela_fanal", s * (0.55 + 0.2 * k), 0.03 * (1 - 2 * k), 0.003)
         else:
             _p(c, "velas_pilar", s * 0.55, 0, 0.003, rz=40 * s)
-    _p(c, "salero", 0.98, 0.05, 0.003); _p(c, "pimentero", 0.98, -0.05, 0.003)
+    _p(c, "salero", 0.98, 0.05, 0.003); _p(c, "pimentero", 0.975, -0.045, 0.003)
+    if var != "C": _caidos(c, 0.27, 0.05, 0.003, 3, "#e6c1ae", 0.022, 0.05, 2); _caidos(c, -0.29, -0.04, 0.003, 2, "#c9785c", 0.022, 0.04, 5)
 
 
 @conjunto("villa_menu", "Menú de la noche en su atril", variantes="A", radio=16, donde="cabecera del comedor")
@@ -340,6 +389,7 @@ def villa_cama_desayuno(c, var):
     _p(c, "arreglo_orquideas" if var == "B" else "florero_mesa", 0.08, 0.1, z, s=0.55 if var == "B" else 0.8)
     if var != "C":
         _p(c, "libro_abierto", 0.52, -0.05, 0.004, rz=24)
+    _p(c, "servilleta_doblada", -0.235, -0.05, z, rz=4); _caidos(c, 0.03, 0.10, z, 2, "#f0dcd6", 0.016, 0.03, 4)
 
 
 @conjunto("villa_telescopio", "Telescopio y binoculares en el balcón", variantes="AB", radio=20, donde="balcón de la recámara o azotea, viendo al mar por +Y")

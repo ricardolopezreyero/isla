@@ -4,7 +4,7 @@
 import math
 
 from lib import OBJETOS, conjunto
-from conjuntos.villa import _p
+from conjuntos.villa import _caidos, _corcho, _gotas, _migas, _p
 
 _RLR = "Ricardo López Reyero"
 
@@ -16,6 +16,7 @@ def villa_azotea_mesa(c, var):
     _p(c, "tabla_quesos" if var != "B" else "guacamole", -0.03, 0.08, 0, rz=10, s=0.85)
     _p(c, {"A": "copa_rosado_servida", "B": "margarita", "C": "copa_tinto_servida"}[var], 0.36, 0.16, 0); _p(c, {"A": "copa_rosado_servida", "B": "margarita", "C": "copa_tinto_servida"}[var], 0.3, -0.18, 0)
     _p(c, "bocina_portatil", -0.1, -0.22, 0, rz=12); _p(c, "cerillos", 0.12, -0.24, 0, rz=-20)
+    _migas(c, 0.02, 0.0, 0, 12, "#d8b071", 0.14, 0.0022, 1); _gotas(c, 0.33, 0.0, 0, 6, 0.10)
 
 
 @conjunto("villa_azotea_bar", "Barra de la azotea", variantes="ABC", radio=17, donde="barra de 1.8 m; origen al centro, el cantinero en −Y")
@@ -23,11 +24,12 @@ def villa_azotea_bar(c, var):
     _p(c, "hielera", -0.62, 0.0, 0, s=0.9); _p(c, "botella_" + {"A": "tequila_blanco", "B": "ginebra", "C": "mezcal"}[var], -0.33, 0.06, 0); _p(c, "botella_ron", -0.24, -0.02, 0); _p(c, "botella_licor_naranja", -0.15, 0.08, 0)
     _p(c, "caja_guarniciones", 0.1, -0.12, 0); _p(c, "coctelera", 0.36, -0.08, 0); _p(c, "frutero_citricos", 0.62, 0.0, 0, s=0.85)
     _p(c, {"A": "paloma", "B": "mojito", "C": "negroni"}[var], 0.24, 0.18, 0); _p(c, "botanero", 0.42, 0.17, 0)
+    _gotas(c, 0.24, 0.18, 0, 8, 0.07); _gotas(c, -0.52, 0.12, 0, 9, 0.09, 3)
 
 
 @conjunto("villa_jacuzzi", "Toallas y champaña junto al jacuzzi", variantes="ABC", radio=17, donde="brocal del jacuzzi (55 cm de ancho); +Y hacia afuera del agua")
 def villa_jacuzzi(c, var):
-    _p(c, "champana_hielera", -0.1, 0.02, 0, rz=180 * (var == "B"))
+    _p(c, "champana_hielera", -0.1, 0.02, 0, rz=180 * (var == "B")); _gotas(c, -0.1, 0.02, 0, 12, 0.17)
     if var != "C":
         _p(c, "vela_tres_mechas", 0.42, -0.04, 0)
 
@@ -59,7 +61,7 @@ def villa_planta_exterior(c, var):
 @conjunto("villa_mesita_sol", "Mesita entre camastros", variantes="ABC", radio=18, donde="mesa auxiliar de teca de 46 cm")
 def villa_mesita_sol(c, var):
     _p(c, "bloqueador", -0.1, 0.08, 0, rz=180); _p(c, "lentes_sol", 0.1, -0.09, 0, rz=160)
-    _p(c, {"A": "coco_frio", "B": "limonada", "C": "mojito"}[var], 0.09, 0.08, 0)
+    _p(c, {"A": "coco_frio", "B": "limonada", "C": "mojito"}[var], 0.09, 0.08, 0); _gotas(c, 0.09, 0.08, 0, 7, 0.07)
     if var == "B":
         _p(c, "libro_playa", -0.08, -0.1, 0, rz=20)
     elif var == "C":
@@ -120,7 +122,7 @@ def villa_parrilla(c, var):
 def villa_asador_barra(c, var):
     _p(c, "charola_carnes", -0.25, 0.08, 0, rz=8); _p(c, "canasta_elotes" if var != "C" else "molcajete", 0.25, 0.0, 0)
     _p(c, "molinos_sal_pimienta", -0.02, -0.18, 0); _p(c, "aceites", -0.3, -0.2, 0, rz=180)
-    _p(c, "cerveza_servida" if var != "B" else "margarita", 0.5, 0.16, 0)
+    _p(c, "cerveza_servida" if var != "B" else "margarita", 0.5, 0.16, 0); _gotas(c, 0.5, 0.16, 0, 7, 0.07); _migas(c, 0.0, -0.09, 0, 16, "#3a3028", 0.10, 0.0014, 2, ("comida", "comida_brillo"))
 
 
 @conjunto("villa_asador_muro", "Herramientas del asador colgadas", variantes="A", radio=16, donde="muro o canto del asador; origen en los ganchos")
@@ -214,11 +216,11 @@ def villa_mascara(c, var):
 
 @conjunto("villa_vino_mesa", "Mesa de cata de la cava", variantes="A", radio=17, donde="mesa alta junto a la cava; origen al centro")
 def villa_vino_mesa(c, var):
-    _p(c, "botella_vino_tinto", -0.12, 0.05, 0); _p(c, "copa_tinto_servida", 0.06, 0.1, 0); _p(c, "copa_tinto_servida", 0.12, -0.06, 0); _p(c, "tabla_quesos", -0.02, -0.2, 0, s=0.7); _p(c, "sacacorchos", -0.22, -0.05, 0.0)
+    _p(c, "botella_vino_tinto", -0.12, 0.05, 0); _p(c, "copa_tinto_servida", 0.06, 0.1, 0); _p(c, "copa_tinto_servida", 0.12, -0.06, 0); _p(c, "tabla_quesos", -0.02, -0.2, 0, s=0.7); _p(c, "sacacorchos", -0.22, -0.05, 0.0); _corcho(c, -0.20, 0.13, 0, 62)
 
 
 @conjunto("villa_gala_centro", "Centro de la mesa de gala (1.8 m)", variantes="AB", radio=30, esencial=True, donde="mesa de gala de Horizonte; se repite a lo largo (X)")
 def villa_gala_centro(c, var):
-    _p(c, "centro_flores_bajo", 0, 0, 0)
+    _p(c, "centro_flores_bajo", 0, 0, 0); _caidos(c, 0.27, 0.06, 0, 3, "#e6c1ae", 0.022, 0.05, 2)
     for s in (-1, 1):
         _p(c, "candelabro_triple" if var == "A" else "vela_fanal", s * 0.58, 0, 0)

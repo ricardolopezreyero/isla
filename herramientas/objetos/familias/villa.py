@@ -648,13 +648,13 @@ sala = _cosa("sala")
 #  id, nombre, ancho, alto, grueso, color, vivo, tela, bordado (color, renglones), flecos
 COJINES = [
     ("cojin_lino_arena", "Cojín de lino arena con vivo", 0.5, 0.5, 0.18, "#cdbb9e", "#8f7350", "textil", None, None),
-    ("cojin_turquesa", "Cojín turquesa con vivo crudo", 0.45, 0.45, 0.165, "#4a7f83", "#e9e1cf", "textil", None, None),
-    ("cojin_coral", "Cojín coral con vivo crudo", 0.45, 0.45, 0.165, "#b9694f", "#ece2cf", "textil", None, None),
+    ("cojin_turquesa", "Cojín turquesa con vivo crudo", 0.45, 0.45, 0.165, "#567f81", "#e9e1cf", "textil", None, None),
+    ("cojin_coral", "Cojín coral con vivo crudo", 0.45, 0.45, 0.165, "#b07360", "#ece2cf", "textil", None, None),
     ("cojin_bordado", "Cojín bordado a mano", 0.45, 0.45, 0.155, "#ebe3d3", "#33505a", "textil", ("#33505a", 4), None),
     ("cojin_lumbar", "Cojín lumbar con flecos", 0.6, 0.32, 0.14, "#d6c5a6", None, "textil", ("#a8643f", 2), "#a8643f"),
-    ("cojin_piel", "Cojín de piel miel", 0.45, 0.45, 0.145, "#996640", "#5f3f28", "cuero", None, None),
+    ("cojin_piel", "Cojín de piel miel", 0.45, 0.45, 0.145, "#8c6446", "#5a3f2c", "cuero", None, None),
     ("cojin_rizo", "Cojín de rizo marfil", 0.5, 0.5, 0.185, "#ece6d9", None, "rizo", None, None),
-    ("cojin_olivo", "Cojín olivo con vivo", 0.5, 0.5, 0.17, "#7a7f58", "#dfd7c0", "textil", None, None),
+    ("cojin_olivo", "Cojín olivo con vivo", 0.5, 0.5, 0.17, "#82856a", "#dfd7c0", "textil", None, None),
 ]
 
 
@@ -732,7 +732,7 @@ def canasta_mantas(o):
             pf += [(r - 0.004, z + h * 0.02), (r + 0.002, z + h * 0.25), (r + 0.0035, z + h * 0.5), (r + 0.002, z + h * 0.75)]
         pf += [(0.222, 0.354), (0.218, 0.356), (0.212, 0.35), (0.205, 0.1)]; o.revolucion(pf, "mimbre", 18, lambda P: np.stack([mezcla("#bf9f6c", "#8a6a3c", 0.25 + 0.25 * math.sin(math.atan2(p[1], p[0]) * 40 + p[2] * 196)) for p in P]), suave=80)
     else:
-        _cuerpo(o, [(0.196, 0), (0.218, 0.05), (0.24, 0.17), (0.232, 0.30), (0.224, 0.352), (0.218, 0.356), (0.212, 0.35), (0.205, 0.1)], "mimbre", 18, "#b3925e")
+        _cuerpo(o, [(0.196, 0), (0.218, 0.05), (0.24, 0.17), (0.232, 0.30), (0.224, 0.352), (0.218, 0.356), (0.212, 0.35), (0.205, 0.1)], "mimbre", 15, "#b3925e")
     for i, c in enumerate(("#e9e1d1", "#a8643f", "#75898f", "#d2c2a3")):
         with o.en(0.098 * math.cos(i * 1.57 + 0.5), 0.098 * math.sin(i * 1.57 + 0.5), 0.09 + 0.02 * F.azar(i), rx=9 * math.sin(i * 2.2), ry=8 * math.cos(i * 1.7), rz=i * 75):
             with o.en(0, 0, 0.215, ry=90):
@@ -752,7 +752,7 @@ def libros_mesa(o):
 
 @sala("libros_mesa_dos", "Dos libros de arte con portada", "mesa de centro y otomanas", 160, (0.32, 0.26, 0.065))
 def libros_mesa_dos(o):
-    _libro(o, 0.32, 0.26, 0.036, "#c79a5e", k=4)
+    _libro(o, 0.32, 0.26, 0.036, "#b59c78", k=4)
     with o.en(0.0, 0, 0.036, rz=12):
         _libro(o, 0.25, 0.2, 0.028, "#1d4a57", celda="tapa_mar", k=5)
 
@@ -1114,7 +1114,7 @@ def escultura_nudo(o):
     for i in range(m):
         t = 2 * PI * i / m; q = 0.05 + 0.028 * math.cos(3 * t)
         P.append((q * math.cos(2 * t), 0.052 * math.sin(3 * t) * 0.8, 0.0935 + q * math.sin(2 * t))); R.append(0.0148 + 0.0022 * math.cos(3 * t + 0.6))
-    o.tubo(P, R, "madera_obj", 7, "olivo", cerrado=True, suave=180)
+    o.tubo(P, R, "madera_obj", 7, "#c9b69a", cerrado=True, suave=180)
 
 
 # — Plantas de interior con hojas de verdad (sustituyen a las láminas cruzadas cuando se ven de cerca) —

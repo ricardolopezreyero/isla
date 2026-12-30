@@ -556,7 +556,7 @@ def cobija_cine(o):
             return (x, y, g / 2 + s * (g / 2 - 0.001) * (0.3 + 0.7 * e) + (0.0024 * math.sin(x * 23 + y * 15 + i * 2) if s > 0.5 else 0))
         with o.en(0.004 * math.sin(i * 2.2), 0.003 * math.cos(i * 2), z, rz=0.9 * math.sin(i * 2.4)):
             F.tela(o, f, [0, 0.19, 0.375, 0.44, 0.5, 0.56, 0.625, 1] if not o.fino else list(np.linspace(0, 0.375, 14)) + list(np.linspace(0.40, 0.625, 10)) + [1.0], [0, 0.02, 0.05, 0.5, 0.95, 0.98, 1] if not o.fino else [0, 0.006, 0.02, 0.05] + list(np.linspace(0.1, 0.9, 13)) + [0.95, 0.98, 0.994, 1], "textil", mezcla(c, "#000000", 0.05 * (i % 2)))
-            for x in ((0.196,)): o.tubo([(x, y, g * 0.5) for y in (-0.144, 0.0, 0.144)], g * 0.42, "textil", 5, mezcla(c, "#d9b48a", 0.45))
+            for x in ((0.196,)): o.tubo([(x, y, g * 0.5) for y in (-0.144, 0.0, 0.144)], g * 0.36, "textil", 5, mezcla(c, "#d9b48a", 0.22))
         z += g - 0.0015
     with o.en(0.0, 0.118, z + 0.016, rx=90): F.cojin(o, 0.34, 0.24, 0.085, "#c9b594", "#7c3f38", "textil", 0.008, 5, 7)
 
