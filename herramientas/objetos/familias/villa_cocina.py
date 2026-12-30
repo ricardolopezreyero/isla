@@ -12,11 +12,10 @@ _RLR = "Ricardo López Reyero"
 coc = _cosa("cocina de villa")
 
 
-@coc("llave_cocina", "Llave de cocina de cuello alto", "tarja de la cocina", 270, (0.09, 0.24, 0.42))
-def llave_cocina(o):
+@coc("llave_cocina", "Llave de cocina de cuello alto", "tarja de la cocina", 270, (0.052, 0.24, 0.42))
+def llave_cocina(o):                                            # sin manija: se abre con dos palanquitas (web/mundo/js/edificios/capa_agua.js)
     o.cilindro(0.026, 0.05, "laton", 10, bisel=0.004)
     o.tubo(curva([(0, 0, 0.04), (0, 0, 0.3), (0, 0.03, 0.39), (0, 0.1, 0.42), (0, 0.17, 0.39), (0, 0.2, 0.3), (0, 0.2, 0.25)], 2), 0.0115, "laton", 7)
-    o.tubo([(0.02, 0, 0.03), (0.055, 0, 0.045), (0.06, 0.05, 0.075)], 0.006, "laton", 5)
 
 
 @coc("jabon_platos", "Dosificador de jabón y cepillo de cerdas", "junto a la tarja", 340)

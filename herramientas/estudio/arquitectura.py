@@ -906,6 +906,7 @@ def alberca():
         K.conjunto(D, "barra_puesto_playa", -34.22, -4.9 + i * 1.4, z + 1.12, rz=K.PI / 2)
     for i, v in enumerate("CADC"):
         K.conjunto(D, "barra_estacion", -35.08, -4.2 + i * 2.8, z + 1.12, rz=K.PI / 2, var=v)
+    K.tarja_bar(D, -34.80, 2.8, z + 1.12, rz=K.PI / 2)
     for i in range(4):
         K.lampara_colgante(D, -34.8, -4.5 + i * 3.0, z + 3.3, cuelga=1.15, r=0.32, zona="bar_alberca", ancla=(i % 2 == 0))
     K.apagador(D, -36.588, 6.2, z, rz=-K.PI / 2, zona="bar_alberca")
@@ -986,8 +987,9 @@ def restaurante():
     K.puestos_barra(D, 0, -19.5, z + 1.14, 4.93, [math.pi * (i + 0.5) / 9 for i in range(9)])
     for xe, v in ((-3.3, "A"), (-1.1, "C"), (1.1, "B"), (3.3, "D")):
         K.conjunto(D, "barra_estacion", xe, -19.4, z + 1.14, var=v)
-    for xe, v in ((-2.2, "B"), (0.0, "A"), (2.2, "B")):
+    for xe, v in ((-2.2, "B"), (2.2, "B")):
         K.conjunto(D, "barra_exhibidor", xe, -19.4, z + 1.14, var=v)
+    K.tarja_bar(D, 0.0, -19.66, z + 1.14)
     # Servicio: aparadores de meseros, cocina a la vista y pizarras de especiales en las entradas
     K.estacion_meseros(D, -8.0, -19.98, z, var="A"); K.estacion_meseros(D, -11.6, -19.98, z, var="B")
     K.estacion_meseros(D, -14.4, -2.35, z, rz=K.PI, var="B"); K.estacion_meseros(D, 14.4, -2.35, z, rz=K.PI, var="A")
@@ -1290,6 +1292,8 @@ def club_playa():
     for i, v in enumerate("CADCBAC"):
         ae = (i + 0.5) * 2 * K.PI / 7
         K.conjunto(D, "barra_estacion", 2.97 * math.cos(ae), 2.97 * math.sin(ae), z + 1.08, rz=ae + K.PI / 2, var=v)
+    K.tarja_bar(D, 3.22 * math.cos(2 * K.PI / 7), 3.22 * math.sin(2 * K.PI / 7), z + 1.08, rz=2 * K.PI / 7 + K.PI / 2)
+    ar = K.G(160); K.regadera_exterior(D, 8.55 * math.cos(ar), 8.55 * math.sin(ar), z, rz=ar + K.PI / 2)          # para quitarse la sal al volver del mar
     K.conjunto(D, "entrada_restaurante", 6.0 * math.cos(K.G(250)), 6.0 * math.sin(K.G(250)), z, rz=K.G(250) + K.PI / 2 + K.PI)
     for i in range(6):
         a = i * K.PI / 3
