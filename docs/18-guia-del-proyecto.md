@@ -148,6 +148,15 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Quiero… | Toco |
 |---|---|
 | Dónde aparece quien entra, o un lugar del mapa | `nucleo/lugares.js` |
+| La pantalla de carga: sus palabras y cómo se desvanecen | las palabras en `web/mundo/index.html` (`#isla-va`), lo demás en `interfaz/pantalla.js` (los números salen solos del censo) |
+| El vuelo de la primera vez | `interfaz/llegada.js`: `DE` por dónde pasa, `MIRA` a dónde ve |
+| El Muelle de Bienvenida | `herramientas/estudio/llegada.py`, y después `python3 herramientas/estudio/fabrica.py muelle_llegada` |
+| Poner otro mapa gigante | una pieza de tipo `portal` en `data/mundo.json`, y `python3 herramientas/mundo.py rehaz` |
+| Que un mapa lleve a un lugar más | un renglón de `nucleo/lugares.js` (con `al`; si trae `secreto`, no sale en ningún mapa) |
+| Cómo se viaja de un lugar a otro | `interfaz/viaje.js` (`mundo.viaja(punto)`: siempre por ahí, nunca moviendo al jugador a mano) |
+| Volver a donde uno se quedó | `nucleo/sitio.js` (se guarda en el equipo del visitante, no en el servidor) |
+
+**Para verlo otra vez como si fuera la primera:** `?llegada=1`. Con `?sitio=0` no recuerda ni guarda el lugar: así corren las fotos y las pruebas.
 | Botones, fichas y textos en pantalla | `interfaz/ui.js` y `web/mundo/mundo.css` |
 | Teclas | `nucleo/jugador.js` |
 | Que pese menos o se vea mejor por equipo | una celda de `nucleo/ajustes.js` |
@@ -334,6 +343,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Alguna luz de afuera mira al cielo o no tiene tapa? | `luces.cjs` |
 | ¿Algo congela la imagen por entrar sin prepararse? | `frio.cjs alta` |
 | ¿La primera visita abre pronto y después aparece todo? | `telon.cjs baja` (la tanda que espera la decide `estrenaPorPartes`, en `nucleo/carga.js`) |
+| ¿Se llega, los mapas llevan a donde dicen (y nadie cae al agua) y se vuelve al mismo punto? | `llegada.cjs baja` |
 | ¿Abre aunque el internet falle? | `red.cjs baja` |
 | ¿Corre fluido? | `mide.cjs alta` · `mide.cjs baja movil` |
 | ¿Cuánto cuesta una sola cosa? | `compara.cjs sombras` (o el nombre de una capa) |

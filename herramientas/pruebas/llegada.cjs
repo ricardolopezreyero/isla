@@ -33,7 +33,7 @@ const di = (si, que) => { if (!si) mal.push(que); };
   // Volver al mismo punto: a pie en una terraza, y volando
   for (const caso of ['pie', 'vuela']) {
     await p.evaluate(caso => { const j = mundo.jugador, q = mundo.capas.portales.lugares.find(l => l.l.id === 'restaurante').l.punto(); j.libre = false; j.coloca(q.e, q.n, 77, undefined, q.alto); if (caso === 'vuela') { j.libre = true; j.pos.y += 40; } j.incl = -0.2; }, caso);
-    await p.waitForTimeout(3600); const antes = await donde(); await p.goto(p.url().replace('llegada=1', 'x=1')); await p.waitForFunction('window.__completo || window.__error', null, { timeout: tope }); const luego = await donde();
+    await p.waitForTimeout(3600); const antes = await donde(); await p.goto(p.url().replace('llegada=1', 'x=1'), { timeout: tope }); await p.waitForFunction('window.__completo || window.__error', null, { timeout: tope }); const luego = await donde();
     di(Math.hypot(antes.e - luego.e, antes.n - luego.n) < 0.4 && Math.abs(antes.h - luego.h) < 0.35, `${caso}: al volver no sigue en su lugar (${JSON.stringify([antes, luego])})`); di(Math.abs(antes.rumbo - luego.rumbo) < 1 && Math.abs(antes.incl - luego.incl) < 1.5, `${caso}: al volver ve hacia otro lado`);
     di(await p.evaluate(() => !mundo.entrada && document.querySelector('.ayuda').classList.contains('oculto')), `${caso}: quien vuelve no debe ver otra vez la bienvenida`);
   }

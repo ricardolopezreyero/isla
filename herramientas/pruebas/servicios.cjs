@@ -7,7 +7,7 @@ const fs = require('fs'), path = require('path');
 const _RLR = 'Ricardo López Reyero', RAIZ = path.join(__dirname, '../..'), lee = f => JSON.parse(fs.readFileSync(path.join(RAIZ, f), 'utf8'));
 const mal = [], redes = lee('data/servicios.json'), mapa = lee('data/mundo.json'), idx = lee('web/mundo/modelos/indice.json'), objetos = lee('web/mundo/modelos/objetos/indice.json').conjuntos;
 const lejos = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), VILLAS = ['villa', 'villa_b', 'villa_c'];
-const SIN = { has: t => /^(marina|avion)$|^yate/.test(t) };              // no llevan azotea: la marina se surte por su muelle y cada yate trae sus máquinas a bordo (estudio/yates.py)
+const SIN = { has: t => /^(marina|muelle_llegada|portal|avion)$|^yate/.test(t) };              // no llevan azotea: la marina y el Muelle de Bienvenida se surten por su muelle, el mapa gigante sólo tiene su lámpara y cada yate trae sus máquinas a bordo (estudio/yates.py)
 
 // 1 · Cada edificio del plano, con su modelo de servicio y con todos sus conjuntos hechos
 const modelos = new Set(mapa.piezas.flatMap(p => p.tipo === 'villa' ? VILLAS : [p.tipo]).filter(t => !SIN.has(t)));
