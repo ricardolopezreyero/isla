@@ -7,8 +7,10 @@
 import * as THREE from 'three';
 import { modelo } from '/mundo/js/nucleo/carga.js';
 import { instalaTono } from '/mundo/js/luz/tono.js';
+import { generadas, esGenerada, rutaDe } from '/mundo/js/gente/generador.js';
+import { dotaFino, esFino, mueveFino } from '/mundo/js/gente/fino.js';
 import { huesosDe, posaSentado } from '/mundo/js/gente/pose.js';
-import { preparaModelo, vistePersona } from '/mundo/js/gente/molde_gente.js';
+import { preparaModelo, vistePersona, gesto } from '/mundo/js/gente/molde_gente.js';
 const _RLR = 'Ricardo López Reyero'; instalaTono();
 const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
 r.setPixelRatio(1); r.toneMapping = THREE.CustomToneMapping; r.toneMappingExposure = 1.45; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
@@ -23,19 +25,23 @@ Object.assign(sol.shadow.camera, { left: -1.2, right: 1.2, top: 1.6, bottom: -1.
 const piso = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshStandardMaterial({ color: 0xb9b2a6, roughness: 0.95 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
 const cam = new THREE.PerspectiveCamera(20, 1, 0.05, 40); let actual = null, info = null;
 window.retrata = async (id, vistas, w, h) => {
-  info ??= await fetch('/mundo/modelos/gente/gente.json?' + Date.now()).then(x => x.json()); const ficha = info.personas.find(p => p.id === id); if (actual) escena.remove(actual);
-  const g = await modelo('/mundo/modelos/gente/' + id + '.glb'), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
+  if (!info) { info = await fetch('/mundo/modelos/gente/gente.json?' + Date.now()).then(x => x.json()); info.personas.push(...await generadas()); } const ficha = info.personas.find(p => p.id === id); if (actual) escena.remove(actual);
+  const g = await modelo(esGenerada(id) ? rutaDe(id) : '/mundo/modelos/gente/' + id + '.glb'), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
   preparaModelo(g, ficha, { mundo }); actual = g.scene; const c = ficha.tintables || {};
   vistePersona(actual, { ficha, nombre: 'Isla', lentes: ficha.lentes, camisa: c.camisa || c.vestido, abajo: c.pantalon || c.falda, mundo });
   actual.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; } });
   const mz = new THREE.AnimationMixer(actual), clip = g.animations.find(a => a.name === 'quieto'); if (clip) { mz.clipAction(clip).play(); mz.setTime(1.2); }
   escena.add(actual); actual.updateMatrixWorld(true); const cab = actual.getObjectByName('cabeza').getWorldPosition(new THREE.Vector3()), sal = {};
-  const T = { cara: [0.095, 0.40, 12], tres: [0.095, 0.40, 42], perfil: [0.095, 0.40, 88], torso: [-0.28, 0.95, 18], nuca: [0.0, 0.62, 180], ojos: [0.115, 0.17, 14], cuerpo: [null, 1.98, 18], espalda: [null, 1.98, 180], lado: [null, 1.98, 80], piernas: [-1.05, 1.05, 25], sentado: [-0.42, 1.0, 22], cintura: [-0.62, 0.5, 14], pretina: [-0.68, 0.45, 14], escote: [-0.12, 0.34, 14] };
+  const T = { cara: [0.095, 0.40, 12], tres: [0.095, 0.40, 42], perfil: [0.095, 0.40, 88], torso: [-0.28, 0.95, 18], nuca: [0.0, 0.62, 180], ojos: [0.115, 0.17, 14], cuerpo: [null, 1.98, 18], espalda: [null, 1.98, 180], lado: [null, 1.98, 80], piernas: [-1.05, 1.05, 25], sentado: [-0.42, 1.0, 22], cintura: [-0.62, 0.5, 14], pretina: [-0.68, 0.45, 14], escote: [-0.12, 0.34, 14], sonrie: [0.095, 0.40, 14], habla: [0.095, 0.40, 14], cierra: [0.095, 0.40, 14], mano: [0, 0.34, 30], mano_dentro: [0, 0.34, -60] };
+  let o = { modo: 'pie' }; actual.traverse(m => { if (m.isSkinnedMesh && !o.fino && esFino(m.skeleton)) o.fino = dotaFino(m.skeleton); }); const PIDE = { sonrie: { sonrisa: 1, cejas: 0.4 }, habla: { habla: true, sonrisa: 0.2 }, cierra: { parpadeo: 1 } };
   await new Promise(f => setTimeout(f, 120)); const largo = w; 
   for (const v of vistas) { const [dy, alto, ang] = T[v], a = ang * Math.PI / 180, cy = dy === null ? 0.93 : cab.y + dy, d = alto / 2 / Math.tan(cam.fov * Math.PI / 360); r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
     actual.rotation.y = -a; const c0 = dy === null ? new THREE.Vector3(0, cy, 0) : new THREE.Vector3(cab.x, cy, cab.z + 0.03).applyAxisAngle(new THREE.Vector3(0, 1, 0), -a); cam.position.set(c0.x, cy + 0.02, c0.z + d); cam.lookAt(c0); mz.update(0); actual.updateMatrixWorld(true);
     if (v === 'sentado' || v === 'cintura') { posaSentado(huesosDe(actual), new THREE.Vector3(Math.sin(-a), 0, Math.cos(-a)), 1, 0.15); actual.updateMatrixWorld(true); }
-    r.render(escena, cam); r.render(escena, cam); sal[v] = r.domElement.toDataURL('image/png'); }
+    o.modo = v === 'sentado' ? 'sentado' : 'pie'; for (let k = 0; k < 20; k++) mueveFino(o, 1 / 30); actual.updateMatrixWorld(true);
+    if (v.startsWith('mano')) { const m = actual.getObjectByName('mano_d').getWorldPosition(new THREE.Vector3()); m.y -= 0.07; cam.position.set(m.x, m.y + 0.02, m.z + d); cam.lookAt(m); }
+    if (PIDE[v]) { gesto(actual, PIDE[v]); for (let k = 0; k < 25; k++) { r.render(escena, cam); await new Promise(f => setTimeout(f, 40)); } }
+    r.render(escena, cam); r.render(escena, cam); gesto(actual, { sonrisa: null, cejas: null, habla: false, parpadeo: null }); sal[v] = r.domElement.toDataURL('image/png'); }
   return sal;
 };
 window.__lista = true;

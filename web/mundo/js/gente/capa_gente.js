@@ -17,6 +17,8 @@ import { D, altura } from '../nucleo/datos.js';
 import { azarDe } from '../naturaleza/flora.js';
 import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { LUGARES } from '../nucleo/lugares.js';
+import { mueveFino } from './fino.js';
+import { generadas, habitan } from './generador.js';
 import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
 import { dotaGestos, aplicaGestos, haz, suelta } from './gestos.js';
 import { Utileria } from './utileria.js';
@@ -380,8 +382,8 @@ export async function monta(mundo) {
   const juntoAlAgua = o => !o.adentro && o.horario !== 'noche' && (o.ruta?.nombre === 'terraza' || o.tipo === 'camastro' || (!o.ruta && (AGUA.some(p => Math.hypot(p.e - o.pos.x, p.n + o.pos.z) < 48) || altura(o.pos.x, -o.pos.z) < 3.2)));
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
-      const [inf, censo] = await Promise.all([fetch(RUTA + 'gente.json').then(x => x.json()), fetch('./datos/personas.json').then(x => x.json()).catch(() => null)]);
-      info = inf;
+      const [inf, censo, nuevas] = await Promise.all([fetch(RUTA + 'gente.json').then(x => x.json()), fetch('./datos/personas.json').then(x => x.json()).catch(() => null), generadas()]);
+      info = inf; info.personas.push(...nuevas); if (censo?.personas) delAvatar = Object.values(habitan(censo.personas, nuevas));
       const hues = info.personas.filter(p => p.rol !== 'staff'), staff = info.personas.filter(p => p.rol === 'staff');
       // A cada persona le toca un habitante del censo (y con él, su avatar); sin censo, un personaje cualquiera
       dePlaya = new Set(info.personas.filter(p => p.playa).map(p => p.archivo));
@@ -422,17 +424,17 @@ export async function monta(mundo) {
       cerca.shift(); cerca.push(p.avatar.modelo);
       o.persona = p; o.archivo = p.avatar.modelo + '.glb';
     }
-    // ?habla=<id>: esa persona sale hoy sí o sí (de pie, para poder ir directo a platicar con ella)
-    const quiero = censo.find(p => p.id === Number(mundo.q.get('habla')));
-    if (quiero && sirve(quiero) && !personas.some(o => o.persona === quiero)) {
-      const eq = quiero.rol === 'equipo';
-      const o = personas.find(o => o.persona && o.modo === 'pie' && !!o.staff === eq) || personas.find(o => o.persona && o.modo === 'pie') || personas.find(o => o.persona && !o.horario);
+    // Las que hizo el Avatar y ?habla=<id>: esas personas salen hoy sí o sí (de pie, para poder ir directo a platicar con ellas)
+    for (const id of [...delAvatar, Number(mundo.q.get('habla'))]) {
+      const quiero = censo.find(p => p.id === id); if (!quiero || !sirve(quiero) || personas.some(o => o.persona === quiero)) continue;
+      const eq = quiero.rol === 'equipo', libre = o => o.persona && !delAvatar.includes(o.persona.id);
+      const o = personas.find(o => libre(o) && o.modo === 'pie' && !!o.staff === eq) || personas.find(o => libre(o) && o.modo === 'pie') || personas.find(o => libre(o) && !o.horario);
       if (o) { o.persona = quiero; o.archivo = quiero.avatar.modelo + '.glb'; }
     }
     porId.clear();
     for (const o of personas) if (o.persona) porId.set(o.persona.id, o);
   }
-  const porId = new Map();
+  const porId = new Map(); let delAvatar = [];
 
   /** Cada persona toma cuerpo cuando el visitante se acerca (así caben cientos). */
   function encarna(o) {
@@ -455,7 +457,7 @@ export async function monta(mundo) {
     obj.rotation.order = 'YXZ';
     obj.visible = false;
     o.mezcla = new THREE.AnimationMixer(obj);
-    o.huesos = huesosDe(obj);
+    o.huesos = huesosDe(obj); o.huesos.apoyo = ficha.apoyo || 0;
     o.pelvis = altoPelvis(obj, o.huesos);
     o.mezcla.clipAction(clips.quieto).play(); o.mezcla.update(0); obj.updateWorldMatrix(true, true); dotaGestos(o);       // parado y tranquilo: así se le miden las manos
     o.car = caracterDe(o.persona, o.k);
@@ -589,6 +591,7 @@ export async function monta(mundo) {
         }
         if (o.horario || o.actua || o.modo === 'acompana') { /* su grupo le dice qué hacer */ } else if (!o.atento && !recien) vida.sigue(o, dt);
         if (cercaya || o.g.postura.g?.piernas) aplicaGestos(o, dt); else o.g.objeto = null;
+        mueveFino(o, dt);
         util.lleva(o, cercaya);
         multitud.escribe(o); dt = real;
       }

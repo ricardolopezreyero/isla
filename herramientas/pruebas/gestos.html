@@ -10,6 +10,8 @@ import { instalaTono } from '/mundo/js/luz/tono.js';
 import { huesosDe, posaSentado, guardaPose, devuelvePose, altoPelvis } from '/mundo/js/gente/pose.js';
 import { preparaModelo, vistePersona } from '/mundo/js/gente/molde_gente.js';
 import { GESTOS, dotaGestos, haz, aplicaGestos } from '/mundo/js/gente/gestos.js';
+import { generadas, esGenerada, rutaDe } from '/mundo/js/gente/generador.js';
+import { dotaFino, esFino, mueveFino } from '/mundo/js/gente/fino.js';
 import { Utileria } from '/mundo/js/gente/utileria.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 const _RLR = 'Ricardo López Reyero'; instalaTono();
@@ -22,13 +24,13 @@ const piso = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshStand
 const cam = new THREE.PerspectiveCamera(24, 1, 0.05, 40), util = new Utileria(32); escena.add(util.grupo);
 const moldes = {}; let info = null;
 async function persona(id) {
-  info ??= await fetch('/mundo/modelos/gente/gente.json').then(x => x.json()); const ficha = info.personas.find(p => p.id === id), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
-  if (!moldes[id]) { const g = moldes[id] = await modelo('/mundo/modelos/gente/' + id + '.glb'); preparaModelo(g, ficha, { mundo }); }
+  if (!info) { info = await fetch('/mundo/modelos/gente/gente.json').then(x => x.json()); info.personas.push(...await generadas()); } const ficha = info.personas.find(p => p.id === id), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
+  if (!moldes[id]) { const g = moldes[id] = await modelo(esGenerada(id) ? rutaDe(id) : '/mundo/modelos/gente/' + id + '.glb'); preparaModelo(g, ficha, { mundo }); }
   const g = moldes[id], obj = clone(g.scene), c = ficha.tintables || {}; vistePersona(obj, { ficha, nombre: 'Isla', lentes: ficha.lentes, camisa: c.camisa || c.vestido, abajo: c.pantalon || c.falda, mundo });
   obj.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; } });
   const mz = new THREE.AnimationMixer(obj); mz.clipAction(g.animations.find(a => a.name === 'quieto')).play(); mz.setTime(1.2); escena.add(obj); obj.updateMatrixWorld(true);
   const h = huesosDe(obj), lista = Object.values(h), pel = h.pelvis; lista.splice(lista.indexOf(pel), 1); lista.unshift(pel);
-  const o = { obj, huesos: h, lista, archivo: id + '.glb', completo: true, modo: 'pie', mezcla: mz, limpia: new Float32Array(lista.length * 4 + 3), pelvis: altoPelvis(obj, h) }; dotaGestos(o); return o;
+  const o = { obj, huesos: h, lista, archivo: id + '.glb', completo: true, modo: 'pie', mezcla: mz, limpia: new Float32Array(lista.length * 4 + 3), pelvis: altoPelvis(obj, h) }; dotaGestos(o); obj.traverse(m => { if (m.isSkinnedMesh && !o.fino && esFino(m.skeleton)) o.fino = dotaFino(m.skeleton); }); return o;
 }
 /** Una hoja: por cada gesto, la persona a varios tiempos. `duo`: con alguien enfrente (o al lado). */
 window.hoja = async (nombres, op) => {
@@ -45,7 +47,7 @@ window.hoja = async (nombres, op) => {
     haz(o, n, { con: duo ? z : null, punto }); if (duo) haz(z, par, { con: o, punto });
     const dur = g.dura || 3; let t = 0;
     for (let k = 0; k < tiempos.length; k++) {
-      while (t < dur * tiempos[k]) { t += 1 / 30; for (const p of gente) { if (!p.obj.visible) continue; if (p.sucia) devuelvePose(p.lista, p.limpia); p.mezcla.update(1 / 30); guardaPose(p.lista, p.limpia); p.sucia = true; const f = new THREE.Vector3(Math.sin(p.obj.rotation.y), 0, Math.cos(p.obj.rotation.y)); if (p.modo === 'sentado') { p.obj.position.y = 0.45 + 0.10 - p.pelvis; posaSentado(p.huesos, f, 1, 0.15); } else p.obj.position.y = 0; aplicaGestos(p, 1 / 30); p.obj.updateMatrixWorld(true); util.lleva(p); } }
+      while (t < dur * tiempos[k]) { t += 1 / 30; for (const p of gente) { if (!p.obj.visible) continue; if (p.sucia) devuelvePose(p.lista, p.limpia); p.mezcla.update(1 / 30); guardaPose(p.lista, p.limpia); p.sucia = true; const f = new THREE.Vector3(Math.sin(p.obj.rotation.y), 0, Math.cos(p.obj.rotation.y)); if (p.modo === 'sentado') { p.obj.position.y = 0.45 + 0.10 - p.pelvis; posaSentado(p.huesos, f, 1, 0.15); } else p.obj.position.y = 0; aplicaGestos(p, 1 / 30); mueveFino(p, 1 / 30); p.obj.updateMatrixWorld(true); util.lleva(p); } }
       const bajo = g.baja === 'suelo' || g.baja > 0.4 || sienta, alto = g.nombre.startsWith('yoga') || g.salta || /coronilla/.test(JSON.stringify(g.d?.pasos || '')), cy = bajo ? 0.62 : alto ? 1.10 : 0.98, d = (alto ? 5.9 : bajo ? 4.0 : 4.7), a = ang * Math.PI / 180 * (duo ? 0.4 : 1);
       cam.position.set(Math.sin(a) * d, cy + 0.35, Math.cos(a) * d); cam.lookAt(0, cy, 0); r.render(escena, cam); c2.drawImage(r.domElement, k * w, 0);
       for (const b of Object.values(o.huesos)) if (!Number.isFinite(b.quaternion.x + b.quaternion.w)) { malos.push(n); break; }

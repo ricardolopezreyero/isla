@@ -2,11 +2,13 @@
 // Capa «yo»: el cuerpo del visitante y sus cámaras. Por omisión se mira en primera persona; con V se cambia a
 // verse por detrás, de frente, de lado o desde arriba. El cuerpo vive en la capa de dibujo 1: la cámara en
 // primera persona no lo ve (no estorba), pero los espejos sí. También sienta al visitante y lo pone a nadar.
-//   ?yo=p05        qué personaje usa (p01…p14, o la dirección de un GLB del generador de avatares)
+//   ?yo=p05        qué personaje usa (p01…p36, v56… de las que hace el Avatar, o la dirección de un GLB)
 //   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
 import * as THREE from 'three';
 import { modelo as cargaGLB } from '../nucleo/carga.js';
 import { moldea } from './molde_gente.js';
+import { dotaFino, esFino, mueveFino } from './fino.js';
+import { esGenerada, generadas, rutaDe } from './generador.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
 export const CAPA_CUERPO = 1;
@@ -20,7 +22,7 @@ export async function monta(mundo) {
   const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
   let vista = VISTAS.includes(mundo.q.get('vista')) ? mundo.q.get('vista') : (VISTAS.includes(lee('isla-vista')) ? lee('isla-vista') : 'primera');
   const cual = mundo.q.get('yo') || lee('isla-yo') || 'p02';
-  const url = /\.glb($|\?)/.test(cual) ? cual : `./modelos/gente/${cual}.glb`;
+  const url = rutaDe(cual);
 
   const yo = { obj: null, huesos: null, mezcla: null, caminar: null, quieto: null, pelvis: 0.95, velocidad: 1.3 };
   let sentado = null;               // { pos, rumbo, frente, relajado, asiento, mece, k, ojos, desde }
@@ -29,7 +31,7 @@ export async function monta(mundo) {
   let distancia = 3.2, aviso = null, tAviso = 0;
 
   // El cuerpo se carga sin detener la entrada al mundo
-  cargaGLB(url).then(async gltf => {
+  cargaGLB(url).catch(err => { if (!esGenerada(cual)) throw err; console.warn('[yo] el Avatar no contesta: otro cuerpo por hoy'); return cargaGLB(rutaDe('p01')); }).then(async gltf => {
     const obj = gltf.scene;
     moldea(gltf, {}, { mundo, anisotropia: 8 });
     obj.traverse(m => {
@@ -39,7 +41,8 @@ export async function monta(mundo) {
     });
     obj.rotation.order = 'YXZ';
     obj.name = 'Yo';
-    yo.huesos = huesosDe(obj);
+    yo.huesos = huesosDe(obj); yo.huesos.apoyo = esGenerada(cual) ? (await generadas()).find(f => f.id === cual)?.apoyo || 0 : 0;
+    obj.traverse(m => { if (m.isSkinnedMesh && !yo.fino && esFino(m.skeleton)) yo.fino = dotaFino(m.skeleton); });
     yo.mezcla = new THREE.AnimationMixer(obj);
     const clip = n => gltf.animations.find(c => c.name === n) || gltf.animations[0];
     if (gltf.animations.length) {
@@ -161,6 +164,7 @@ export async function monta(mundo) {
           o.position.copy(jugador.pos);
           o.rotation.set(0, Math.PI - jugador.rumbo, 0);
         }
+        yo.modo = sentado ? 'sentado' : 'pie'; mueveFino(yo, dt);
       }
 
       // ── La cámara ──

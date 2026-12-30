@@ -8,6 +8,8 @@
 import * as THREE from 'three';
 import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
+import { dotaFino, esFino } from './fino.js';
+import { deLejos, rutaDe } from './generador.js';
 import { adelantaDetalle, preparaModelo, vistePersona } from './molde_gente.js';
 
 const RUTA = './modelos/gente/';
@@ -32,8 +34,10 @@ export class Multitud {
   async carga(fichas) {
     this.fichas = new Map(fichas.map(f => [f.archivo, f]));
     const [gltf, d] = await Promise.all([cargaGLB(RUTA + 'multitud.glb'), tabla(RUTA + 'multitud.json')]);
-    this.d = d; const geos = [];
-    gltf.scene.traverse(o => { if (o.isMesh) geos.push([o.name.replace(/[._]?(\d)$/, '.$1'), o.geometry]); });
+    const nuevas = await deLejos(fichas, cargaGLB), geos = [];             // las que hace el Avatar traen lo suyo aparte
+    this.d = { ...d, cuerpos: { ...d.cuerpos }, clips: { ...d.clips } };
+    for (const n of nuevas) { this.d.cuerpos[n.id] = n.cuerpo; this.d.clips[n.cuerpo.sexo] = n.clips; }
+    for (const g of [gltf, ...nuevas.map(n => n.gltf)]) g.scene.traverse(o => { if (o.isMesh) geos.push([o.name.replace(/[._]?(\d)$/, '.$1'), o.geometry]); });
     let nv = 0, nk = 0; for (const [, g] of geos) { nv += g.attributes.position.count; nk += g.index.count; }
     this.huesos = new Float32Array(ANCHO * this.cupo * 4); this.tHuesos = new THREE.DataTexture(this.huesos, ANCHO, this.cupo, THREE.RGBAFormat, THREE.FloatType);
     this.ropa = new Float32Array(4 * this.cupo * 4).fill(1); this.tRopa = new THREE.DataTexture(this.ropa, 4, this.cupo, THREE.RGBAFormat, THREE.FloatType);
@@ -49,7 +53,7 @@ export class Multitud {
       this.geo.set(nombre, lote.addGeometry(p));
     }
     this.clips = {};
-    for (const [sexo, cs] of Object.entries(d.clips)) this.clips[sexo] = Object.fromEntries(Object.entries(cs).map(([n, pistas]) => [n, new THREE.AnimationClip(n, -1, Object.entries(pistas).map(([k, [t, v]]) => new (k.endsWith('position') ? THREE.VectorKeyframeTrack : THREE.QuaternionKeyframeTrack)(k, t, v)))]));
+    for (const [sexo, cs] of Object.entries(this.d.clips)) this.clips[sexo] = Object.fromEntries(Object.entries(cs).map(([n, pistas]) => [n, new THREE.AnimationClip(n, -1, Object.entries(pistas).map(([k, [t, v]]) => new (k.endsWith('position') ? THREE.VectorKeyframeTrack : THREE.QuaternionKeyframeTrack)(k, t, v)))]));
     await this.mundo.estrena(lote);                                   // llega con el mundo ya abierto: primero se prepara, luego se enseña
     this.grupo.add(lote); this.lista = true;
   }
@@ -80,7 +84,7 @@ export class Multitud {
 
   /** Le da esqueleto y lugar en la multitud a una persona. `ropa`: { camisa, abajo, vivo } (colores) */
   nace(o, ropa) {
-    const id = o.archivo.replace('.glb', ''), c = this.d.cuerpos[id], obj = new THREE.Group(), huesos = [];
+    const suyo = o.archivo.replace('.glb', ''), id = this.d.cuerpos[suyo] ? suyo : 'p01', c = this.d.cuerpos[id], obj = new THREE.Group(), huesos = [];
     this.d.huesos.forEach((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(c.t, i * 3); b.quaternion.fromArray(c.r, i * 4); (this.d.padres[i] < 0 ? obj : huesos[this.d.padres[i]]).add(b); huesos.push(b); });
     c.inversas ||= Array.from({ length: HUESOS }, (_, i) => new THREE.Matrix4().fromArray(c.inv, i * 16));
     obj.updateMatrixWorld = () => {};                         // sus huesos se calculan una vez, al posarlo (escribe), no otra vez al dibujar
@@ -133,7 +137,7 @@ export class Multitud {
     if (this.moldes.has(archivo)) return this.moldes.get(archivo).lista;
     const molde = { archivo, gltf: null, uso: 0 }; this.moldes.set(archivo, molde);
     molde.lista = new Promise(listo => this.cola.push(async () => {
-      try { const [g] = await Promise.all([cargaGLB(RUTA + archivo), adelantaDetalle()]); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
+      try { const [g] = await Promise.all([cargaGLB(rutaDe(archivo)), adelantaDetalle()]); preparaModelo(g, this.fichas.get(archivo), { mundo: this.mundo, sombras: false }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', archivo, err); }
       listo(molde); this.bajando--; this._sigue();
     }));
     this._sigue(); return molde.lista;
@@ -145,17 +149,21 @@ export class Multitud {
     if (!o.vestuario) {
       const clon = clona(molde.gltf.scene), mallas = []; let lentes = null;
       clon.traverse(x => { if (x.isSkinnedMesh) mallas.push(x); if (x.name === 'lentes') lentes = x; });
-      const deNombre = Object.fromEntries(o.lista.map(b => [b.name, b])), s0 = mallas[0].skeleton, sk = new THREE.Skeleton(s0.bones.map(b => deNombre[b.name]), s0.boneInverses);
+      const deNombre = Object.fromEntries(o.lista.map(b => [b.name, b])), s0 = mallas[0].skeleton, mas = [];
+      for (const b of s0.bones) if (!deNombre[b.name] && deNombre[b.parent.name]) mas.push([b, deNombre[b.parent.name]]);      // el cuerpo completo trae más huesos (gente/fino.js): se cuelgan de los suyos
+      for (const b of s0.bones) deNombre[b.name] ||= b;
+      for (const [b, p] of mas) p.add(b);
+      const sk = new THREE.Skeleton(s0.bones.map(b => deNombre[b.name]), s0.boneInverses);
       for (const m of mallas) { m.bind(sk, m.bindMatrix); o.obj.add(m); }                       // un solo esqueleto para todas sus prendas
       if (lentes) deNombre.cabeza.add(lentes);
       vistePersona(o.obj, { ...o.viste, ficha: this.fichas.get(o.archivo), mundo: this.mundo });
-      o.vestuario = { mallas, lentes, sk, molde };
-    } else { for (const m of o.vestuario.mallas) o.obj.add(m); if (o.vestuario.lentes) o.huesos.cabeza.add(o.vestuario.lentes); }
-    o.obj.updateMatrixWorld = refresca; o.completo = o.vestuario; molde.uso = this.mundo.reloj.t; if (!o.obj.parent) this.grupo.add(o.obj);
+      o.vestuario = { mallas, lentes, sk, molde, mas, fino: esFino(sk) ? dotaFino(sk) : null };
+    } else { for (const m of o.vestuario.mallas) o.obj.add(m); for (const [b, p] of o.vestuario.mas) p.add(b); if (o.vestuario.lentes) o.huesos.cabeza.add(o.vestuario.lentes); }
+    o.obj.updateMatrixWorld = refresca; o.completo = o.vestuario; o.fino = o.completo.fino; molde.uso = this.mundo.reloj.t; if (!o.obj.parent) this.grupo.add(o.obj);
     this.completos.add(o); this.lote.setVisibleAt(o.fila, false);
   }
   _guarda(o) {
-    for (const m of o.completo.mallas) m.removeFromParent(); o.completo.lentes?.removeFromParent(); o.obj.removeFromParent();
+    for (const m of o.completo.mallas) m.removeFromParent(); for (const [b] of o.completo.mas) b.removeFromParent(); o.fino = null; o.completo.lentes?.removeFromParent(); o.obj.removeFromParent();
     o.obj.updateMatrixWorld = () => {}; o.completo.molde.uso = this.mundo.reloj.t; o.completo.t = this.mundo.reloj.t; o.completo = null;
     this.completos.delete(o); this.lote.setVisibleAt(o.fila, o.visible); (this.guardados ||= new Set()).add(o);
   }
