@@ -13,6 +13,7 @@ import { pintaMapa } from '../interfaz/mapa.js';
 import { respira } from '../nucleo/capa.js';
 
 const _RLR = 'Ricardo López Reyero', VE = 160, ALCANCE = 11, SUBE = 1.7;             // SUBE: cuánto se exagera la altura para que se lea
+const DIA = 0.55, NOCHE = 0.40;                                                          // luz propia del mapa: de día le da la espalda al sol y sin ella no se lee
 const VISTA = { e: -90, n: 190, media: 2290 };                                        // lo que abarca el mapa: toda la isla y mar alrededor para los letreros
 const LETRA = 0.112, FUENTE = '"Didot", "Bodoni MT", "Playfair Display", Georgia, serif';     // m de alto de un renglón
 
@@ -109,7 +110,7 @@ export async function monta(mundo) {
   return {
     mira, toca, portales, lugares, casillas, get cerca() { return !!activo; },
     actualiza(dt) {
-      if ((espera -= dt) <= 0) { espera = 0.25; cerca(); mat.emissiveIntensity = 0.06 + 0.34 * (mundo.amb.noche ?? 0); }
+      if ((espera -= dt) <= 0) { espera = 0.25; cerca(); mat.emissiveIntensity = DIA + (NOCHE - DIA) * (mundo.amb.noche ?? 0); }
       if (elegido) { pulso += dt; aro.scale.setScalar(1 + 0.12 * Math.sin(pulso * 5)); }
     },
     desmonta() { tx1.dispose(); tx2.dispose(); },

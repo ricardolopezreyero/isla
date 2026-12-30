@@ -61,6 +61,12 @@ def _rosa(P, z, r):
         _gajo(P, r0, r1, 0, 360, z + 0.002, "laton", 7.5)
 
 
+def _cristal(P, p, q):
+    """Hoja de cristal entre dos orillas (x, y, abajo, arriba), por los dos lados: detiene a quien camina y no tapa la vista."""
+    a, b, c, d = (p[0], p[1], p[2]), (q[0], q[1], q[2]), (q[0], q[1], q[3]), (p[0], p[1], p[3])
+    P.quad(a, b, c, d, "vidrio_baranda"); P.quad(b, a, d, c, "vidrio_baranda")
+
+
 def muelle_llegada():
     """Origen en el centro del deck, al nivel del mar; +Y mira a la marina y al volcán. Quien llega aparece sobre la rosa, a 5.5 m del centro hacia atrás."""
     B, D = Pieza("muelle_llegada__base"), Pieza("muelle_llegada__det"); z = ALTO; r0, r1 = AGUA
@@ -83,7 +89,11 @@ def muelle_llegada():
             a = a0 + (a1 - a0) * (k + 0.5) / 5; x, y = _pol(a, r0 + 0.012); D.panel(x, y, z - 0.34, z - 0.18, 0.34, "luz_alberca", rz=-G(a))
     _gajo(B, r0, R, -F0, F0, z, "travertino"); _gajo(B, r0, R, F1, 360 - F1, z, "travertino")
     g = D.inicio(); _rosa(D, 0, 1.55); D.mueve_desde(g, (0, -5.5, z), 0)
-    # ── Baranda de cristal: sólo atrás; al frente manda la vista ──
+    # ── Baranda de cristal: atrás con pasamanos; al frente, sólo una hoja baja en el borde del agua, para que mande la vista ──
+    for s in (1, -1):
+        N = 14; L = [_pol(s * (F0 + (F1 - F0) * k / N), r1 - 0.02) for k in range(N + 1)]
+        for p, q in zip(L, L[1:]): _cristal(B, (*p, z - 0.40, z + 0.62), (*q, z - 0.40, z + 0.62))
+        _cristal(B, (s * 3.30, 11.50, z + 0.02, z + 0.95), (*L[0], z - 0.05, z + 0.62)); _cristal(B, (*L[-1], z - 0.05, z + 0.62), (*_pol(s * (F1 + 1), R - 0.12), z + 0.02, z + 1.02))
     for k in range(22):
         a, b = F1 + 1 + (358 - 2 * F1) * k / 22, F1 + 1 + (358 - 2 * F1) * (k + 1) / 22; p, q = _pol(a, R - 0.12), _pol(b, R - 0.12)
         B.quad((*p, z + 0.02), (*q, z + 0.02), (*q, z + 1.02), (*p, z + 1.02), "vidrio_baranda"); B.quad((*q, z + 0.02), (*p, z + 0.02), (*p, z + 1.02), (*q, z + 1.02), "vidrio_baranda")
@@ -120,20 +130,21 @@ def muelle_llegada():
     # ── Escalinata de 6 m de ancho: cuarenta peldaños con un descanso a la mitad ──
     n, hu, pe = 20, 0.34, 0.15; y0 = 11.62; w = 3.0
     K.escalones(B, -w, w, y0, z, n, 1, hu, pe, fondo=0.5); ym, zm = y0 + n * hu, z - n * pe
-    B.caja(-w, w, ym - 0.01, ym + 2.4, zm - 0.6, zm, "travertino", sin="z"); K.escalones(B, -w, w, ym + 2.4, zm, n, 1, hu, pe, fondo=0.5); y1 = ym + 2.4 + n * hu
+    B.caja(-w, w, ym - 0.01, ym + 2.4, zm - 0.6, zm, "travertino"); K.escalones(B, -w, w, ym + 2.4, zm, n, 1, hu, pe, fondo=0.5); y1 = ym + 2.4 + n * hu
     for s in (-1, 1):                                                                                           # alfardas de piedra con pasamanos de latón, y una jardinera en el descanso
         x = s * (w + 0.18)
         for ya, za in ((y0, z), (ym + 2.4, zm)):
             yb, zb = ya + n * hu, za - n * pe; c = [(x - 0.18, ya, za - 1.1), (x + 0.18, ya, za - 1.1), (x + 0.18, yb, zb - 1.1), (x - 0.18, yb, zb - 1.1)]
             B.malla(c + [(p[0], p[1], p[2] + 1.22) for p in c], [(4, 5, 6, 7), (0, 3, 2, 1), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)], "piedra_muro", suave=False)
             for t in (0.06, 0.5, 0.94): B.cilindro(x, ya + (yb - ya) * t, za + (zb - za) * t + 0.1, za + (zb - za) * t + 0.98, 0.022, "bronce_oscuro", seg=8)
+            _cristal(B, (x, ya, za + 0.10, za + 0.95), (x, yb, zb + 0.10, zb + 0.95))
             g = B.inicio(); L = math.hypot(yb - ya, zb - za); K._tubo(B, 0, L, 0, 0, 0.032, "teca", seg=10); q = B.cierra(g); from mathutils import Matrix
             B.transforma(q, Matrix.Translation((x, ya, za + 0.98)) @ Matrix.Rotation(-math.atan2(za - zb, yb - ya), 4, 'X') @ Matrix.Rotation(K.PI / 2, 4, 'Z'))
-        B.caja(x - 0.18, x + 0.18, ym, ym + 2.4, zm - 1.1, zm + 0.12, "piedra_muro"); K.maceta(D, s * 2.45, ym + 1.2, zm, r=0.36, alto=0.6, planta="C", h=1.5, mat="ceramica")
+        B.caja(x - 0.18, x + 0.18, ym, ym + 2.4, zm - 1.1, zm + 0.12, "piedra_muro"); _cristal(B, (x, ym, zm + 0.10, zm + 0.95), (x, ym + 2.4, zm + 0.10, zm + 0.95)); K.maceta(D, s * 2.45, ym + 1.2, zm, r=0.36, alto=0.6, planta="C", h=1.5, mat="ceramica")
         for ya in (ym + 0.4, y1 - 0.3): B.cilindro(s * 2.4, ya, -8, zm - 0.55 if ya < ym + 2 else PASO - 0.1, 0.26, "piedra_oscura", seg=10)
     # ── El muelle hasta la marina ──
     y2 = LARGO - 1.45; a = 1.9
-    B.caja(-w, w, y1 - 0.01, y1 + 4.5, PASO - 0.3, PASO, "travertino", sin="z"); B.caja(-a, a, y1 + 4.5, y2, PASO - 0.25, PASO, "deck"); B.caja(0.0, a, y2, y2 + 2.9, PASO - 0.25, PASO, "deck")
+    B.caja(-w, w, y1 - 0.01, y1 + 4.5, PASO - 0.3, PASO, "travertino"); B.caja(-a, a, y1 + 4.5, y2, PASO - 0.25, PASO, "deck"); B.caja(0.0, a, y2, y2 + 2.9, PASO - 0.25, PASO, "deck")
     for i in range(int((y2 - y1 - 4.5) // 8) + 1):
         y = y1 + 5.0 + i * 8
         for s in (-1, 1): B.cilindro(s * (a - 0.18), y, -8, PASO + 0.42, 0.16, "madera_oscura", seg=8); D.cilindro(s * (a - 0.18), y, PASO + 0.42, PASO + 0.45, 0.175, "laton", seg=8)
