@@ -1,14 +1,16 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Capa de caminos: las calles y andadores del plano como cintas de adoquín tendidas sobre el terreno,
-// con balizas de luz baja (sólo hacia abajo), bancas y el charco de luz cálida que cada una deja de noche.
+// con bancas y el lugar de cada farol. Los faroles los dibuja y los enciende luz/capa_luminarias.js (familia en luz/luminarias.js).
 import * as THREE from 'three';
 import { D, altura } from '../nucleo/datos.js';
 import { material } from '../materiales/materiales.js';
 import { siembra, matrizDe } from '../nucleo/modelos.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const PASO = 2.5;       // metros entre cortes de la cinta
-const CADA = 4;         // una baliza cada 10 m, alternando de lado: charcos de luz que casi se tocan
+const CADA = 4;         // una luminaria cada 10 m, alternando de lado: en un lado la alta, en el otro el bolardo. Charcos con aire entre ellos
+const TRAMO = 150;      // metros de camino que comparten circuito: esos faroles se prenden y se apagan juntos
+// Qué va en cada camino según su ancho: [desde qué ancho, de un lado, del otro]. Avenida: postes; calle de villas: báculos; andador: sólo bolardos
+const FAROLES = [[4.5, 'poste', 'bolardo'], [3.4, 'baculo', 'bolardo'], [0, 'bolardo', 'bolardo']];
 const CORTES = [-1, -0.5, 0, 0.5, 1];
 
 export async function monta(mundo) {
@@ -52,7 +54,7 @@ export async function monta(mundo) {
         const lado = (i / CADA | 0) % 2 ? 1 : -1, d = c.ancho / 2 + 0.32;
         const x = p.x + nx * lado * d, z = p.z + nz * lado * d;
         const y = c.puente ? Math.max(altura(x, -z), c.puente) : altura(x, -z);
-        if (y > 0.8) faroles.push({ x, y, z });
+        if (y > 0.8) { const tipo = FAROLES.find(f => c.ancho >= f[0])[lado > 0 ? 1 : 2], giro = Math.atan2(nx * lado, nz * lado); faroles.push({ tipo, x, y, z, giro, piso: y, zona: `camino:${c.nombre}:${Math.floor(i * PASO / TRAMO) + 1}` }); }
       }
       if (!c.puente && c.luz && i % Math.round(78 / PASO) === 16) {
         const d = c.ancho / 2 + 0.9, x = p.x + nx * d, z = p.z + nz * d;
@@ -86,45 +88,12 @@ export async function monta(mundo) {
   // Las calzadas elevadas sí son suelo (el terreno bajo ellas es mar)
   for (const r of rutas) if (r.puente) { mundo.colisiones.agrega(geo); break; }
 
-  // Balizas: luz baja y cálida que sólo mira hacia abajo (el cielo se queda oscuro y lleno de estrellas).
-  // Un poste de bronce de 70 cm con visera; la lámpara va escondida bajo la visera.
-  const m = new THREE.Matrix4();
-  const gPoste = mergeGeometries([
-    new THREE.BoxGeometry(0.09, 0.66, 0.09).translate(0, 0.33, 0),
-    new THREE.BoxGeometry(0.26, 0.035, 0.26).translate(0, 0.70, 0),
-    new THREE.BoxGeometry(0.16, 0.03, 0.16).translate(0, 0.015, 0),
-  ]);
-  const postes = new THREE.InstancedMesh(gPoste, new THREE.MeshStandardMaterial({ color: 0x3a2c20, roughness: 0.42, metalness: 0.75 }), faroles.length);
-  const lamparas = new THREE.InstancedMesh(new THREE.BoxGeometry(0.19, 0.03, 0.19).translate(0, 0.668, 0),
-    new THREE.MeshBasicMaterial({ color: 0x000000 }), faroles.length);
-  faroles.forEach((f, i) => { m.makeTranslation(f.x, f.y, f.z); postes.setMatrixAt(i, m); lamparas.setMatrixAt(i, m); });
-  postes.frustumCulled = lamparas.frustumCulled = false;
-  postes.name = 'Balizas'; lamparas.name = 'Lámparas';
-  grupo.add(postes, lamparas);
-
-  // El charco de luz que cada baliza deja en el piso: intenso al pie, suave hacia afuera
-  const halo = new THREE.InstancedMesh(
-    new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
-    new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uF: { value: 0 } },
-      polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6,
-      vertexShader: 'varying vec2 vU; void main(){ vU = uv - 0.5; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }',
-      fragmentShader: 'uniform float uF; varying vec2 vU; void main(){ float d = length(vU) * 2.0; float a = pow(max(0.0, 1.0 - d), 2.0) + 0.6 * pow(max(0.0, 1.0 - d * 3.0), 2.0); gl_FragColor = vec4(vec3(1.0, 0.56, 0.24) * a * uF, 1.0); }',
-    }), faroles.length);
-  faroles.forEach((f, i) => halo.setMatrixAt(i, m.makeScale(12, 1, 12).setPosition(f.x, f.y + 0.16, f.z)));
-  halo.frustumCulled = false;
-  halo.renderOrder = 3;
-  grupo.add(halo);
   mundo.escena.add(grupo);
 
   const sB = await siembra(mundo, 'banca', bancas, { choca: false });
 
-  return {
-    rutas, faroles,
-    actualiza() {
-      const k = mundo.amb.luces;
-      halo.material.uniforms.uF.value = k * 1.1; halo.visible = k > 0.02;
-      lamparas.material.color.setRGB(1.0 * k * 2.2, 0.62 * k * 2.2, 0.30 * k * 2.2);
-    },
-  };
+  // En los cruces, el farol de un camino caía a media calle del otro (o al pie de una escalinata): esos no van
+  const libres = faroles.filter(f => !rutas.some(r => !f.zona.startsWith(`camino:${r.nombre}:`) && r.pts.some(([e, n]) => (e - f.x) ** 2 + (n + f.z) ** 2 < (r.ancho / 2 + 0.7) ** 2)));
+
+  return { rutas, faroles: libres, luminarias: libres };
 }

@@ -335,7 +335,7 @@ export async function monta(mundo) {
     mundo.escena.add(g);
     llamas.push(mat);
     const pos = new THREE.Vector3(e, y + 0.9, -n);
-    mundo.capas.luces?.agrega?.(pos, 1.5);
+    mundo.capas.luminarias?.agrega({ tipo: 'fogata', x: e, y, z: -n, zona: 'playa:fogatas' });
     fuentes.push({ pos, tipo: 'fuego', radio: 28, vol: 0.9 }, { pos: pos.clone(), tipo: 'fiesta', radio: 70, vol: 0.7, horario: 'noche' });
   }
   const nBaile = baja ? 0 : 9;

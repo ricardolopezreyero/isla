@@ -819,8 +819,8 @@ const RECETAS = {
     return m;
   },
   // Agua de alberca: turquesa, viva, deja ver el mosaico; de noche se enciende desde abajo
-  agua_alberca: () => agua(col(0.04, 0.60, 0.74), 0.80, 0.22, 0.62, 5, 1),
-  agua_jacuzzi: () => agua(col(0.10, 0.66, 0.76), 0.74, 0.5, 0.8, 1.6, 4),
+  agua_alberca: () => agua(col(0.04, 0.60, 0.74), 0.80, 0.22, 0.12, 5, 1),
+  agua_jacuzzi: () => agua(col(0.10, 0.66, 0.76), 0.74, 0.5, 0.19, 1.6, 4),
   agua_tina: () => agua(col(0.30, 0.70, 0.74), 0.55, 0.12, 0.0, 2.5, 0.4),
   // Luces: de día casi apagadas, de noche encendidas (cálidas, 2700 K)
   luz_calida: () => luz('luz_calida', col(0.93, 0.90, 0.84), col(1.0, 0.62, 0.30), 0.05, 2.4, {}, 'int'),
@@ -828,11 +828,14 @@ const RECETAS = {
   luz_foco: () => luz('luz_foco', col(1.0, 0.92, 0.78), col(1.0, 0.79, 0.54), 0.25, 4.2, { side: THREE.DoubleSide }, 'int'),
   luz_botellero: () => luz('luz_botellero', col(0.9, 0.7, 0.45), col(1.0, 0.58, 0.22), 0.35, 2.6, {}, 'int'),
   linterna: () => { const tx = t('linterna', () => pinta(64, 1, linterna)); tx.repeat.set(1 / 0.28, 1 / 0.4); return luz('linterna', col(1, 1, 1), col(1.0, 0.62, 0.28), 0.25, 3.0, { map: tx, emissiveMap: tx }, 'int'); },
-  luz_alberca: () => luz('luz_alberca', col(0.8, 0.95, 1.0), col(0.45, 0.95, 1.0), 0.15, 6.0, {}, 'agua'),
+  luz_alberca: () => luz('luz_alberca', col(0.8, 0.95, 1.0), col(0.45, 0.95, 1.0), 0.10, 2.2, {}, 'agua'),
+  // Luminarias de cielo oscuro (luz/luminarias.js): el metal y la fuente traen su color por vértice; en la copa, el disco de adentro brilla y la pared apenas recoge
+  luminaria: () => S({ vertexColors: true, color: 0xffffff, metalness: 0.72, roughness: 0.38, side: THREE.DoubleSide }),
+  luz_copa: () => { const m = luz('luz_copa', col(0.05, 0.045, 0.04), col(1.0, 0.60, 0.27), 0.02, 6.0, { vertexColors: true, side: THREE.DoubleSide }); m.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= vColor.rgb;'); }; return m; },
   luz_farol: () => luz('luz_farol', col(0.95, 0.90, 0.78), col(1.0, 0.58, 0.24), 0.05, 2.6),
   luz_vela: () => luz('luz_vela', col(1.0, 0.85, 0.6), col(1.0, 0.62, 0.25), 0.6, 5.0, { side: THREE.DoubleSide }),
   luz_fuego: fuego,
-  luz_pista: () => luz('luz_pista', col(0.8, 0.9, 1.0), col(0.7, 0.85, 1.0), 0.2, 7.0),
+  luz_pista: () => luz('luz_pista', col(1.0, 0.86, 0.6), col(1.0, 0.60, 0.26), 0.1, 3.0),          // ámbar y baja: guía, no deslumbra
   pantalla_luz: () => luz('pantalla_luz', col(0.92, 0.86, 0.74), col(1.0, 0.76, 0.50), 0.04, 1.6, { side: THREE.DoubleSide, map: trama() }, 'int', 3.2),
 };
 

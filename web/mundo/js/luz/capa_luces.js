@@ -1,6 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Capa de luces: unas pocas luces reales «siguen» al caminante — se colocan en las balizas y lámparas más
-// cercanas — y así una isla con miles de lámparas se ilumina con el costo de cuatro.
+// Capa de luces: unas pocas luces reales «siguen» al caminante — se colocan en las lámparas de terrazas y salones más
+// cercanas — y así una isla con miles de lámparas se ilumina con el costo de tres. Todas miran HACIA ABAJO (cono, nunca esfera): el
+// cielo se queda oscuro. Los faroles, fogatas y demás luminarias de afuera no pasan por aquí: ésas las lleva capa_luminarias.js.
 // Además maneja los APAGADORES: cada cuarto (ancla `apagador` con su `zona`) tiene una placa de dos teclas, luz y luz suave
 // (las dibuja luz/apagadores.js). Cómo quedó cada una lo guarda nucleo/estados.js; en áreas comunes la rutina del servicio
 // (gente/rutinas.js) dice cómo debe estar, y si nadie ha tocado nada en un cuarto, su luz sigue a la tarde.
@@ -53,7 +54,7 @@ export async function monta(mundo) {
   const minimo = lugar => mundo.horno?.minimo(parseInt(lugar)) || 0;      // los yates traen sus luces prendidas a toda hora
   const nivelDe = lugar => { const e = escenaDe(lugar), z = zonasLuz.get(lugar); return e.nivel == null ? Math.max(mundo.amb.luces, minimo(lugar)) : z.manual == null ? Math.max(e.nivel, minimo(lugar)) : e.nivel; };
   /** Nivel de una lámpara: el que alguien le puso a mano (capa_usos.js) o el de su cuarto. Las de interior ya vienen horneadas de noche: ahí la luz en vivo casi no suma. */
-  const nivelA = a => a.fijo == null ? (a.baja ? mundo.amb.luces : nivelDe(a.lugar)) : a.fijo * (a.diurna ? 1 - 0.85 * mundo.amb.luces : 1);
+  const nivelA = a => a.fijo == null ? nivelDe(a.lugar) : a.fijo * (a.diurna ? 1 - 0.85 * mundo.amb.luces : 1);
   mundo.amb.interior = { nivel: null };                      // lo leen los materiales de luz interior (null = según la hora)
 
   // ── Dónde hay lámparas ──
@@ -77,7 +78,6 @@ export async function monta(mundo) {
     const VAR = p.tipo === 'villa' && p.variante === 1 ? -1 : 1;                 // la villa en espejo
     for (const [x, y, z] of ANCLAS[p.tipo] || []) { const v = new THREE.Vector3(p.e + x * VAR * c + y * s, p.h + z, -(p.n - x * VAR * s + y * c)); v.lugar = `${k}:`; v.fuerza = 1; anclas.push(v); }
   });
-  for (const f of mundo.capas.caminos?.faroles || []) { const a = new THREE.Vector3(f.x, f.y + 0.62, f.z); a.baja = true; anclas.push(a); }   // balizas: luz baja y corta
 
   // ── Apagadores ──
   const apagadores = await anclasMundo('apagador');
@@ -101,10 +101,10 @@ export async function monta(mundo) {
 
   const luces = [];
   for (let i = 0; i < n; i++) {
-    const l = new THREE.PointLight(0xffb066, 0, 30, 1.7);
+    const l = new THREE.SpotLight(0xffb066, 0, 30, 1.22, 0.85, 1.7);      // 70° hacia abajo, con la orilla muy suave
     l.userData.destino = new THREE.Vector3(0, -100, 0);
-    l.position.set(0, -100, 0);
-    mundo.escena.add(l);
+    l.position.set(0, -100, 0); l.target.position.set(0, -110, 0);
+    mundo.escena.add(l, l.target);
     luces.push(l);
   }
   const REBOTE = n ? 0.62 : 1.5;
@@ -123,13 +123,16 @@ export async function monta(mundo) {
     escena: lugar => escenaDe(lugar),
     pon,
     desmonta() { callate(); },
+    /** Las luminarias de afuera ya traen su propia luz: las anclas que coinciden con una dejan de pedir luz viva. */
+    cede(lista) { for (const a of anclas) for (const l of lista) if (Math.abs(l.x - a.x) < 1.3 && Math.abs(l.z - a.z) < 1.3 && Math.abs(l.y - a.y) < 1.6) { a.fuerza = 0; break; } },
     /** Otra capa declara una lámpara (p. ej. una fogata): pos (Vector3) y fuerza. Se enciende con la hora. */
-    agrega(pos, fuerza = 1, baja = false) { const v = pos.clone(); v.lugar = ''; v.fuerza = fuerza; v.baja = baja; anclas.push(v); },
+    agrega(pos, fuerza = 1) { const v = pos.clone(); v.lugar = ''; v.fuerza = fuerza; anclas.push(v); },
     /** Prende (1), apaga (0) o devuelve a la hora (null) la luz que da UNA lámpara o fogata: la que ya hubiera en ese punto o, si no hay, una nueva.
      *  No agrega luces a la escena: compite por las pocas que hay, como todas. Devuelve su ficha: `ficha.fijo` se puede animar; `ficha.nueva` = ahí no había luz. */
     fija(pos, nivel, { fuerza = 0.075, alcance = 6 } = {}) {
       let a = null; for (const x of anclas) if (x.distanceToSquared(pos) < 0.8) { a = x; break; }
       if (!a) { if (nivel == null) return null; a = pos.clone(); a.lugar = ''; a.fuerza = fuerza; a.alcance = alcance; a.diurna = a.nueva = true; anclas.push(a); }
+      if (mundo.capas.luminarias?.ata(pos, a)) a.fuerza = 0;                     // es una luminaria: ella misma sube y baja su luz
       a.fijo = nivel; espera = 0; return a;
     },
     actualiza(dt, t = 0) {
@@ -156,19 +159,17 @@ export async function monta(mundo) {
         distintas.length = 0; for (const z of zonasLuz.values()) { if (!z.caja) continue; const nz = nivelDe(z.lugar); z.caja.d = z.caja.centro.distanceToSquared(cam); if (z.caja.d < 3600 && Math.abs(nz - k) > 0.02) { z.caja.meta = nz; if (!z.caja.puesta) { z.caja.puesta = true; z.caja.nivel = k; } distintas.push(z.caja); } else z.caja.puesta = false; }
         distintas.sort((a, b) => a.d - b.d); if (distintas.length > zonas.CUPO) distintas.length = zonas.CUPO;
         if (!n) return;
-        cerca = anclas.map(a => [a.distanceToSquared(cam) / (a.baja ? 0.6 : 1), a]).filter(x => x[0] < 90 * 90 && nivelA(x[1]) > 0.02)
+        cerca = anclas.map(a => [a.distanceToSquared(cam), a]).filter(x => x[0] < 90 * 90 && x[1].fuerza !== 0 && nivelA(x[1]) > 0.02)
           .sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
         // cada luz conserva su ancla si sigue entre las cercanas; las libres toman las nuevas
         const libres = cerca.filter(a => !luces.some(l => l.userData.ancla === a));
-        for (const l of luces) if (!cerca.includes(l.userData.ancla)) { l.userData.ancla = libres.shift() || null; l.userData.sube = 0; if (l.userData.ancla) l.position.copy(l.userData.ancla); }
+        for (const l of luces) if (!cerca.includes(l.userData.ancla)) { l.userData.ancla = libres.shift() || null; l.userData.sube = 0; const a = l.userData.ancla; if (a) { l.position.copy(a); if (a.fuego) l.position.y += 1.1; l.target.position.set(a.x, a.y - 10, a.z); } }
       }
       for (const l of luces) {
         l.userData.sube = Math.min(1, (l.userData.sube ?? 0) + dt * 1.5);
         const a = l.userData.ancla;
         if (!a) { l.intensity = 0; continue; }
-        if (a.baja) { l.intensity = 9 * k * l.userData.sube; l.distance = 8; l.color.setHex(0xffa55a); continue; }
         const e = escenaDe(a.lugar), objetivo = 95 * nivelA(a) * (a.fuerza || 1) * l.userData.sube * (aqui && a.alcance === 26 && !a.fuego ? 1 - 0.85 * tapa : 1);      // la lámpara de la terraza no atraviesa el muro: con el cuarto apagado, el cuarto se queda a oscuras
-       
         l.intensity += (objetivo - l.intensity) * Math.min(1, dt * 6);          // las escenas cambian con suavidad
         l.color.lerp(_c.setHex(e.color), Math.min(1, dt * 6));
         l.distance = a.alcance || 30;

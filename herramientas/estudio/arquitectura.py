@@ -156,7 +156,7 @@ def _villa():
     K.conjunto(D, "villa_jacuzzi", 8.3 + 1.36 * math.cos(K.G(215)), 0.4 + 1.36 * math.sin(K.G(215)), zu + 0.712, rz=K.G(125), var=K.trio("ABC"))
     K.conjunto(D, "villa_toallas", 10.45, -2.6, zu + 0.012, rz=K.PI / 2, var=K.trio("ABA"))
     K.brasero(D, 4.0, 0.6, zu, 0.45); K.conjunto(D, "villa_fuego", 2.75, 0.1, zu + 0.012, rz=-K.PI / 2, var=K.trio("ABA"))
-    K.linterna(D, 2.5, 2.1, zu, alto=0.5); K.linterna(D, 10.4, -8.5, zu, alto=0.5)
+    K.linterna(D, 2.5, 2.1, zu, alto=0.5, zona="azotea"); K.linterna(D, 10.4, -8.5, zu, alto=0.5, zona="azotea")
     planta(10.25, -5.7, zu + 0.012, "ABC", True); planta(2.6, -8.4, zu + 0.012, "CDA", True)
     D.ancla("luz", 6.4, -4.0, zu + 2.3, zona="azotea", tipo="colgante")
     # ── Terraza: deck, camastros, cama balinesa, asador, regadera de jardín y comedor bajo la pérgola ──
@@ -180,7 +180,7 @@ def _villa():
     for x, y in ((-8.6, 10.6), (5.0, 10.6), (12.5, 10.5), (4.9, 1.6), (-12.6, 3.4)):
         K.linterna(D, x, y, z, alto=0.55)
     for x, y in ((-8.45, 3.6), (4.95, 5.6), (4.95, 9.0)):
-        K.conjunto(D, "villa_antorcha", x, y, z, var="A")
+        K.antorcha(D, x, y, z)
     K.brasero(D, 11.0, 10.0, z + 0.04, 0.4)
     # Entrada trasera y jardineras
     K.escalones(B, -2.0, 2.0, -9.5, z, 3)
@@ -188,7 +188,7 @@ def _villa():
     K.jardinera(B, 12.2, 13.0, -8.4, 1.0, z, planta="hoja")
     K.jardinera(Ls, -10.7, -2.2, 2.0, 2.4, zu, 0.4, planta="flor_buganvilia", cuelga=1.3, y_cuelga=2.68)
     for sx in (-2.6, 2.6):
-        K.linterna(D, sx, -9.0, z, alto=0.6)
+        K.linterna(D, sx, -9.0, z, alto=0.6, zona="llegada")
     return B, Ls, D, F
 
 
@@ -578,7 +578,7 @@ def horizonte():
     K.jacuzzi_villa(Ls, 16.6, -12.0, zu, r=1.6, alto=0.6, prof=0.68, zg=K.PI); K.conjunto(F, "villa_jacuzzi", 14.79, -12.0, zu + 0.6, rz=K.PI / 2, var="A"); K.conjunto(F, "villa_toallas", 13.4, -14.6, zu, rz=-K.PI / 2, var="A")
     K.barra_villa(F, 17.0, -6.6, zu, largo=2.0, C=Ls, conj="villa_azotea_bar", piedra="travertino", var="A")
     for x, y in ((-20.2, 2.8), (-12.0, 2.8), (12.0, 2.8), (20.2, 2.8), (12.2, -8.4), (20.2, -10.5), (-12.2, -9.5), (-20.2, -10.5), (-3.0, 2.8), (3.0, 2.8)):
-        K.linterna(D, x, y, zu + 0.012, alto=0.55)
+        K.linterna(D, x, y, zu + 0.012, alto=0.55, zona="azotea")
     for x, y in ((14.5, -1.6), (-14.5, -1.6), (16.6, -9.4)):
         D.ancla("luz", x, y, zu + 2.4, zona="azotea", tipo="colgante")
     for x, y, q in ((19.9, -7.6, "A"), (19.9, 2.4, "C"), (-19.9, 2.4, "C"), (12.4, -19.6, "B"), (-12.4, -7.0, "D")):
@@ -588,7 +588,8 @@ def horizonte():
     # ── Llegada monumental ──
     for sx in (-1, 1):
         B.caja(sx * 3.0, sx * 4.7, -24.6, -21.7, z, t + 2.0, "piedra_volcanica") if sx > 0 else B.caja(-4.7, -3.0, -24.6, -21.7, z, t + 2.0, "piedra_volcanica")
-        K.derecha(Ls, sx * 4.712, -24.2, -22.1, z + 0.4, t + 1.6, "luz_indirecta") if sx > 0 else K.izquierda(Ls, -4.712, -24.2, -22.1, z + 0.4, t + 1.6, "luz_indirecta")
+        for yy in (-23.9, -22.4):
+            K.luminaria(Ls, "aplique", sx * 4.705, yy, z + 3.0, rz=-sx * K.PI / 2, alto=3.0, zona="llegada")              # la piedra se baña desde arriba
         if sx > 0: K.portada(D, -3.0, -22.15, z, 6.0, 5.25, fondo=0.36, abre=K.G(84), lado=-1)      # a 84°: la barra no topa con la piedra
         B.caja(min(sx * 6.2, sx * 15.2), max(sx * 6.2, sx * 15.2), -28.6, -25.4, z, z + 0.5, "piedra_oscura")
         Ls.piso(min(sx * 6.35, sx * 15.05), max(sx * 6.35, sx * 15.05), -28.45, -25.55, z + 0.505, "agua_alberca")
@@ -596,8 +597,8 @@ def horizonte():
         K.maceta(D, sx * 3.9, -25.5, z, r=0.5, alto=0.9, h=2.8)
         K.espejo(D, sx * 6.6, -21.99, z + 0.3, z + 3.9, 2.6, rz=0, luz=True); K.consola(D, sx * 6.6, -21.96, z, largo=2.6, flores=False, lampara=True, zona="salon"); K.conjunto(F, "villa_consola_entrada", sx * 6.6 - 0.35, -21.96, z + 0.80, var="AC"[sx > 0])
     for k in range(3):
-        K.atras(Ls, 8.5 + k * 2.6 - 0.07, 8.5 + k * 2.6 + 0.07, -22.312, z + 0.5, t - 0.5, "luz_indirecta")
-    B.caja(-9.5, 9.5, -29.6, -24.6, z + 5.4, z + 5.8, "teca"); Ls.piso(-9.3, 9.3, -29.4, -24.7, z + 5.395, "luz_indirecta", abajo=True)
+        K.luminaria(Ls, "aplique", 8.5 + k * 2.6, -22.305, z + 3.0, rz=K.PI, alto=3.0, zona="llegada")
+    B.caja(-9.5, 9.5, -29.6, -24.6, z + 5.4, z + 5.8, "teca"); [K.luminaria(Ls, "luna", -7.5 + i * 3.0, yy, z + 5.16, alto=5.16, zona="llegada") for i in range(6) for yy in (-28.4, -25.8)]      # focos hundidos bajo la marquesina
     for sx in (-9.1, 9.1):
         Ls.cilindro(sx, -29.2, z, z + 5.4, 0.16, "bronce_oscuro", seg=8, tapas=False)
     D.ancla("luz", 0, -27, z + 5.0, zona="llegada", tipo="indirecta"); K.apagador(D, 3.4, -21.988, z, rz=0, zona="salon")
@@ -714,7 +715,7 @@ def horizonte():
     for x, y, q in ((-17.6, 31.0, "A"), (17.6, 31.0, "A"), (-17.6, 37.0, "C"), (17.6, 37.0, "C"), (-5.0, 5.0, "C"), (5.0, 5.0, "C")):
         K.conjunto(F, "villa_planta_exterior", x, y, z, var=q)
     for x in (-22, -14, 14, 22):
-        K.conjunto(F, "villa_antorcha", x, 30.2, z, var="A")
+        K.antorcha(F, x, 30.2, z)
     for x in (-40, -30, 30, 40):
         K.brasero(Ls, x, 37.5, z, 0.5)
     for x in range(-44, 45, 8):
@@ -752,7 +753,7 @@ def lobby():
     K.consola(D, 0, -12.4, z, rz=K.PI, largo=3.4); K.florero(D, 1.1, -12.62, z + 0.8, h=0.7)
     for sx in (-6.4, 6.4):
         K.maceta(D, sx, -13.2, z, r=0.42, alto=0.75, h=2.4)
-        K.linterna(D, sx * 0.72, -14.2, z, alto=0.6)
+        K.linterna(D, sx * 0.72, -14.2, z, alto=0.6, zona="lobby")
     D.caja(-5.2, 5.2, -10.3, -9.4, z, z + 1.06, "marmol", sin="z"); D.caja(-5.3, 5.3, -10.4, -9.3, z + 1.06, z + 1.12, "nogal")
     K.frente(D, -5.2, 5.2, -9.39, z + 0.02, z + 0.1, "luz_indirecta")
     D.caja(-4.6, 4.6, -11.9, -11.86, z + 1.7, z + 4.3, "bronce", sin="y")
@@ -777,7 +778,7 @@ def lobby():
             K.maceta(D, sx * 16.2, y, z, r=0.4, alto=0.7, h=2.5)
         K.maceta(D, sx * 3.6, 1.2, z, r=0.34, alto=0.6, h=1.9)
         for y in (4.5, 8.5, 12.5):
-            K.linterna(D, sx * 3.1, y, z, alto=0.5)
+            K.linterna(D, sx * 3.1, y, z, alto=0.5, zona="lobby")
     D.cilindro(0, -3.3, z + 0.72, z + 0.8, 1.1, "marmol", seg=16); D.cilindro(0, -3.3, z, z + 0.72, 0.42, "nogal", seg=10, tapas=False); K.florero(D, 0, -3.3, z + 0.8, h=1.1)      # mesa central con gran arreglo
     for i in range(5):
         for j in range(3):
@@ -847,11 +848,11 @@ def alberca():
     K.frente(Ls, x0, x1, y1 + 0.306, z - 0.36, z - 0.04, "agua_alberca")                      # la lámina de agua que rebosa
     for i in range(12):
         x = x0 + (i + 0.5) * (x1 - x0) / 12
-        Ls.panel(x, y0 + 0.012, z - 0.8, z - 0.52, 0.36, "luz_alberca", rz=0); Ls.panel(x, y1 - 0.012, z - 0.8, z - 0.52, 0.36, "luz_alberca", rz=K.PI)
+        Ls.panel(x, y0 + 0.012, z - 1.22, z - 1.02, 0.36, "luz_alberca", rz=0); Ls.panel(x, y1 - 0.012, z - 1.22, z - 1.02, 0.36, "luz_alberca", rz=K.PI)
     # Asoleadero (30 cm de agua) con su escalón-banca, y escalinata ancha en la esquina
     Ls.caja(x0, -18.6, y0, y1, zf, z - 0.32, "mosaico", sin="zxyY"); Ls.caja(-18.6, -17.8, y0, y1, zf, z - 0.84, "mosaico", sin="zxyY")
     for i in range(5):
-        Ls.panel(-18.588, y0 + 2 + i * 4, z - 0.72, z - 0.5, 0.36, "luz_alberca", rz=-K.PI / 2)
+        Ls.panel(-18.588, y0 + 2 + i * 4, z - 0.80, z - 0.64, 0.36, "luz_alberca", rz=-K.PI / 2)
     for k in range(1, 5):
         Ls.caja(14.0, x1, y0, y0 + 0.55 * (5 - k), zf, zf + 0.27 * k, "mosaico", sin="zyX")
     for i in range(6):
@@ -871,7 +872,7 @@ def alberca():
     for a in range(4):
         ang = a * K.PI / 2
         D.panel(bx - 0.612 * math.sin(ang), by + 0.612 * math.cos(ang), z + 0.75, z + 1.75, 1.1, "botellas", rz=ang, uv=True)
-        D.panel(bx - 0.606 * math.sin(ang), by + 0.606 * math.cos(ang), z + 0.68, z + 0.75, 1.1, "luz_botellero", rz=ang)
+        K.repisa_luz(D, bx - 0.6 * math.sin(ang), by + 0.6 * math.cos(ang), z + 1.82, 1.1, rz=ang)
     for i in range(6):
         a = i * K.PI / 3
         Ls.cilindro(bx + 2.55 * math.cos(a), by + 2.55 * math.sin(a), z + 0.56, z + 3.3, 0.09, "madera_oscura", seg=6, tapas=False)
@@ -919,10 +920,11 @@ def alberca():
     Ls.caja(-35.2, -34.4, -5.5, 5.5, z, z + 1.06, "piedra_muro", sin="z"); Ls.caja(-35.35, -34.2, -5.65, 5.65, z + 1.06, z + 1.12, "nogal")
     Ls.caja(-36.9, -36.6, -6.5, 6.5, z, z + 2.6, "piedra_muro", sin="z")
     for k in range(3):
-        D.panel(-36.596, 0, z + 1.13 + k * 0.46, z + 1.53 + k * 0.46, 11.2, "luz_botellero", rz=-K.PI / 2)
-        D.caja(-36.6, -36.36, -5.6, 5.6, z + 1.09 + k * 0.46, z + 1.13 + k * 0.46, "luz_botellero", sin="x")
+        K.repisa_luz(D, -36.6, 0, z + 1.13 + k * 0.46, 11.2, rz=-K.PI / 2, vuelo=0.25)                  # cada repisa baña a la de abajo; el muro queda de madera
+        D.panel(-36.596, 0, z + 1.13 + k * 0.46, z + 1.53 + k * 0.46, 11.2, "nogal", rz=-K.PI / 2)
         for j in range(11):                                    # botellas de verdad (fábrica de objetos)
             K.conjunto(D, "repisa_botellas", -36.48, -5.0 + j, z + 1.13 + k * 0.46, rz=-K.PI / 2, var="ABDCBAEDCBF"[(j + k * 4) % 11])
+    K.repisa_luz(D, -36.6, 0, z + 2.56, 11.2, rz=-K.PI / 2, vuelo=0.25)
     for i in range(8):
         K.taburete(D, -33.6, -4.9 + i * 1.4, z, rz=K.PI / 2)
         K.conjunto(D, "barra_puesto_playa", -34.22, -4.9 + i * 1.4, z + 1.12, rz=K.PI / 2)
@@ -973,11 +975,12 @@ def restaurante():
         K.portada(D, sx * 15.2 - 1.2, -20.15, z, 2.4, 3.2, fondo=0.30, abre=K.G(96), lado=-1)
         K.espejo(D, sx * 20.2, -20.0, z + 0.3, z + 3.3, 2.6, rz=0, luz=True); K.consola(D, sx * 20.2, -19.97, z, largo=2.2, lampara=True, zona="salon")
         K.maceta(D, sx * 17.6, -21.3, z, r=0.42, alto=0.75, h=2.4); K.maceta(D, sx * 12.8, -21.3, z, r=0.42, alto=0.75, h=2.4)
-        K.linterna(D, sx * 16.9, -22.6, z, alto=0.6); K.linterna(D, sx * 13.5, -22.6, z, alto=0.6)
+        K.linterna(D, sx * 16.9, -22.6, z, alto=0.6, zona="llegada"); K.linterna(D, sx * 13.5, -22.6, z, alto=0.6, zona="llegada")
         K.apagador(D, sx * 17.0, -19.988, z, rz=0, zona="salon")
         # Portal de entrada: marquesina de madera con luz, celosías y jardineras con buganvilia
         Ls.caja(sx * 15.2 - 2.4, sx * 15.2 + 2.4, -22.4, -20.3, z + 3.5, z + 3.72, "nogal")
-        Ls.piso(sx * 15.2 - 2.2, sx * 15.2 + 2.2, -22.2, -20.4, z + 3.495, "luz_indirecta", abajo=True)
+        for dx in (-1.2, 1.2):
+            K.luminaria(Ls, "luna", sx * 15.2 + dx, -21.3, z + 3.26, alto=3.26, zona="llegada")
         for dx in (-2.3, 2.3):
             Ls.caja(sx * 15.2 + dx - 0.1, sx * 15.2 + dx + 0.1, -22.4, -22.2, z, z + 3.5, "nogal", sin="zZ")
         D.ancla("luz", sx * 15.2, -21.3, z + 3.3, zona="salon", tipo="indirecta")
@@ -1249,7 +1252,7 @@ def spa():
                     K.camilla(D, dx, y, z, rz=K.PI, manta=("tela_arena", "tela_turquesa", "tela_coral")[i])
                     K.conjunto(D, "resort_spa_camilla", dx, y, z + 0.76, rz=K.PI, var="A" if dx < 14 else "B"); D.ancla("asiento", dx, y - 0.2, z + 0.76, rz=K.PI, tipo="cama")
                 K.tapete(D, 11.6, 17.9, y - 1.9, y + 1.9, z + 0.02, mat="tapete_fibra"); K.maceta(D, 19.2, y + 2.2, z, r=0.3, alto=0.55, h=1.7)
-                K.linterna(D, 14.7, y - 0.6, z, alto=0.45); K.florero(D, 19.3, y, z + 0.9, h=0.5)
+                K.linterna(D, 14.7, y - 0.6, z, alto=0.45, zona=zona); K.florero(D, 19.3, y, z + 0.9, h=0.5)
                 K.conjunto(D, "resort_spa_mueble", 19.78, y, z + 0.9, rz=K.PI / 2, var="ABC"[i]); K.conjunto(D, "resort_spa_piso", 14.6, y + 0.75, z, var="A")
                 D.caja(18.9, 19.78, y - 0.8, y + 0.8, z + 0.84, z + 0.9, "nogal", sin="X"); K.izquierda(D, 19.79, y - 0.8, y + 0.8, z + 0.78, z + 0.84, "luz_indirecta")
                 K.lampara_colgante(D, 14.7, y, t - 0.2, cuelga=1.0, r=0.36, zona=zona, ancla=(i == 1))
@@ -1300,7 +1303,7 @@ def cabina_spa():
         K.conjunto(D, "resort_spa_camilla", sx, -0.5, z + 0.76, rz=K.PI, var="A" if sx > 0 else "B"); D.ancla("asiento", sx, -0.6, z + 0.76, rz=K.PI, tipo="cama")
     K.cortinaje(D, 0, 2.30, z + 0.03, 2.3, 2.45, zona="cabina", telas=("velo",)); K.mando(D, 2.988, 1.55, z, rz=K.PI / 2, zona="cabina", de=("velo",)); K.mando(D, -2.988, 1.55, z, rz=-K.PI / 2, zona="cabina", de=("velo",))
     D.caja(-0.9, 0.9, -2.49, -2.15, z + 0.8, z + 0.85, "nogal", sin="y"); K.florero(D, -0.5, -2.3, z + 0.85, h=0.45); K.frente(D, -0.9, 0.9, -2.488, z + 0.74, z + 0.8, "luz_indirecta")
-    K.conjunto(D, "resort_spa_mueble", 0.1, -2.49, z + 0.85, var="B"); K.conjunto(D, "resort_spa_piso", -0.1, 0.7, z, var="A"); K.linterna(D, 2.5, -2.0, z, alto=0.45); K.maceta(D, -2.5, -2.0, z, r=0.26, alto=0.5, h=1.5)
+    K.conjunto(D, "resort_spa_mueble", 0.1, -2.49, z + 0.85, var="B"); K.conjunto(D, "resort_spa_piso", -0.1, 0.7, z, var="A"); K.linterna(D, 2.5, -2.0, z, alto=0.45, zona="cabina"); K.maceta(D, -2.5, -2.0, z, r=0.26, alto=0.5, h=1.5)
     K.lampara_colgante(D, 0, -0.5, 4.3, cuelga=1.7, r=0.34, zona="cabina"); K.apagador(D, 2.988, 1.9, z, rz=K.PI / 2, zona="cabina")
     return B, Ls, D
 
@@ -1316,7 +1319,7 @@ def club_playa():
     for a in range(8):
         ang = a * K.PI / 4 + K.PI / 8
         D.panel(1.0 * math.cos(K.PI / 8) * -math.sin(ang) * 1.012, 1.0 * math.cos(K.PI / 8) * math.cos(ang) * 1.012, z + 1.15, z + 2.15, 0.74, "botellas", rz=ang, uv=True)
-        D.panel(1.0 * math.cos(K.PI / 8) * -math.sin(ang) * 1.008, 1.0 * math.cos(K.PI / 8) * math.cos(ang) * 1.008, z + 1.09, z + 1.15, 0.74, "luz_botellero", rz=ang)
+        K.repisa_luz(D, -math.cos(K.PI / 8) * math.sin(ang), math.cos(K.PI / 8) * math.cos(ang), z + 2.22, 0.74, rz=ang)
     for i in range(8):
         a = i * K.PI / 4
         Ls.cilindro(6.5 * math.cos(a), 6.5 * math.sin(a), z, z + 3.4, 0.13, "madera_oscura", seg=8, tapas=False)
@@ -1451,13 +1454,15 @@ def marina():
     for y in range(-10, 151, 10):
         for x in (-2.3, 2.3):
             B.cilindro(x, y, -8, zt + 0.5, 0.18, "madera_oscura", seg=8)
+    for i, y in enumerate(range(-5, 146, 10)):
+        K.luminaria(D, "bolardo", -2.3 if i % 2 else 2.3, y, zt, zona="paseo")                             # el paseo del muelle, de lado a lado
     for i, y in enumerate((45, 75, 105, 135)):
         for s in (-1, 1):
             B.caja(s * 2.5, s * 34, y - 1.4, y + 1.4, zt - 0.25, zt, "deck")
             for x in range(8, 35, 8):
                 B.cilindro(s * x, y - 1.25, -8, zt + 0.5, 0.15, "madera_oscura", seg=8); B.cilindro(s * x, y + 1.25, -8, zt + 0.5, 0.15, "madera_oscura", seg=8)
             for x in range(6, 34, 9):
-                K.farol(D, s * x, y + 1.2, zt, alto=2.2)
+                K.farol(D, s * x, y + 1.2, zt, alto=2.2, rz=K.PI, zona=f"dedo_{i + 1}{'o' if s < 0 else 'e'}")
                 if x + 3.4 < 33: K.conjunto(D, "resort_muelle_bita", s * (x + 3.4), y - 1.22, zt, rz=K.PI, var="AB"[(x + i) % 2])
             K.conjunto(D, "resort_salvavidas", s * 8, y - 1.42, zt + 0.12, rz=K.PI)
     K.conjunto(D, "resort_muelle_entrada", 1.75, -10.6, zt, rz=K.PI)
@@ -1477,12 +1482,12 @@ def pista():
         B.caja(s * (A - 1.2), s * (A - 0.75), -L + 5, L - 5, 0.0, 0.015, "blanco_pintura")
         for k in range(6):
             B.caja(-A + 3 + k * 6.6, -A + 6 + k * 6.6, s * (L - 40), s * (L - 10), 0.0, 0.015, "blanco_pintura")
-        for y in range(int(-L), int(L) + 1, 60):
-            D.caja(s * (A + 1) - 0.12, s * (A + 1) + 0.12, y - 0.12, y + 0.12, 0, 0.35, "luz_pista")
+        for y in range(int(-L), int(L) + 1, 30):
+            K.luminaria(D, "senal", s * (A + 1), y, 0.0, zona="pista")                                      # baliza ámbar con visera: se ve desde la pista, no desde arriba
     # Plataforma y terminal (lado oeste, hacia la isla)
     B.caja(-A - 110, -A - 6, -60, 60, -12, -0.02, "concreto")
     B.caja(-A - 104, -A - 64, -34, 34, -0.02, 6.5, "estuco"); B.caja(-A - 106, -A - 58, -37, 37, 6.5, 6.9, "estuco")
-    B.caja(-A - 64.03, -A - 63.97, -30, 30, 0.4, 5.6, "vidrio"); K.plafon(B, -A - 104, -A - 64, -34, 34, 6.5, 2)
+    B.caja(-A - 64.03, -A - 63.97, -30, 30, 0.4, 5.6, "vidrio"); [B.caja(-A - 102, -A - 66, y - 0.2, y + 0.2, 6.46, 6.49, "luz_calida") for y in range(-30, 31, 6)]      # líneas de luz, no un plafón entero
     B.cilindro(-A - 96, 46, 0, 18, 2.6, "estuco", seg=12); B.cilindro(-A - 96, 46, 18, 21, 4.2, "vidrio_oscuro", seg=12); B.cilindro(-A - 96, 46, 21, 21.4, 4.6, "estuco", seg=12)
     return B, D
 
@@ -1519,7 +1524,7 @@ def palapa():
 
 
 def farol():
-    B, D = _par("farol"); K.farol(B); return B, D
+    B, D = _par("farol"); B.cilindro(0, 0, 0, 3.4, 0.04, "bronce_oscuro", seg=8); K.farol(B); return B, D      # el cuerpo de verdad lo dibuja luz/capa_luminarias.js
 
 
 def banca():

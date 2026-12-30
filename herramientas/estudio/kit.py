@@ -185,7 +185,7 @@ def marco(P, X0, X1, Y0, Y1, x0, x1, y0, y1, z0, z1, mat):
 
 
 def alberca(P, x0, x1, y0, y1, z, prof=1.35, luz=True, agua="agua_alberca"):
-    """Vaso de alberca con mosaico, espejo de agua al ras y luces sumergidas en los cuatro lados."""
+    """Vaso de alberca con mosaico, espejo de agua al ras y luces sumergidas, a ras del fondo: encienden el piso, no el cielo."""
     g = 0.25
     P.caja(x0 - g, x1 + g, y0 - g, y1 + g, z - prof - 0.25, z - prof, "mosaico")
     P.caja(x0 - g, x0, y0 - g, y1 + g, z - prof, z - 0.02, "mosaico")
@@ -197,8 +197,8 @@ def alberca(P, x0, x1, y0, y1, z, prof=1.35, luz=True, agua="agua_alberca"):
         n = max(2, int((x1 - x0) / 4))
         for i in range(n):
             x = x0 + (i + 0.5) * (x1 - x0) / n
-            P.panel(x, y0 + 0.012, z - 0.78, z - 0.52, 0.34, "luz_alberca", rz=0)
-            P.panel(x, y1 - 0.012, z - 0.78, z - 0.52, 0.34, "luz_alberca", rz=PI)
+            P.panel(x, y0 + 0.012, z - prof + 0.10, z - prof + 0.30, 0.34, "luz_alberca", rz=0)
+            P.panel(x, y1 - 0.012, z - prof + 0.10, z - prof + 0.30, 0.34, "luz_alberca", rz=PI)
 
 
 def podio(P, X0, X1, Y0, Y1, z, hueco=None, fondo=-3.0, piso="travertino", lados="piedra_muro", vuelo=0.12):
@@ -331,12 +331,17 @@ def pergola(P, x0, x1, y0, y1, z0, z1, mat="teca", paso=0.45):
         P.caja(x - 0.035, x + 0.035, y0 - 0.3, y1 + 0.3, z1 + 0.22, z1 + 0.36, mat, sin="z")
 
 
-def escalones(P, x0, x1, y_alto, z_alto, n, dir_y=-1, huella=0.34, peralte=0.15, mat="travertino", fondo=2.0):
+def escalones(P, x0, x1, y_alto, z_alto, n, dir_y=-1, huella=0.34, peralte=0.15, mat="travertino", fondo=2.0, luz=True):
     """Escalinata que baja desde (y_alto, z_alto) en la dirección dir_y."""
     for i in range(n):
         ya = y_alto + dir_y * i * huella
         yb = y_alto + dir_y * (i + 1) * huella
         P.caja(x0, x1, ya, yb, z_alto - (i + 1) * peralte - fondo, z_alto - (i + 1) * peralte, mat)
+    if luz:                                                                              # luz de escalón, con párpado: en el primer peralte y luego cada cinco
+        for i in range(0, n, 5):
+            k = max(1, round((x1 - x0) / 5.0))
+            for q in range(k):
+                luminaria(P, "escalon", x0 + (q + 0.5) * (x1 - x0) / k, y_alto + dir_y * (i * huella + 0.004), z_alto - i * peralte - 0.115, rz=PI if dir_y < 0 else 0.0, alto=0.36, zona="escalinata")
 
 
 def mata(P, x, y, z, r=0.4, mat="hoja", alto=0.85):
@@ -432,30 +437,65 @@ def lampara_pie(P, x=0, y=0, z=0, zona=None, alto=1.6, ancla=True):
         P.ancla("luz", x, y, z + alto - 0.15, zona=zona or "sala", tipo="lampara")
 
 
+AL_AIRE = ("terraza", "azotea", "gala", "bar_agua", "bar_alberca", "jardin", "muelle")      # zonas sin muros: ahí la luz sólo puede ir hacia abajo
+
+
+def repisa_luz(P, x, y, z, ancho, rz=0.0, vuelo=0.09, mat="nogal"):
+    """Ceja con la luz escondida abajo, para bañar un botellero o un mostrador al aire libre: la fuente mira al piso
+    y desde enfrente sólo se ve la madera. (x, y) = pie del muro; rz = hacia dónde ve (0 = +Y); z = canto de arriba."""
+    c, s = math.cos(rz), math.sin(rz); p = lambda u, v, h: (x + u * c - v * s, y + u * s + v * c, z + h); a = ancho / 2
+    P.quad(p(-a, 0, 0), p(a, 0, 0), p(a, vuelo, 0), p(-a, vuelo, 0), mat)                                        # canto de arriba
+    P.quad(p(a, vuelo, -0.055), p(-a, vuelo, -0.055), p(-a, vuelo, 0), p(a, vuelo, 0), mat)                      # frente, más bajo que la luz
+    P.quad(p(-a, vuelo, -0.055), p(a, vuelo, -0.055), p(a, vuelo - 0.012, -0.055), p(-a, vuelo - 0.012, -0.055), mat)
+    P.quad(p(-a, vuelo - 0.012, -0.055), p(a, vuelo - 0.012, -0.055), p(a, vuelo - 0.012, -0.018), p(-a, vuelo - 0.012, -0.018), mat)
+    P.quad(p(-a, vuelo - 0.012, -0.018), p(a, vuelo - 0.012, -0.018), p(a, 0, -0.018), p(-a, 0, -0.018), "luz_botellero")
+
+def luminaria(P, tipo, x, y, z, rz=0.0, alto=None, fuerza=None, dibuja=None, zona="terraza"):
+    """Una luminaria de la familia de cielo oscuro. Aquí sólo se dice cuál y dónde: el cuerpo, la luz y el charco los pone la web
+    (web/mundo/js/luz/luminarias.js, tabla TIPOS). (x, y, z) = su base si va parada, o la boca de la copa si cuelga; rz = hacia dónde ve;
+    `alto` = metros de ese punto al piso que alumbra; dibuja=False si la lámpara ya está modelada en el edificio;
+    `zona` = su circuito: todas las de una zona se prenden y se apagan juntas."""
+    P.ancla("luminaria", x, y, z, rz=rz, tipo=tipo, alto=alto, fuerza=fuerza, dibuja=dibuja, zona=zona)
+
+
+def campana(P, x, y, zl, r, zona="terraza", mat="bronce_oscuro", alto=2.2):
+    """Copa de metal cerrada por arriba, con la fuente hundida: lo que cuelga al aire libre. `zl` = su boca."""
+    h = r * 0.95
+    tubo_perfil(P, x, y, zl, h, r, ((0.0, 1.0), (0.10, 0.98), (0.40, 0.80), (0.66, 0.46), (0.80, 0.20), (1.0, 0.13)), mat, 14)
+    P.disco(x, y, zl + h, r * 0.14, mat, seg=8)
+    P.disco(x, y, zl + h * 0.46, r * 0.50, "luz_foco", seg=10)
+    luminaria(P, "oculta", x, y, zl, alto=alto, dibuja=False, zona=zona)
+
+
 def lampara_colgante(P, x=0, y=0, z=0, cuelga=1.0, r=0.3, mat="ratan", zona=None, ancla=True):
-    """Lámpara colgante de ratán tejido: `z` es el techo; la pantalla queda `cuelga` metros abajo."""
+    """Lámpara colgante de ratán tejido: `z` es el techo; la pantalla queda `cuelga` metros abajo. Cerrada por arriba siempre; al aire
+    libre (AL_AIRE) es una campana de bronce que sólo alumbra hacia abajo."""
     zl = z - cuelga
     P.caja(x - 0.006, x + 0.006, y - 0.006, y + 0.006, zl + r * 0.8, z, "negro", sin="zZ")
-    P.cilindro(x, y, zl, zl + r * 0.9, r, mat, seg=8, r2=r * 0.35, tapas=False)
-    P.disco(x, y, zl + r * 0.3, r * 0.6, "luz_foco", seg=6)
+    if zona in AL_AIRE:
+        campana(P, x, y, zl, r, zona)
+    else:
+        P.cilindro(x, y, zl, zl + r * 0.9, r, mat, seg=8, r2=r * 0.35, tapas=False)
+        P.disco(x, y, zl + r * 0.9, r * 0.36, "negro", seg=8)
+        P.disco(x, y, zl + r * 0.3, r * 0.6, "luz_foco", seg=6)
     if ancla:
         P.ancla("luz", x, y, zl, zona=zona or "sala", tipo="colgante")
 
 
-def linterna(P, x=0, y=0, z=0, alto=0.5):
-    """Linterna de piso con vela (terrazas y andadores)."""
-    a = alto * 0.28
-    P.caja(x - a, x + a, y - a, y + a, z, z + alto * 0.8, "linterna", sin="zZ")
-    P.caja(x - a * 1.12, x + a * 1.12, y - a * 1.12, y + a * 1.12, z + alto * 0.8, z + alto * 0.86, "negro", sin="z")
-    P.caja(x - a * 0.3, x + a * 0.3, y - 0.008, y + 0.008, z + alto * 0.86, z + alto, "negro", sin="zZ")
+def linterna(P, x=0, y=0, z=0, alto=0.5, zona="terraza"):
+    """Vela con capelo de latón (terrazas y andadores): el sombrero es más ancho que el cuerpo y tapa la flama desde arriba."""
+    luminaria(P, "capelo" if alto < 0.4 else "farolillo", x, y, z, rz=(x * 7.1 + y * 3.3) % 6.28, zona=zona)
 
 
-def farol(P, x=0, y=0, z=0, alto=3.2):
-    """Farol de camino: poste oscuro con linterna cálida."""
-    P.cilindro(x, y, z, z + alto, 0.045, "negro", seg=8)
-    P.caja(x - 0.13, x + 0.13, y - 0.13, y + 0.13, z + alto, z + alto + 0.34, "luz_farol")
-    P.caja(x - 0.17, x + 0.17, y - 0.17, y + 0.17, z + alto + 0.34, z + alto + 0.40, "negro")
-    P.caja(x - 0.15, x + 0.15, y - 0.15, y + 0.15, z + alto - 0.04, z + alto, "negro")
+def farol(P, x=0, y=0, z=0, alto=3.2, rz=0.0, zona="jardin"):
+    """Farol de camino o de muelle, de la misma familia: báculo con campana. Alumbra hacia donde ve `rz`."""
+    luminaria(P, "poste" if alto > 2.8 else "baculo", x, y, z, rz=rz, zona=zona)
+
+
+def antorcha(P, x, y, z, var="A", zona="fuego"):
+    """Antorcha de latón de la villa con su sombrerete de cobre: el fuego se ve, el cielo no lo recibe."""
+    conjunto(P, "villa_antorcha", x, y, z, var=var)
+    luminaria(P, "antorcha", x, y, z + 1.52, rz=(x + y) % 6.28, alto=1.52, zona=zona)
 
 
 def llama(P, x, y, z, alto=0.6):
@@ -475,7 +515,7 @@ def brasero(P, x=0, y=0, z=0, r=0.6):
         P.cilindro(0, 0, 0, r * 0.78, 0.05, "madera_oscura", seg=7, r2=0.036)
         P.mueve_desde(g, (x + math.sin(a) * r * 0.60, y - math.cos(a) * r * 0.60, z + 0.45), a, rx=-0.92)
     llama(P, x, y, z + 0.45, alto=r * 1.5)
-    P.ancla("luz", x, y, z + 0.8, zona="fuego", tipo="fuego")
+    P.ancla("luz", x, y, z + 0.8, zona="fuego", tipo="fuego"); luminaria(P, "fogata", x, y, z, fuerza=round(min(1.0, 0.3 + r * 0.7), 2), dibuja=False, zona="fuego")
 
 
 def apagador(P, x, y, z, rz=0.0, zona="sala"):
@@ -2228,12 +2268,18 @@ def lampara_villa(P, x=0, y=0, z=0, cuelga=1.0, r=0.3, mat="ratan", zona=None, a
     """Lámpara colgante fina: canasta tejida abombada (ratán) o campana de metal, redonda de verdad, con su foco.
     Misma convención que `lampara_colgante`: `z` es el techo y la pantalla queda `cuelga` metros abajo."""
     zl = z - cuelga
+    if zona in AL_AIRE:
+        P.cilindro(x, y, zl + r * 0.95, z, 0.005, "negro", seg=5, tapas=False); campana(P, x, y, zl, r, zona)
+        if ancla:
+            P.ancla("luz", x, y, zl, zona=zona, tipo="colgante")
+        return
     perfil = ((0.0, 0.62), (0.16, 0.86), (0.42, 1.0), (0.68, 0.92), (0.90, 0.62), (1.0, 0.20)) if mat == "ratan" else ((0.0, 1.0), (0.10, 0.98), (0.40, 0.80), (0.66, 0.46), (0.80, 0.20), (1.0, 0.13))
     alto = r * (1.05 if mat == "ratan" else 0.95)
     seg = 20 if r > 0.2 else 14
     P.cilindro(x, y, zl + alto, z, 0.005, "negro", seg=5, tapas=False); P.cilindro(x, y, z - 0.025, z, 0.055, "laton" if mat != "ratan" else "negro", seg=12)
     tubo_perfil(P, x, y, zl, alto, r, perfil, mat, seg)
-    P.disco(x, y, zl + alto * 0.28, r * (0.60 if mat == "ratan" else 0.70), "luz_foco", seg=12)
+    P.disco(x, y, zl + alto, r * 0.21, "negro", seg=8)                                     # tapa: ninguna lámpara queda abierta hacia arriba
+    P.disco(x, y, zl + alto * (0.28 if mat == "ratan" else 0.46), r * (0.60 if mat == "ratan" else 0.50), "luz_foco", seg=12)
     if ancla:
         P.ancla("luz", x, y, zl, zona=zona or "sala", tipo="colgante")
 

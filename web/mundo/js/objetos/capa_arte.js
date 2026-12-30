@@ -243,7 +243,7 @@ ${RUIDO}`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp( ${ac ? `mix( roughness + _r, uAcBrillo.x, vMat.a )` : 'roughness + _r'}, 0.03, 1.0 );`).replace('#include <metalnessmap_fragment>', `float metalnessFactor = metalness${d.patina ? ' * ( 1.0 - 0.85 * _g )' : ''};${ac ? ` metalnessFactor = mix( metalnessFactor, uAcBrillo.y, vMat.a );` : ''}`)
       .replace('#include <normal_fragment_maps>', (d.g ? `{ float lod = length( fwidth( vOb ) ) * vAl; float k = ${f1(d.g)} * 0.0022 * smoothstep( 0.012, 0.0015, lod ); if ( k > 0.0 ) { vec3 q = vOb * vAl; float b = fbm( q * 62.0 ) + 0.5 * n3( q * 260.0 ); normal = relieveDe( - vViewPosition, normal, dFdx( b ) * k, dFdy( b ) * k ); } }` : '')
         + (ac?.agua ? `if ( vMat.a > 0.5 ) { float k = 0.03 * smoothstep( 0.03, 0.004, length( fwidth( vOb ) ) * vAl ); normal = relieveDe( - vViewPosition, normalize( vNormal ), dFdx( _onda ) * k, dFdy( _onda ) * k ); }` : ''))
-      .replace('#include <emissivemap_fragment>', `{ float y = vOb.y * vAl, foco = exp( - y / ( 0.55 * vAl + 0.25 ) ) * ( 0.35 + 0.65 * max( 0.0, 0.55 - 0.45 * vNo.y ) );
+      .replace('#include <emissivemap_fragment>', `{ float y = vOb.y * vAl, foco = exp( ( y - vAl ) / ( 0.75 * vAl + 0.25 ) ) * ( 0.15 + 0.85 * max( 0.0, 0.35 + 0.65 * vNo.y ) );      // la luz le cae desde arriba
   totalEmissiveRadiance += _ao * ( diffuseColor.rgb * vec3( 1.0, 0.74, 0.46 ) * uNoche * foco * ${d.m ? '0.75' : '0.85'} + _sss * ( 0.10 + 1.1 * uNoche * ( 0.35 + foco ) ) ); }`)
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= _ao; reflectedLight.indirectSpecular *= mix( _ao, 1.0, 0.25 );');
   };
@@ -344,7 +344,7 @@ export async function monta(mundo) {
   const _tr = new THREE.Matrix4(), _sc = new THREE.Matrix4(), _m2 = new THREE.Matrix4();
 
   // ── Esculturas ──
-  const sitios = [], despejes = [], ficha = new Map((tallas || []).map(t => [t.id, t])), HUNDE = 0.6;      // HUNDE: cuánto baja la base bajo el jardín, para que en lo inclinado no quede en el aire
+  const sitios = [], despejes = [], luminarias = [], ficha = new Map((tallas || []).map(t => [t.id, t])), HUNDE = 0.6;      // HUNDE: cuánto baja la base bajo el jardín, para que en lo inclinado no quede en el aire
   const conoce = (id, donde) => ficha.get(id) || (ficha.size && console.warn(`[arte] «${id}» no está en la colección (${donde}): corre herramientas/arte/reparto.py`), null);
   for (const [e, n, , mira, via, id] of datos.jardin || []) {
     const t = conoce(id, via); if (!t) continue; const grande = t.talla === 'G', pie = t.rb * t.alto;
@@ -364,7 +364,10 @@ export async function monta(mundo) {
     const hunde = s.fuera ? HUNDE : 0, m = new THREE.Matrix4().compose(_e.copy(s.pos).setY(s.pos.y - hunde), _q.setFromAxisAngle(_y, s.giro), _s.set(s.base[0], s.base[1] + hunde, s.base[0])); grupos.get(cl).l.push(m);
     s.m = new THREE.Matrix4().compose(_e.copy(s.pos).setY(s.pos.y + s.base[1] - 0.002), _q, _s.setScalar(s.t.alto)); s.centro = s.pos.clone().setY(s.pos.y + s.base[1] + s.t.alto * 0.5);
     const r = Math.max(s.base[0], Math.min(0.9, s.t.r * s.t.alto * 0.5)), caja = new THREE.CylinderGeometry(r, r, s.base[1] + s.t.alto, 8).translate(s.pos.x, s.pos.y + (s.base[1] + s.t.alto) / 2, s.pos.z); mundo.colisiones.agrega(caja);
-    if (s.fuera) { const a = new THREE.Vector3(Math.sin(s.giro), 0, Math.cos(s.giro)); mundo.capas.luces?.agrega?.(s.pos.clone().addScaledVector(a, 0.9 + s.base[0]).setY(s.pos.y + 0.35), 1, true); }
+    if (s.fuera) {                                             // afuera la ilumina un báculo a tres cuartos, desde arriba y volteado hacia la obra: nada alumbra desde el suelo
+      const tipo = s.base[1] + s.t.alto > 1.9 ? 'poste' : 'baculo', a = s.giro + 0.75, d = s.base[0] + (tipo === 'poste' ? 1.35 : 0.95), x = s.pos.x + Math.sin(a) * d, z = s.pos.z + Math.cos(a) * d, y = mundo.altura(x, -z);
+      luminarias.push({ tipo, x, y, z, giro: a, piso: y, zona: 'arte:jardin' });
+    }
   }
   const bases = [...grupos.values()].map(({ mat, g, l }) => { const x = new THREE.InstancedMesh(g, dameMateria(mat), l.length); l.forEach((m, i) => x.setMatrixAt(i, m)); Object.assign(x, { receiveShadow: true, castShadow: true, name: 'arte:base' }); x.computeBoundingSphere(); mundo.escena.add(x); return x; });
   const tallada = new Map(); let pasada = 0;
@@ -407,7 +410,7 @@ export async function monta(mundo) {
 
   const ultima = new THREE.Vector3(1e9, 0, 0); let espera = 0, luz = 0.3;
   return {
-    despejes, sitiosArte: sitios,
+    despejes, luminarias, sitiosArte: sitios,
     actualiza(dt, t) {
       u.uBrisa.value = t;
       const amb = mundo.amb, k = amb.luces, el = amb.elev ?? 40, tarde = THREE.MathUtils.smoothstep(26 - el, 0, 19), quiere = amb.interior?.nivel ?? (0.22 + 0.24 * tarde + 0.36 * k);
