@@ -10,7 +10,7 @@ Todo vive en `herramientas/maquinas/`: lee `LEEME.md` (órdenes, costos y tropie
 ## Pasos
 
 1. **Costo primero.** Di cuántas serán y cuánto suman por hora y por día. Si Ricardo ya las pidió, basta con decirlo; no lo hagas esperar.
-2. **Trae `nube.py`** del almacén con los renglones de `LEEME.md`. Si no está ahí, pega el archivo completo en `run_script` (conector SuperLeads_AWS). Si el conector pide sesión, dile a Ricardo que lo conecte.
+2. **Pega `nube.py`** en `run_script` (conector SuperLeads_AWS) con la orden al final; para una orden suelta basta el encabezado, `maquinas`, `_ids`, `manda` y esa función. Si el conector pide sesión, dile a Ricardo que lo conecte.
 3. `prende(n, rama=…)`. Con copia guardada nacen listas; espera a que `preparadas()` responda. Sin copia: `prepara(…)` hasta ver **LISTO**, y después `guarda_imagen(…)`.
 4. **Comprueba de punta a punta** antes de repartir trabajo: una pieza en la fábrica, un retrato con `retrato.cjs` y un `isla-saca` que de verdad se pueda bajar.
 5. **Un agente por computadora**, cada uno en su propia copia de trabajo (`isolation: "worktree"`). En su encargo pon: su máquina, la base de la que parte, qué archivos son suyos, qué no puede tocar, cómo se mide y qué entrega. Él hace los commits en su copia; las computadoras no suben nada.

@@ -23,13 +23,8 @@ Aquí está todo lo necesario para tener una lista en minutos.
 | Terminar | `apaga()` (queda el disco) o `borra(["isla-5"])` (definitivo) |
 
 El conector corta a los 60 segundos: nada largo se espera ahí. Se deja corriendo con `corre` y se pregunta con `mira`.
-Para no pegar `nube.py` cada vez, se deja en el almacén y se trae así:
-
-```python
-import boto3; A = boto3.client("sts").get_caller_identity()["Account"]
-exec(boto3.client("s3", region_name="us-east-1").get_object(Bucket=f"isla-trabajo-{A}", Key="entrada/nube.py")["Body"].read().decode())
-result = estado(); result
-```
+En `run_script` se pega `nube.py` y al final la orden (`result = estado(); result`). Ahí no se permite traer código de otro lado (`exec` está
+bloqueado): para una orden suelta basta con pegar el encabezado, `maquinas`, `_ids`, `manda` y la función que se vaya a usar.
 
 ## Cuánto cuesta (diciembre de 2026)
 

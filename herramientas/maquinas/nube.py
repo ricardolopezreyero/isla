@@ -1,7 +1,6 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
 # Computadoras de trabajo en AWS: crear, mandarles trabajo, ver cómo van, apagarlas y borrarlas. Cómo se usa, paso a paso: LEEME.md, aquí junto.
 # En la herramienta `run_script` del conector de AWS se pega completo y al final va la orden:   result = prende(2); result
-# (desde la segunda vez basta traerlo del almacén: LEEME.md trae los dos renglones)
 # También sirve en una terminal con sesión de AWS:   python3 nube.py estado
 # Cada llamada tarda menos de un minuto, que es el tope del conector: lo largo se deja corriendo allá y se pregunta después con `mira`.
 # Todo lo que crea lleva la etiqueta proyecto=isla, y sólo toca lo que la lleva: en la cuenta viven cosas de otros proyectos.
