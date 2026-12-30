@@ -277,9 +277,9 @@ export async function monta(mundo) {
   function revisa() {
     const cam = mundo.camara.position; turno++; momento = momentoDe(mundo.amb.hora); cerca.length = 0;
     if (objetos) for (const it of objetos.activos) {
-      let l = it.tragos; if (l === undefined || it.clave !== it.tragosDe) {
-        const q = lugaresDe(it.clave); it.tragosDe = it.clave; if (!q) { it.tragos = null; continue; }
-        const yate = /^yate/.test(it.par?.p.tipo || ''), id = objetos.refDeIt(it).id, va = SITIOS.find(x => x.es.test(it.clave)); l = it.tragos = q.map((x, i) => sitio(`${id}:${i}`, id, x, new THREE.Matrix4().multiplyMatrices(it.m, x.m), yate ? 'yate' : va.zona, va));
+      let l = it.tragos; if (l === undefined || it.base !== it.tragosDe) {
+        const q = lugaresDe(it.base); it.tragosDe = it.base; if (!q) { it.tragos = null; continue; }
+        const yate = /^yate/.test(it.par?.p.tipo || ''), id = objetos.refDeIt(it).id, va = SITIOS.find(x => x.es.test(it.base)); l = it.tragos = q.map((x, i) => sitio(`${id}:${i}`, id, x, new THREE.Matrix4().multiplyMatrices(it.m, x.m), yate ? 'yate' : va.zona, va));
       }
       if (l) for (const s of l) anota(s, cam);
     }

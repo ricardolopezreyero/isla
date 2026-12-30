@@ -222,9 +222,9 @@ export async function monta(mundo) {
   function revisa() {
     const cam = mundo.camara.position, hora = mundo.amb.hora; turno++; momento = momentoDe(hora); aLaMesa = deComer(hora); cerca.length = 0;
     if (objetos) for (const it of objetos.activos) {
-      let l = it.platos; if (l === undefined || it.clave !== it.platosDe) {
-        const q = lugaresDe(it.clave); it.platosDe = it.clave; if (!q) { it.platos = null; continue; } const id = objetos.refDeIt(it).id, va = SITIOS.find(x => x.es.test(it.clave)); q.conjunto = it.clave;
-        l = it.platos = q.map((x, i) => { x.conjunto = it.clave; return sitio(`${id}:${i}`, x, new THREE.Matrix4().multiplyMatrices(it.m, x.m), new THREE.Matrix4().multiplyMatrices(it.m, x.recta), va); });
+      let l = it.platos; if (l === undefined || it.base !== it.platosDe) {
+        const q = lugaresDe(it.base); it.platosDe = it.base; if (!q) { it.platos = null; continue; } const id = objetos.refDeIt(it).id, va = SITIOS.find(x => x.es.test(it.base)); q.conjunto = it.base;
+        l = it.platos = q.map((x, i) => { x.conjunto = it.base; return sitio(`${id}:${i}`, x, new THREE.Matrix4().multiplyMatrices(it.m, x.m), new THREE.Matrix4().multiplyMatrices(it.m, x.recta), va); });
       }
       if (l) for (const s of l) anota(s, cam);
     }
