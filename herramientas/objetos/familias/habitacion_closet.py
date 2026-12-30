@@ -112,7 +112,7 @@ def _vestido(c, c2):
         pr = Prenda(med, lambda v: 0.050 + 0.010 * math.exp(-((v - 0.10) / 0.07) ** 2) + 0.045 * max(0, v - 0.3), 1.12, z0=-0.185, hombro=-0.012, cuello=0.075, pliegues=11, hondo=0.0, sem=0.4, baja=0.034)
         base = pr.punto                                            # los canutos de la falda nacen en la cintura
         pr.punto = lambda x, v, lado=1.0, sale=0.0: base(x, v, lado, sale) + np.array([0, lado * 0.024 * max(0.0, v - 0.31) ** 0.8 * math.sin(x / med(v) * 15 + lado * 0.8 + v) * (1 - min(1, abs(x) / med(v)) ** 5), -0.010 * max(0, v - 0.4) * math.sin(x / med(v) * 4.5 + lado) - 0.050 * max(0.0, (abs(x) / med(v) - 0.66) / 0.34) ** 1.6 * max(0.0, 1 - v / 0.11)])      # la sisa baja en curva hacia el costado
-        pr.cuerpo(o, "textil", c, nu=12, nv=9)
+        pr.cuerpo(o, "textil", c, nu=12, nv=9, filas=(0, 0.09, 0.185, 0.262, 0.284, 0.318, 0.355, 0.50, 0.67, 0.84, 1))      # la tela tiene fila arriba y abajo del cinturón: así su sombra no se riega por el talle
         for s in (-1, 1):                                          # tirantes: del corpiño, sobre el gancho, a la espalda
             a, b = pr.punto(s * 0.080, 0.004, 1, 0.002), pr.punto(s * 0.070, 0.0, -1, 0.002)
             o.tubo(curva([a, (s * 0.084, 0.014, -0.128), (s * 0.084, -0.002, -0.108), (s * 0.080, -0.014, -0.128), b], 2), 0.0046, "textil", 4, c2, aplasta=0.35, tapas=False)
@@ -131,8 +131,8 @@ def _vestido(c, c2):
     return f
 
 
-objeto("vestido_coral", "Vestido largo coral", "clóset", donde="colgado en el clóset", max_tris=1920, v=3)(_vestido("#e07a5c", "#f3d9b8"))
-objeto("vestido_mar", "Vestido largo azul mar", "clóset", donde="colgado en el clóset", max_tris=1920, v=3)(_vestido("#2f7f8a", "#e8d9b0"))
+objeto("vestido_coral", "Vestido largo coral", "clóset", donde="colgado en el clóset", max_tris=1920, v=4)(_vestido("#e07a5c", "#f3d9b8"))
+objeto("vestido_mar", "Vestido largo azul mar", "clóset", donde="colgado en el clóset", max_tris=1920, v=4)(_vestido("#2f7f8a", "#e8d9b0"))
 
 
 # ── Calzado ─────────────────────────────────────────────────────────────────────────────────────────────────

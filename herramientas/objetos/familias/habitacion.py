@@ -1014,12 +1014,14 @@ def periodico(o):
     o.lamina(0.302, 0.219, IMP, uv=(u[0], u[1], u[2], u[1] + (u[3] - u[1]) * 0.54), nx=m, ny=m, f=f, suave=60)
 
 
-@objeto("bolsa_compras", "Bolsa de La Tiendita", "recibidor", medidas=(0.26, 0.12, 0.42), donde="recibidor, sobre el maletero o la cama", max_tris=450, v=2)
+@objeto("bolsa_compras", "Bolsa de La Tiendita", "recibidor", medidas=(0.26, 0.12, 0.42), donde="recibidor, sobre el maletero o la cama", max_tris=450, v=3)
 def bolsa_compras(o):
     """Papel grueso con fuelles marcados a los lados, boca doblada hacia adentro, cordón torcido y papel de china que asoma."""
     c, c2 = "#f3e6d2", "#dcc9ac"
     A = lambda q, z, k=0.0: [(0.130 - k, -0.060, z), (0.130 - k, 0.060, z), (-0.130 + k, 0.060, z), (-0.130 + k, -0.060, z)] if q is None else [(0.130 - k, -0.060 + k, z), (0.130 - k - q, 0, z), (0.130 - k, 0.060 - k, z), (0, 0.0600 - k, z), (-0.130 + k, 0.060 - k, z), (-0.130 + k + q, 0, z), (-0.130 + k, -0.060 + k, z), (0, -0.0600 + k, z)]
-    lofta(o, [A(0.0, 0.0), A(0.004, 0.08), A(0.020, 0.330)], "papel", c, 15, tapas=(True, False)); lofta(o, [A(0.020, 0.330), A(0.020, 0.3302, 0.0016), A(0.020, 0.296, 0.0034)], "papel", [c, c, c2], 15, tapas=(False, False))
+    def B(q, z, k=0.0):                                            # el papel no es tabla: las caras se vencen un poco hacia adentro y la boca ondula
+        t = z / 0.330; return [(x * (1 - 0.006 * t), y - math.copysign(0.0042 * math.sin(PI * min(1, t) ** 0.8), y) * (abs(x) < 0.01), h + (0.0045 * t * (-1 if abs(x) < 0.01 else 0.4 if y > 0 else 0.8) if t > 0.8 else 0)) for x, y, h in A(q, z, k)]
+    lofta(o, [B(0.0, 0.0), B(0.004, 0.08), B(0.014, 0.20), B(0.020, 0.330)], "papel", c, 28, tapas=(True, False)); lofta(o, [B(0.020, 0.330), B(0.020, 0.3302, 0.0016), B(0.020, 0.296, 0.0034)], "papel", [c, c, c2], 28, tapas=(False, False))
     for s in (0, 180):
         with o.en(rz=s):
             cara(o, "bolsa_compras", 0.246, 0.315, y=0.0607, z=0.008)
@@ -1027,10 +1029,14 @@ def bolsa_compras(o):
         p = curva([(-0.050, s * 0.0540, 0.300), (-0.050, s * 0.0540, 0.345), (-0.032, s * 0.0540, 0.400), (0, s * 0.0540, 0.4165), (0.032, s * 0.0540, 0.400), (0.050, s * 0.0540, 0.345), (0.050, s * 0.0540, 0.300)], 2); o.tubo(p, 0.0032, "textil", 5, "#c4643f", tapas=False)
         if o.fino:
             L = np.linspace(0, len(p) - 1, 60); q = np.array([[np.interp(t, range(len(p)), np.asarray(p)[:, k]) for k in range(3)] for t in L]); o.tubo([a_ + [0.0022 * math.cos(i * 1.3), 0.0022 * math.sin(i * 1.3), 0] for i, a_ in enumerate(q)], 0.0016, "textil", 3, "#e08a5f", tapas=False)
-    g = np.random.default_rng(6); n = 22 if o.fino else 12         # papel de china: picos arrugados
+    g = np.random.default_rng(6); n = 34 if o.fino else 12         # papel de china: puntas flojas que se abren hacia afuera, cada una a su altura
     for k, (cc, y0) in enumerate((("#f7f2e6", 0.018), ("#f3c9b2", -0.016))):
-        P = [(-0.108 + 0.216 * i / n, y0 + 0.012 * math.sin(i * 2.1 + k) + 0.010 * math.sin(i * 0.9), z) for i in range(n + 1) for z in (0.285, 0.330, 0.340 + 0.034 * abs(math.sin(i * 1.35 + k)) + g.uniform(-0.004, 0.006))]
-        o.malla(P, [t for i in range(n) for j in (0, 1) for t in ((i * 3 + j, (i + 1) * 3 + j, (i + 1) * 3 + j + 1), (i * 3 + j, (i + 1) * 3 + j + 1, i * 3 + j + 1))], "papel", cc, 25)
+        W = (0.285, 0.322, 0.350, 1) if o.fino else (0.285, 0.328, 1); f = len(W); lado = 1 if y0 > 0 else -1; P = []
+        for i in range(n + 1):
+            u = i / n; al = 0.344 + 0.030 * abs(math.sin(u * 7.2 + 1.3 * k)) ** 1.6 + 0.008 * math.sin(u * 23 + k) + g.uniform(-0.002, 0.002); on = 0.011 * math.sin(u * 19 + k) + 0.007 * math.sin(u * 41 + 2 * k) + 0.004 * math.sin(u * 8)
+            for z in W:
+                z = al if z == 1 else min(z, al - 0.006); q = max(0.0, (z - 0.322) / 0.05); P.append(((-0.108 + 0.216 * u) * (1 + 0.05 * q), y0 + on * (1 + 0.3 * q) + lado * 0.022 * q * q, z))
+        o.malla(P, [t for i in range(n) for j in range(f - 1) for t in ((i * f + j, (i + 1) * f + j, (i + 1) * f + j + 1), (i * f + j, (i + 1) * f + j + 1, i * f + j + 1))], "papel", cc, 50)
 
 
 @objeto("sombrero_palma", "Sombrero de palma", "recibidor", medidas=(0.384, 0.415, 0.11), donde="perchero, cama, terraza", max_tris=570, v=2)

@@ -425,11 +425,13 @@ class Prenda:
     def frente(self, x, v, sale=0.0):
         return self.punto(x, v, 1.0, sale)
 
-    def cuerpo(self, o, mat, c, nu=9, nv=11, forro=None):
+    def cuerpo(self, o, mat, c, nu=9, nv=11, forro=None, filas=None):
         """Las dos hojas del frente y la espalda, en una sola tela abierta por el escote."""
         if o.fino:
             nu, nv = nu + 4, nv + 5
         vs = np.linspace(0, 1, nv + 1) ** 1.12; P = []
+        if filas:                                                  # filas puestas a mano (donde ciñe un cinturón); en la fina, una más entre cada dos
+            vs = np.array(filas) if not o.fino else np.unique(np.concatenate([filas, [(a + b) / 2 for a, b in zip(filas, filas[1:]) if b - a > 0.035]]))
         su = np.sin(np.linspace(0, 1, nu + 1) * PI / 2)            # más puntos hacia el costado
         sb = np.sin(np.linspace(-1, 1, 2 * nu - 1) * PI / 2)
         for v in vs:

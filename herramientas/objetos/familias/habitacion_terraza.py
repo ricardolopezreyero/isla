@@ -244,10 +244,10 @@ def traje_bano_coral(o):
             o.tubo([(px, py, 0) for px, py in rect_redondo(0.0165, 0.0110, 0.002, 1)], 0.0011, "textil", 3, "#b8975a", cerrado=True)
 
 
-@objeto("short_bano", "Short de baño estampado", "terraza", donde="colgado en la terraza", max_tris=900, v=3)
+@objeto("short_bano", "Short de baño estampado", "terraza", donde="colgado en la terraza", max_tris=900, v=4)
 def short_bano(o):
     """Dos piernas de verdad, pretina fruncida con su cordón, bolsa atrás, bies en la orilla y hojas de palma estampadas."""
-    c, c2 = "#2f7f8a", "#f3e6c6"; n, m = (30, 14) if o.fino else (16, 8)
+    c, c2 = "#2f7f8a", "#f3e6c6"; n, m, nf = (30, 14, 30) if o.fino else (15, 8, 8)
 
     def pierna(s, z, a, sale=0.0):                                 # contorno en D: arriba las dos comparten la costura de en medio
         v = (-z - 0.030) / 0.380; w = 0.162 + 0.040 * v; tiro = max(0.0, (-z - 0.205) / 0.205); xi = -0.016 + 0.040 * tiro ** 0.7; ca, sa = math.cos(a), math.sin(a)
@@ -255,7 +255,7 @@ def short_bano(o):
         return (s * x, 0.030 + g * math.copysign(abs(sa) ** 0.72, sa) + 0.0045 * v * math.sin(x * 62 + s + (sa > 0)) + 0.0018 * math.sin(x * 260) * max(0.0, 1 - v * 7), z - 0.010 * v * abs(ca) * (ca > 0))
     Z = [-0.030, -0.056, -0.0565] + list(np.linspace(-0.075, -0.392, m - 5)) + [-0.3925, -0.410]
     for s in (-1, 1):
-        _piel(o, lambda i, j: pierna(s, Z[i], 2 * PI * j / n), m, n, "textil", [mezcla(c, "#0d3a42", 0.30) if i < 2 else (mezcla(c2, c2, 0) if i >= m - 2 else mezcla(c, c, 0)) for i in range(m) for _ in range(n)]); _piel(o, lambda i, j: pierna(s, (Z[-1] + 0.0015, -0.20)[i], 2 * PI * j / n, -0.0070), 2, n, "textil", mezcla(c, "#06262b", 0.45), voltea=True)
+        _piel(o, lambda i, j: pierna(s, Z[i], 2 * PI * j / n), m, n, "textil", [mezcla(c, "#0d3a42", 0.30) if i < 2 else (mezcla(c2, c2, 0) if i >= m - 2 else mezcla(c, c, 0)) for i in range(m) for _ in range(n)]); _piel(o, lambda i, j: pierna(s, (Z[-1] + 0.0015, -0.20)[i], 2 * PI * j / nf, -0.0070), 2, nf, "textil", mezcla(c, "#06262b", 0.45), voltea=True)
         g = np.random.default_rng(4 + s); k = 0
         for fr in (1, -1):                                         # hojitas sueltas: pegadas a la tela, cada una con su giro
             for fila in range(5):
@@ -265,7 +265,7 @@ def short_bano(o):
                     if (fila + col) % 2 == 0:                      # hibisco de cinco pétalos, con su centro y su pistilo
                         cf = c2 if k % 3 else "#f0a25a"
                         for h in range(5):
-                            b_ = gi + h * 2 * PI / 5; pe = ((0.30, 0.66), (0.62, 0.62), (1.0, 0.36), (1.06, 0.0), (0.96, -0.38), (0.60, -0.60), (0.30, -0.64)) if o.fino else ((1.0, 0.40), (1.0, -0.40))
+                            b_ = gi + h * 2 * PI / 5; pe = ((0.30, 0.66), (0.62, 0.62), (1.0, 0.36), (1.06, 0.0), (0.96, -0.38), (0.60, -0.60), (0.30, -0.64)) if o.fino else ((0.80, 0.52), (1.08, 0.0), (0.80, -0.52)) if fr > 0 else ((1.0, 0.50), (1.0, -0.50))
                             q = np.array([pt(0, 0)] + [pt(L * r_ * math.cos(b_ + t_), L * r_ * math.sin(b_ + t_)) for r_, t_ in pe]); T = [(0, i, i + 1) for i in range(1, len(pe))]
                             T = T if np.cross(q[1] - q[0], q[2] - q[0])[1] * fr > 0 else [(x_, z_, y_) for x_, y_, z_ in T]; o.malla(q, T, "textil", mezcla(cf, "#ffffff", 0.10 * (h % 2)), 180)
                         if o.fino:
