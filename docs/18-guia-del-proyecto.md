@@ -397,6 +397,7 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | Qué se vio | Por qué | Cómo se evita |
 |---|---|---|
 | Alargar un camino 5 m cambió todas las plantas de la isla | Un solo sorteo en fila para todos | `sorteo().en(lugar)` y `vecindad.cjs` |
+| Al dar el primer paso la imagen se detenía hasta 2 s | Pedirle al equipo su salida de sonido detiene la página, y se pedía con la primera tecla | Se pide una sola vez mientras la isla carga (`nucleo/audio.js`); ambiente y voces comparten la misma |
 | Publicado, una visita se quedó cargando para siempre, y entrar directo tardaba 22 s | Una descarga se quedó muda y nadie la volvió a pedir; además cada capa esperaba a la anterior para empezar a bajar lo suyo | `nucleo/red.js` pide todo en paralelo e insiste; un vigilante en `index.html` recarga si nada llega en 30 s. Lo prueba `red.cjs` |
 | Cada especie nueva hacía más lenta la selva | Una llamada de dibujo por especie, por detalle y por parcela | `enjambre.js`: todas las plantas en tres llamadas; el pasto, en seis |
 | La imagen se congelaba al aparecer la gente | Se preparaba al momento de mostrarse, y dos veces | `mundo.estrena()` |

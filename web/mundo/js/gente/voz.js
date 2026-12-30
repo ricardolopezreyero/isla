@@ -6,6 +6,8 @@
 //   l.fin(textoCompleto)        lo que falte, y al terminar avisa con alCallar
 //   voz.calla() · voz.despierta() (dentro de un toque: los celulares lo exigen) · voz.activa · voz.cambia()
 //   voz.cual → 'elevenlabs' | 'navegador' | null (aún no se sabe)
+import { audio } from '../nucleo/audio.js';
+
 const HZ = 24000, CORTA = 24;                     // oraciones más cortas que esto se juntan con la siguiente
 const DE_MUJER = /paulina|m[oó]nica|sabina|helena|elena|laura|marisol|dalia|elvira|paloma|angelica|ang[eé]lica|francisca|isabela|soledad|female|mujer/i;
 const DE_HOMBRE = /jorge|diego|juan|ra[uú]l|pablo|carlos|andr[eé]s|enrique|eddy|reed|rocko|grandpa|male|hombre/i;
@@ -71,7 +73,7 @@ export function creaVoz(mundo) {
     cambia() { activa = !activa; localStorage.setItem('isla-voz', activa ? '1' : '0'); if (!activa) voz.calla(); return activa; },
     despierta() {
       if (!activa || remota === false) return;
-      try { ctx ||= new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); if (ctx.state === 'suspended') ctx.resume(); } catch { remota = false; }
+      ctx = audio(); if (!ctx) remota = false; else if (ctx.state === 'suspended') ctx.resume();
     },
     calla() {
       turno++; corta.abort(); corta = new AbortController(); libre = 0;

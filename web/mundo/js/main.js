@@ -14,6 +14,7 @@ import { Colisiones } from './nucleo/colisiones.js';
 import { CAPAS } from './capas.js';
 import { montaUI } from './interfaz/ui.js';
 import { estados } from './nucleo/estados.js';
+import { audio } from './nucleo/audio.js';
 import { LUGARES } from './nucleo/lugares.js';
 import { Revelado } from './luz/revelado.js';
 import { Sombras } from './luz/sombras.js';
@@ -76,7 +77,8 @@ function colocaCaminante({ capas, jugador, camara }) {
 
 async function inicia() {
   avance('Leyendo el plano de la isla…', 0.05);
-  await cargaDatos();
+  const datos = cargaDatos(); audio();                      // la salida de sonido se pide aquí, mientras baja el plano: después congelaría el paseo
+  await datos;
   instalaTono(); if (calidad.nubes) instalaSombraNubes(); if (!q.has('sintechos')) instalaTechos();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const conRevelado = calidad.revelado && !q.has('sinrevelado'), renderer = creaRenderer(conRevelado), lienzo = renderer.domElement;
