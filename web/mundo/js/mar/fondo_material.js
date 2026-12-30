@@ -40,7 +40,7 @@ const V_COMUN = /* glsl */`
   void pasaTodo(){ vP = position; vN = aN.xyz; vAO = aN.w; vLuz = vec4(aLuz.rgb * aLuz.rgb * 4.0, aLuz.a); vTipo = aTipo; vTinte = vec4(aTinte.rgb * 1.6, aTinte.a); }`;
 
 export function materiales(baja) {
-  const D = { PUERTA_X: PUERTA.toFixed(2), ABIERTO: baja ? "0.80" : "0.20", ...(baja && { BAJA: 1 }) }, u = m => ({ ...U, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...m });
+  const D = { PUERTA_X: PUERTA.toFixed(2), ABIERTO: baja ? "0.80" : "0.10", ...(baja && { BAJA: 1 }) }, u = m => ({ ...U, ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), ...m });
   // ── Roca, madera, raíces y pólipos: todo en una sola malla por rebanada ──
   const roca = new THREE.ShaderMaterial({
     name: 'fondo:roca', uniforms: u(), defines: { ...D }, fog: true, side: THREE.DoubleSide,
@@ -109,7 +109,7 @@ export function materiales(baja) {
         float cl = vLuz.a; if (cl > 0.01) { float prof = max(-vP.y, 0.0); luz += (uAmbCol * atenua(prof * 0.6) * (0.75 + 0.25 * Np.y) + uLuzCol * max(dot(Np, uLuzDir), 0.0) * (0.55 + 1.6 * causticas(vP)) * smoothstep(0.55, 1.0, cl) * atenua(prof)) * cl * mix(ao, 1.0, 0.5 * step(0.98, cl)); }
         vec3 R = reflect(-V, Np); float esp = pow(max(dot(R, normalize(uLampPos - vP)), 0.0), 40.0) * moj, ras = pow(1.0 - max(dot(Np, V), 0.0), 4.0) * moj;
         vec3 col = alb * luz + (lampara(vP, V) * esp * 0.5 + vLuz.rgb * ras * 0.35) * uF + brillo * uF;
-        col *= exp(-min(dist, 60.0) * vec3(mix(0.045, 0.010, vTipo.y * step(0.02, vTipo.y)), 0.012, 0.007) * step(vP.y, uNivelC));
+        col *= exp(-min(dist, 60.0) * mix(vec3(mix(0.045, 0.010, vTipo.y * step(0.02, vTipo.y)), 0.012, 0.007), vec3(0.078, 0.021, 0.010), smoothstep(0.90, 1.0, vLuz.a)) * step(vP.y, uNivelC));      // afuera, lo mismo que traga() en mar.js
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

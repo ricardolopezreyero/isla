@@ -212,7 +212,7 @@ export async function monta(mundo) {
 
       // Claridad mínima del tramo, y la lámpara
       const q = RUTA.TR[Math.min(N - 1, i + 8)], b = TRAMOS[q]; U.uBase.value.r += ((a.luz[0] + b.luz[0]) * 0.5 - U.uBase.value.r) * Math.min(1, dt); U.uBase.value.g += ((a.luz[1] + b.luz[1]) * 0.5 - U.uBase.value.g) * Math.min(1, dt); U.uBase.value.b += ((a.luz[2] + b.luz[2]) * 0.5 - U.uBase.value.b) * Math.min(1, dt);
-      luz += ((buzo.equipo && lampara ? 1 : 0) - luz) * Math.min(1, dt * 7); U.uLamp.value = luz * 2.6 * (0.35 + 0.65 * aqui) + (enRoca ? 0.10 : 0);
+      luz += ((buzo.equipo && lampara ? 1 : 0) - luz) * Math.min(1, dt * 7); U.uLamp.value = luz * 2.6 * (0.05 + 0.95 * aqui) + (enRoca ? 0.10 : 0);
       cam.getWorldDirection(v); U.uLampDir.value.lerp(v, 1 - Math.exp(-dt * 9)).normalize(); U.uLampPos.value.set(x + v.x * 0.3 + v.z * -0.22, y + 0.10, z + v.z * 0.3 + v.x * 0.22);
       U.uNivelC.value = enRoca && L < 1e8 ? L : 1e4;
 

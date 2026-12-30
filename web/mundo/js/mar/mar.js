@@ -589,7 +589,7 @@ export class Submarino {
         ${GLSL_AGUA}
         ${GLSL_FONDO}
         void main(){
-          for (int i = 0; i < 2; i++) if (uPozos[i].z > 0.0 && distance(vW.xz, uPozos[i].xy) < uPozos[i].z) discard;      // los mismos huecos del terreno
+          for (int i = 0; i < 2; i++) if (uPozos[i].z > 0.0 && distance(vW.xz, uPozos[i].xy) + 0.6 * sin(vW.x * 1.3 + vW.z * 0.7) * sin(vW.z * 1.9) < uPozos[i].z) discard;      // los mismos huecos del terreno
           float entra = smoothstep(-0.22, -0.75, vH);            // en la orilla manda la arena del terreno
           float borde = 1.0 - smoothstep(uRadio * 0.80, uRadio * 0.98, distance(cameraPosition.xz, vW.xz));
           float a = entra * borde;

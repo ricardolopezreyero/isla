@@ -44,6 +44,7 @@ export class Buzo {
     if (j.libre) { this.enPaso = false; return; }
     if (b.hay && Math.hypot(p.x - b.x, p.z - b.z) > 6 + this.rapidez) b.hay = false;                                 // lo llevaron a otro lado: no es un paso
     const ojo = p.y + j.ojos, es = this.es(p.x, j.nadando ? ojo : p.y + 0.9, p.z); this.enPaso = es || (b.hay && this.enPaso && !(p.x < PUERTA && p.y > 12) && campo(p.x, ojo, p.z) >= 0.35);
+    if (this.rescate) { this.enPaso = true; b.hay = false; return; }                                                     // va de regreso: no hay que detenerlo
     if (!this.enPaso) { b.hay = false; return; }
     if (!j.nadando) {
       this.nivel = 0; this.rapidez = 0;                               // a pie sólo se anda en la gruta y su escalera
@@ -62,7 +63,10 @@ export class Buzo {
   nada(dt, ad, la, corre, sr, cr) {
     const j = this.j; let ojo = j.pos.y + j.ojos, x = j.pos.x, z = j.pos.z;
     const cerca = deBoca(x, z) < 21 && z < Z_SUR + 8 && z > Z_NORTE - 8, roca = this.es(x, ojo, z) || (this.enPaso && campo(x, ojo, z) < 2.5 && ojo < 12);
-    if (!roca && !cerca && !this.propulsor) { this.nivel = 0; this.empuje = 0; return false; }
+    // apareció metido en la roca, lejos del agua: de vuelta al paso
+    if (!roca && !cerca && !this.rescate && ojo < -1 && z < Z_SUR && z > Z_NORTE && alturaXZ(x, z) - ojo > 2.5 && !this.mundo.capas.cuevas?.dentro && Math.abs(RUTA.X[indiceDe(z)] - x) < 80) { this.regresa(); this.enPaso = true; }
+    if (this.rescate) this.enPaso = true;
+    if (!roca && !cerca && !this.propulsor && !this.rescate) { this.nivel = 0; this.empuje = 0; return false; }
     const L = this.nivel = roca ? nivel(x, ojo, z) : 0;
     if (this.rescate) {
       const r = this.rescate, u = r.t = Math.min(1, r.t + dt / 1.4), f = u * u * (3 - 2 * u); x = r.x0 + (r.x - r.x0) * f; ojo = r.y0 + (r.y - r.y0) * f; z = r.z0 + (r.z - r.z0) * f; if (u >= 1) this.rescate = null;

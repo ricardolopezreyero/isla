@@ -27,7 +27,7 @@ const GLSL_HUECOS = `
   /** Descarta el fragmento si cae en un hueco; devuelve 1 en el borde del hueco y 0 a unos metros. */
   float huecoTerreno(vec3 p){
     float b = 0.0;
-    for (int i = 0; i < 2; i++) if (uPozos[i].z > 0.0 && distance(p.xz, uPozos[i].xy) < uPozos[i].z) discard;
+    for (int i = 0; i < 2; i++) if (uPozos[i].z > 0.0 && distance(p.xz, uPozos[i].xy) + 0.6 * sin(p.x * 1.3 + p.z * 0.7) * sin(p.z * 1.9) < uPozos[i].z) discard;
     for (int i = 0; i < 3; i++) {
       vec4 c = uHuecoCaja[i];
       vec2 q = (p.xz - c.xy) * c.zw;
