@@ -116,7 +116,7 @@ export class Multitud {
   reparte(dt, personas) {
     if ((this.espera -= dt) > 0) return; this.espera = 0.2;
     const yo = this.mundo.camara.position, t = this.mundo.reloj.t, v = Math.hypot(yo.x - this.x0, yo.z - this.z0) / Math.max(0.05, t - this.t0); this.x0 = yo.x; this.z0 = yo.z; this.t0 = t;
-    if (v > APRISA) this.prisa = 1; else if (this.prisa > 0) this.prisa -= 0.2;                                           // el que pasa corriendo no alcanza a ver la completa: no se baja hasta que se detenga
+    if (v > APRISA && v < 40) this.prisa = 1; else if (this.prisa > 0) this.prisa -= 0.2;                                           // el que pasa corriendo no alcanza a ver la completa: no se baja hasta que se detenga (más de 40 no es correr: es aparecer en otro lugar)
     const { cerca: tope, hasta, fina, pocas, dosPasos, siempre } = this.nivel, cerca = []; let hay = 0;
     for (const o of personas) {
       if (!o.visible || !o.obj) continue;
