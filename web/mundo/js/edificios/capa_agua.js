@@ -70,7 +70,7 @@ const VERT = s => s.replace('#include <common>', '#include <common>\nvarying flo
 
 /** Película de agua sobre azulejo, mármol, porcelana o cristal: oscurece, abrillanta y se mueve. `tipo`: cuarto (piso y muros) | vidrio | pila */
 function pelicula(tipo, u) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, envMapIntensity: tipo === 'vidrio' ? 1.2 : 1.7, transparent: true, depthWrite: false, side: tipo === 'vidrio' ? THREE.DoubleSide : THREE.FrontSide,
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, envMapIntensity: tipo === 'vidrio' ? 1.2 : 1.7, transparent: true, depthWrite: false, side: tipo === 'vidrio' ? THREE.DoubleSide : THREE.FrontSide, forceSinglePass: true,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
   m.name = 'agua_' + tipo;
   m.onBeforeCompile = sh => {
@@ -143,7 +143,7 @@ function aire(u, boquillas, porBoquilla, brincos, radio, nubes = 0, alto = 1.7, 
   g.setAttribute('aAz', new THREE.InstancedBufferAttribute(new Float32Array(a), 4));
   g.setAttribute('aTipo', new THREE.InstancedBufferAttribute(new Float32Array(tipo), 1));
   g.instanceCount = tipo.length;
-  const m = new THREE.MeshStandardMaterial({ color: 0xe2ebee, roughness: 0.06, envMapIntensity: 1.9, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ color: 0xe2ebee, roughness: 0.06, envMapIntensity: 1.9, transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   m.name = 'agua_aire';
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u);
@@ -235,7 +235,7 @@ function vapor(u, n, alto, ancho) {
       float vV = fract( uT * ( 0.07 + 0.04 * aAz.y ) + aAz.x ), anV = aAz.z * 6.2832 + uT * 0.12; vec3 transformed = vec3( uCae.x + cos( anV ) * ${(ancho * 0.5).toFixed(3)} * aAz.w, ${(alto * 0.12).toFixed(3)} + vV * ${alto.toFixed(3)}, - uCae.y + sin( anV ) * ${(ancho * 0.5).toFixed(3)} * aAz.w );
       vNu = vec3( position.xy * 2.0, sin( vV * 3.1416 ) ); vec2 esqV = position.xy * ${ancho.toFixed(3)} * ( 0.7 + 0.8 * vV );`).replace('#include <project_vertex>', 'vec4 mvPosition = modelViewMatrix * vec4( transformed, 1.0 ); mvPosition.xy += esqV; gl_Position = projectionMatrix * mvPosition;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vNu; uniform float uT, uVaho;\n' + RUIDO).replace('#include <map_fragment>', `
-      float rN = length( vNu.xy ); diffuseColor.a = uVaho * 0.16 * vNu.z * smoothstep( 1.0, 0.1, rN ) * ( 0.25 + 0.95 * ruA( vNu.xy * 2.6 + vec2( uT * 0.12, - uT * 0.25 ) ) ); if ( diffuseColor.a < 0.002 ) discard;`);
+      float rN = length( vNu.xy ); diffuseColor.a = uVaho * 0.27 * vNu.z * smoothstep( 1.0, 0.1, rN ) * ( 0.25 + 0.95 * ruA( vNu.xy * 2.6 + vec2( uT * 0.12, - uT * 0.25 ) ) ); if ( diffuseColor.a < 0.002 ) discard;`);
   };
   m.customProgramCacheKey = () => `agua_vapor${alto}_${ancho}`;
   const malla = new THREE.Mesh(g, m); malla.frustumCulled = false; malla.receiveShadow = true; malla.renderOrder = 6;
