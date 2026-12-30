@@ -171,7 +171,7 @@ def novela_boca_abajo(o):
 @objeto("difusor_varas", "Difusor de varitas", "buró", medidas=(0.086, 0.079, 0.26), donde="buró, lavabo, consola", max_tris=430, v=2)
 def difusor_varas(o):
     o.revolucion(ralo(o, [(0, 0.001), (0.0270, 0.001), (0.0305, 0), (0.0330, 0.0028), (0.0335, 0.0100), (0.0335, 0.0520), (0.0310, 0.0600), (0.0220, 0.0660), (0.0145, 0.0700), (0.0130, 0.0760), (0.0130, 0.0830), (0.0150, 0.0850), (0.0120, 0.0852)], 1, 6, 9), "vidrio_color", 14, "#c89a5a", suave=60)
-    etiqueta(o, "et_bruma", 0.0336, 0.0110, 0.0500)
+    etiqueta(o, "et_difusor", 0.0336, 0.0110, 0.0500)
     g = np.random.default_rng(5)
     for i in range(7):                                             # varitas de ratán: cada una con su inclinación y su largo
         a = math.radians(i * 51.4 + g.uniform(-12, 12)); r = 0.030 + 0.016 * g.random(); h = 0.232 + 0.026 * g.random()

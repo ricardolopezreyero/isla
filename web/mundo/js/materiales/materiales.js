@@ -7,6 +7,14 @@ import { textura } from '../nucleo/carga.js';
 import { platillo } from './comida.js';
 import { obedece, recortable, seRecorta, UNIFORMES, GLSL as MANDO, corredizo } from './mando.js';
 
+// El color por vértice se lee dentro del triángulo («centroid»). Sin esto, en las franjas de medio milímetro (cenefas, bordes de
+// toalla) el suavizado de bordes lo lee afuera, el color se dispara y salen puntitos morados y celestes.
+for (const k of ['color_pars_vertex', 'color_pars_fragment']) {
+  const s = THREE.ShaderChunk[k]; if (s.includes('centroid')) continue;
+  if (!s.includes('varying vec4 vColor;')) console.error('[materiales] three cambió', k);
+  THREE.ShaderChunk[k] = s.replace('varying vec4 vColor;', 'centroid varying vec4 vColor;');
+}
+
 const cache = new Map();
 const vivos = [];          // materiales que reaccionan a la hora (luces) o al tiempo (agua, fuego)
 let aniso = 8;

@@ -249,7 +249,7 @@ def petalo(o, largo, ancho, forma, mat, tinte, nu=2, nv=4, uv=None):
     if o.fino:
         nu, nv = nu * 2, nv + 3
     P, C = [], []
-    for v in np.linspace(0, 1, nv + 1):
+    for v in 1 - (1 - np.linspace(0, 1, nv + 1)) ** 1.4:           # más hileras hacia la punta, que es donde se redondea
         for u in np.linspace(-1, 1, nu + 1):
             a, z = forma(u, v); P.append((u * a * ancho / 2, largo * v, z)); C.append(color(tinte(u, v)))
     o.malla(np.array(P), _malla_rejilla(nv + 1, nu + 1), mat, np.array(C), 180, uv)

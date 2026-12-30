@@ -387,13 +387,13 @@ def escalera_toallas(o):
 def tapete_bano(o):
     """Un solo tejido grueso: orilla cosida, canal, marco de otro tono y campo de rizo alto con el volcán tejido en relieve."""
     W, D = 0.36, 0.24; k = (5, 4) if not o.fino else (13, 9)
-    corte = [0.0, 0.004, 0.016, 0.022, 0.044, 0.0445, 0.062, 0.0625, 0.074]; alto = [0.0, 0.009, 0.014, 0.0125, 0.0190, 0.0190, 0.0190, 0.0190, 0.0215]; sz = np.interp
+    corte = [0.0, 0.004, 0.016, 0.022, 0.044, 0.0465, 0.062, 0.0645, 0.074]; alto = [0.0, 0.009, 0.014, 0.0125, 0.0190, 0.0190, 0.0190, 0.0190, 0.0215]; sz = np.interp
     eje = lambda M, n: np.concatenate([[-M + q for q in corte], np.linspace(-M + corte[-1], M - corte[-1], n + 1)[1:-1], [M - q for q in corte[::-1]]])
     X, Y = np.meshgrid(eje(W, k[0]), eje(D, k[1])); ex, ey = W - np.abs(X), D - np.abs(Y); e = np.minimum(ex, ey)
     esq = np.hypot(np.maximum(0.03 - ex, 0), np.maximum(0.03 - ey, 0)); f = np.where((ex < 0.03) & (ey < 0.03), np.minimum(1, 0.030 / np.maximum(np.maximum(0.03 - ex, 0.03 - ey) * 0 + esq, 1e-9)), 1.0)
     PX, PY = np.sign(X) * (np.abs(X) - np.where(f < 1, (np.maximum(0.03 - ex, 0)) * (1 - f), 0)), np.sign(Y) * (np.abs(Y) - np.where(f < 1, (np.maximum(0.03 - ey, 0)) * (1 - f), 0))
     Z = sz(e, corte, alto) + np.where(e > 0.07, 0.0012 * np.sin(X * 31 + 1) * np.sin(Y * 27 + 2), 0); Z[e <= 0.0001] = 0.0
-    C = np.tile(color(BLANCA), Z.shape + (1,)); C[(e > 0.0442) & (e < 0.0622)] = color(ARENA); C[(e > 0.017) & (e < 0.030)] = mezcla(BLANCA, "#8a7a5a", 0.20)
+    C = np.tile(color(BLANCA), Z.shape + (1,)); C[(e > 0.0452) & (e < 0.0632)] = color(ARENA); C[(e > 0.017) & (e < 0.030)] = mezcla(BLANCA, "#8a7a5a", 0.20)
     m, n = Z.shape; i, j = np.meshgrid(np.arange(m - 1), np.arange(n - 1), indexing="ij"); a, b, c, d = i * n + j, i * n + j + 1, (i + 1) * n + j + 1, (i + 1) * n + j
     o.malla(np.stack([PX, PY, Z], -1).reshape(-1, 3), np.concatenate([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)]), "rizo", C.reshape(-1, 3), 180)
     if o.fino:
@@ -419,10 +419,10 @@ def tarima_teca(o):
                 o.cilindro(0.010, 0.003, "mate", 8, "#3a2f28", tapa=False, fondo=True)
 
 
-@objeto("esponja_mar", "Esponja de mar", "regadera", medidas=(0.13, 0.11, 0.085), donde="nicho, banca de la regadera, tina", max_tris=640, v=2)
+@objeto("esponja_mar", "Esponja de mar", "regadera", medidas=(0.13, 0.11, 0.085), donde="nicho, banca de la regadera, tina", max_tris=800, v=2)
 def esponja_mar(o):
     """Bulto irregular con ojos: los hoyos son hondos y oscuros, los lomos claros, como la esponja natural."""
-    nu, nv = (44, 28) if o.fino else (24, 13); g = np.random.default_rng(12); ojos = g.normal(size=(60 if o.fino else 34, 3)); ojos /= np.linalg.norm(ojos, axis=1, keepdims=True); tam = g.uniform(0.09, 0.19, len(ojos))
+    nu, nv = (44, 28) if o.fino else (28, 14); g = np.random.default_rng(12); ojos = g.normal(size=(60 if o.fino else 34, 3)); ojos /= np.linalg.norm(ojos, axis=1, keepdims=True); tam = g.uniform(0.09, 0.19, len(ojos))
     a = np.linspace(0, 2 * PI, nu + 1); b = np.linspace(0, PI, nv + 1); A, B = np.meshgrid(a, b); N = np.stack([np.cos(A) * np.sin(B), np.sin(A) * np.sin(B), np.cos(B)], -1)
     d = np.arccos(np.clip(N @ ojos.T, -1, 1)); hoyo = (np.exp(-(d / tam) ** 2)).max(-1); bul = 1 + 0.09 * np.sin(N[..., 0] * 4 + 1) * np.sin(N[..., 1] * 5 + 2) + 0.05 * np.sin(N[..., 2] * 7 + N[..., 0] * 5)
     P = np.sign(N) * np.abs(N) ** 0.86 * np.array([0.062, 0.052, 0.041]) * (bul * (1 - 0.17 * hoyo))[..., None]; P[..., 2] = np.maximum(P[..., 2] + 0.0385, 0.0)
@@ -524,9 +524,9 @@ def atril_libro(o):
     o.tubo([(-0.081, -0.058, 0.014), (0.081, -0.058, 0.014)], 0.0034, "madera_obj", 6, "teca")
 
 
-@objeto("cubeta_toallas", "Cubeta de latón con toallas", "tina", medidas=(0.355, 0.34, 0.52), donde="junto a la tina o regadera", max_tris=1520, v=2)
+@objeto("cubeta_toallas", "Cubeta de latón con toallas", "tina", medidas=(0.355, 0.34, 0.52), donde="junto a la tina o regadera", max_tris=1660, v=2)
 def cubeta_toallas(o):
-    o.revolucion(ralo(o, [(0, 0.001), (0.118, 0.001), (0.126, 0), (0.1305, 0.0050), (0.1350, 0.060), (0.1360, 0.0635), (0.1385, 0.0640), (0.1390, 0.0670), (0.1370, 0.0690), (0.1580, 0.300), (0.1625, 0.3035), (0.1640, 0.3075), (0.1620, 0.3115), (0.1575, 0.3110), (0.1530, 0.300), (0.1360, 0.100), (0, 0.095)], 1, 3, 5, 7, 11, 13), "laton", 21, suave=50)
+    o.revolucion(ralo(o, [(0, 0.001), (0.118, 0.001), (0.126, 0), (0.1305, 0.0050), (0.1350, 0.060), (0.1360, 0.0635), (0.1385, 0.0640), (0.1390, 0.0670), (0.1370, 0.0690), (0.1580, 0.300), (0.1625, 0.3035), (0.1640, 0.3075), (0.1620, 0.3115), (0.1575, 0.3110), (0.1530, 0.300), (0.1360, 0.100), (0, 0.095)], 1, 3, 5, 7, 11, 13), "laton", 26, suave=50)
     for s in (-1, 1):                                              # asas remachadas
         with o.en(s * 0.1560, 0, 0.262):
             o.tubo(curva([(0, -0.034, 0), (s * 0.016, -0.034, 0.004), (s * 0.022, -0.020, 0.008), (s * 0.022, 0.020, 0.008), (s * 0.016, 0.034, 0.004), (0, 0.034, 0)], 2), 0.0042, "laton", 7)

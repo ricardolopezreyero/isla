@@ -250,12 +250,13 @@ C("tes", 230, 136, impreso("Infusiones", ("del huerto de la isla",), "#efe6d2", 
 def _faja_menta(d, w, h):
     """Lo impreso en la pasta de dientes: se lee a lo largo del tubo."""
     d.rectangle([0, 0, w, h], fill="#e6f2ee"); d.rectangle([0, h * 0.90, w, h], fill="#1f7f86"); volcan(d, h * 0.42, h * 0.45, h * 0.27, "#1f7f86", 2)
-    d.text((h * 0.86, h * 0.16), "Menta marina", font=fuente("serif_b", int(h * 0.30)), fill="#1f5f68"); d.text((h * 0.88, h * 0.55), "pasta de dientes", font=fuente("cursiva", int(h * 0.19)), fill="#3f7a78")
+    d.text((h * 0.86, h * 0.20), "Menta marina", font=fuente("serif_b", int(h * 0.235)), fill="#1f5f68"); d.text((h * 0.88, h * 0.55), "pasta de dientes", font=fuente("cursiva", int(h * 0.19)), fill="#3f7a78")
 
 
 C("et_pasta", 250, 90, _faja_menta)
 C("et_perfume", 112, 120, impreso("Bruma|de coral", (), "#f6f1e6", t=17, pie=""))
 C("et_vela", 160, 200, frasco_et("Brisa tibia", "higo y sal", "#f1ebdf", TINTA))
+C("et_difusor", 130, 170, frasco_et("Selva", "cedro y lluvia", "#eef0e4", "#2f4a34"))
 
 
 # ── Ayudas de modelado ──────────────────────────────────────────────────────────────────────────────────────
