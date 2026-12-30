@@ -258,8 +258,8 @@ def salon(D, z):
     mesa_chef(D, 10.0, -15.55, z)
     # Un gueridón con campana junto a dos mesas, y una mesa con lugar de niño y periquera
     for x, y, v in ((-3.95, -9.15, "A"), (4.05, -8.95, "B")):
-        D.disco(x, y, z + 0.752, 0.30, "marmol", seg=20); D.cilindro(x, y, z + 0.728, z + 0.752, 0.302, "laton", seg=20); D.cilindro(x, y, z, z + 0.73, 0.022, "laton", seg=8, tapas=False); D.cilindro(x, y, z, z + 0.018, 0.17, "laton", seg=16)
-        K.conjunto(D, "servicio_gueridon", x, y, z + 0.753, var=v)
+        D.disco(x, y, z + 0.755, 0.30, "marmol", seg=20); D.cilindro(x, y, z + 0.728, z + 0.752, 0.302, "laton", seg=20); D.cilindro(x, y, z, z + 0.73, 0.022, "laton", seg=8, tapas=False); D.cilindro(x, y, z, z + 0.018, 0.17, "laton", seg=16)
+        K.conjunto(D, "servicio_gueridon", x, y, z + 0.756, var=v)
 
 
 def lugar_nino(D, x, y, z, r, giro):
