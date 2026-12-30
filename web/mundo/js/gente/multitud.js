@@ -17,7 +17,7 @@ import { adelantaDetalle, preparaModelo, vistePersona } from './molde_gente.js';
 // pocas: hasta cuántas personas alrededor cuentan como «poca gente» (ahí todas salen completas) · dosPasos: metros a los que sale completa aunque haya gentío
 // siempre: cuántas completas a lo más en el gentío · paquetes: cuántos de 20 figuras distintas baja
 const NIVELES = {
-  alta:  { cerca: 18, hasta: 26, fina: 46, moldes: 26, pocas: 6, dosPasos: 3.2, siempre: 2, paquetes: 99 },
+  alta:  { cerca: 14, hasta: 26, fina: 46, moldes: 26, pocas: 6, dosPasos: 3.2, siempre: 2, paquetes: 99 },
   media: { cerca: 12, hasta: 20, fina: 36, moldes: 18, pocas: 3, dosPasos: 2.6, siempre: 1, paquetes: 4 },
   baja:  { cerca: 6,  hasta: 13, fina: 20, moldes: 9,  pocas: 1, dosPasos: 2.0, siempre: 1, paquetes: 2 },
 };
