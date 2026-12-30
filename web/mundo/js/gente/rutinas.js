@@ -20,6 +20,7 @@ export const RUTINAS = [
   { donde: 'tienda', zonas: ['tienda'], quien: /recepcionista|concierge/, pasos: [[7.4, 0], [19.1, 1], [22.5, 2]] },
   { donde: 'club_nautico', zonas: ['club', 'mirador'], quien: /capit|marin|buceo|deportes/, pasos: [[6.9, 0], [19.2, 1], [23.5, 2]] },
   { donde: 'club_playa', zonas: ['bar'], quien: /bartender|mozo|moza/, pasos: [[7.0, 0], [19.1, 1], [2.5, 2]] },
+  { donde: 'alberca', zonas: ['casa_sol'], quien: /anfitri|mozo|moza|toall/, pasos: [[7.0, 0], [19.1, 1], [23.0, 2]] },                              // la Casa de la Alberca
   { donde: 'alberca', zonas: ['bar_alberca'], quien: /bartender|mozo|moza/, pasos: [[7.0, 0], [19.1, 1], [2.5, 2]] },
   // A bordo no hay ventanas bajo cubierta: de día se queda la luz suave
   ...['yate', 'yate_b', 'yate_c', 'yate_insignia'].map(donde => ({ donde, zonas: ['vestibulo', 'pasillo', 'escalera', 'salon', 'cocina', 'mirador', 'puente', 'tripulacion', 'literas'], quien: /./, pasos: [[7.0, 2], [19.2, 1]] })),
