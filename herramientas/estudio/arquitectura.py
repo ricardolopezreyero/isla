@@ -686,7 +686,7 @@ def horizonte():
     K.jacuzzi_villa(Ls, -31, 22, z, r=3.6, alto=0.5, prof=0.9, seg=48, faldon="travertino", escalon=False)
     for g, q in ((60, "A"), (180, "B"), (300, "C")):
         K.conjunto(F, "villa_jacuzzi", -31 + 3.81 * math.cos(K.G(g)), 22 + 3.81 * math.sin(K.G(g)), z + 0.5, rz=K.G(g - 90), var=q)
-    K.conjunto(F, "servicio_baul", -20.6, 12.7, z, var="B"); K.conjunto(F, "servicio_baul", 20.6, 12.7, z, var="C"); K.conjunto(F, "servicio_cesto", 24.9, 22.0, z); K.conjunto(F, "servicio_sombrillas", -19.4, 12.75, z, var="B")
+    K.conjunto(F, "servicio_baul", -19.2, 12.25, z, var="B"); K.conjunto(F, "servicio_baul", 19.2, 12.25, z, var="C"); K.conjunto(F, "servicio_cesto", 24.9, 22.0, z); K.conjunto(F, "servicio_sombrillas", -20.2, 12.3, z, var="B")
     K.conjunto(F, "villa_toallas", -26.2, 18.6, z, rz=0.6, var="A"); K.conjunto(F, "villa_flotadores", 4, 21, z - 0.05, var="A"); K.conjunto(F, "villa_flotadores", -7, 24, z - 0.05, rz=2, var="C")
     Ls.cilindro(31, 22, z, z + 0.45, 4.6, "piedra_muro", seg=24)
     Ls.cilindro(31, 22, z + 0.05, z + 0.47, 3.9, "tela_arena", seg=24)

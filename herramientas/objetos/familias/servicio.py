@@ -162,21 +162,21 @@ toa = cosa("toallas")
 
 @toa("toalla_rollo", "Toalla de alberca enrollada con cinta de piel", "repisa de la Casa de la Alberca", 260)
 def toalla_rollo(o):
-    o.rollo(0.062, 0.36, "rizo", BLANCO, vueltas=2.3, seg=8)
+    o.rollo(0.062, 0.36, "rizo", BLANCO, vueltas=1.8, seg=8)
     with o.en(0, 0, 0.062, ry=90):
         o.revolucion([(0.0632, -0.011), (0.0645, -0.009), (0.0645, 0.009), (0.0632, 0.011)], "cuero", 14, CUERO)
 
 
 @toa("toalla_rollo_arena", "Toalla de alberca enrollada, color arena", "repisa de la Casa de la Alberca", 260)
 def toalla_rollo_arena(o):
-    o.rollo(0.062, 0.36, "rizo", "#cdb893", vueltas=2.3, seg=8)
+    o.rollo(0.062, 0.36, "rizo", "#cdb893", vueltas=1.8, seg=8)
     with o.en(0, 0, 0.062, ry=90):
         o.revolucion([(0.0632, -0.011), (0.0645, -0.009), (0.0645, 0.009), (0.0632, 0.011)], "textil", 14, BLANCO)
 
 
 @toa("toalla_grande", "Toalla de alberca extra grande, doblada", "repisa de la Casa de la Alberca", 420, (0.40, 0.30, 0.062))
 def toalla_grande(o):
-    o.doblada(0.40, 0.30, 4, 0.0142, "rizo", BLANCO, holgura=0.0016)
+    o.doblada(0.40, 0.30, 4, 0.0142, "rizo", BLANCO, holgura=0.0016, lomo=3)
     for y in (0.105, 0.118):
         with o.en(0, y - 0.03, 0.0622):
             o.caja(0.401, 0.005, 0.0012, "textil", ARENA)
@@ -184,9 +184,9 @@ def toalla_grande(o):
 
 @toa("toalla_mediana", "Toalla de baño ligera con bordado de ola", "repisa de la Casa de la Alberca", 420, (0.32, 0.24, 0.046))
 def toalla_mediana(o):
-    o.doblada(0.32, 0.24, 3, 0.0142, "rizo", BLANCO, holgura=0.0016)
+    o.doblada(0.32, 0.24, 3, 0.0142, "rizo", BLANCO, holgura=0.0016, lomo=3)
     o.cinta([(-0.121, 0.0), (-0.1225, 0.024)], 0.03, 0.001, "textil", ORO)
-    o.tubo([(-0.05 + 0.0125 * k, 0.03 + 0.007 * math.sin(k * PI / 2), 0.0462) for k in range(9)], 0.0016, "textil", 4, MAR)
+    o.tubo([(-0.05 + 0.0125 * k, 0.03 + 0.007 * math.sin(k * PI / 2), 0.0462) for k in range(9)], 0.0016, "textil", 3, MAR)
 
 
 @toa("toalla_cara", "Toallitas de cara en rollo, media docena", "charola del mostrador de la alberca", 900)
@@ -209,19 +209,19 @@ def toalla_nino(o):
 
 @toa("toallas_hielo", "Toallas frías sobre hielo en charola de plata", "mostrador de la Casa de la Alberca", 1880)
 def toallas_hielo(o):
-    o.revolucion([(0, 0.004), (0.15, 0.004), (0.185, 0.030), (0.205, 0.034), (0.205, 0.037), (0.183, 0.034), (0.147, 0.009), (0, 0.009)], "plata", 28, sy=0.68)
+    o.revolucion([(0, 0.004), (0.15, 0.004), (0.185, 0.030), (0.205, 0.034), (0.205, 0.037), (0.183, 0.034), (0.147, 0.009), (0, 0.009)], "laton", 28, sy=0.68)
     r = np.random.default_rng(4)
     for i in range(17):                                              # cubos de hielo que asoman en la orilla
         a = i * 2.39996
         q = 0.62 + 0.3 * (i / 24)
         with o.en(0.165 * q * math.cos(a), 0.112 * q * math.sin(a), 0.012 + r.uniform(0, 0.008), rz=r.uniform(0, 90), rx=r.uniform(-18, 18)):
-            o.caja(0.026, 0.026, 0.022, "cristal", r=0.004)
+            o.caja(0.026, 0.026, 0.022, "cristal")
     for i in range(5):
         with o.en(-0.096 + i * 0.048, 0, 0.026, rz=90):
-            o.rollo(0.0215, 0.125, "rizo", BLANCO, vueltas=1.7, seg=7)
+            o.rollo(0.0215, 0.125, "rizo", BLANCO, vueltas=1.6, seg=11)
     for i in range(2):
         with o.en(-0.024 + i * 0.048, 0, 0.0625, rz=90):
-            o.rollo(0.0215, 0.12, "rizo", BLANCO, vueltas=1.7, seg=7)
+            o.rollo(0.0215, 0.12, "rizo", BLANCO, vueltas=1.6, seg=11)
     with o.en(0.004, 0.0, 0.106, rz=35):
         for a in (0, 58, -52):
             with o.en(0, 0, 0, rz=a):
@@ -257,16 +257,16 @@ alm = cosa("almohadas")
 
 
 def _almohada(o, w, d, h, c, bies, mat="textil"):
-    o.cojin(w, d, h, mat, c, n=7)
+    o.cojin(w, d, h, mat, c, n=6)
     pts = []
-    for s in range(20):
-        a = 2 * PI * s / 20
+    for s in range(16):
+        a = 2 * PI * s / 16
         cx, cy = math.cos(a), math.sin(a)
         m = max(abs(cx), abs(cy))
         x, y = cx / m, cy / m
         k = 1 - 0.05 * (1 - abs(x * y))
         pts.append((x * w / 2 * k, y * d / 2 * k, h / 2))
-    o.tubo(pts, 0.0035, "textil", 4, bies, cerrado=True)
+    o.tubo(pts, 0.0035, "textil", 3, bies, cerrado=True)
 
 
 @alm("almohada_lino", "Almohadita de hamaca, lino crudo con bies arena", "repisa de almohadas de la Casa de la Alberca", 480, (0.42, 0.28, 0.13))
@@ -328,7 +328,7 @@ def almohada_palma(o):
 som = cosa("sombreros")
 
 
-def _sombrero(o, ala, copa, alto, c, banda, caida=0.012, hundido=0.010, ovalo=1.14, seg=28, mat="mimbre", ondula=0.0, ancho_banda=0.026):
+def _sombrero(o, ala, copa, alto, c, banda, caida=0.012, hundido=0.010, ovalo=1.14, seg=24, mat="mimbre", ondula=0.0, ancho_banda=0.026):
     """Ala con grosor y caída, copa con pellizco arriba y su cinta. El frente ve a +Y."""
     pf = [(copa * 0.97, 0.001), (ala * 0.7, -caida * 0.25), (ala, -caida), (ala + 0.002, -caida + 0.0022), (ala * 0.7, -caida * 0.25 + 0.0045), (copa * 1.05, 0.006), (copa * 1.0, 0.012),
           (copa * 0.985, alto * 0.5), (copa * 0.93, alto * 0.86), (copa * 0.80, alto), (copa * 0.45, alto - hundido * 0.6), (0, alto - hundido)]
@@ -392,7 +392,7 @@ def gorro_lino(o):
 
 @som("horma", "Horma de teca para exhibir sombreros", "percheros de la Casa de la Alberca", 340)
 def horma(o):
-    o.revolucion([(0.0, 0.0), (0.055, 0.0), (0.057, 0.004), (0.055, 0.010), (0.012, 0.016), (0.009, 0.05), (0.009, 0.10), (0.03, 0.115), (0.074, 0.12), (0.079, 0.135), (0.079, 0.175), (0.070, 0.205), (0.04, 0.215), (0, 0.216)], "madera_obj", 13, "teca", sy=1.0)
+    o.revolucion([(0.0, 0.0), (0.055, 0.0), (0.057, 0.004), (0.055, 0.010), (0.012, 0.016), (0.009, 0.05), (0.009, 0.112), (0.074, 0.12), (0.079, 0.14), (0.072, 0.20), (0, 0.215)], "madera_obj", 13, "teca", sy=1.0)
 
 
 # ── Sombra ────────────────────────────────────────────────────────────────────
@@ -564,7 +564,7 @@ def _frasco(o, x, celda, c, alto=0.15, r=0.034, vidrio=False):
             o.cilindro(0.0135, 0.016, "laton", 14, bisel=0.002); o.tubo([(0, 0, 0.012), (0, 0, 0.040), (0, 0.010, 0.044), (0, 0.040, 0.040)], [0.004, 0.004, 0.0045, 0.0032], "laton", 7)
             with o.en(0, 0, 0.040):
                 o.cilindro(0.010, 0.006, "laton", 12, bisel=0.002, fondo=True)
-        o.revolucion([(r + 0.0006, alto * 0.24), (r + 0.0006, alto * 0.24 + 0.066)], IMP, 10, arco_=(48, 132), uv=(lambda u: (u[2], u[1], u[0], u[3]))(ATLAS.uv(celda)))
+        o.revolucion([(r + 0.0006, alto * 0.24), (r + 0.0006, alto * 0.24 + 0.066)], IMP, 10, arco_=(48, 132), uv=ATLAS.uv(celda))
 
 
 @pie("protector_trio", "Protector solar en tres frascos de cerámica, con su charola", "mostrador de la Casa de la Alberca", 1500)
@@ -585,7 +585,7 @@ def aceite_coco(o):
     o.revolucion([(0, 0), (0.029, 0), (0.032, 0.004), (0.032, 0.085), (0.024, 0.108), (0.012, 0.120), (0.012, 0.142), (0.0145, 0.144), (0.0145, 0.150), (0.010, 0.151)], "vidrio_color", 18, "#ead9a6", suave=55)
     o.revolucion([(0, 0.004), (0.0285, 0.004), (0.0285, 0.076), (0, 0.076)], "liquido", 14, "#e2c878")
     o.revolucion([(0.0095, 0.138), (0.0095, 0.150), (0.0125, 0.152), (0.0125, 0.166), (0, 0.167)], "mate", 10, "corcho")
-    o.revolucion([(0.0326, 0.018), (0.0326, 0.078)], IMP, 10, arco_=(48, 132), uv=(lambda u: (u[2], u[1], u[0], u[3]))(ATLAS.uv("crema5")))
+    o.revolucion([(0.0326, 0.018), (0.0326, 0.078)], IMP, 10, arco_=(48, 132), uv=ATLAS.uv("crema5"))
 
 
 @pie("bruma_mineral", "Bruma de agua mineral en atomizador", "mostrador y mesitas de la alberca", 520)
@@ -594,7 +594,7 @@ def bruma_mineral(o):
     o.revolucion([(0.0145, 0.119), (0.0145, 0.140), (0.0128, 0.143), (0, 0.143)], "laton", 14)
     with o.en(0, 0.0138, 0.133, rx=-90):
         o.cilindro(0.0026, 0.0024, "negro", 8)
-    o.revolucion([(0.0226, 0.020), (0.0226, 0.084)], IMP, 10, arco_=(25, 155), uv=(lambda u: (u[2], u[1], u[0], u[3]))(ATLAS.uv("crema4")))
+    o.revolucion([(0.0226, 0.020), (0.0226, 0.084)], IMP, 10, arco_=(25, 155), uv=ATLAS.uv("crema4"))
 
 
 def _lentes(o, c, mica, forma=0):
@@ -1017,7 +1017,7 @@ def timbre_sol(o):
         for k in range(8):
             with o.en(0, 0, 0.0085, rz=45 * k):
                 with o.en(0, 0.0215, 0, rx=-28):
-                    o.caja(0.0016, 0.006, 0.0014, "negro")
+                    o.caja(0.0016, 0.006, 0.0014, "mate", "#1d1a18")
 
 
 @ate("banderin", "Banderín de lino para llamar al anfitrión", "mesita de cada camastro", 220)
@@ -1048,7 +1048,7 @@ def charola_teca(o):
 
 @ate("baul_alberca", "Baúl de teca de la alberca, abierto y surtido", "junto a la alberca de villas y suites", 1900, (1.10, 0.53, 0.94))
 def baul_alberca(o):
-    T, N = "#a97645", "#6f4a2c"
+    T, N = "#92704f", "#5f4430"
     for y in (-0.24, 0.24):                                             # caja de tablas
         with o.en(0, y, 0.05):
             o.caja(1.06, 0.022, 0.42, "madera_obj", T, r=0.003)
@@ -1080,15 +1080,15 @@ def baul_alberca(o):
 @ate("baul_plano", "Baúl de teca de la alberca, cerrado", "terrazas de suite, como banca", 520, (0.95, 0.48, 0.46))
 def baul_plano(o):
     with o.en(0, 0, 0.05):
-        o.caja(0.92, 0.45, 0.33, "madera_obj", "#a97645", r=0.004)
+        o.caja(0.92, 0.45, 0.33, "madera_obj", "#92704f", r=0.004)
     with o.en(0, 0, 0.383):
-        o.caja(0.95, 0.48, 0.032, "madera_obj", "#a97645", r=0.005)
+        o.caja(0.95, 0.48, 0.032, "madera_obj", "#92704f", r=0.005)
     with o.en(0, 0, 0.415):
         o.mullido(0.90, 0.43, 0.045, "textil", "#ece3d0", r=0.016, n=(3, 2, 1), infla=0.004)
     for x in (-0.42, 0.42):
         for y in (-0.19, 0.19):
             with o.en(x, y, 0):
-                o.caja(0.05, 0.05, 0.05, "madera_obj", "#6f4a2c", r=0.004)
+                o.caja(0.05, 0.05, 0.05, "madera_obj", "#5f4430", r=0.004)
     with o.en(0, 0.228, 0.31):
         o.caja(0.05, 0.006, 0.06, "laton", r=0.002)
 
@@ -1096,5 +1096,5 @@ def baul_plano(o):
 @ate("abanico_palma", "Abanico de palma tejida con mango forrado", "mostradores de la alberca y mesas de terraza", 260)
 def abanico_palma(o):
     o.rejilla(lambda u, v: (0.115 * v * math.sin(PI * (u * 1.16 - 0.08) - PI / 2) * (1.0), 0.12 * v * math.cos(PI * (u * 1.16 - 0.08) - PI / 2) * 1.12 + 0.02, 0.006 + 0.003 * math.sin(u * 40)), 20, 3, "mimbre", "#dcc394")
-    o.tubo([(0, 0.03, 0.004), (0, -0.16, 0.004)], [0.004, 0.006], "madera_obj", 6, "#6f4a2c")
+    o.tubo([(0, 0.03, 0.004), (0, -0.16, 0.004)], [0.004, 0.006], "madera_obj", 6, "#5f4430")
     o.tubo([(0, -0.04, 0.004), (0, -0.13, 0.004)], 0.0075, "cuero", 6, CUERO)

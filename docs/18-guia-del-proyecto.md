@@ -125,6 +125,7 @@ Pides algo, el anfitrión más cercano hace su gesto, la cosa llega a tu mano y 
 | Quién atiende y qué dice al recibirte | su `enPieza(…, { frase })` en `gente/capa_gente.js`; sale del equipo que ya existe, no se suma gente |
 
 Si cambió algún letrero, `impreso_servicio.webp` se vuelve a prensar con `ktx2.mjs`. Se prueba con `usos.cjs pedir_toalla,pedir_almohada,pedir_cobija`: pide, deja, recoge y devuelve.
+La Casa está a 14 m de la llegada: lo suyo lleva `tarde=True` y se baja ya adentro. En calidad baja sólo se dibuja lo `esencial` (toallas, almohadas, sombreros, sombrillas, aguas); lo demás del mostrador va en `servicio_mostrador_piel`.
 Regla de la casa: entre dos cosas de una repisa queda aire, cada repisa trae una sola familia de color y siempre hay 90 cm libres para pasar.
 
 ## 3. Probar valores en vivo: el panel

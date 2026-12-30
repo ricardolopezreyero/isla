@@ -22,7 +22,7 @@ def _fila(c, ids, x0, x1, z, y=FONDO, giro=lambda i: 0.0, **k):
 
 
 def _con_horma(c, id_, x, y, z, rz=0.0):
-    _p(c, "horma", x, y, z); _p(c, id_, x, y, z + 0.103, rz=rz)
+    _p(c, "horma", x, y, z, ligero=True); _p(c, id_, x, y, z + 0.103, rz=rz)
 
 
 def _paradas(c, id_, xs, z, y=0.17):
@@ -33,11 +33,11 @@ def _paradas(c, id_, xs, z, y=0.17):
 def _rollos(c, ids, x0, z, filas=(9, 8), paso=0.142):
     for f, n in enumerate(filas):
         for i in range(n):
-            _p(c, ids[(i + f) % len(ids)], x0 + (i + 0.5 * f) * paso, FONDO, z + f * 0.112, rz=90)
+            _p(c, ids[(i + f) % len(ids)], x0 + (i + 0.5 * f) * paso, FONDO, z + f * 0.112, rz=90, ligero=True)
 
 
 # ── Repisas de la Casa de la Alberca (vanos de 1.5 m) ─────────────────────────
-@conjunto("servicio_repisa_toallas", "Repisas de toallas por tamaño", variantes="AB", radio=34, esencial=True, donde="vano de 1.5 m de la Casa de la Alberca; origen en el piso, al fondo")
+@conjunto("servicio_repisa_toallas", "Repisas de toallas por tamaño", variantes="AB", radio=34, tarde=True, esencial=True, donde="vano de 1.5 m de la Casa de la Alberca; origen en el piso, al fondo")
 def servicio_repisa_toallas(c, var):
     a, b, m, n, _ = TABLAS
     for x in (-0.47, 0.0, 0.47):
@@ -50,30 +50,30 @@ def servicio_repisa_toallas(c, var):
     _rollos(c, ["toalla_rollo_arena"] if var == "A" else ["toalla_rollo", "toalla_rollo_arena"], -0.57, n, (9,))
 
 
-@conjunto("servicio_repisa_almohadas", "Repisas de almohadas por color", variantes="AB", radio=34, esencial=True, donde="vano de 1.5 m de la Casa de la Alberca; origen en el piso, al fondo")
+@conjunto("servicio_repisa_almohadas", "Repisas de almohadas por color", variantes="AB", radio=34, tarde=True, esencial=True, donde="vano de 1.5 m de la Casa de la Alberca; origen en el piso, al fondo")
 def servicio_repisa_almohadas(c, var):
     a, b, m, n, t = TABLAS
     for x in (-0.46, 0.02, 0.48):
-        _p(c, "almohada_rulo", x, FONDO, a)
-    _p(c, "almohada_rulo", -0.22, FONDO, a + 0.128); _p(c, "almohada_rulo", 0.25, FONDO, a + 0.128)
+        _p(c, "almohada_rulo", x, FONDO, a, ligero=True)
+    _p(c, "almohada_rulo", -0.22, FONDO, a + 0.128, ligero=True); _p(c, "almohada_rulo", 0.25, FONDO, a + 0.128, ligero=True)
     o = ("almohada_lino", "almohada_mar", "almohada_coral") if var == "A" else ("almohada_mar", "almohada_lino", "almohada_coral")
     for z, q in zip((b, m, n), o):
         _paradas(c, q, (-0.47, 0.0, 0.47), z)
     _p(c, "almohada_palma", -0.47, FONDO, t); _p(c, "almohada_cuello", 0.0, FONDO - 0.03, t); _p(c, "almohada_palma", 0.47, FONDO, t)
 
 
-@conjunto("servicio_repisa_sombreros", "Repisas de sombreros por talla", variantes="AB", radio=34, esencial=True, donde="vano de 1.5 m de la Casa de la Alberca; origen en el piso, al fondo")
+@conjunto("servicio_repisa_sombreros", "Repisas de sombreros por talla", variantes="AB", radio=34, tarde=True, esencial=True, donde="vano de 1.5 m de la Casa de la Alberca; origen en el piso, al fondo")
 def servicio_repisa_sombreros(c, var):
     a, b, m, n, t = TABLAS
     s = 1 if var == "A" else -1
-    _p(c, "sandalias_cesta", -0.42 * s, FONDO, a); _p(c, "tabla_patada", 0.10 * s, FONDO + 0.02, a, rz=90, s=0.95); _p(c, "sombrero_nino", 0.52 * s, FONDO, a, rz=12)
+    _p(c, "tabla_patada", -0.42 * s, FONDO + 0.02, a, rz=90, s=0.95); _p(c, "tabla_patada", 0.04 * s, FONDO + 0.02, a, rz=90, s=0.95); _p(c, "sombrero_nino", 0.52 * s, FONDO, a, rz=12)
     _p(c, "sombrero_nino", -0.50 * s, FONDO, b, rz=-8); _p(c, "visera_palma", -0.10 * s, FONDO - 0.05, b); _p(c, "visera_palma", -0.10 * s, FONDO - 0.05, b + 0.018); _p(c, "gorro_lino", 0.40 * s, FONDO, b, rz=20)
     _con_horma(c, "sombrero_isleno", -0.50 * s, FONDO, m, 6); _con_horma(c, "sombrero_pamela", 0.03 * s, FONDO + 0.03, m, -5); _con_horma(c, "sombrero_dorado", 0.53 * s, FONDO, m, -10)
     _con_horma(c, "sombrero_dorado", -0.53 * s, FONDO, n, -6); _con_horma(c, "sombrero_isleno", -0.10 * s, FONDO, n, 8); _con_horma(c, "sombrero_pamela_noche", 0.44 * s, FONDO + 0.02, n, 4)
     _con_horma(c, "gorro_lino", -0.45 * s, FONDO, t, 0); _con_horma(c, "sombrero_isleno", 0.42 * s, FONDO, t, -5)
 
 
-@conjunto("servicio_repisa_batas", "Batas y pareos colgados, sandalias abajo", variantes="AB", radio=30, donde="vano de 1.5 m con barra a 2.02 m; origen en el piso, al fondo")
+@conjunto("servicio_repisa_batas", "Batas y pareos colgados, sandalias abajo", variantes="AB", radio=30, tarde=True, donde="vano de 1.5 m con barra a 2.02 m; origen en el piso, al fondo")
 def servicio_repisa_batas(c, var):
     prendas = ("bata_lino", "bata_lino", "pareo_colgado", "bata_lino", "pareo_colgado")
     for i, q in enumerate(prendas if var == "A" else prendas[::-1]):
@@ -82,7 +82,7 @@ def servicio_repisa_batas(c, var):
     _p(c, "visor_nino", -0.42, FONDO, TABLAS[0]); _p(c, "brazaletes_nino", 0.02, FONDO, TABLAS[0]); _p(c, "gafas_nado", 0.46, FONDO, TABLAS[0])
 
 
-@conjunto("servicio_repisa_ocio", "Nicho de mármol: música, lecturas y juegos", variantes="A", radio=26, donde="vano central de la Casa de la Alberca; origen en el piso, al fondo")
+@conjunto("servicio_repisa_ocio", "Nicho de mármol: música, lecturas y juegos", variantes="A", radio=26, tarde=True, donde="vano central de la Casa de la Alberca; origen en el piso, al fondo")
 def servicio_repisa_ocio(c, var):
     a, b, m, n, t = TABLAS
     _p(c, "placa_casa", 0, 0.0, 1.90)
@@ -92,11 +92,16 @@ def servicio_repisa_ocio(c, var):
 
 
 # ── Mostrador y costados ──────────────────────────────────────────────────────
-@conjunto("servicio_mostrador_alberca", "Mostrador de la Casa de la Alberca", variantes="AB", radio=30, esencial=True, donde="cubierta de mármol de 4.2 × 0.6 m; origen al centro, el huésped en +Y")
+@conjunto("servicio_mostrador_alberca", "Mostrador de la Casa de la Alberca: aguas y toallas frías", variantes="AB", radio=30, tarde=True, esencial=True, donde="cubierta de mármol de 4.2 × 0.6 m; origen al centro, el huésped en +Y")
 def servicio_mostrador_alberca(c, var):
     _p(c, "agua_pepino", -1.80, 0.0, 0); _p(c, "agua_sandia", -1.53, -0.03, 0); _p(c, "vasos_boca_abajo", -1.20, 0.02, 0)
     _p(c, "toallas_hielo", -0.58, 0.04, 0); _p(c, "pinza_toallas", -0.31, 0.08, 0, rz=18)
-    _p(c, "pizarra_agua", -0.02, -0.13, 0); _p(c, "timbre_sol", 0.0, 0.15, 0)
+    _p(c, "timbre_sol", 0.0, 0.15, 0)
+
+
+@conjunto("servicio_mostrador_piel", "Mostrador de la Casa de la Alberca: sol, lentes y algo helado", variantes="AB", radio=26, tarde=True, donde="mismo marco que servicio_mostrador_alberca")
+def servicio_mostrador_piel(c, var):
+    _p(c, "pizarra_agua", -0.02, -0.13, 0)
     _p(c, "protector_trio", 0.44, -0.02, 0); _p(c, "despues_del_sol", 0.67, 0.0, 0, rz=-8); _p(c, "bruma_mineral", 0.75, 0.09, 0)
     _p(c, "lentes_charola", 1.10, 0.03, 0, rz=0); _p(c, "limpialentes", 1.39, 0.10, 0)
     _p(c, "fruta_hielo" if var == "A" else "paletas_hielo", 1.76, 0.0, 0)
@@ -104,15 +109,15 @@ def servicio_mostrador_alberca(c, var):
         _p(c, "paleta_mango", 1.50, -0.14, 0, rz=70)
 
 
-@conjunto("servicio_sombrillas", "Paragüero con sombrillas de mano y de sol", variantes="AB", radio=30, esencial=True, donde="de piso, junto a un mostrador de alberca o a una puerta")
+@conjunto("servicio_sombrillas", "Paragüero con sombrillas de mano y de sol", variantes="AB", radio=30, tarde=True, esencial=True, donde="de piso, junto a un mostrador de alberca o a una puerta")
 def servicio_sombrillas(c, var):
     _p(c, "paraguero", 0, 0, 0)
     for i, q in enumerate(("sombrilla_mano", "sombrilla_sol", "sombrilla_mano_mar", "sombrilla_mano", None, "sombrilla_mano_mar") if var == "A" else ("sombrilla_mano_mar", None, "sombrilla_mano", "sombrilla_sol", "sombrilla_mano", None)):
         if q:
-            _p(c, q, -0.137 + (i % 3) * 0.137, -0.045 + (i // 3) * 0.09, 0.056, rx=(3, -2.5)[i // 3], ry=((i % 3) - 1) * 2.5, rz=(i * 53) % 80 - 40)
+            _p(c, q, -0.137 + (i % 3) * 0.137, -0.045 + (i // 3) * 0.09, 0.056, rx=(3, -2.5)[i // 3], ry=((i % 3) - 1) * 2.5, rz=(i * 53) % 80 - 40, ligero=True)
 
 
-@conjunto("servicio_nado", "Churros en cesta y aro colgado", variantes="A", radio=26, donde="contra un muro o celosía; origen en el piso, +Y al frente")
+@conjunto("servicio_nado", "Churros en cesta y aro colgado", variantes="A", radio=26, tarde=True, donde="contra un muro o celosía; origen en el piso, +Y al frente")
 def servicio_nado(c, var):
     _p(c, "churros", 0, 0.22, 0); _p(c, "aro_rayas", 0.0, 0.035, 1.72, rz=0)
 
@@ -122,12 +127,12 @@ def servicio_flotador(c, var):
     _p(c, "flotador_concha", 0, 0, -0.03)
 
 
-@conjunto("servicio_revistero", "Revistero con prensa de la isla", variantes="A", radio=22, donde="de piso, junto a un sillón o a un mostrador")
+@conjunto("servicio_revistero", "Revistero con prensa de la isla", variantes="A", radio=22, tarde=True, donde="de piso, junto a un sillón o a un mostrador")
 def servicio_revistero(c, var):
     _p(c, "revistero", 0, 0, 0)
 
 
-@conjunto("servicio_cesto", "Cesto para la toalla usada", variantes="A", radio=30, esencial=True, donde="de piso, discreto, junto a camastros, regaderas y jacuzzis")
+@conjunto("servicio_cesto", "Cesto para la toalla usada", variantes="A", radio=30, tarde=True, esencial=True, donde="de piso, discreto, junto a camastros, regaderas y jacuzzis")
 def servicio_cesto(c, var):
     _p(c, "cesto_usadas", 0, 0, 0)
 
@@ -158,7 +163,7 @@ def servicio_camastro(c, var):
         _p(c, "toalla_rollo", 0, -0.955, 0.0)
 
 
-@conjunto("servicio_mesita_sol", "Mesita entre camastros, con su timbre", variantes="ABCD", radio=18, donde="mesa auxiliar de teca de 32 a 46 cm; +Y hacia el huésped")
+@conjunto("servicio_mesita_sol", "Mesita entre camastros, con su timbre", variantes="ABCD", radio=18, tarde=True, donde="mesa auxiliar de teca de 32 a 46 cm; +Y hacia el huésped")
 def servicio_mesita_sol(c, var):
     _p(c, "timbre_sol", 0.10, 0.07, 0)
     if var == "A":
@@ -236,7 +241,7 @@ def servicio_baul(c, var):
     for i in range(3):
         for f in range(2):
             _p(c, "toalla_rollo" if (i + f) % 2 else "toalla_rollo_arena", -0.42 + i * 0.13, 0.0, z + f * 0.112, rz=90)
-    _p(c, {"A": "almohada_mar", "B": "almohada_coral", "C": "almohada_lino"}[var], 0.13, -0.10, z + 0.135, rx=70); _p(c, {"A": "sombrero_isleno", "B": "sombrero_pamela", "C": "sombrero_dorado"}[var], 0.30, 0.02, z + 0.02, rz=14, s=0.92)
+    _p(c, {"A": "almohada_mar", "B": "almohada_coral", "C": "almohada_lino"}[var], 0.13, -0.10, z + 0.135, rx=70); _p(c, {"A": "sombrero_isleno", "B": "sombrero_pamela", "C": "sombrero_dorado"}[var], 0.30, 0.0, z + 0.02, rz=14, s=0.74 if var == "B" else 0.92)
     _p(c, "protector_trio", 0.10, 0.12, z, s=0.8) if var != "B" else _p(c, "despues_del_sol", 0.02, 0.13, z)
 
 

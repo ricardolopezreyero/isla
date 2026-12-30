@@ -131,7 +131,7 @@ export async function monta(mundo) {
   pie('club_playa', 0.8, 1.2, 0, true, 0.35); pie('club_playa', 5, 2, -110, false, 0.35); pie('club_playa', 4.6, -3, -60, false, 0.35);
   pie('restaurante', -9.8, -18.7, 0, true, 2.4); pie('restaurante', -12, -3.5, 20, false, 2.4); pie('restaurante', -10.8, -3.2, -40, false, 2.4); pie('restaurante', 14, -3.4, 0, false, 2.4);
   pie('horizonte', -6, 13.6, 10); pie('horizonte', -4.8, 14, -50); pie('horizonte', 26, 30, 0);
-  pie('club_nautico', -3, 6, 0, false, 0.5); pie('spa', 0, -6.5, 180, true, 0.5); pie('suite', -4.9, 6.6, 0, false, 0.5);
+  pie('club_nautico', -3, 6, 0, false, 0.5); pie('spa', 0, -6.5, 180, true, 0.5); pie('suite', -2.9, 7.5, 0, false, 0.5);
   pie('mirador', -0.8, 1.6, 0, false, 0.4); pie('mirador', 0.6, 1.7, -12, false, 0.4);
   const nPie = Math.min(sitios.length, Math.round(total * 0.16));
   for (let i = 0; i < nPie; i++) { const s = sitios[i], o = nueva('pie'); o.pos.set(s.e, s.h, -s.n); mira(o, s.rumbo); o.giro = -s.rumbo * Math.PI / 180 + Math.PI; o.staff = s.staff; o.zona = s.zona; o.lugar = s.lugar; }

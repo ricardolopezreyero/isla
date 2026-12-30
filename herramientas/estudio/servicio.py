@@ -96,6 +96,7 @@ def casa_alberca(Ls, D, x, y, z, rz=0.0, zona="casa_sol"):
     D.quad((m0 + 0.06, F - 0.345, h - 0.046), (m1 - 0.06, F - 0.345, h - 0.046), (m1 - 0.06, F - 0.315, h - 0.046), (m0 + 0.06, F - 0.315, h - 0.046), "luz_indirecta")
     Ls.bloque(m0 - 0.06, m1 + 0.06, F - 0.92, F - 0.29, h - 0.042, h, "marmol", r=0.010, sin="")
     K.conjunto(D, "servicio_mostrador_alberca", 0, F - 0.605, h)
+    K.conjunto(D, "servicio_mostrador_piel", 0, F - 0.605, h)
     # A los costados: sombra y flotadores
     K.conjunto(D, "servicio_sombrillas", L - 0.42, F - 0.40, 0.022, rz=0)
     K.conjunto(D, "servicio_revistero", -L + 0.40, F - 0.42, 0.022, rz=0.15)
@@ -103,7 +104,7 @@ def casa_alberca(Ls, D, x, y, z, rz=0.0, zona="casa_sol"):
     # Lino recogido en las esquinas y lámparas de fibra sobre el mostrador
     for px in (-L, L):
         s = math.copysign(1, px)
-        K.cortina(D, px - s * 0.27, px - s * 0.52, F, 0.06, T - 0.01, mat="gasa", pliegues=4, fondo=0.09, baston=False)
+        K.cortina(D, px - s * 0.27, px - s * 0.52, F, 0.06, T - 0.01, mat="gasa", pliegues=3, fondo=0.09, baston=False)
     for qx in (-1.35, 0.0, 1.35):
         K.lampara_colgante(D, qx, F - 0.60, T + 0.17, cuelga=0.72, r=0.19, zona=zona, ancla=(qx == 0))
     D.ancla("luz", 0, 1.9, 2.35, zona=zona, tipo="foco")            # de noche, luz de lámpara: corta y tibia, sin quemar el mármol

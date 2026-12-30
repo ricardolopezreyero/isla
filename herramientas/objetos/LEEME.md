@@ -82,6 +82,7 @@ qué objeto tienes enfrente sin abrir los `.glb`. Se rehace solo en cada corrida
 - `radio` = distancia a la que se deja de dibujar (cosas de cuarto 9–14 m; de mesa 26–30 m; repisas 30; piezas
   grandes hasta 40).
   `esencial=True` = también se dibuja en calidad baja (úsalo sólo para lo que más se ve).
+  `tarde=True` = se baja hasta que el visitante ya entró (para lo pesado que está cerca de la llegada: no alarga la entrada).
 - **Marco del conjunto**: decide qué es el origen y escríbelo en `donde=`. Los de mesa: `puesto_*` origen en el
   centro del plato, comensal en −Y, canto de la mesa en y = −0.215; `centro_*` origen al centro de la mesa;
   `barra_*` origen en el canto del cliente, +Y hacia el cantinero; `repisa_*` origen sobre la repisa, +Y al frente.
