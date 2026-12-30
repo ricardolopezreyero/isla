@@ -41,7 +41,7 @@ const manzana = (R, alto, hombro) => t => { const a = Math.PI * t, s = Math.sin(
 export const TIPOS = [
   { id: 'limon', planta: 'frutalLimon', fruta: 'limón', la: 'el limón', una: 'un limón', arbol: 'limonero', tallo: 0.022, hoja: [0.088, 0.040], flor: 0, tinte: [0.62, 0.42, 0.02],
     perfil: t => { const a = Math.PI * t, c = Math.cos(a), s = Math.sin(a); return [0.0325 * Math.pow(s, 0.94) * (1 - 0.05 * c), 0.0385 * c + 0.0045 * gota(a, 0.36) - 0.0115 * gota(Math.PI - a, 0.40)]; } },
-  { id: 'manzanaVerde', planta: 'frutalManzanaVerde', fruta: 'manzana verde', la: 'la manzana', una: 'una manzana verde', arbol: 'manzano', tallo: 0.028, hoja: [0.072, 0.040], flor: 1, tinte: [0.21, 0.31, 0.02], perfil: manzana(0.0405, 0.90, 0.075) },
+  { id: 'manzanaVerde', planta: 'frutalManzanaVerde', fruta: 'manzana verde', la: 'la manzana', una: 'una manzana verde', arbol: 'manzano', tallo: 0.028, hoja: [0.072, 0.040], flor: 1, tinte: [0.27, 0.41, 0.02], perfil: manzana(0.0405, 0.90, 0.075) },
   { id: 'manzanaRoja', planta: 'frutalManzanaRoja', fruta: 'manzana roja', la: 'la manzana', una: 'una manzana roja', arbol: 'manzano', tallo: 0.026, hoja: [0.072, 0.040], flor: 1, tinte: [0.30, 0.012, 0.010], perfil: manzana(0.0415, 0.93, 0.105) },
   { id: 'mandarina', planta: 'frutalMandarina', fruta: 'mandarina', la: 'la mandarina', una: 'una mandarina', arbol: 'mandarino', tallo: 0.018, hoja: [0.074, 0.030], flor: 0, tinte: [0.60, 0.155, 0.004],
     perfil: t => { const a = Math.PI * t, c = Math.cos(a), s = Math.sin(a); return [0.0375 * Math.pow(s, 0.84), 0.0268 * c + 0.0050 * gota(a, 0.30) - 0.0035 * gota(a, 0.10) + 0.0048 * gota(Math.PI - a, 0.36)]; } },
