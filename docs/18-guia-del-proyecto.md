@@ -62,6 +62,7 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. Un punto 
 | De qué se ve hecha una escultura | `MATERIAS` y `ACENTOS` en `objetos/capa_arte.js` | nada; para verlas juntas, `herramientas/arte/vitrina.html?ids=…` |
 | Las casas del árbol | `CASAS` en `edificios/capa_casas.js` | nada |
 | **Un yate** (forma, cuartos, muebles, colores) | `estudio/yates.py`: medidas en `M41` y `M58`, colores en `FLOTA` | `$PY herramientas/estudio/fabrica.py yate yate_b yate_c yate_insignia`, `python3 herramientas/estudio/luz.py` y `node herramientas/pruebas/yates.cjs` |
+| El plafón, la mesa puesta o la pintura de los yates | plafón: `Nave.plafon` (un dibujo por decoración, `estilo`) · mantel: `mantel_lino` en `estudio/kit.py` · servicio de gala: `JUEGOS` en `objetos/familias/yate.py` · pintura y reflejo del agua: `barniz` en `materiales/materiales.js` | fábrica, `luz.py` con los cuatro nombres y, si cambió el servicio, `fabrica_objetos.py --familia yate` |
 | **Dónde está cada yate y cómo se llama** | su línea en `data/mundo.json` (`yate_laguna`…); con él se mueven pasarela, cabos y defensas. El letrero lo da `letra` (`NOMBRES` en `objetos/familias/yate.py`) | `python3 herramientas/mundo.py rehaz` y `yates.cjs` |
 | Quién trabaja a bordo, dónde y haciendo qué | el lugar y sus gestos: `tripulacion()` en `estudio/yates.py` · nombres y uniforme: `TRIPULACION` en `estudio/personas.py` | fábrica (lo primero) · `personas.py` (lo segundo) |
 
@@ -244,7 +245,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 
 | Pregunta | Orden |
 |---|---|
-| **¿Está todo bien?** (plano, vecindad, capas, mala red y velocidad en los dos equipos; 2 a 3 minutos) | `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` |
+| **¿Está todo bien?** (plano, vecindad, capas, mala red y velocidad en los dos equipos; 2 a 3 minutos) | `ISLA_GPU=1 bash herramientas/pruebas/todo.sh` |
 | ¿Se ve igual o mejor? | `ISLA_GPU=1 GENTE=0 node herramientas/pruebas/fotos.cjs <carpeta>` antes y después; `HORA=21` para la noche |
 | ¿Se movió algo que no debía? | `node herramientas/pruebas/vecindad.cjs` · `huella.cjs antes.json` y `huella.cjs despues.json antes.json` |
 | ¿Las mariposas, las aves y los búhos hacen lo suyo? (secciones, 15:33, noche) | `node herramientas/pruebas/fauna.cjs baja` |
@@ -280,7 +281,7 @@ El celular se **emula** en la computadora: sirve para comparar, no sustituye a u
 
 ## 6. Publicar
 
-1. `ISLA_GPU=1 sh herramientas/pruebas/todo.sh` sin fallas y fotos revisadas a la altura de los ojos, de día y de noche.
+1. `ISLA_GPU=1 bash herramientas/pruebas/todo.sh` sin fallas y fotos revisadas a la altura de los ojos, de día y de noche.
 2. Si agregaste cosas al mundo: `ISLA_GPU=1 node herramientas/censo.cjs` (los números de la portada salen de ahí, nunca se escriben a mano) y, si cambió la forma de la isla, `node herramientas/maqueta.cjs` (la isla en 3D de la portada).
    Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada).
 3. Guardar en Git y subir.
@@ -338,6 +339,10 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | En un yate se caminaba por el aire o no se pasaba una puerta | Se tocaba el dibujo entero y no una pieza aparte | Los yates traen su parte `__choque` (pisos, muros, barandas y muebles en cajas), que no se dibuja; `yates.cjs` la recorre |
 | Los cuartos bajo cubierta salían negros a mediodía | No tienen ventana al cielo y las lámparas se apagan de día | `MINIMO` en `luz.py`: a bordo las lámparas nunca bajan de ese nivel (el apagador sí las apaga) |
 | Los yates «flotaban» sobre un metro de agua | La bahía es muy baja junto al muelle | `CALADO` en `estudio/plano.py`: el fondo se draga solo bajo cada yate, esté donde esté |
+| A bordo se dibujaban las tres cubiertas a la vez | Todo lo de adentro iba en una sola parte | Lo de adentro va por pisos (`__fino0`, `__fino1`, `__fino2`; `__fino` a secas, las escaleras): `nucleo/modelos.js` enciende sólo aquel en que uno está y, junto a la escalera, todos |
+| Un yate lejos del club se veía plano y frío por dentro | Sin techos aproximados cerca, `luz/techos.js` se salía antes de leer la luz horneada | Ya no se sale: un edificio puede tener luz horneada sin tener `VOLUMENES` |
+| Los cajones de a bordo existían pero no se ofrecían | Faltaba el modelo en `CAJONES.hasta` (`objetos/usos_tabla.js`) | Un modelo nuevo con cajones se agrega ahí, con los metros de su centro a su punta |
+| Los cubiertos se hundían en el mantel | Las anclas de los conjuntos se guardaban al centímetro | `estudio/base.py`: las de conjunto van al milímetro |
 | A bordo se dibujaba la isla tres veces | Los espejos se elegían sólo por distancia y se encendían los de la cubierta de abajo | `luz/capa_espejos.js`: los de otro piso no cuentan; en los yates, sólo los del cuarto. Se ve con el desglose de llamadas por capa |
 | En celular, etiquetas y placas nuevas salían en blanco | El celular pide la versión `.ktx2` de cada `impreso_*.webp` y no se había hecho | Tras una familia de objetos con hoja `impreso_` nueva: `node herramientas/materiales/ktx2.mjs` |
 | Un cuarto oscuro de día o brillante de noche | Modelo nuevo con luz vieja | `luz.py` después de `fabrica.py` |

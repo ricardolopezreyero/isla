@@ -301,7 +301,7 @@ def _sitios(modelo, l, cuartos):
         for j, c in enumerate(cuartos):
             a = math.radians(c.get("rz", 0)); dx, dy = x - c["x"], y - c["y"]; u, w = dx * math.cos(a) + dy * math.sin(a), -dx * math.sin(a) + dy * math.cos(a)
             if abs(u) < min(mejor, c["an"] + 0.3) and c["y0"] - 0.3 < w < c["y1"] + 0.3 and -0.3 < z - c["z"] < c["alto"]:
-                k = (j, c["zona"], [modelo]); mejor = abs(u)
+                k = (j, c["zona"], [c["zona"], modelo] if modelo.startswith("yate") else [modelo]); mejor = abs(u)
         if k is None:
             villa = modelo.startswith("villa")
             if villa:
@@ -370,7 +370,7 @@ def contenido(fichas, avisos):
     return dict(cajones=cajones, juegos=juegos, lugares=lugares)
 
 
-MUEBLE = dict(buro="buró", consola="consola", escritorio="escritorio", closet="clóset", minibar="minibar", tocador="tocador del baño", vanidad="tocador de maquillaje", vitrina="vitrina", asador="asador", bar="bar del salón",
+MUEBLE = dict(buro="buró", camarote="buró de camarote", consola="consola", escritorio="escritorio", closet="clóset", minibar="minibar", tocador="tocador del baño", vanidad="tocador de maquillaje", vitrina="vitrina", asador="asador", bar="bar del salón",
               cocina="cocina de la villa", refrigerador="refrigerador", estacion="estación de meseros", direccion="escritorio de dirección", vestidor="isla del vestidor")
 
 
