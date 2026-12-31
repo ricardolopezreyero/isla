@@ -27,7 +27,7 @@ if (z > 0.01 && all(uv > 0.0) && all(uv < 1.0)) { uint w, h; TM.GetDimensions(w,
 if (Mar < 0.5) { float2 g = 0; [loop] for (int i = 0; i < 6; i++) { float a = i * 2.399 + 0.7, k = 2.1 * pow(1.62, i); float2 s = float2(cos(a), sin(a)); g += s * cos(dot(r, s) * k + i * 1.7 + 0.8 * sin(dot(r, s.yx) * k * 0.45)) * 0.010; } Normal = normalize(float3(g.x, g.y, 1)); Rugoso = 0.03; }
 Normal *= Lado; return col;'''
 HLSL_CIELO = '''float3 d = normalize(float3(P.x, P.z, P.y)); float u = frac((atan2(d.z, d.x) - Giro) / 6.2831853 + 0.5), v = acos(clamp(d.y, -1, 1)) / 3.14159265; uint w, h; T.GetDimensions(w, h); float2 p = float2(u * w, v * h) - 0.5, f = frac(p); int2 b = int2(floor(p)); float3 c = 0;
-for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) c += T.Load(int3((b.x + i + w) % w, clamp(b.y + j, 0, int(h) - 1), 0)).rgb * (i ? f.x : 1 - f.x) * (j ? f.y : 1 - f.y); return c * Fuerza.rgb;'''
+for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) c += T.Load(int3((b.x + i + w) % w, clamp(b.y + j, 0, int(h) - 1), 0)).rgb * (i ? f.x : 1 - f.x) * (j ? f.y : 1 - f.y); float l = dot(c, float3(.2126, .7152, .0722)); return max(l + (c - l) * Viva, 0) * Fuerza.rgb;'''
 def nodo(m, cl, x, y, **p):
     e = ME.create_material_expression(m, cl, x, y)
     for k, v in p.items(): e.set_editor_property(k, v)
@@ -71,8 +71,8 @@ def materiales():
         m = material(n, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=unreal.MaterialShadingModel.MSM_THIN_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
         for v, p in ((op, MP.MP_OPACITY), (rug, MP.MP_ROUGHNESS), (esp, MP.MP_SPECULAR)): liga(m, nodo(m, unreal.MaterialExpressionConstant, -400, int(v * 1000), r=v), '', p)
         liga(m, nodo(m, unreal.MaterialExpressionConstant3Vector, -400, -300, constant=unreal.LinearColor(.9, .89, .86) if op else unreal.LinearColor(0, 0, 0)), '', MP.MP_BASE_COLOR)
-        t = nodo(m, unreal.MaterialExpressionThinTranslucentMaterialOutput, 0, 400); q = nodo(m, unreal.MaterialExpressionConstant3Vector, -300, 400, constant=unreal.LinearColor(*pasa)); ME.connect_material_expressions(q, '', t, ''); hechos[n] = m
-    m = material('M_Cielo', shading_model=unreal.MaterialShadingModel.MSM_UNLIT); c = propio(m, HLSL_CIELO, {'P': (unreal.MaterialExpressionWorldPosition, {}, ''), 'T': tex('T'), 'Giro': esc('Giro'), 'Fuerza': vec('Fuerza', (1, 1, 1, 1))}, []); liga(m, c, '', MP.MP_EMISSIVE_COLOR); hechos['M_Cielo'] = m
+        t = nodo(m, unreal.MaterialExpressionThinTranslucentMaterialOutput, 0, 400); q = nodo(m, unreal.MaterialExpressionConstant3Vector, -300, 400, constant=unreal.LinearColor(*pasa)); [None if ME.connect_material_expressions(q, '', t, e) else dice('VIDRIO', e) for e in ('TransmittanceColor',)]; dice(n, [str(x) for x in ME.get_material_expression_input_names(t)]); hechos[n] = m
+    m = material('M_Cielo', shading_model=unreal.MaterialShadingModel.MSM_UNLIT); c = propio(m, HLSL_CIELO, {'P': (unreal.MaterialExpressionWorldPosition, {}, ''), 'T': tex('T'), 'Giro': esc('Giro'), 'Fuerza': vec('Fuerza', (1, 1, 1, 1)), 'Viva': esc('Viva', 1.)}, []); liga(m, c, '', MP.MP_EMISSIVE_COLOR); hechos['M_Cielo'] = m
     for m in hechos.values(): ME.recompile_material(m); EAL.save_loaded_asset(m)
 
 # ── Traer cosas ──
@@ -101,7 +101,7 @@ def malla(f, a):
     for x in EAL.list_assets(a, recursive=True):
         o = unreal.load_asset(x.split('.')[0])
         if isinstance(o, unreal.StaticMesh): return o
-    trae([f], a); L = [o for o in (unreal.load_asset(x.split('.')[0]) for x in EAL.list_assets(a, recursive=True)) if isinstance(o, unreal.StaticMesh)]; dice('por el camino largo', f.split('/')[-1], len(L)); return L[0] if L else None
+    dice('nada', f.split('/')[-1], EAL.list_assets(a, recursive=True)); trae([f], a); L = [o for o in (unreal.load_asset(x.split('.')[0]) for x in EAL.list_assets(a, recursive=True)) if isinstance(o, unreal.StaticMesh)]; dice('por el camino largo', f.split('/')[-1], len(L)); return L[0] if L else None
 
 # ── El lugar: una sola vez ──
 AS = lambda: unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -143,11 +143,11 @@ def orden(S, d):
     # sol o luna, en la dirección exacta de la isla
     s = S['sol']; u = AS().spawn_actor_from_class(unreal.DirectionalLight, V3()); u.set_actor_rotation(unreal.MathLibrary.make_rot_from_x(con(s['dir'], -1)), False); c = u.light_component; mx = max(max(s['color']), 1e-6); c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(mx); c.set_light_color(unreal.LinearColor(*[x / mx for x in s['color']], 1), True); c.set_editor_property('light_source_angle', .6)
     # cielo fotografiado, del brillo que tiene el de la isla
-    h = S['hora']; n = S['cielo'] if 'cielo' in S else 'qwantani_morning_puresky' if h < 12 else 'kloofendal_48d_partly_cloudy_puresky' if h < 17 else 'qwantani_late_afternoon_puresky' if h < 18.5 else ['qwantani_sunset_puresky', 'belfast_sunset_puresky', 'rosendal_park_sunset_puresky'][sum(map(ord, S['id'])) % 3] if h < 19.65 else 'qwantani_dusk_1_puresky' if h < 20.25 else 'qwantani_dusk_2_puresky' if h < 20.75 else 'qwantani_night_puresky'
+    h = S['hora']; n = S['cielo'] if 'cielo' in S else 'qwantani_morning_puresky' if h < 9.5 else 'kloofendal_48d_partly_cloudy_puresky' if h < 17 else 'qwantani_late_afternoon_puresky' if h < 18.5 else ['qwantani_sunset_puresky', 'belfast_sunset_puresky', 'rosendal_park_sunset_puresky'][sum(map(ord, S['id'])) % 3] if h < 19.65 else 'qwantani_dusk_1_puresky' if h < 20.25 else 'qwantani_dusk_2_puresky' if h < 20.75 else 'qwantani_night_puresky'
     r = '/Game/Base/' + n
     if not EAL.does_asset_exist(r): trae([f'{B}cielos/{n}.exr'], '/Game/Base'); imagen(r, compression_settings=unreal.TextureCompressionSettings.TC_HDR, filter=unreal.TextureFilter.TF_NEAREST)
     lum = lambda c: .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; quiere = (lum(S['horizonte']) + lum(S['cenit'])) / 2; g = quiere / json.load(open(B + 'cielos/cielos.json'))[n]['medio']; v = s['verdadero']
-    o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere')); c.set_material(0, inst('MI_cielo', 'M_Cielo', T=unreal.load_asset(r), Giro=math.atan2(v[2], v[0]), Fuerza=unreal.LinearColor(g, g, g, 1))); o.set_actor_scale3d(V3(1.2e5, 1.2e5, 1.2e5)); c.set_editor_property('cast_shadow', False)
+    o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere')); c.set_material(0, inst('MI_cielo', 'M_Cielo', T=unreal.load_asset(r), Giro=math.atan2(v[2], v[0]), Fuerza=unreal.LinearColor(g, g, g, 1), Viva=1.3 if h < 17 else 1.12)); o.set_actor_scale3d(V3(1.2e5, 1.2e5, 1.2e5)); c.set_editor_property('cast_shadow', False)
     # lámparas: cada una con su cono, su color de foco cálido y la luz que deja en el piso
     nl = 0
     for l in S['focos'][:700]:
