@@ -1,11 +1,11 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Las fotos de la galería (/galeria): lee data/galeria.json y deja cada foto en web/galeria/fotos/<id>.webp, la chica en <id>.m.webp y la lista en web/galeria/fotos.json
-//   ISLA_GPU=1 node herramientas/estudio/galeria.cjs [id,id…|falta]        PRUEBA=<carpeta>: chicas y rápidas, para escoger el ángulo (no toca web/)
+//   ISLA_GPU=1 node herramientas/estudio/galeria.cjs [id,id…|falta]        PRUEBA=<carpeta>: chicas y rápidas, para escoger el ángulo (no toca web/) · LISTA=<otra lista.json>
 // Cada foto se suma de muchas tomas del mismo instante, moviendo la cámara menos de un punto: las orillas y las hojas salen limpias. Con «lente» la cámara
 // también se mueve dentro del cristal (en metros) y enfoca a la persona: el fondo se desenfoca como en una cámara de verdad.
 // Las vistas se escriben igual que en herramientas/pruebas/album.cjs. persona: { avatar, d: metros a la cámara, lado, giro: grados (0 = te ve), postura, camisa, abajo, ojo: metros del piso a la cámara (1.5), baja: grados que mira hacia abajo, relleno: cuánta luz le rebota (como la pantalla blanca del fotógrafo) }
 const fs = require('fs'), path = require('path'), { abre, sirve, lanza, delAvatar } = require('../pruebas/navegador.cjs');
-const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(path.join(RAIZ, 'data/galeria.json'), 'utf8'));
+const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(process.env.LISTA || path.join(RAIZ, 'data/galeria.json'), 'utf8'));
 const PRUEBA = process.env.PRUEBA, DIR = PRUEBA || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
 const guarda = (n, url) => fs.writeFileSync(path.join(DIR, n), Buffer.from(url.split(',')[1], 'base64'));
 const mide = f => { const [w, h] = TAM[f.tema === 'isla' ? 'ancha' : f.donde]; return PRUEBA ? [w * 0.3 | 0, h * 0.3 | 0] : [w, h]; };
