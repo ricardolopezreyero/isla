@@ -1,6 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Las fotos de la galería (/galeria): lee data/galeria.json y deja cada foto en web/galeria/fotos/<id>.webp, la chica en <id>.m.webp y la lista en web/galeria/fotos.json
 //   ISLA_GPU=1 node herramientas/estudio/galeria.cjs [id,id…|falta]        PRUEBA=<carpeta>: chicas y rápidas, para escoger el ángulo (no toca web/) · LISTA=<otra lista.json>
+//   FINA=<carpeta>: la mitad más grandes por lado (4K) y con más tomas; ahí queda <id>.4k.webp, y en web/ la de siempre, reducida de ésa
 // Cada foto se suma de muchas tomas del mismo instante, moviendo la cámara menos de un punto: las orillas y las hojas salen limpias. Con «lente» la cámara
 // también se mueve dentro del cristal (en metros) y enfoca a la persona: el fondo se desenfoca como en una cámara de verdad.
 // libre: metros a la redonda sin gente (que nadie tape la foto).
@@ -11,19 +12,22 @@
 // Las vistas se escriben igual que en herramientas/pruebas/album.cjs.
 const fs = require('fs'), path = require('path'), { abre, lanza } = require('../pruebas/navegador.cjs');
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(process.env.LISTA || path.join(RAIZ, 'data/galeria.json'), 'utf8'));
-const PRUEBA = process.env.PRUEBA, DIR = PRUEBA || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
+const PRUEBA = process.env.PRUEBA, FINA = !PRUEBA && process.env.FINA, K = FINA ? 1.5 : 1, DIR = PRUEBA || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
 const guarda = (n, url) => fs.writeFileSync(path.join(DIR, n), Buffer.from(url.split(',')[1], 'base64'));
-const mide = f => { const [w, h] = TAM[f.tema === 'isla' ? 'ancha' : f.donde]; return PRUEBA ? [w * 0.3 | 0, h * 0.3 | 0] : [w, h]; };
+const mide = f => { const [w, h] = TAM[f.tema === 'isla' ? 'ancha' : f.donde]; return PRUEBA ? [w * 0.3 | 0, h * 0.3 | 0] : [w * K, h * K]; };
+/** Deja la foto, su miniatura y, si se pidió, la 4K. */
+const entrega = (f, s) => { guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); if (FINA) fs.writeFileSync(path.join(FINA, f.id + '.4k.webp'), Buffer.from(s.fina.split(',')[1], 'base64')); };
 
 /** Corre dentro de la página: suma `n` tomas y devuelve la foto y su miniatura. */
-function sumador() {
+function sumador(K) {
   const LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
   window.suma = async (lienzo, W, H, n, toma, exacta) => {
     const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }), s = new Float32Array(W * H * 3);
     for (let k = 0; k < n; k++) { await toma(k); g.drawImage(lienzo, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data; for (let i = 0, j = 0; i < d.length; i += 4, j += 3) { s[j] += LIN[d[i]]; s[j + 1] += LIN[d[i + 1]]; s[j + 2] += LIN[d[i + 2]]; } if (k % 4 === 3) await new Promise(r => setTimeout(r)); }
     const im = g.createImageData(W, H); for (let i = 0, j = 0; j < s.length; i += 4, j += 3) { const t = Math.random() - 0.5; for (let q = 0; q < 3; q++) im.data[i + q] = 255 * (s[j + q] / n) ** (1 / 2.2) + t + 0.5; im.data[i + 3] = 255; }
     g.putImageData(im, 0, 0); const m = document.createElement('canvas'), w = Math.min(720, W); m.width = w; m.height = Math.round(H * w / W); const gm = m.getContext('2d'); gm.imageSmoothingQuality = 'high'; gm.drawImage(c, 0, 0, m.width, m.height);
-    return { grande: exacta ? c.toDataURL('image/png') : c.toDataURL('image/webp', 0.9), chica: m.toDataURL('image/webp', 0.8) };
+    let v = c; if (K > 1 && !exacta) { v = document.createElement('canvas'); v.width = Math.round(W / K); v.height = Math.round(H / K); const gv = v.getContext('2d'); gv.imageSmoothingQuality = 'high'; gv.drawImage(c, 0, 0, v.width, v.height); }
+    return { fina: K > 1 && !exacta ? c.toDataURL('image/webp', 0.94) : null, grande: exacta ? c.toDataURL('image/png') : v.toDataURL('image/webp', 0.9), chica: m.toDataURL('image/webp', 0.8) };
   };
   window.halton = (i, b) => { let f = 1, r = 0; for (i++; i; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
 }
@@ -47,7 +51,7 @@ async function luzDeAqui() {
 async function enLaIsla(lista) {
   const { pagina, cierra, errores, carga } = await abre({ consulta: 'calidad=alta&captura=1&gente=7', ancho: 256, alto: 144, tope: 900000 }); console.log(`la isla cargó en ${carga.toFixed(0)} s`);
   let vuelo = 0; pagina.on('request', () => vuelo++); for (const f of ['requestfinished', 'requestfailed']) pagina.on(f, () => vuelo--);
-  await pagina.evaluate(sumador); await pagina.evaluate(() => { mundo.corre(false); mundo.renderer.setPixelRatio(1); const R = mundo.revelado, de = R.dibuja; window.pinta = si => { R.dibuja = si ? de : () => mundo.camara.updateMatrixWorld(); }; });
+  await pagina.evaluate(sumador, K); await pagina.evaluate(() => { mundo.corre(false); mundo.renderer.setPixelRatio(1); const R = mundo.revelado, de = R.dibuja; window.pinta = si => { R.dibuja = si ? de : () => mundo.camara.updateMatrixWorld(); }; });
   for (const f of lista) {
     const t0 = Date.now(), [W, H] = mide(f);
     await pagina.evaluate(([v, W, H]) => {
@@ -75,9 +79,9 @@ async function enLaIsla(lista) {
         R.dibuja(luz, c, mundo.amb, t, 0);
       }, exacta);
       c.clearViewOffset(); c.position.copy(p0); c.quaternion.copy(q0); r.setSize(w, h, false); return s;
-    }, [W, H, f.tomas || (PRUEBA ? (f.lente ? 60 : 6) : f.lente ? 240 : 24), f.lente || 0, f.modelo?.vista?.dist || 10, !!f.modelo]);
+    }, [W, H, f.tomas || (PRUEBA ? (f.lente ? 60 : 6) : f.lente ? 240 : FINA ? 64 : 24), f.lente || 0, f.modelo?.vista?.dist || 10, !!f.modelo]);
     if (f.modelo) { FONDOS[f.id] = { ...luz, foto: s.grande }; console.log(f.id, 'el lugar y su luz', ((Date.now() - t0) / 1000).toFixed(0) + ' s'); continue; }
-    guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+    entrega(f, s); console.log(f.id, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   }
   await cierra(); console.log(errores.length ? errores.slice(0, 5) : 'sin errores');
 }
@@ -89,7 +93,7 @@ async function conElMotor(lista) {
   for (const quien of ['mujer', 'hombre']) {
     const van = lista.filter(f => f.modelo.quien === quien); if (!van.length) continue;
     const p = await nav.newPage({ viewport: { width: 480, height: 600 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(600000); p.on('pageerror', e => console.log('error:', String(e).slice(0, 300)));
-    await p.goto(`https://avatar.capitaltorreon.com/${quien}/?vista=medio&luz=estudio`); await p.waitForFunction('window.LISTO', null, { timeout: 120000 }); await p.evaluate(sumador);
+    await p.goto(`https://avatar.capitaltorreon.com/${quien}/?vista=medio&luz=estudio`); await p.waitForFunction('window.LISTO', null, { timeout: 120000 }); await p.evaluate(sumador, K);
     for (const f of van) {
       const t0 = Date.now(), [W, H] = mide(f), s = await p.evaluate(async ([m, V, W, H, fondo, n]) => {
         const { E } = YO, P = E.params, rad = Math.PI / 180, Q = JSON.parse(document.querySelector('#quien').textContent); window.PAUSA = true; const gira = m.gira ?? 18, base = window.base ||= structuredClone({ ...P, face: E.human.sliders.face, body: E.human.sliders.body }), G = m.rasgos || {};
@@ -120,7 +124,7 @@ async function conElMotor(lista) {
         E.eyePos = null; await E.settled(20000); E.eyePos = null; for (let i = 0; i < 90; i++) E.step(1 / 30); E.acting.pause(true, 'galeria');   // quieta y con los ojos abiertos
         const r = await E.renderPhoto({ width: W, height: H, samples: n }), c = document.createElement('canvas'); c.width = r.width; c.height = r.height; c.getContext('2d').putImageData(new ImageData(r.data, r.width, r.height), 0, 0); E.acting.pause(false, 'galeria'); return suma(c, W, H, 1, () => {});
       }, [f.modelo, { ...VISTA, ...f.modelo.vista }, W, H, FONDOS[f.id], PRUEBA ? 64 : 384]);
-      guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id, ((Date.now() - t0) / 1000).toFixed(0) + ' s', JSON.stringify(await p.evaluate(() => window.dijo || '')));
+      entrega(f, s); console.log(f.id, ((Date.now() - t0) / 1000).toFixed(0) + ' s', JSON.stringify(await p.evaluate(() => window.dijo || '')));
     }
     await p.close();
   }
@@ -128,7 +132,7 @@ async function conElMotor(lista) {
 }
 
 (async () => {
-  fs.mkdirSync(DIR, { recursive: true }); const cual = process.argv[2], hay = f => fs.existsSync(path.join(DIR, f.id + '.webp')), van = D.fotos.filter(f => cual === 'falta' ? !hay(f) : !cual || cual.split(',').some(x => f.id.startsWith(x)));
+  fs.mkdirSync(DIR, { recursive: true }); if (FINA) fs.mkdirSync(FINA, { recursive: true }); const cual = process.argv[2], hay = f => fs.existsSync(path.join(DIR, f.id + '.webp')), van = D.fotos.filter(f => cual === 'falta' ? !hay(f) : !cual || cual.split(',').some(x => f.id.startsWith(x)));
   const isla = van.filter(f => f.donde !== 'estudio'), motor = van.filter(f => f.modelo); if (isla.length) await enLaIsla(isla); if (motor.length) await conElMotor(motor);
-  if (!PRUEBA) fs.writeFileSync(path.join(RAIZ, 'web/galeria/fotos.json'), JSON.stringify({ RLR: _RLR, fotos: D.fotos.filter(hay).map(f => ({ id: f.id, tema: f.tema, donde: f.donde || 'isla', titulo: f.titulo, dice: f.dice, w: mide(f)[0], h: mide(f)[1] })) }, null, 1) + '\n');
+  if (!PRUEBA) fs.writeFileSync(path.join(RAIZ, 'web/galeria/fotos.json'), JSON.stringify({ RLR: _RLR, fotos: D.fotos.filter(hay).map(f => ({ id: f.id, tema: f.tema, donde: f.donde || 'isla', titulo: f.titulo, dice: f.dice, w: mide(f)[0] / K, h: mide(f)[1] / K })) }, null, 1) + '\n');
 })().catch(e => { console.error(String(e.stack || e).slice(0, 700)); process.exit(1); });
