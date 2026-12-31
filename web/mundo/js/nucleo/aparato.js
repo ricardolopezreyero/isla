@@ -19,10 +19,10 @@ void main() { vec3 p = vec3( gl_FragCoord.xy * 0.013, k ); float s = 0.0; for ( 
 export function mideGrafica() {
   const lienzo = document.createElement('canvas'), lado = lienzo.width = lienzo.height = 512, g = lienzo.getContext('webgl2', { antialias: false, depth: false, powerPreference: 'high-performance' }); if (!g) return { puntos: 0, nombre: '' };
   const parte = (tipo, texto) => { const s = g.createShader(tipo); g.shaderSource(s, texto); g.compileShader(s); return s; }, p = g.createProgram(), una = new Uint8Array(4);
-  g.attachShader(p, parte(g.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4( vec2( gl_VertexID % 2, gl_VertexID / 2 ) * 4.0 - 1.0, 0.0, 1.0 ); }')); g.attachShader(p, parte(g.FRAGMENT_SHADER, TAREA)); g.linkProgram(p); g.useProgram(p);
+  g.attachShader(p, parte(g.VERTEX_SHADER, '#version 300 es\nvoid main() { gl_Position = vec4( vec2( gl_VertexID % 2, gl_VertexID / 2 ) * 4.0 - 1.0, 0.0, 1.0 ); }')); g.attachShader(p, parte(g.FRAGMENT_SHADER, TAREA)); g.linkProgram(p); g.useProgram(p); g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE);      // sumando una sobre otra: si no, las gráficas de Apple y de celular sólo pintan la última
   const k = g.getUniformLocation(p, 'k'), corre = n => { const t = performance.now(); for (let i = 0; i < n; i++) { g.uniform1f(k, i * 0.1); g.drawArrays(g.TRIANGLES, 0, 3); } g.readPixels(0, 0, 1, 1, g.RGBA, g.UNSIGNED_BYTE, una); return performance.now() - t; };
   let mejor = 0; corre(1);                                                   // la primera vuelta es para que despierte
-  for (let n = 1, t0 = performance.now(); performance.now() - t0 < 110 && n < 4096;) { const t = corre(n); if (t > 6) mejor = Math.max(mejor, n * lado * lado * 96 / 1e6 / t); if (t < 22) n *= t < 8 ? 3 : 2; }
+  for (let n = 1, t0 = performance.now(); performance.now() - t0 < 110 && n < 1024;) { const t = corre(n); if (t > 6) mejor = Math.max(mejor, n * lado * lado * 96 / 1e6 / t); if (t < 22) n *= t < 8 ? 3 : 2; }
   const x = g.getExtension('WEBGL_debug_renderer_info'), nombre = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); g.deleteProgram(p); lienzo.width = lienzo.height = 1;                        // (soltar el contexto a la fuerza deja sin gráfica al siguiente)
   return { puntos: Math.round(mejor), nombre };
 }
