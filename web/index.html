@@ -68,7 +68,7 @@ img{display:block;max-width:100%}
 .vistas span{position:absolute;left:10px;bottom:10px;padding:5px 12px;border-radius:999px;background:rgba(11,26,36,.82);color:var(--arena);font:600 13px/1.2 var(--sans)}
 .rotulo{position:absolute;right:clamp(16px,4vw,48px);top:84px;padding:5px 12px;border-radius:999px;background:rgba(11,26,36,.6);color:var(--suave);font:600 13px/1.2 var(--sans)}
 body[data-paso=elige] .vistas,body[data-paso=elige] .rotulo{display:none}
-@media (max-width:900px){.portada{flex-direction:column;align-items:stretch;justify-content:flex-end}.vistas{position:relative;right:auto;bottom:auto;justify-self:end;margin-top:18px;width:min(58vw,300px)}}
+@media (max-width:900px){.portada{flex-direction:column;align-items:stretch;justify-content:flex-end}.vistas{position:relative;right:auto;bottom:auto;justify-self:end;align-self:end;margin-top:18px;width:min(58vw,300px)}}
 .estado{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;
   background:rgba(11,26,36,.6);border:1px solid rgba(242,179,91,.55);font-size:14px;font-weight:600;
   letter-spacing:.04em;color:var(--arena);backdrop-filter:blur(6px)}
@@ -114,7 +114,7 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .estudio{display:none;position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--linea);background:radial-gradient(90% 60% at 50% 34%,#6d7a80 0%,#3d484e 48%,#171f24 100%);box-shadow:0 18px 50px #0008}
 .estudio canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline-offset:-4px;opacity:0;transition:opacity .5s ease}.estudio canvas:active{cursor:grabbing}.estudio.vivo canvas{opacity:1}
 .estudio img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:.55;filter:blur(5px);transition:opacity .5s ease}.estudio.vivo img,.estudio img:not([src]){opacity:0}
-.estudio p{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font:500 13px var(--sans);color:#fff;text-shadow:0 1px 6px #000;pointer-events:none}
+.estudio p,.estudio div{z-index:1}.estudio p{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font:500 13px var(--sans);color:#fff;text-shadow:0 1px 6px #000;pointer-events:none}
 .estudio div{position:absolute;right:12px;top:12px;display:grid;gap:8px}.estudio div button{width:44px;height:44px;border-radius:50%;border:1px solid var(--linea);background:rgba(11,26,36,.6);color:#fff;font:500 22px/1 var(--sans);cursor:pointer}
 body[data-paso=elige] .estudio{display:block}
 body[data-paso=elige] .portada{gap:clamp(18px,3vw,48px)}
@@ -460,7 +460,7 @@ aplicar();
   let estudio = null, seVe = null;
   async function enGrande() {
     const caja = $("estudio"), dice = caja.querySelector("p"), foto = caja.querySelector("img"), aqui = puerta.dataset.paso === "elige"; if (!aqui) { if (estudio) (await estudio)?.descansa(true); return; }
-    const id = cuerpos.some(c => c.id === elegido) ? elegido : (cuerpos.find(c => c.sexo === sexo) || {}).id; if (!id) return; if (seVe === id) { (await estudio)?.descansa(false); return; } seVe = id; caja.classList.remove("vivo"); foto.src = MINI(id); dice.textContent = "Ya viene…";
+    const id = cuerpos.some(c => c.id === elegido) ? elegido : (cuerpos.find(c => c.sexo === sexo) || {}).id; if (!id) return; if (seVe === id) { const e = await estudio; e?.descansa(false); if (caja.classList.contains("vivo") && elegido === id) dice.textContent = "Gíralo · acércate"; return; } seVe = id; caja.classList.remove("vivo"); foto.src = MINI(id); dice.textContent = "Ya viene…";
     try {
       const e = await (estudio ||= import("/estudio.js").then(m => m.monta(caja))); e.descansa(false); if (seVe !== id) return;
       await e.muestra(id, { alLlegar() { caja.classList.add("vivo"); dice.textContent = elegido === id ? "Gíralo · acércate" : "Escoge uno y míralo en grande"; } });
