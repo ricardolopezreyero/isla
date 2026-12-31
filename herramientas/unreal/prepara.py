@@ -17,7 +17,8 @@ def clase(i, n):
     if 'Shader' in m['t'] or k == 'SkyShader': return None
     if k.startswith('agua_'): return 'agua'
     if VID.match(k): return 'vidrio'
-    if re.match(r'^(halo_|sombra_suave|luz_degradada)', k) or (k == 'contacto' and m['tr']): return None
+    # calcas y brillos fuera: su color ya viene en la foto del piso
+    if re.match(r'^(halo_|sombra_suave|luz_degradada|luz_submarina)', k) or (m['tr'] and re.match(r'^(arena:huella|senderos)', n)) or (k == 'contacto' and m['tr']): return None
     if re.match(r'^(velo|gasa)', k): return 'velo'
     if re.search(r'pasto|hierba|zacate', n, re.I) and 'terreno' not in n: return 'pasto'
     if m['corte'] and m['mapa'] is not None: return f"hoja_{m['mapa']}_{m['dos'] if m['dos'] is not None else 'x'}"
