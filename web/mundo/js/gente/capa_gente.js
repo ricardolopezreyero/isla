@@ -17,7 +17,7 @@ import { azarDe } from '../naturaleza/flora.js';
 import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { mueveFino } from './fino.js';
-import { comun, generadas, repartidas } from './generador.js';
+import { generadas, repartidas } from './generador.js';
 import { huesosDe, altoPelvis, posaSentado, posaRecostado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
 import { dotaGestos, aplicaGestos, haz, suelta } from './gestos.js';
 import { Utileria } from './utileria.js';
@@ -371,11 +371,10 @@ export async function monta(mundo) {
 
   // ── Los cuerpos ──────────────────────────────────────────────────────────────
   const multitud = new Multitud(mundo, grupo, personas.length);
-  let info = null;
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
-      const [todos, censo] = await Promise.all([comun(), fetch('./datos/personas.json').then(x => x.json()), generadas().then(l => multitud.carga(l))]);
-      info = todos; if (!multitud.fichas?.size) return;
+      const [censo] = await Promise.all([fetch('./datos/personas.json').then(x => x.json()), generadas().then(l => multitud.carga(l))]);
+      if (!multitud.fichas?.size) return;
       reparte(censo.personas); repartidas(personas, [...multitud.fichas.values()]);
       await multitud.abre();
     } catch (err) { console.error('[gente]', err); }
@@ -433,7 +432,7 @@ export async function monta(mundo) {
     obj.rotation.order = 'YXZ';
     obj.visible = false;
     o.mezcla = new THREE.AnimationMixer(obj);
-    o.huesos = huesosDe(obj); o.huesos.apoyo = info.apoyo;
+    o.huesos = huesosDe(obj); o.huesos.apoyo = o.info.apoyo;
     o.pelvis = altoPelvis(obj, o.huesos);
     o.mezcla.clipAction(clips.quieto).play(); o.mezcla.update(0); obj.updateWorldMatrix(true, true); dotaGestos(o);       // parado y tranquilo: así se le miden las manos
     o.car = caracterDe(o.persona, o.k);
@@ -441,10 +440,10 @@ export async function monta(mundo) {
     const acc = o.mezcla.clipAction(clip);
     acc.play();
     acc.time = rr() * clip.duration;
-    o.clips = clips; o.velClip = info.velocidad;
+    o.clips = clips; o.velClip = o.info.velocidad;
     if (anda) { const q = o.modo === 'pie' ? 1 : 0; o.accAnda = acc; o.accQuieto = o.mezcla.clipAction(clips.quieto); o.accQuieto.play(); o.accQuieto.time = rr() * clips.quieto.duration; o.accQuieto.setEffectiveWeight(q); acc.setEffectiveWeight(1 - q); o.parado = q; }
     o.ritmo = o.modo === 'camina' ? o.vel : 0.8 + rr() * 0.4;
-    o.rapidez = o.modo === 'camina' ? o.vel * info.velocidad : 0;
+    o.rapidez = o.modo === 'camina' ? o.vel * o.info.velocidad : 0;
     o.limpia = new Float32Array(o.lista.length * 4 + 3); o.sucia = false; o.ve = o.vm = 0; o.debe = 0;
     o.giro0 = o.giro;
     obj.rotation.y = o.giro;

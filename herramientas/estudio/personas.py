@@ -14,7 +14,8 @@ RAIZ = Path(__file__).resolve().parent.parent.parent
 SALIDA = RAIZ / "web/mundo/datos/personas.json"
 MENU = json.loads((RAIZ / "web/mundo/datos/menu.json").read_text("utf-8"))
 R = random.Random(20261228)
-MUJERES = 1.0           # qué parte de la gente es mujer. Por lo pronto, todas: el Avatar todavía no hace hombres (pedido de Ricardo); cuando los haya, 0.5
+MUJERES = 1.0           # qué parte de la gente es mujer
+HOMBRES = 18            # y cuántos de los visitantes son hombres: uno por cada mujer distinta que hay de visita, porque el Avatar lleva un solo hombre (a más cuerpos de hombre, más de éstos)
 
 # ── Nombres ──────────────────────────────────────────────────────────────────────────────────
 N_F = """Mariana Valeria Ximena Regina Fernanda Camila Sofía Renata Daniela Paulina Andrea Natalia Isabela Lucía Victoria
@@ -469,6 +470,7 @@ def crea(i, sexo, equipo, usados, avatares, villa=None):
 
 
 def main():
+    global R
     usados, avatares, gente = set(), set(), []
     cupos = []
     for q in EQUIPOS:
@@ -484,6 +486,12 @@ def main():
         sexo = "f" if R.random() < MUJERES else "m"
         gente.append(crea(i, sexo, cupos[k][0], usados, avatares, cupos[k][1]) if es_equipo else crea(i, sexo, None, usados, avatares))
         k += es_equipo
+    # los hombres: se cambian visitantes salteados, cada uno con su propio sorteo, para que los demás sigan siendo quienes eran
+    de_visita = [k for k, p in enumerate(gente) if p["rol"] == "visitante"]; siempre = R
+    for n in range(HOMBRES):
+        k = de_visita[int((n + .5) * len(de_visita) / HOMBRES)]; R = random.Random(f"hombre {n}"); ropa = {c: gente[k]["avatar"][c] for c in ("camisa", "abajo")}
+        gente[k] = crea(gente[k]["id"], "m", None, usados, set(), None); gente[k]["avatar"].update(ropa)
+    R = siempre
     por_villa = {}
     for p in gente:
         if p.get("villa"): por_villa[p["villa"]] = por_villa.get(p["villa"], 0) + 1

@@ -37,9 +37,12 @@ export class Multitud {
 
   /** Baja lo que comparten todas y las figuras de lejos. Después, `fichas` dice con cuáles cuerpos se cuenta hoy. */
   async carga(fichas) {
-    const [d, cs, geos] = await Promise.all([comun(), clips(), deLejos(this.nivel.paquetes)]); this.d = d; this.clips = cs;
+    const geos = await deLejos(this.nivel.paquetes);
     this.fichas = new Map(fichas.filter(f => geos.has(f.id + '.1')).map(f => [f.id, f])); if (!this.fichas.size) return;
-    this.inversas = Array.from({ length: HUESOS }, (_, i) => new THREE.Matrix4().fromArray(d.cuerpo.inv, i * 16));
+    this.tipos = {};                                             // las medidas y el modo de andar: unos para ellas y otros para ellos
+    for (const s of new Set([...this.fichas.values()].map(f => f.sexo))) {
+      const [d, cs] = await Promise.all([comun(s), clips(s)]); this.tipos[s] = { d, clips: cs, inversas: Array.from({ length: HUESOS }, (_, i) => new THREE.Matrix4().fromArray(d.cuerpo.inv, i * 16)) };
+    }
     let nv = 0, nk = 0; for (const g of geos.values()) { nv += g.attributes.position.count; nk += g.index.count; }
     this.huesos = new Float32Array(ANCHO * this.cupo * 4); this.tHuesos = new THREE.DataTexture(this.huesos, ANCHO, this.cupo, THREE.RGBAFormat, THREE.FloatType);
     this.ropa = new Float32Array(4 * this.cupo * 4).fill(1); this.tRopa = new THREE.DataTexture(this.ropa, 4, this.cupo, THREE.RGBAFormat, THREE.FloatType);
@@ -84,13 +87,13 @@ export class Multitud {
 
   /** Le da esqueleto y lugar en la multitud a una persona. `ropa`: { camisa, abajo, vivo } (colores) */
   nace(o, ropa) {
-    const c = this.d.cuerpo, obj = new THREE.Group(), huesos = [];
-    this.d.huesos.forEach((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(c.t, i * 3); b.quaternion.fromArray(c.r, i * 4); (this.d.padres[i] < 0 ? obj : huesos[this.d.padres[i]]).add(b); huesos.push(b); });
+    const { d, clips: suyos, inversas } = this.tipos[this.fichas.get(o.archivo).sexo], c = d.cuerpo, obj = new THREE.Group(), huesos = [];
+    d.huesos.forEach((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(c.t, i * 3); b.quaternion.fromArray(c.r, i * 4); (d.padres[i] < 0 ? obj : huesos[d.padres[i]]).add(b); huesos.push(b); });
     obj.updateMatrixWorld = () => {};                         // sus huesos se calculan una vez, al posarlo (escribe), no otra vez al dibujar
-    Object.assign(o, { obj, lista: huesos, fila: this.lote.addInstance(this.geo.get(o.archivo + '.1')), completo: null, ropero: {} });
+    Object.assign(o, { obj, inversas, info: d, lista: huesos, fila: this.lote.addInstance(this.geo.get(o.archivo + '.1')), completo: null, ropero: {} });
     this.lote.setVisibleAt(o.fila, false);
     [ropa.camisa, ropa.abajo, ropa.vivo].forEach((v, k) => { if (v != null) _c.set(v).toArray(this.ropa, (o.fila * 4 + k) * 4); }); this.tRopa.needsUpdate = true;
-    return this.clips;
+    return suyos;
   }
 
   /** Pasa la pose de este cuadro a la gráfica. */
@@ -98,7 +101,7 @@ export class Multitud {
     refresca.call(o.obj, true);
     const a = this.huesos; let k = o.fila * ANCHO * 4;
     for (let i = 0; i < HUESOS; i++) {
-      const e = _m.multiplyMatrices(o.lista[i].matrixWorld, this.inversas[i]).elements;
+      const e = _m.multiplyMatrices(o.lista[i].matrixWorld, o.inversas[i]).elements;
       a[k] = e[0]; a[k + 1] = e[4]; a[k + 2] = e[8]; a[k + 3] = e[12]; a[k + 4] = e[1]; a[k + 5] = e[5]; a[k + 6] = e[9]; a[k + 7] = e[13]; a[k + 8] = e[2]; a[k + 9] = e[6]; a[k + 10] = e[10]; a[k + 11] = e[14]; k += 12;
     }
     this.lote.setMatrixAt(o.fila, o.obj.matrixWorld); this.tHuesos.needsUpdate = true;

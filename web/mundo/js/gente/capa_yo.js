@@ -41,7 +41,7 @@ export async function monta(mundo) {
     });
     obj.rotation.order = 'YXZ';
     obj.name = 'Yo';
-    yo.huesos = huesosDe(obj); { const c = await comun(); yo.huesos.apoyo = c.apoyo; yo.velocidad = c.velocidad; }
+    yo.huesos = huesosDe(obj); { const c = await comun(ficha.sexo); yo.huesos.apoyo = c.apoyo; yo.velocidad = c.velocidad; }
     obj.traverse(m => { if (m.isSkinnedMesh && !yo.fino && esFino(m.skeleton)) yo.fino = dotaFino(m.skeleton); });
     yo.mezcla = new THREE.AnimationMixer(obj);
     const clip = n => gltf.animations.find(c => c.name === n) || gltf.animations[0];
