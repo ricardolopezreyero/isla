@@ -28,7 +28,7 @@ function antes() {
     if (this.getShaderParameter(s, this.SHADER_TYPE) === this.FRAGMENT_SHADER) {
       const i = t.search(/gl_FragColor\s*=\s*vec4\(\s*outgoingLight/);
       if (i > 0) { const m = t.search(/void\s+main\s*\(/); t = t.slice(0, m) + 'uniform float uPlano;\n' + t.slice(m, i) + plano(/totalEmissiveRadiance/.test(t) && /roughnessFactor/.test(t) && /vViewPosition/.test(t)) + t.slice(i); }
-      if (/float F = 0\.02 \+ 0\.60/.test(t)) { t = t.replace('float F = 0.02 + 0.60', 'float F = ( uPlano < -0.5 ? 0.0 : 1.0 ) * 0.02 + ( uPlano < -0.5 ? 0.0 : 1.0 ) * 0.60'); const m = t.search(/void\s+main\s*\(/); t = t.slice(0, m) + 'uniform float uPlano;\n' + t.slice(m); }
+      if (/float F = 0\.02 \+ 0\.60/.test(t)) { t = t.replace('float F = 0.02 + 0.60', 'if ( uPlano < -1.5 ) { gl_FragColor = vec4( N, 1.0 ); return; } float F = ( uPlano < -0.5 ? 0.0 : 1.0 ) * 0.02 + ( uPlano < -0.5 ? 0.0 : 1.0 ) * 0.60'); const m = t.search(/void\s+main\s*\(/); t = t.slice(0, m) + 'uniform float uPlano;\n' + t.slice(m); }
     }
     return fuente.call(this, s, t);
   };
@@ -92,14 +92,19 @@ async function exporta(id, W, H, puerto) {
   for (const [k, n] of [[1, 'color'], [2, 'relieve'], [3, 'brillo'], [4, 'luz']]) { pon(k); r.setRenderTarget(rt); r.clear(); r.render(raiz, c); await lee(n + '.half', rt); }
   fuera.forEach(m => { m.visible = true; }); rt.dispose(); raiz.background = fondo; r.setClearColor(cc, ca);
   // ── El mar sin reflejo, y la vista completa como guía (con su luz, sin revelar)
-  const rm = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType }); pon(-1); r.setRenderTarget(rm); r.clear(); r.render(raiz, c); await lee('mar.half', rm); pon(0); r.setRenderTarget(rm); r.clear(); r.render(raiz, c); await lee('guia.half', rm); rm.dispose();
+  const rm = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType }); pon(-1); r.setRenderTarget(rm); r.clear(); r.render(raiz, c); await lee('mar.half', rm); pon(-2); r.setRenderTarget(rm); r.clear(); r.render(raiz, c); await lee('olas.half', rm); pon(0); r.setRenderTarget(rm); r.clear(); r.render(raiz, c); await lee('guia.half', rm); rm.dispose();
   // ── Los recortes de hojas y pelo
   const q = new T.Mesh(new T.PlaneGeometry(2, 2)), es = new T.Scene(), co = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), rec = []; es.add(q); q.frustumCulled = false;
   for (const { i, t } of fotos.values()) { const w = Math.min(2048, t.image?.width || 1024), h = Math.min(4096, t.image?.height || 1024), rr = new T.WebGLRenderTarget(w, h); q.material = new T.RawShaderMaterial({ glslVersion: T.GLSL3, uniforms: { t: { value: t } }, vertexShader: 'in vec3 position; out vec2 v; void main(){ v = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: 'precision highp float; uniform sampler2D t; in vec2 v; out vec4 s; void main(){ s = textureLod(t, v, 0.); }', depthTest: false, depthWrite: false });
     r.setRenderTarget(rr); r.render(es, co); const x = new Uint8Array(w * h * 4); r.readRenderTargetPixels(rr, 0, 0, w, h, x); await sube(`recorte_${i}.rgba`, x); rec.push([w, h]); rr.dispose(); q.material.dispose(); }
   r.setRenderTarget(null); r.shadowMap.autoUpdate = auto;
   const A = mundo.amb, S = A.sol, e = c.matrixWorld.elements, dir = S.position.clone().sub(S.target.position).normalize();
-  await sube('foto.json', JSON.stringify({ RLR: 'Isla La Encantada — Ricardo López Reyero', id, W, H, fov: c.fov, aspecto: W / H, pos: c.position.toArray(), der: [e[0], e[1], e[2]], arr: [e[4], e[5], e[6]], ade: [-e[8], -e[9], -e[10]], hora: A.hora, noche: A.noche, luces: A.luces, sol: { dir: dir.toArray(), verdadero: A.dirSol.toArray(), color: S.color.toArray().map(x => x * S.intensity) }, horizonte: A.horizonte.toArray(), cenit: A.cenit.toArray(), hemi: { color: A.hemi.color.toArray().map(x => x * A.hemi.intensity), suelo: A.hemi.groundColor.toArray().map(x => x * A.hemi.intensity) }, bruma: { color: bruma?.color.toArray(), dens: bruma?.density }, t: mundo.reloj.t, exposicion: r.toneMappingExposure, revelado: { ...A.revelado, balance: A.revelado.balance.toArray() }, mats, lista, recortes: rec }));
+  // ── Las lámparas prendidas: las de afuera con su cono, y las de adentro de cada cuarto
+  const { TIPOS } = await import('/mundo/js/luz/luminarias.js'), { anclasMundo } = await import('/mundo/js/nucleo/anclas.js'), P = c.position, foc = [], K = mundo.capas;
+  for (const l of K.luminarias?.lista || []) { const q = TIPOS[l.tipo], d = l.pos.distanceTo(P); if (A.luces > 0.02 && l.nivel * l.fuerza > 0.05 && d < 420) foc.push({ t: l.tipo, d, p: [l.x, l.y, l.z], e: q.piso * l.fuerza * l.nivel * A.luces, alto: l.alto, abre: q.abre, fuego: !!q.fuego, muro: l.muro ? l.giro : null }); }
+  for (const a of await anclasMundo('luz')) { const d = a.pos.distanceTo(P); if (d > 260 || foc.some(f => f.t !== 'cuarto' && (f.p[0] - a.pos.x) ** 2 + (f.p[1] - a.pos.y) ** 2 + (f.p[2] - a.pos.z) ** 2 < 2.5)) continue; const n = K.luces?.nivel?.(a.lugar) ?? A.luces; if (n > 0.03) foc.push({ t: 'cuarto', d, p: a.pos.toArray(), clase: a.tipo, zona: a.zona, n, fuego: a.tipo === 'fuego' }); }
+  foc.sort((a, b) => a.d - b.d);
+  await sube('foto.json', JSON.stringify({ RLR: 'Isla La Encantada — Ricardo López Reyero', id, W, H, fov: c.fov, aspecto: W / H, pos: c.position.toArray(), der: [e[0], e[1], e[2]], arr: [e[4], e[5], e[6]], ade: [-e[8], -e[9], -e[10]], hora: A.hora, noche: A.noche, luces: A.luces, sol: { dir: dir.toArray(), verdadero: A.dirSol.toArray(), color: S.color.toArray().map(x => x * S.intensity) }, horizonte: A.horizonte.toArray(), cenit: A.cenit.toArray(), hemi: { color: A.hemi.color.toArray().map(x => x * A.hemi.intensity), suelo: A.hemi.groundColor.toArray().map(x => x * A.hemi.intensity) }, bruma: { color: bruma?.color.toArray(), dens: bruma?.density }, focos: foc.slice(0, 900), t: mundo.reloj.t, exposicion: r.toneMappingExposure, revelado: { ...A.revelado, balance: A.revelado.balance.toArray() }, mats, lista, recortes: rec }));
   return `${lista.length} cosas, ${(lista.reduce((s, x) => s + x.ni, 0) / 3e6).toFixed(1)} M de triángulos, ${(total / 1e6).toFixed(0)} MB`;
 }
 module.exports = { antes, exporta, _RLR };
