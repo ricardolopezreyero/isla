@@ -1,12 +1,12 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // La misma persona con sus cuatro cuerpos, desde el mismo punto: fino (enfrente de uno: pelo_fino.js), completo (poca gente), ligero (mucha gente), figura de lejos y figura de muy lejos (gente/multitud.js).
-//   node herramientas/pruebas/gente.cjs <carpeta> [calidad] [cuántas personas] [metros]
+//   node herramientas/pruebas/gente.cjs <carpeta> [calidad] [cuántas personas] [metros] [cuál: sólo ésa]
 const fs = require('fs'), path = require('path'), { abre } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero';
 (async () => {
-  const [, , dir = 'gente', calidad = 'alta', cuantas = '3', metros = '2.6'] = process.argv; fs.mkdirSync(dir, { recursive: true });
+  const [, , dir = 'gente', calidad = 'alta', cuantas = '3', metros = '2.6', cual] = process.argv; fs.mkdirSync(dir, { recursive: true });
   const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&gente=7&solo=terreno,edificios,caminos,gente`, ancho: 450, alto: 640, escala: 2 });
-  for (let k = 0; k < +cuantas; k++) for (const cuerpo of ['fina', 'completo', 'ligera', 'cerca', 'lejos']) {
+  for (let k = +(cual ?? 0); k < +(cual ? +cual + 1 : cuantas); k++) for (const cuerpo of ['fina', 'completo', 'ligera', 'cerca', 'lejos']) {
     const r = await pagina.evaluate(async ([k, cuerpo, metros]) => {
       mundo.corre(false); const g = mundo.capas.gente, m = g.multitud, ya = t => new Promise(r => setTimeout(r, t));
       for (let i = 0; i < 100 && !m.lista; i++) await ya(100);

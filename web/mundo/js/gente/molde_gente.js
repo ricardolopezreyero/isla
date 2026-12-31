@@ -450,7 +450,7 @@ const TRAS_NORMAL = {
   fibra: /* glsl */`
     {
       normal = normalize( vNormal ); gHebra = normalize( vHebra );
-      normal = normalize( normal - gHebra * dot( normal, gHebra ) * 0.8 + normalize( cross( gHebra, normal ) ) * vFibra.x * 0.55 );      // redondo a lo ancho
+      normal = normalize( normal - gHebra * dot( normal, gHebra ) * 0.8 + normalize( cross( gHebra, normal ) ) * vFibra.x * 0.55 * ( 1.0 - smoothstep( 0.35, 1.3, fwidth( vFibra.x ) ) ) );      // redondo a lo ancho, si se ve ancho: en uno de un solo punto saldría salpicado
       gDesvio = ( vTono.a - 0.5 ) * 0.22;
     }`,
   tela: /* glsl */`
