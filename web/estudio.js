@@ -26,7 +26,7 @@ function cuarto(r) {
 export async function monta(caja) {
   const calidad = eligeCalidad(new URLSearchParams()), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, lienzo = document.createElement('canvas'); lienzo.tabIndex = 0; lienzo.setAttribute('role', 'img');
   const r = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true, powerPreference: 'high-performance' });
-  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.setPixelRatio(Math.min(devicePixelRatio, calidad.nombre === 'baja' ? 1.6 : 2)); caja.append(lienzo);
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 0.93; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.setPixelRatio(Math.min(devicePixelRatio, calidad.nombre === 'baja' ? 1.6 : 2)); caja.append(lienzo);
   const escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, 0.1, 40); escena.environment = cuarto(r); escena.environmentIntensity = 0.62;
   const luz = (c, i, x, y, z) => { const l = new THREE.DirectionalLight(c, i); l.position.set(x, y, z); escena.add(l, l.target); return l; };
   const clave = luz(0xffe6cc, 2.5, -1.7, 2.9, 2.5); luz(0xcfe6ff, 1.7, 2.3, 2.5, -2.3); luz(0xeaf3ff, 0.75, 2.6, 1.7, 2.6); luz(0xffd9b0, 1.1, -2.4, 2.2, -2.2); clave.target.position.y = 1.25;

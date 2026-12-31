@@ -28,14 +28,14 @@ function huellas() {
 /** Lo que pide el mundo al pasear por el mapa, sin lo que ya baja al abrir (precarga.json). Va en el orden del mapa y hasta donde quepa: con lo de abrir y la gente, 100 MB. */
 async function frecuentes() {
   const pre = JSON.parse(fs.readFileSync(path.join(WEB, 'mundo/datos/precarga.json'))), f = path.join(WEB, 'mundo/datos/frecuentes.json'), sal = {}, CABE = 78e6;
-  await Promise.all(['alta', 'baja'].map(async calidad => {
+  for (const calidad of ['alta', 'baja']) {
     const vistos = new Set(), { cierra, pagina } = await abre({ consulta: `sinalacena=1&calidad=${calidad}&captura=1&hora=17`, ancho: 480, alto: 270, pronto: true, antes: p => p.on('response', r => { const u = new URL(r.url()); if (r.status() === 200 && u.protocol === 'http:' && /^\/mundo\/(modelos|datos|tex)\//.test(u.pathname) && !NO.test(u.pathname) && !RESERVADO.test(u.pathname)) vistos.add(u.pathname); }) });
     await pagina.waitForFunction('window.__completo', null, { timeout: 180000 });
     const lugares = await pagina.evaluate(async () => (await import('/mundo/js/nucleo/lugares.js')).LUGARES.filter(l => !l.secreto).map(l => l.id));
     for (const id of lugares) { await pagina.evaluate(async id => { const l = (await import('/mundo/js/nucleo/lugares.js')).LUGARES.find(x => x.id === id).punto(), j = mundo.jugador; j.libre = false; j.coloca(l.e, l.n, l.rumbo, l.h, l.alto); }, id); let n = -1; for (let i = 0; i < 12 && n !== vistos.size; i++) { n = vistos.size; await pagina.waitForTimeout(700); } }
     await cierra(); const abrir = new Set(pre[calidad].archivos.map(a => a[0])), l = [...pre[calidad].archivos.map(a => a[0]).filter(u => /^\/mundo\/(modelos|datos|tex)\//.test(u) && !RESERVADO.test(u)), ...[...vistos].filter(u => !abrir.has(u))]; let s = 0;
     sal[calidad] = l.map(u => [u, fs.statSync(path.join(WEB, decodeURIComponent(u))).size]).filter(([, n]) => (s += n) < CABE); console.log(calidad, lugares.length, 'lugares ·', sal[calidad].length, 'archivos de', l.length, '·', (sal[calidad].reduce((a, [, n]) => a + n, 0) / 1e6).toFixed(1), 'MB');
-  }));
+  }
   sal.media = sal.alta; fs.writeFileSync(f, JSON.stringify(sal) + '\n');
 }
 if (process.argv[2] === 'repasa') repasa(); else if (process.argv[2] === 'huellas') huellas(); else if (process.argv[2] === 'frecuentes') frecuentes().catch(e => { console.error(String(e).slice(0, 500)); process.exit(1); }); else (async () => {
