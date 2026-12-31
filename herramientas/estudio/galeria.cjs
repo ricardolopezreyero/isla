@@ -35,11 +35,11 @@ function sumador(K) {
 
 /** Corre dentro de la isla: junta en un lugar a gente que ya vive ahí, cada quien en lo suyo (una fiesta, un equipo de servicio). */
 async function invitados(q) {
-  const { haz, suelta } = await import('/mundo/js/gente/gestos.js'), G = mundo.capas.gente, yo = mundo.jugador.pos, rad = Math.PI / 180, fino = ['#f3f0e8', '#1c1c20', '#5a1f2b', '#f3f0e8', '#1f4a42', '#d9c7a3', '#1f2a44'], hondo = ['#1c1c20', '#26262b', '#1f2a44', '#e9e2d2']; let b, k = 0;
+  const { haz, suelta } = await import('/mundo/js/gente/gestos.js'), G = mundo.capas.gente, yo = mundo.jugador.pos, rad = Math.PI / 180, fino = ['#f3f0e8', '#1c1c20', '#5a1f2b', '#f3f0e8', '#1f4a42', '#d9c7a3', '#1f2a44'], hondo = ['#1c1c20', '#26262b', '#1f2a44']; let b, k = 0;
   if (typeof q.en === 'string') { const [t, k] = q.en.split('#'), p = mundo.D.piezas.filter(p => p.tipo === t)[k ? k - 1 : 0]; b = [p.e, p.n, p.mira, p.h + (q.z || 0)]; } else b = [...q.en, null];
-  const s = Math.sin(b[2] * rad), c = Math.cos(b[2] * rad), van = [], arregla = o => { if (o.obj) G.multitud.deja(o); if (!o.staff) { const c = fino[k % 7]; o.persona = { ...o.persona, avatar: { ...o.persona?.avatar, camisa: c, abajo: k % 3 ? hondo[k % 4] : c } }; k++; } };
+  const s = Math.sin(b[2] * rad), c = Math.cos(b[2] * rad), van = [], arregla = o => { if (o.obj) G.multitud.deja(o); if (!o.staff) { const c = fino[k % 7]; o.persona = { ...o.persona, avatar: { ...o.persona?.avatar, camisa: c, abajo: k % 3 || !['#f3f0e8', '#1c1c20', '#d9c7a3'].includes(c) ? hondo[k % 3] : c } }; k++; } };
   for (const o of window.usados || []) if (o.obj) suelta(o, true); const usados = window.usados = new Set();
-  const hay = G.personas.filter(o => (o.modo === 'pie' || o.modo === 'camina') && !o.horario && !o.anfitrion).sort((a, z) => z.pos.distanceToSquared(yo) - a.pos.distanceToSquared(yo));
+  const hay = G.personas.filter(o => (o.modo === 'pie' || o.modo === 'camina') && !o.actua && !o.horario && !o.anfitrion && !o.adentro && !o.libre).sort((a, z) => z.pos.distanceToSquared(yo) - a.pos.distanceToSquared(yo));
   for (const [x, y, ve, gesto, equipo] of q.van) {
     const i = hay.findIndex(o => !!o.staff === !!equipo); if (i < 0) break; const o = hay.splice(i, 1)[0], e = b[0] + x * c + y * s, n = b[1] - x * s + y * c; usados.add(o);
     let h = b[3] ?? mundo.altura(e, n); const P = o.pos.clone().set(e, h, -n), piso = mundo.colisiones.piso?.(e, h + 0.7, -n); if (piso != null && Math.abs(piso - h) < 1.2) P.y = piso;
@@ -83,7 +83,7 @@ async function enLaIsla(lista) {
       for (let i = 0, quieto = 0; i < 60 && quieto < 2; i++) { await pagina.evaluate(async () => { mundo.paso(0.001); await new Promise(r => setTimeout(r, 80)); }); quieto = vuelo > 0 ? 0 : quieto + 1; } } };
     await baja(4);
     await pagina.evaluate(m => { const v = mundo.raiz.getObjectByName('fauna'), c = mundo.camara.position; if (v) v.visible = false; for (const q of mundo.capas.gente.personas) if (q.pos.distanceTo(c) < m) q.pos.y = -999; }, f.libre ?? 0);
-    if (f.invita) { console.log(f.id, 'invitados:', await pagina.evaluate(invitados, f.invita)); await baja(3); }
+    if (f.invita) { console.log(f.id, 'invitados:', await pagina.evaluate(invitados, f.invita)); await baja(3); console.log('  se ven', await pagina.evaluate(() => [...window.usados].filter(o => o.visible && o.obj).length), await pagina.evaluate(() => JSON.stringify([...window.usados].filter(o => !o.visible).slice(0, 2).map(o => [o.k, o.modo, !!o.obj, o.libre, o.hasta, o.d2, o.silla, o.horario, o.pos.toArray().map(Math.round)])))); }
     const luz = f.modelo && await pagina.evaluate(luzDeAqui);
     const s = await pagina.evaluate(async ([W, H, n, lente, foco, exacta]) => {
       const r = mundo.renderer, w = innerWidth, h = innerHeight, c = mundo.camara, T = mundo.THREE || await import('three'); pinta(true); c.aspect = W / H; c.updateProjectionMatrix();
