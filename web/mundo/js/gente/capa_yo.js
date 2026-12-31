@@ -7,7 +7,9 @@
 import * as THREE from 'three';
 import { adelantaDetalle, moldea } from './molde_gente.js';
 import { dotaFino, esFino, mueveFino } from './fino.js';
+import { respira } from '../nucleo/carga.js';
 import { comun, cuerpoDe, generadas, suelta as suelta3D } from './generador.js';
+import { afina } from './pelo_fino.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
 export const CAPA_CUERPO = 1;
@@ -33,7 +35,7 @@ export async function monta(mundo) {
     const mio = ++turno, hay = await generadas(), ficha = hay.find(f => f.id === id) || hay.find(f => !f.uniforme); if (!ficha) return;      // quien traía un cuerpo de los de antes estrena uno; si el Avatar no contesta, hoy no se ve a sí mismo
     const gltf = await cuerpoDe(ficha.id); await adelantaDetalle();                                    // la trama de piel y tela, en pedacitos: de golpe congelaba la imagen
     const obj = gltf.scene, c = ficha.tintables;
-    moldea(gltf, ficha, { mundo, anisotropia: 8, camisa: c.camisa, abajo: c.pantalon });
+    moldea(gltf, ficha, { mundo, anisotropia: 8, camisa: c.camisa, abajo: c.pantalon }); if (mundo.calidad.fino && !mundo.q.has('sinfino')) await afina(obj, { ...mundo.calidad.fino, espera: () => respira() || new Promise(r => setTimeout(r)) });
     obj.traverse(m => {
       m.layers.set(CAPA_CUERPO);
       if (!m.isMesh) return;

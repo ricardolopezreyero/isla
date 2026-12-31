@@ -1,16 +1,20 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Los cuerpos de la gente, en tres versiones que comparten el mismo esqueleto en movimiento. Todos los hace el Avatar (generador.js):
+// Los cuerpos de la gente, en cuatro versiones que comparten el mismo esqueleto en movimiento. Todos los hace el Avatar (generador.js):
 //   · la MULTITUD: todas las personas en UNA llamada de dibujo (y otra para sus sombras). Figuras chicas con el color en los
 //     vértices (lejos.N.glb). Los huesos de todos viajan en una textura;
 //   · el cuerpo LIGERO (vNN.ligera.glb: 22 mil triángulos): el de cerca cuando hay mucha gente alrededor;
 //   · el cuerpo COMPLETO (vNN.glb: 80 mil): cuando hay poca gente, y siempre el de quien platica contigo o está a dos pasos.
-//     El ligero y el completo tienen los mismos huesos y los mismos 52 gestos: cambiar de uno a otro no se nota.
+//   · el cuerpo FINO: el completo con el pelo cabello por cabello y los ojos y la piel de cerca (pelo_fino.js). Sólo para quien tienes enfrente:
+//     cuántos a la vez y a qué distancia, `fino` en nucleo/ajustes.js. Se hace aquí mismo, no se baja.
+//     Todos los de cerca tienen los mismos huesos y los mismos 52 gestos: cambiar de uno a otro no se nota.
 // Se bajan cuando alguien con ese cuerpo se acerca y se sueltan cuando ya nadie lo usa.
 // capa_gente.js decide quién es cada quien y qué hace; aquí sólo se le da cuerpo.
 import * as THREE from 'three';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
 import { dotaFino, esFino } from './fino.js';
-import { LIGERA, clips, comun, cuerpoDe, deLejos, suelta } from './generador.js';
+import { afina } from './pelo_fino.js';
+import { respira } from '../nucleo/carga.js';
+import { FINA, LIGERA, clips, comun, cuerpoDe, deLejos, suelta } from './generador.js';
 import { adelantaDetalle, preparaModelo, vistePersona } from './molde_gente.js';
 
 // cerca: cuántos cuerpos con piel y tela a la vez · hasta: a cuántos metros · fina: hasta dónde usa la figura buena de lejos · moldes: cuántos guarda
@@ -29,7 +33,7 @@ const refresca = THREE.Object3D.prototype.updateMatrixWorld;
 export class Multitud {
   constructor(mundo, grupo, cupo) {
     this.mundo = mundo; this.grupo = grupo; this.cupo = cupo; this.n = 0;
-    this.nivel = NIVELES[mundo.calidad.nombre] || NIVELES.alta;
+    this.nivel = NIVELES[mundo.calidad.nombre] || NIVELES.alta; this.finos = mundo.q?.has('sinfino') ? null : mundo.calidad.fino;
     this.moldes = new Map(); this.cola = []; this.bajando = 0; this.completos = new Set(); this.espera = 0; this.gentio = false; this.prisa = 0; this.x0 = this.z0 = this.t0 = 0;
     this.quita = si => { for (const o of this.completos) this.lote.setVisibleAt(o.fila, si); };    // de cerca se ve el cuerpo completo, pero la sombra la da siempre la figura
     mundo.sombras?.antes.push(this.quita);
@@ -138,11 +142,12 @@ export class Multitud {
     }
     this.gentio = this.gentio ? hay > Math.max(1, pocas - 2) : hay > pocas;                                               // también con holgura
     cerca.sort((a, b) => a[0] - b[0]);
-    const van = new Map(); let nuevos = 1, plenas = 0;
+    const van = new Map(); let nuevos = 1, plenas = 0, finas = this.finos?.cuantos || 0;
     for (const [d, o] of cerca) {
-      const ya = o.completo?.cual === '', pleno = this.prisa > 0 ? ya && d < 8 || o.atento : !this.gentio ? plenas < pocas + 2 : plenas < siempre && Math.sqrt(o.d2) < dosPasos + (ya ? 0.8 : 0) || (o.atento && Math.sqrt(o.d2) < 6);
+      const lejos = Math.sqrt(o.d2), ya = !!o.completo && o.completo.cual !== LIGERA, pleno = this.prisa > 0 ? ya && d < 8 || o.atento : !this.gentio ? plenas < pocas + 2 : plenas < siempre && lejos < dosPasos + (ya ? 0.8 : 0) || (o.atento && lejos < 6);
       let cual = pleno ? '' : LIGERA; if (pleno) plenas++;
       if (d >= hasta || van.size >= tope) { if (van.size < tope && this.cola.length < 2) this.pide(o.archivo, cual); continue; }
+      if (pleno && finas > 0 && this.prisa <= 0 && lejos < this.finos.a + (o.completo?.cual === FINA ? 0.8 : 0) + (o.atento ? 1.5 : 0) && this.moldes.get(o.archivo)?.gltf) { finas--; if (this.pide(o.archivo, FINA).gltf) cual = FINA; }      // ya que está la completa, se le hace la fina
       if (!this.pide(o.archivo, cual).gltf) { const otra = cual ? '' : LIGERA; if (!this.moldes.get(o.archivo + otra)?.gltf) { if (!cual) this.pide(o.archivo, LIGERA); continue; } cual = otra; }      // mientras llega la que le toca, la que haya (la ligera llega primero)
       if (o.completo?.cual === cual || o.ropero[cual] || nuevos-- > 0) van.set(o, cual); else if (o.completo) van.set(o, o.completo.cual);
     }
@@ -151,12 +156,12 @@ export class Multitud {
     this._limpia();
   }
 
-  /** Baja el cuerpo de cerca de alguien (de dos en dos, para no atascar). `cual`: '' completo, LIGERA. Devuelve su molde: `gltf` cuando ya está, `lista` para esperarlo. */
+  /** Baja el cuerpo de cerca de alguien (de dos en dos, para no atascar). `cual`: '' completo, LIGERA, FINA. Devuelve su molde: `gltf` cuando ya está, `lista` para esperarlo. */
   pide(id, cual = '') {
     const clave = id + cual, ya = this.moldes.get(clave); if (ya) return ya;
     const molde = { id, cual, clave, gltf: null, uso: this.mundo.reloj.t }; this.moldes.set(clave, molde);
     molde.lista = new Promise(listo => this.cola.push(async () => {
-      try { const [g] = await Promise.all([cuerpoDe(id, cual), adelantaDetalle()]); preparaModelo(g, this.fichas.get(id), { mundo: this.mundo, sombras: false, peloFino: !cual }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', clave, err); }
+      try { const [g] = await Promise.all([cuerpoDe(id, cual === FINA ? '' : cual), adelantaDetalle()]); preparaModelo(g, this.fichas.get(id), { mundo: this.mundo, sombras: false, peloFino: cual !== LIGERA }); if (cual === FINA) await afina(g.scene, { ...this.finos, espera: respira }); await this.mundo.estrena(g.scene); molde.gltf = g; } catch (err) { console.error('[gente]', clave, err); }
       listo(molde); this.bajando--; this._sigue();
     }));
     this._sigue(); return molde;

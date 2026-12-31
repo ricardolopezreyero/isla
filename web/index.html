@@ -60,6 +60,15 @@ img{display:block;max-width:100%}
 .portada .foto{position:absolute;inset:0;z-index:-1;background:#16303b url(img/06-panoramica-isla.webp) center 40%/cover}
 .portada .foto::after{content:"";position:absolute;inset:0;
   background:linear-gradient(180deg,rgba(11,26,36,.15) 0%,rgba(11,26,36,.25) 45%,rgba(11,26,36,.9) 82%,var(--noche) 100%)}
+/* las dos vistas: el render de la visión y la isla tal como es hoy; al tocar la chica se cambian de lugar */
+.portada .foto{transition:background-image .5s ease}.portada.al3d .foto{background-image:url(img/07-isla-3d.webp);background-position:center 45%}
+.vistas{position:absolute;right:clamp(16px,4vw,48px);bottom:clamp(20px,4vh,44px);z-index:1;width:clamp(190px,25vw,380px);padding:0;border:1px solid rgba(247,238,222,.5);border-radius:16px;overflow:hidden;background:var(--noche2);box-shadow:0 18px 50px #000a;cursor:pointer;transition:transform .2s ease,border-color .2s ease}
+.vistas:hover,.vistas:focus-visible{transform:translateY(-3px);border-color:var(--sol)}
+.vistas i{display:block;aspect-ratio:16/9;background:url(img/07-isla-3d.webp) 46% 45%/cover}.portada.al3d .vistas i{background:url(img/06-panoramica-isla.webp) center 40%/cover}
+.vistas span{position:absolute;left:10px;bottom:10px;padding:5px 12px;border-radius:999px;background:rgba(11,26,36,.82);color:var(--arena);font:600 13px/1.2 var(--sans)}
+.rotulo{position:absolute;right:clamp(16px,4vw,48px);top:84px;padding:5px 12px;border-radius:999px;background:rgba(11,26,36,.6);color:var(--suave);font:600 13px/1.2 var(--sans)}
+body[data-paso=elige] .vistas,body[data-paso=elige] .rotulo{display:none}
+@media (max-width:900px){.portada{flex-direction:column;align-items:stretch;justify-content:flex-end}.vistas{position:relative;right:auto;bottom:auto;align-self:flex-end;margin-top:18px;width:min(58vw,300px)}}
 .estado{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;
   background:rgba(11,26,36,.6);border:1px solid rgba(242,179,91,.55);font-size:14px;font-weight:600;
   letter-spacing:.04em;color:var(--arena);backdrop-filter:blur(6px)}
@@ -215,6 +224,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
   <!-- RLR · portada -->
   <div class="portada">
     <div class="foto" role="img" aria-label="Vista panorámica de la isla al atardecer: volcán, villas, playa y arrecife"></div>
+    <span class="rotulo" id="rotulo">Render · la visión</span>
     <div>
       <span class="estado"><span class="punto"></span>Primera versión · ya se puede caminar</span>
       <h1><span class="isla">ISLA</span><span class="nombre">La Encantada</span></h1>
@@ -252,6 +262,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
       </div>
       <p class="entra" style="margin-top:18px"><small><a href="/habitantes/" style="color:inherit;text-underline-offset:5px">Conoce a quienes viven y trabajan en la isla</a> — acércate a cualquiera y platica, escribiendo o hablando</small></p>
     </div>
+    <button type="button" class="vistas" id="vistas" aria-label="Ver en grande cómo es la isla hoy, en 3D"><i></i><span>3D · así es hoy</span></button>
   </div>
 
   <div class="cifras">
@@ -325,6 +336,13 @@ const FASES = [
 const ETIQUETA = { hecho: "Listo", ahora: "En curso", "": "Sigue" };
 document.getElementById("fases").innerHTML = FASES.map(x =>
   `<li class="${x.e}"><small>${x.f} · ${ETIQUETA[x.e]}</small><b>${x.t}</b><span>${x.d}</span></li>`).join("");
+
+// RLR · la foto grande y la chica se cambian de lugar: el render de la visión y una toma real del mundo
+document.getElementById("vistas").onclick = e => {
+  const b = e.currentTarget, si = document.querySelector(".portada").classList.toggle("al3d");
+  document.getElementById("rotulo").textContent = si ? "3D · así es hoy" : "Render · la visión"; b.querySelector("span").textContent = si ? "Render · la visión" : "3D · así es hoy";
+  b.setAttribute("aria-label", si ? "Ver en grande el render de la visión" : "Ver en grande cómo es la isla hoy, en 3D"); document.querySelector(".portada .foto").setAttribute("aria-label", si ? "Toma real del mundo en 3D: el restaurante en su isleta, la laguna turquesa y el volcán" : "Vista panorámica de la isla al atardecer: volcán, villas, playa y arrecife");
+};
 
 // RLR · la isla en 3D: se baja hasta que está por verse; si el equipo no puede, se queda la foto
 const maqueta = document.getElementById("maqueta");

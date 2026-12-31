@@ -25,6 +25,8 @@
 //   bordado          hilo con relieve sobre el pecho (dice «Isla La Encantada»); su color es el tono «vivo».
 //   placa            metal cepillado con el nombre grabado (se dibuja en un lienzo: ver ponNombre).
 //   armazon, cristal anteojos: cristal MeshPhysicalMaterial que refleja el cielo (scene.environment).
+//   pelo_cabellos    los cabellos sueltos del grado fino (pelo_fino.js): cada uno se ensancha en la gráfica para mirar siempre a la cámara.
+// `fina` (prendeFina) = se ve de frente: ojos con fondo y agua, pestañas de su grosor, piel con dos brillos. Lo llevan tú y quien tengas enfrente.
 // Todo es MeshStandardMaterial con onBeforeCompile: respeta sombras, niebla, tonemapping, reversedDepthBuffer
 // y mallas con esqueleto; un programa por tipo de material (se comparte entre todas las personas).
 import * as THREE from 'three';
@@ -172,10 +174,21 @@ const CABECERA_V = /* glsl */`
 #ifdef MOLDE_PELO
   varying vec3 vHebra;
 #endif
+#ifdef MOLDE_FIBRA
+  attribute vec4 _tono, _dato; uniform vec4 uMolde; varying vec4 vTono; varying vec2 vFibra;
+#endif
+#ifdef MOLDE_CASCO
+  attribute vec4 _casco; varying float vCasco;
+#endif
 varying vec3 vZona;`;
 const CUERPO_V = /* glsl */`
+#ifdef MOLDE_CASCO
+  vCasco = _casco.x;
+#endif
 #ifdef MOLDE_ZONA
   vZona = _zona;
+#elif defined( MOLDE_FIBRA )
+  vZona = vec3( 0.0, 0.0, _dato.z ); vTono = vec4( _tono.rgb * _tono.rgb, _tono.a ); vFibra = vec2( _dato.x * 2.0 - 1.0, _dato.w );
 #else
   vZona = vec3( 0.0, 0.0, 1.0 );
   #ifdef MOLDE_PIEL
@@ -201,6 +214,16 @@ const LEJOS_V = /* glsl */`
   if ( - mvPosition.z > ${AJUSTES.pelo.suave.toFixed(1)} ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );
 #endif`;
 
+// Cada cabello es una cinta delgadísima que voltea a verte. Nunca mide menos de un punto de la pantalla (si no, titila); a cambio, de lejos quedan menos.
+const FIBRA_V = /* glsl */`
+  {
+    vec3 rumbo = normalize( ( modelViewMatrix * vec4( ( skinMatrix * vec4( _hebra, 0.0 ) ).xyz, 0.0 ) ).xyz + 1e-6 ), lado = normalize( cross( rumbo, mvPosition.xyz ) );
+    float punto = - mvPosition.z * 2.0 / ( projectionMatrix[ 1 ][ 1 ] * uMolde.y ), ancho = uMolde.x * _dato.y, real = max( ancho, punto * mix( 0.95, 0.55, _dato.w * _dato.w ) );
+    mvPosition.xyz += lado * ( _dato.x - 0.5 ) * real + normalize( - mvPosition.xyz ) * 0.0004;
+    gl_Position = projectionMatrix * mvPosition;
+    if ( _tono.a > 0.35 + 1.1 * ancho / real || - mvPosition.z > ${AJUSTES.pelo.suave.toFixed(1)} ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );
+  }`;
+
 const CABECERA_F = /* glsl */`
 uniform sampler2D uMicro;
 uniform sampler2D uTrama;
@@ -210,6 +233,12 @@ uniform vec2 uCerca;
 varying vec3 vZona;
 #ifdef MOLDE_PELO
   varying vec3 vHebra;
+#endif
+#ifdef MOLDE_FIBRA
+  varying vec4 vTono; varying vec2 vFibra;
+#endif
+#ifdef MOLDE_CASCO
+  uniform vec3 uCasco; varying float vCasco;
 #endif
 float gPiel = 0.0, gPelo = 0.0, gOjo = 0.0, gCerca = 1.0, gDesvio = 0.0, gSombra = 1.0;
 vec3 gHebra = vec3( 0.0, 1.0, 0.0 ), gTinte = vec3( 0.0 );
@@ -232,6 +261,12 @@ void RE_Direct_Molde( const in IncidentLight directLight, const in vec3 geometry
     // vello finísimo: un borde de luz suave a contraluz
     float vello = pow( 1.0 - saturate( dot( geometryNormal, geometryViewDir ) ), 4.0 );
     reflectedLight.directDiffuse += directLight.color * material.diffuseContribution * vello * saturate( ndl * 0.7 + 0.3 ) * 0.10 * gPiel;
+    #ifdef MOLDE_FINA
+    { // la piel brilla dos veces: el velo ancho de siempre y otro más apretado, de su grasita natural
+      float nh2 = saturate( dot( geometryNormal, medio ) ), fr = 0.028 + 0.972 * pow( 1.0 - saturate( dot( geometryViewDir, medio ) ), 5.0 );
+      reflectedLight.directSpecular += directLight.color * saturate( ndl ) * fr * ( pow( nh2, 34.0 ) * 1.5 + pow( nh2, 9.0 ) * 0.35 ) * gPiel * gSombra;
+    }
+    #endif
     // córnea: un destello nítido además del brillo ancho
     float nh = saturate( dot( geometryNormal, medio ) );
     reflectedLight.directSpecular += directLight.color * ( pow( nh, 420.0 ) * 2.2 + pow( nh, 40.0 ) * 0.08 ) * uMolde2.a * gOjo * saturate( ndl * 4.0 + 0.6 );
@@ -282,9 +317,27 @@ const TRAS_MAPA = {
   piel: /* glsl */`
     gCerca = 1.0 - smoothstep( uCerca.x, uCerca.y, length( vViewPosition ) );
     gOjo = vZona.y; gSombra = vZona.z;
+    #ifdef MOLDE_FINA
+    if ( gOjo > 0.5 ) {
+      // El iris está hundido tras la córnea: se ve corrido según desde dónde mires. Y el fondo del ojo es claro, no gris.
+      vec2 c = vMapUv - 0.5; float d = length( c );
+      vec3 mira = normalize( vViewPosition ), n = normalize( vNormal ), ras = mira - n * dot( mira, n ), px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition );
+      vec2 ux = dFdx( vMapUv ), uy = dFdy( vMapUv ); float a = dot( px, px ), b = dot( px, py ), e = dot( py, py ), k = max( a * e - b * b, 1e-20 ), rx = dot( ras, px ), ry = dot( ras, py );
+      vec2 corre = ( ux * ( rx * e - ry * b ) + uy * ( ry * a - rx * b ) ) / k * 0.0019;
+      vec2 q = c - corre * ( 1.0 - smoothstep( 0.10, 0.175, d ) ); float r = length( q );
+      vec3 t = texture2D( map, 0.5 + q ).rgb; float iris = 1.0 - smoothstep( 0.140, 0.158, r ), pupila = 1.0 - smoothstep( 0.040, 0.050, r ), gris = moldeLuma( t );
+      vec3 blanco = mix( vec3( gris ), t, 0.62 ) * vec3( 1.30, 1.27, 1.25 );
+      vec3 color = mix( vec3( gris ), t, 1.12 ) * ( 1.38 + 0.75 * smoothstep( 0.05, 0.10, r ) * ( 1.0 - smoothstep( 0.11, 0.145, r ) ) ) * ( 1.0 + 2.4 * clamp( q.y, -0.12, 0.12 ) );
+      diffuseColor.rgb = mix( blanco, color * ( 1.0 - 0.96 * pupila ), iris ) * ( 1.0 - 0.35 * smoothstep( 0.125, 0.150, r ) * ( 1.0 - smoothstep( 0.150, 0.180, r ) ) );
+      gSombra = mix( gSombra, 1.0, 0.62 );
+    }
+    #endif
+    #ifdef MOLDE_CASCO
+      diffuseColor.rgb = mix( diffuseColor.rgb, uCasco, 0.86 * smoothstep( 0.10, 0.80, vCasco + ( texture2D( uMicro, vMapUv * 61.0 ).a - 0.5 ) * 0.55 ) );
+    #endif
     {
       float hondo = max( gOjo, step( vZona.x + vZona.y, 0.5 ) );                           // ojo y boca: la sombra pinta directo
-      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.90, 0.89, 0.88 ), gOjo ) * mix( vec3( 1.0 ), vec3( vZona.z ), hondo );
+      diffuseColor.rgb *= mix( vec3( 1.0 ), vec3( 0.90, 0.89, 0.88 ), gOjo ) * mix( vec3( 1.0 ), vec3( mix( vZona.z, gSombra, gOjo ) ), hondo );
       // sombra propia de la piel: se va al rojo, no al gris
       diffuseColor.rgb *= mix( vec3( 1.0 ), pow( vec3( max( gSombra, 0.02 ) ), vec3( 0.80, 1.0, 1.06 ) ), ( 1.0 - hondo ) * ${AJUSTES.sombra.directa.toFixed(2)} );
     }`,
@@ -296,11 +349,20 @@ const TRAS_MAPA = {
     { // cobertura constante: al alejarse el alfa crece con el nivel de mipmap y las puntas no se adelgazan
       vec2 px = vMapUv * vec2( textureSize( map, 0 ) ); float lod = max( 0.0, 0.5 * log2( max( dot( dFdx( px ), dFdx( px ) ), dot( dFdy( px ), dFdy( px ) ) ) ) );
       diffuseColor.a = saturate( diffuseColor.a * ( 1.35 + 0.28 * lod ) );
+      #ifdef MOLDE_FINA
+        #ifdef MOLDE_HEBRA
+          diffuseColor.a *= smoothstep( 0.0, 0.75, vZona.y - 0.55 * texture2D( uMicro, vMapUv * vec2( 23.0, 1.5 ) ).b );      // la cinta nace de a poco: la orilla la hacen los cabellos
+        #else
+        if ( vZona.x > 0.5 ) { diffuseColor.a = saturate( ( sampledDiffuseColor.a - 0.22 - uMolde.y * ( 0.10 + 0.30 * vZona.y ) ) * 1.7 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.035, 0.022, 0.015 ), uMolde.y * 0.7 ); }      // de su grosor; las de abajo, y en los hombres, apenas
+        #endif
+      #endif
       #ifdef MOLDE_SUAVE
         diffuseColor.a = smoothstep( 0.03, 0.72, diffuseColor.a );
         if ( diffuseColor.a > 0.985 ) discard;                                  // eso ya lo pintó la pasada sólida
       #endif
     }`,
+  fibra: /* glsl */`
+    gSombra = vZona.z; gPelo = 1.0; diffuseColor.rgb = vTono.rgb * mix( 0.55, 1.0, gSombra ) * mix( 0.82, 1.0, smoothstep( 0.0, 0.2, vFibra.y ) ); gTinte = diffuseColor.rgb;`,
   tela: /* glsl */`
     gCerca = 1.0 - smoothstep( uCerca.x, uCerca.y, length( vViewPosition ) );
     #ifdef USE_MAP
@@ -353,6 +415,8 @@ const TRAS_RUGOSIDAD = {
     roughnessFactor = mix( roughnessFactor, ${AJUSTES.ojo.rugosidad.toFixed(3)}, gOjo );`,
   pelo: /* glsl */`
     roughnessFactor = 0.82;`,
+  fibra: /* glsl */`
+    roughnessFactor = 0.7;`,
   tela: '',
   bordado: /* glsl */`
     roughnessFactor = 0.42;`,
@@ -382,6 +446,12 @@ const TRAS_NORMAL = {
       float veta = texture2D( uMicro, vMapUv * vec2( 23.0, 23.0 ) ).a - 0.5;
       normal = normalize( moldeRelieve( normal, min( lum, 0.45 ), uMolde2.z * gCerca, 1.0 ) + ancho * veta * 0.30 );
       gDesvio = ( lum - 0.25 ) * 0.45 + veta * 0.22;
+    }`,
+  fibra: /* glsl */`
+    {
+      normal = normalize( vNormal ); gHebra = normalize( vHebra );
+      normal = normalize( normal - gHebra * dot( normal, gHebra ) * 0.8 + normalize( cross( gHebra, normal ) ) * vFibra.x * 0.55 );      // redondo a lo ancho
+      gDesvio = ( vTono.a - 0.5 ) * 0.22;
     }`,
   tela: /* glsl */`
     #ifdef USE_NORMALMAP_TANGENTSPACE
@@ -426,13 +496,15 @@ function alCompilar(sh) {
   sh.uniforms.uMolde = { value: m.u1 };
   sh.uniforms.uMolde2 = { value: m.u2 };
   if (m.vivo) sh.uniforms.uVivo = { value: new THREE.Color(m.vivo) };
+  if (m.casco) sh.uniforms.uCasco = { value: new THREE.Color(m.casco) };
   if (m.abajo) sh.uniforms.uAbajo = { value: new THREE.Color(m.abajo) };
   sh.defines = sh.defines || {};
   const T = m.tipo;
   let v = sh.vertexShader, f = sh.fragmentShader;
-  const def = `#define MOLDE_${T.toUpperCase()}\n` + (m.zona ? '#define MOLDE_ZONA\n' : '') + (m.hebra ? '#define MOLDE_HEBRA\n' : '') + (m.suave ? '#define MOLDE_SUAVE\n' : '') + (m.vivo ? '#define MOLDE_VIVO\nuniform vec3 uVivo;\n' : '') + (m.abajo ? '#define MOLDE_JUNTA\nuniform vec3 uAbajo;\n' : '');
+  const def = `#define MOLDE_${T.toUpperCase()}\n` + (T === 'fibra' ? '#define MOLDE_PELO\n' : '') + (m.fina ? '#define MOLDE_FINA\n' : '') + (m.casco ? '#define MOLDE_CASCO\n' : '') + (m.zona ? '#define MOLDE_ZONA\n' : '') + (m.hebra ? '#define MOLDE_HEBRA\n' : '') + (m.suave ? '#define MOLDE_SUAVE\n' : '') + (m.vivo ? '#define MOLDE_VIVO\nuniform vec3 uVivo;\n' : '') + (m.abajo ? '#define MOLDE_JUNTA\nuniform vec3 uAbajo;\n' : '');
   v = reemplaza(v, '#include <common>', def + CABECERA_V);
   if (m.suave) v = reemplaza(v, '#include <project_vertex>', LEJOS_V);
+  if (T === 'fibra') v = reemplaza(v, '#include <project_vertex>', FIBRA_V);
   v = reemplaza(v, '#include <begin_vertex>', CUERPO_V);
   f = reemplaza(f, '#include <common>', def + CABECERA_F + RELIEVE_F);
   f = reemplaza(f, '#include <aomap_fragment>', SOMBRA_F);
@@ -442,12 +514,12 @@ function alCompilar(sh) {
   f = reemplaza(f, '#include <normal_fragment_maps>', TRAS_NORMAL[T] || '');
   sh.vertexShader = v; sh.fragmentShader = f;
 }
-const claveDe = function () { const m = this.userData.molde; return 'molde' + VERSION + m.tipo + (m.zona ? 'z' : '') + (m.hebra ? 'h' : '') + (m.suave ? 's' : '') + (m.vivo ? 'v' : '') + (m.abajo ? 'j' : ''); };
+const claveDe = function () { const m = this.userData.molde; return 'molde' + VERSION + m.tipo + (m.zona ? 'z' : '') + (m.hebra ? 'h' : '') + (m.suave ? 's' : '') + (m.fina ? 'f' : '') + (m.casco ? 'c' : '') + (m.vivo ? 'v' : '') + (m.abajo ? 'j' : ''); };
 
 /** Pone (o repone, tras clonar) el sombreador del molde en un material. */
 function arma(mat) {
   const m = mat.userData.molde;
-  if (!m || !['piel', 'pelo', 'tela', 'bordado'].includes(m.tipo)) return mat;
+  if (!m || !['piel', 'pelo', 'fibra', 'tela', 'bordado'].includes(m.tipo)) return mat;
   if (!(m.u1 instanceof THREE.Vector4)) { m.u1 = new THREE.Vector4().fromArray(m.a1); m.u2 = new THREE.Vector4().fromArray(m.a2); }
   mat.onBeforeCompile = alCompilar;
   mat.customProgramCacheKey = claveDe;
@@ -460,6 +532,30 @@ export function clonaMaterial(mat) {
   const c = mat.clone();
   if (m) { m.u1 = u1; m.u2 = u2; c.userData.molde = { ...m, u1: undefined, u2: undefined }; arma(c); }
   return c;
+}
+
+// ─────────────────────────────────────────── El grado fino ───────────────────────────────────────────
+/** El material de los cabellos sueltos (pelo_fino.js), hermano del de su melena. `grosor`: metros del más ancho. */
+export function materialFibra(melena, grosor) {
+  const P = AJUSTES.pelo, m = new THREE.MeshStandardMaterial({ name: 'pelo', color: melena.color, roughness: 0.7, metalness: 0, envMapIntensity: 0.25, side: THREE.DoubleSide });
+  m.userData.molde = { tipo: 'fibra', zona: false, hebra: true, a1: [grosor, 900, 0, 0], a2: [P.banda * 1.5, P.banda2 * 1.2, 0, P.traspasa] };
+  m.onBeforeRender = r => { m.userData.molde.u1.y = (r.getRenderTarget() || r.domElement).height; };           // cuántos puntos mide de alto lo que se está dibujando
+  return arma(m);
+}
+/** Prende el detalle de cerca en la piel, los ojos y las pestañas de una persona (una vez por molde). */
+export function prendeFina(raiz) {
+  const hombre = raiz.userData.molde?.ficha?.sexo === 'm';
+  const ya = new Set(); raiz.traverse(o => { const m = o.isMesh && o.material, d = m?.userData.molde; if (!d || ya.has(m) || !['piel', 'pelo'].includes(d.tipo)) return; ya.add(m); d.fina = true; m.needsUpdate = true;
+    if (d.tipo === 'pelo' && !d.hebra && d.zona) { d.u1.y = d.a1[1] = hombre ? 1 : 0; deAbajo(o.geometry); } });
+}
+/** Señala cuáles pestañas son las de abajo (y de su zona, que en el pelo no se usa). */
+function deAbajo(g) {
+  const p = g.attributes.position, z = g.attributes._zona, lado = [[0, 0], [0, 0]]; if (g.userData.abajo) return; g.userData.abajo = true;
+  for (let i = 0; i < p.count; i++) { const l = lado[p.getX(i) > 0 ? 1 : 0]; l[0] += p.getY(i); l[1]++; }
+  const u = g.attributes.uv, I = g.index, n = p.count, jefe = new Int32Array(n).map((_, i) => i), de = i => { while (jefe[i] !== i) i = jefe[i] = jefe[jefe[i]]; return i; };
+  for (let i = 0; i < I.count; i += 3) { jefe[de(I.getX(i))] = de(I.getX(i + 1)); jefe[de(I.getX(i + 1))] = de(I.getX(i + 2)); }
+  const alto = new Map(); for (let i = 0; i < n; i++) { const k = de(i), a = alto.get(k) || [Infinity, 0, -Infinity, 0]; if (u.getY(i) < a[0]) { a[0] = u.getY(i); a[1] = p.getY(i); } if (u.getY(i) > a[2]) { a[2] = u.getY(i); a[3] = p.getY(i); } alto.set(k, a); }
+  for (let i = 0; i < n; i++) { const a = alto.get(de(i)); z.setY(i, a[3] < a[1] - 0.0004 && a[1] < lado[p.getX(i) > 0 ? 1 : 0][0] / lado[p.getX(i) > 0 ? 1 : 0][1] ? 1 : 0); } z.needsUpdate = true;
 }
 
 // ─────────────────────────────────────────── preparaModelo ───────────────────────────────────────────

@@ -17,7 +17,7 @@ const _RLR = 'Ricardo López Reyero', INTENTOS = 3;
 let lista = null; const prendas = new Map(), listos = new Map();
 
 export const esGenerada = id => /^[vh]\d+$/.test(id);
-export const LIGERA = '.ligera';
+export const LIGERA = '.ligera', FINA = '.fina';       // la fina no se baja: es la completa con el pelo hecho cabello por cabello (pelo_fino.js)
 
 /** Las fichas de todas las que hay hoy; vacío si después de tres intentos no contesta. Se piden una sola vez. */
 export function generadas() {
