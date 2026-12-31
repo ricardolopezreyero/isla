@@ -155,6 +155,7 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | **Cuándo sale la versión completa y cuándo la ligera** | `NIVELES` en `gente/multitud.js` | `node herramientas/pruebas/gentio.cjs` |
 | Cuántos hombres y cuántas mujeres hay | `HOMBRES` en `estudio/personas.py` (0.5 es la mitad) | lo mismo |
 | **Las personas de verdad: cómo se ven, el chat privado, sus topes** | `social/` y `src/plaza.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 8) | `plaza.mjs`, `plaza_ataques.mjs` y `visitantes.mjs` |
+| **Cuánta gente junta aguanta, y el plan para un concierto de miles** | `TOPES` en `src/plaza.js`; el plan, en [docs/21](21-modo-funcion.md) | `multitud.mjs` (antes y después) |
 | **El aviso de privacidad, los términos o lo que se acepta al entrar** | `web/privacidad/`, `web/terminos/`, la fecha en `nucleo/acuerdo.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 7) | `privacidad.mjs` y `puerta.mjs <carpeta>` |
 | La voz de los habitantes | se quitó; está en `archivo/voz` | [docs/14](14-habitantes-y-charla.md), sección 4 |
 | Cuerpo o cara de **una** persona | su ficha en el Avatar (`fabrica/personas/`), no aquí | allá |

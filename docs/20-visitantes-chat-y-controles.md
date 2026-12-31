@@ -68,6 +68,7 @@ Una **sala** es un grupo exacto de personas: {Ana, Beto} es una y {Ana, Beto, Ca
 
 Todos están en `TOPES`, en `src/plaza.js`: 50 por plática, 400 conexiones a la vez, 60 por red de casa, 150 fotos o audios por persona al día (de 700 KB a lo más), 150 MB por persona y 4 GB en total.
 Cabe en lo gratuito de Cloudflare hasta unas 1,000 visitas al día; de ahí en adelante, el plan de 5 USD al mes. Es un cálculo, no una medición con esa cantidad de gente.
+**Todos en el mismo lugar es otra cosa:** medido con `multitud.mjs`, hasta 150 personas juntas va fluido y con 200 se atrasa. Para miles, el plan está en [docs/21](21-modo-funcion.md).
 Para cerrar la plaza sin tocar código: `PLAZA_ABIERTA` en `"0"` (`wrangler.jsonc`); la isla sigue igual, sin visitantes ni chat.
 
 ## 5. Compartir
