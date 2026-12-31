@@ -103,7 +103,7 @@ export class Multitud {
   }
 
   /** Ese lugar pasa de una mujer a un hombre, o al revés: sus huesos ya no sirven y se le hacen otros (`nace`) cuando toque. */
-  deja(o) { this.muda(o, {}); this.lote.deleteInstance(o.fila); o.obj.visible = false; o.mezcla?.stopAllAction(); o.obj = o.mezcla = o.lista = null; }
+  deja(o) { this.muda(o, {}); this.lote.deleteInstance(o.fila); o.obj.visible = o.visible = false; o.mezcla?.stopAllAction(); o.obj = o.mezcla = o.lista = null; }
 
   /** Pasa la pose de este cuadro a la gráfica. */
   escribe(o) {

@@ -133,7 +133,7 @@ export async function monta(mundo) {
       }
       if ((tLento -= dt) > 0) return; tLento = 0.2; acomodaVista(); cercanos.sort(porCerca); let mejor = null, nm = 1e9; const sr = Math.sin(jugador.rumbo), cr = Math.cos(jugador.rumbo);
       for (let i = 0; i < cercanos.length; i++) {
-        const x = cercanos[i], id = x.v.id; x.puesto = i < ROTULOS; const teclea = p.con.includes(id) && Date.now() - (p.escriben.get(id)?.t || 0) < 6000, txt = p.gente.get(id)?.nombre + '|' + (teclea ? 2 : x.v.corro ? 1 : 0) + (p.con.includes(id) ? 'm' : '');
+        const x = cercanos[i], id = x.v.id; x.puesto = i < ROTULOS; const teclea = p.con.includes(id) && Date.now() - (p.escriben.get(id)?.t || 0) < 6000, txt = p.gente.get(id)?.nombre + '|' + p.gente.get(id)?.avatar + (teclea ? 2 : x.v.corro ? 1 : 0) + (p.con.includes(id) ? 'm' : '');
         if (txt !== x.escrito) { x.escrito = txt; x.n.textContent = p.gente.get(id)?.nombre || ''; x.n.prepend(cara(p.gente.get(id))); x.n.classList.toggle('mio', p.con.includes(id)); if (x.v.corro || teclea) { const c = document.createElement('i'); c.className = 'pl-puntos' + (teclea ? ' va' : ''); c.append(document.createElement('i'), document.createElement('i'), document.createElement('i')); x.n.append(c); } }
         const dx = x.pos.x - yo.x, dz = x.pos.z - yo.z, d = Math.hypot(dx, dz); if (d > PIDE_A || Math.abs(x.pos.y - yo.y) > 2.4 || x.v.pos[5] === VUELA || (x.v.corro && x.v.corro === p.corro) || jugador.libre) continue;
         const frente = d < 0.6 ? 1 : (dx * sr - dz * cr) / d; if (frente > 0.3 && d * (1.7 - frente) < nm) { nm = d * (1.7 - frente); mejor = x; }
