@@ -4,6 +4,7 @@
 #   ISLA_UE=/dev/shm/isla-ue bash linea.sh villa-01,isla-07 [chica]      chica = prueba rápida (cuarto de tamaño y menos tomas)
 #   Antes, una vez: abre.sh. Las vistas ya sacadas no se repiten (borra vistas/<foto> para sacarla otra vez).
 export ISLA_UE=${ISLA_UE:-/dev/shm/isla-ue}; cd $ISLA_UE; . ./entorno.sh; A=$ISLA_UE/isla2/herramientas/unreal; PY=$ISLA_UE/py/bin/python; T=(${1//,/ }); mkdir -p vistas cielos sale reveladas
+touch ue.log; chown islaue ue.log
 [ -f cielos/negro.exr ] || $PY -c "import OpenEXR,numpy as n; OpenEXR.File({},{'RGBA':n.zeros((4,4,4),n.float16)}).write('cielos/negro.exr')"
 [ -f cielos/cielos.json ] || $PY $A/cielo.py cielos 8k
 F=(); for i in "${T[@]}"; do [ -f vistas/$i/foto.json ] || F+=($i); done
