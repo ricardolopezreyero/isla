@@ -10,6 +10,7 @@ touch ue.log; chown islaue ue.log
 F=(); for i in "${T[@]}"; do [ -f vistas/$i/foto.json ] || F+=($i); done
 if [ ${#F[@]} -gt 0 ]; then (cd isla2; UNREAL=$ISLA_UE/vistas node herramientas/estudio/galeria.cjs $(IFS=,; echo "${F[*]}") 2>&1 | grep -v "^ \|^\]" | cut -c1-300); fi
 for i in "${T[@]}"; do rm -rf vistas/$i/ue; done; printf '%s\n' "${T[@]}" | xargs -P 6 -I{} sh -c "$PY $A/prepara.py vistas/{} || echo 'MAL {}'"
-for i in "${T[@]}"; do [ "$2" = chica ] && echo "{\"chica\":3,\"tomas\":${TOMAS:-64}}" > vistas/$i/ue/pide.json; chown -R islaue vistas/$i/ue; done; chown islaue vistas sale cielos cielos/*
+for i in "${T[@]}"; do [ "$2" = chica ] && echo "{\"chica\":3,\"tomas\":${TOMAS:-64}}" > vistas/$i/ue/pide.json; chown -R islaue vistas/$i/ue; mv vistas/$i/ue/casi.json vistas/$i/ue/listo.json; done; chown islaue vistas sale cielos cielos/*
+if ! pgrep -u islaue UnrealEditor >/dev/null; then rm -f atendiendo; bash $A/abre.sh; for s in $(seq 300); do [ -f cola/lista ] && break; sleep 2; done; fi
 if [ ! -f atendiendo ] || [ $A/foto.py -nt atendiendo ]; then cp $A/foto.py cola/_f.tmp; chown islaue cola/_f.tmp; mv cola/_f.tmp cola/f$(date +%s).py; touch atendiendo; fi
 for i in "${T[@]}"; do for s in $(seq 900); do [ -f vistas/$i/ue/hecho ] && break; sleep 2; done; x=$(ls -t sale/$i*.exr 2>/dev/null | head -1); [ -n "$x" ] && $PY $A/revela.py vistas/$i "$x" reveladas || echo "SIN FOTO $i"; done; echo LINEA LISTA

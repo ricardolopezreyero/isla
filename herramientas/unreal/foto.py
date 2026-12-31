@@ -13,7 +13,7 @@ def manda(c): unreal.SystemLibrary.execute_console_command(None, c)
 # ── Los materiales ──
 HLSL_PROY = '''
 float3 d = float3(P.x, P.z, P.y) * 0.01; float z = dot(d, Ade.xyz); float2 t = float2(dot(d, Der.xyz) / (z * Tan.x), dot(d, Arr.xyz) / (z * Tan.y)); float2 uv = float2(0.5 + 0.5 * t.x, 0.5 - 0.5 * t.y);
-Normal = VN; Rugoso = VC.a; Metal = 0; Brilla = 0; Ve = 0; float3 col = VC.rgb * VC.rgb;
+Normal = VN; Rugoso = VA; Metal = 0; Brilla = 0; Ve = 0; float3 col = VC.rgb * VC.rgb;
 if (z > 0.01 && all(uv > 0.0005) && all(uv < 0.9995)) {
   uint w, h; TL.GetDimensions(w, h); int2 c = int2(uv * float2(w, h)), m = c; float q = log2(z) + 12.0, e = 1e9;
   for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { int2 p = clamp(c + int2(i, j), 0, int2(w, h) - 1); float a = abs(TL.Load(int3(p, 0)).a - q) + 0.0012 * (abs(i) + abs(j)); if (a < e) { e = a; m = p; } }
@@ -57,7 +57,7 @@ def materiales():
     donde = {'P': (unreal.MaterialExpressionWorldPosition, {}, ''), 'Lado': (unreal.MaterialExpressionTwoSidedSign, {}, ''), 'Der': vec('Der'), 'Arr': vec('Arr'), 'Ade': vec('Ade'), 'Tan': vec('Tan')}; hechos = {}
     for n in ('M_Solido', 'M_Hoja'):
         hoja = n == 'M_Hoja'; m = material(n, tangent_space_normal=False, **(dict(blend_mode=unreal.BlendMode.BLEND_MASKED, shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE, opacity_mask_clip_value=.5) if hoja else {}))
-        c = propio(m, HLSL_PROY, dict(donde, VN=(unreal.MaterialExpressionVertexNormalWS, {}, ''), VC=(unreal.MaterialExpressionVertexColor, {}, 'RGBA'), TC=tex('TC'), TN=tex('TN'), TL=tex('TL')), [('Normal', F3), ('Rugoso', F1), ('Metal', F1), ('Brilla', F3), ('Ve', F1)])
+        c = propio(m, HLSL_PROY, dict(donde, VN=(unreal.MaterialExpressionVertexNormalWS, {}, ''), VC=(unreal.MaterialExpressionVertexColor, {}, ''), VA=(unreal.MaterialExpressionVertexColor, {}, 'A'), TC=tex('TC'), TN=tex('TN'), TL=tex('TL')), [('Normal', F3), ('Rugoso', F1), ('Metal', F1), ('Brilla', F3), ('Ve', F1)])
         for s, p in (('return', MP.MP_BASE_COLOR), ('Normal', MP.MP_NORMAL), ('Rugoso', MP.MP_ROUGHNESS), ('Metal', MP.MP_METALLIC), ('Brilla', MP.MP_EMISSIVE_COLOR)): liga(m, c, s, p)
         if hoja:
             u = nodo(m, unreal.MaterialExpressionTextureCoordinate, -1000, 1400); ts = []
@@ -107,14 +107,14 @@ def malla(f, a):
 AS = lambda: unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 def lugar():
     if not EAL.does_asset_exist('/Game/Base/negro'): trae([B + 'cielos/negro.exr'], '/Game/Base'); imagen('/Game/Base/negro')
-    materiales(); E = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem); ok = E.load_level(MAPA) if EAL.does_asset_exist(MAPA) else E.new_level(MAPA)
-    if not ok: dice('el nivel no quedó con nombre', unreal.EditorLoadingAndSavingUtils.save_map(unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(), MAPA))
+    materiales(); w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()      # el nivel vacío con que abre se guarda con su nombre: cargar otro desde aquí tumba el editor
     for a in AS().get_all_level_actors(): AS().destroy_actor(a)
     pp = AS().spawn_actor_from_class(unreal.PostProcessVolume, V3()); pp.set_editor_property('unbound', True); s = pp.get_editor_property('settings')
     for k, v in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_bias=0., auto_exposure_apply_physical_camera_exposure=False, bloom_intensity=0., vignette_intensity=0., motion_blur_amount=0., path_tracing_max_bounces=14, path_tracing_max_path_intensity=60., path_tracing_enable_denoiser=True).items():
         try: s.set_editor_property(k, v); s.set_editor_property('override_' + k, True)
         except Exception as e: dice('pp', k, str(e)[:100])
     pp.set_editor_property('settings', s)
+    if not w.get_path_name().startswith(MAPA): dice('nivel', unreal.EditorLoadingAndSavingUtils.save_map(w, MAPA))
 def orden(S, d):
     """Todo lo de una foto: mallas, imágenes, sol, cielo, lámparas, cámara."""
     i = S['id'].replace('-', '_'); G = f'/Game/Foto/{i}_{int(time.time()) % 100000}'; f = lambda x: f'{d}/{x}'; trae([f(x) for x in ('color.exr', 'relieve.exr', 'luz.exr', 'mar.exr', 'olas.exr')] + sorted(glob.glob(f('recorte_*.png'))), G)

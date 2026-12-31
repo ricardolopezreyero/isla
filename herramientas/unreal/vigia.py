@@ -4,7 +4,7 @@
 import unreal, os, io, glob, sys, traceback, contextlib
 _RLR = "Ricardo López Reyero"
 Q = os.environ['ISLA_UE'] + '/cola'
-sys.path.insert(0, os.environ['ISLA_UE'] + '/isla/herramientas/unreal')
+sys.path.insert(0, os.environ['ISLA_UE'] + '/isla2/herramientas/unreal')
 def _tick(dt):
     for f in sorted(glob.glob(Q + '/*.py')):
         t = f[:-3]; os.rename(f, t + '.run'); o = io.StringIO()

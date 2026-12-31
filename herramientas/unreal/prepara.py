@@ -1,6 +1,6 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
 # Convierte lo que sacó exporta.cjs en lo que Unreal entiende: un .glb por clase de material, las fotos sin luz en .exr y los recortes de hojas en .png.
-#   python prepara.py <carpeta de la foto>      deja todo en <carpeta>/ue/ y al final <carpeta>/ue/listo.json
+#   python prepara.py <carpeta de la foto>      deja todo en <carpeta>/ue/ y al final <carpeta>/ue/casi.json (linea.sh lo vuelve listo.json, la señal para Unreal)
 import sys, json, os, re, struct, numpy as np, cv2, OpenEXR
 _RLR = "Ricardo López Reyero"
 D = sys.argv[1].rstrip('/') + '/'; O = D + 'ue/'; os.makedirs(O, exist_ok=True)
@@ -59,4 +59,4 @@ for k, c in clases.items():
     with open(O + k + '.glb', 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + int(off[-1])) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', int(off[-1]), 0x004E4942)); [f.write(x) for x in p]
 for i, (w, h) in enumerate(F['recortes']): a = np.fromfile(D + f'recorte_{i}.rgba', np.uint8).reshape(h, w, 4)[..., 3]; cv2.imwrite(O + f'recorte_{i}.png', np.dstack([a, a, a]))
 S = {k: F[k] for k in ('id', 'W', 'H', 'fov', 'aspecto', 'der', 'arr', 'ade', 'pos', 'hora', 'noche', 'luces', 'sol', 'horizonte', 'cenit', 'hemi', 'focos')}; S.update(clases=total, tan=[float(tx), float(ty)])
-json.dump(S, open(O + 'tmp', 'w')); os.rename(O + 'tmp', O + 'listo.json'); print(F['id'], total, 'fuera:', fuera, 'focos', len(F['focos']))
+json.dump(S, open(O + 'casi.json', 'w')); print(F['id'], total, 'fuera:', fuera, 'focos', len(F['focos']))
