@@ -27,6 +27,8 @@ corre "Nada entra a la isla en frío" node herramientas/pruebas/frio.cjs alta
 corre "La primera visita abre pronto y todo aparece" node herramientas/pruebas/telon.cjs baja
 corre "Se llega, se viaja por el mapa y se vuelve al mismo punto" node herramientas/pruebas/llegada.cjs baja
 corre "Abre aunque el internet falle" node herramientas/pruebas/red.cjs baja
+corre "La medición del aparato y la calidad que le toca" node herramientas/pruebas/aparato.cjs
+corre "Lo guardado en el aparato: segunda visita, cambios y vaciar" node herramientas/pruebas/alacena.cjs
 corre "Se oye, y el primer paso no congela la imagen" node herramientas/pruebas/oye.cjs baja
 corre "El servidor de llaves y luces" node herramientas/pruebas/estados.mjs
 corre "Ir con alguien, platicar e invitar" node herramientas/pruebas/platica.cjs
