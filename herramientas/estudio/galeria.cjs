@@ -12,7 +12,7 @@
 // posa con su propio motor, el que hace la piel, el pelo y la tela de cerca. En la isla, primero se toma el lugar desenfocado y TODA la luz que le llega ahí (una esfera con el cielo, el piso y los edificios,
 // más el sol en su lugar), y con esa misma luz se le retrata: por eso se ve parada ahí.
 // Las vistas se escriben igual que en herramientas/pruebas/album.cjs.
-const fs = require('fs'), path = require('path'), { abre, lanza } = require('../pruebas/navegador.cjs');
+const fs = require('fs'), path = require('path'), { abre, lanza, delAvatar } = require('../pruebas/navegador.cjs');
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(process.env.LISTA || path.join(RAIZ, 'data/galeria.json'), 'utf8'));
 const UNREAL = process.env.UNREAL && require('../unreal/exporta.cjs'), PRUEBA = process.env.PRUEBA, FINA = !PRUEBA && process.env.FINA, K = FINA || UNREAL ? 1.5 : 1, DIR = PRUEBA || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
 const guarda = (n, url) => fs.writeFileSync(path.join(DIR, n), Buffer.from(url.split(',')[1], 'base64'));
@@ -91,7 +91,8 @@ async function enLaIsla(lista) {
     if (f.invita) { console.log(f.id, 'invitados:', await pagina.evaluate(invitados, f.invita)); await baja(3); console.log('  se ven', await pagina.evaluate(() => [...window.usados].filter(o => o.visible && o.obj).length), await pagina.evaluate(() => JSON.stringify([...window.usados].filter(o => !o.visible).slice(0, 2).map(o => [o.k, o.modo, !!o.obj, o.libre, o.hasta, o.d2, o.silla, o.horario, o.pos.toArray().map(Math.round)])))); }
     if (UNREAL) {
       await pagina.evaluate(async () => { pinta(true); for (let i = 0; i < 30; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, 25)); } });
-      console.log(f.id, await pagina.evaluate(`(${UNREAL.exporta})(${JSON.stringify(f.id)}, ${W}, ${H}, ${buzon.address().port})`), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); continue; }
+      await pagina.context().unrouteAll({ behavior: 'wait' });      // son cientos de megas: que no pasen por el intermediario de las pruebas
+      console.log(f.id, await pagina.evaluate(`(${UNREAL.exporta})(${JSON.stringify(f.id)}, ${W}, ${H}, ${buzon.address().port})`), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); await delAvatar(pagina.context()); continue; }
     const luz = f.modelo && await pagina.evaluate(luzDeAqui);
     const s = await pagina.evaluate(async ([W, H, n, lente, foco, exacta]) => {
       const r = mundo.renderer, w = innerWidth, h = innerHeight, c = mundo.camara, T = mundo.THREE || await import('three'); pinta(true); c.aspect = W / H; c.updateProjectionMatrix();
