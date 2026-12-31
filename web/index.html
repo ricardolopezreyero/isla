@@ -91,6 +91,10 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .cuerpos button:hover{transform:translateY(-2px)}
 .cuerpos button[aria-selected=true]{border-color:var(--sol);box-shadow:0 0 0 3px rgba(242,179,91,.28)}
 .boton[aria-disabled=true]{opacity:.55;pointer-events:none}
+.mios{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.mios[hidden],#suNombre[hidden],#otro[hidden]{display:none}
+.mios button{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border:1px solid var(--linea);border-radius:999px;background:rgba(11,26,36,.6);color:var(--arena);font:600 14px var(--sans);cursor:pointer}.mios button[aria-pressed=true]{border-color:var(--sol);box-shadow:0 0 0 1px var(--sol)}.mios img{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:50% 6%}
+#suNombre{display:grid;gap:6px;color:var(--suave);font:500 14px var(--sans)}#suNombre input{padding:11px 16px;border-radius:12px;border:1px solid var(--linea);background:rgba(11,26,36,.7);color:var(--arena);font:500 16px var(--sans)}
+.p-listo .liga+.liga{margin-left:16px}
 #miMini{width:96px;height:144px;object-fit:cover;object-position:center top;border-radius:14px;border:2px solid var(--sol);background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75))}
 .p-listo .boton{margin:6px 0 2px}
 .p-listo .avance{display:block;margin-top:6px}
@@ -225,6 +229,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
           <p class="hola" id="hola">Elige cómo te ves en la isla</p>
           <div class="sexo" role="tablist"><button type="button" data-s="f" role="tab">Mujer</button><button type="button" data-s="m" role="tab">Hombre</button></div>
           <div class="cuerpos" id="cuerpos" role="listbox" aria-label="Avatares"></div>
+          <label id="suNombre" hidden>Cómo se llama <input maxlength="20" autocomplete="off" placeholder="Su nombre"></label>
           <a class="boton" id="entrar" href="/mundo/" aria-disabled="true">Elige un avatar</a>
           <small class="avance" aria-live="off"></small>
         </div>
@@ -234,7 +239,8 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
             <p class="hola" id="hola2">Te esperan en la isla</p>
             <a class="boton" id="entrar2" href="/mundo/">Entrar a la isla</a>
             <small class="avance" aria-live="off"></small>
-            <button type="button" class="liga" id="cambia">Cambiar de avatar</button>
+            <div class="mios" role="group" aria-label="Con cuál de tus avatares entras" hidden></div>
+            <button type="button" class="liga" id="cambia">Cambiar cómo me veo</button> <button type="button" class="liga" id="otro" hidden>Estrenar otro avatar</button>
           </div>
         </div>
       </div>
@@ -352,10 +358,21 @@ aplicar();
 (() => {
   const $ = id => document.getElementById(id), puerta = $("puerta");
   const lee = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
-  const pon = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const pon = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, quita = k => { try { localStorage.removeItem(k); } catch (e) {} };
   const q = new URLSearchParams(location.search);
   const sigue = /^\/mundo\/(\?[\w=&.,%-]*)?$/.test(q.get("sigue") || "") ? q.get("sigue") : "/mundo/";   // sólo de vuelta a la isla
-  let invitado = false, cambiando = false, cuerpos = [], sexo = lee("isla-sexo") === "m" ? "m" : "f", elegido = lee("isla-yo");
+  let invitado = false, cambiando = false, estrena = false, cuerpos = [], sexo = lee("isla-sexo") === "m" ? "m" : "f", elegido = lee("isla-yo");
+  // Llegó con la invitación de alguien (?de=CÓDIGO): se recuerda la primera, aunque entre otro día
+  const de = [q.get("de"), new URLSearchParams(sigue.split("?")[1] || "").get("de")].find(x => /^[A-Za-z0-9]{5,12}$/.test(x || "")); if (de && !lee("isla-de")) pon("isla-de", de);
+  // Los avatares que ya tiene esta persona (los apunta la isla al entrar: mundo/js/social/capa_visitantes.js)
+  const sub = () => { try { return JSON.parse(atob(lee("ct_sesion").split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub || ""; } catch (e) { return ""; } };
+  const mios = () => { try { const m = JSON.parse(lee("isla-avatares")); return m && m.de === sub() && Array.isArray(m.lista) ? m : { lista: [] }; } catch (e) { return { lista: [] }; } };
+  function pintaMios() {
+    const m = mios(), usa = lee("isla-usa") || (m.lista.find(x => x.id === m.yo) || {}).id, c = document.querySelector(".mios"); c.textContent = ""; c.hidden = m.lista.length < 2;
+    for (const x of m.lista) { const b = document.createElement("button"), i = document.createElement("img"), t = document.createElement("span"), soy = usa === "primero" ? x.primero : x.id === usa; b.type = "button"; b.setAttribute("aria-pressed", !!soy); i.src = MINI(x.avatar); i.alt = ""; t.textContent = x.nombre; b.append(i, t);
+      b.onclick = () => { pon("isla-usa", x.primero ? "primero" : x.id); quita("isla-estrena"); pon("isla-yo", x.avatar); try { const g = JSON.parse(lee("isla-gustos") || "{}"); g.nombre = x.nombre; pon("isla-gustos", JSON.stringify(g)); } catch (e) {} elegido = x.avatar; $("hola2").textContent = "Te esperan en la isla, " + x.nombre; $("miMini").src = MINI(elegido); pintaMios(); }; c.append(b); }
+    $("otro").hidden = !m.lista.length || m.lista.length >= 12;
+  }
   const AVATAR = "https://avatar.capitaltorreon.com/isla/2/";           // todos los cuerpos los hace el Avatar y viven allá (mundo/js/gente/generador.js)
   const MINI = id => `${AVATAR}mini/${id}.webp`;
 
@@ -384,7 +401,8 @@ aplicar();
     const n = dentro ? nombre() : "";
     $("hola").textContent = (n ? n + ", elige" : "Elige") + " cómo te ves en la isla";
     $("hola2").textContent = n ? "Te esperan en la isla, " + n : "Te esperan en la isla";
-    if (paso === "listo") $("miMini").src = MINI(elegido);
+    if (paso === "listo") { $("miMini").src = MINI(elegido); pintaMios(); }
+    $("suNombre").hidden = !estrena; if (estrena) $("hola").textContent = "¿Cómo se ve tu nuevo avatar?";
     if (paso === "elige") lista();
     for (const a of [$("entrar"), $("entrar2")]) a.href = sigue;
     if (dentro) { recuerdaNombre(); precarga(); }
@@ -412,15 +430,17 @@ aplicar();
     document.querySelectorAll(".sexo button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sexo));
     $("cuerpos").innerHTML = cuerpos.filter(c => c.sexo === sexo).map(c =>
       `<button type="button" role="option" data-id="${c.id}" aria-selected="${c.id === elegido}" aria-label="Avatar ${c.id.slice(1)}"><img src="${MINI(c.id)}" alt="" loading="lazy" width="168" height="252"></button>`).join("");
-    const ok = cuerpos.some(c => c.id === elegido && c.sexo === sexo);
-    $("entrar").setAttribute("aria-disabled", !ok); $("entrar").textContent = ok ? "Entrar a la isla" : "Elige un avatar";
+    const ok = cuerpos.some(c => c.id === elegido && c.sexo === sexo) && (!estrena || $("suNombre").querySelector("input").value.trim().length > 1);
+    $("entrar").setAttribute("aria-disabled", !ok); $("entrar").textContent = ok ? "Entrar a la isla" : estrena && elegido ? "Ponle un nombre" : "Elige un avatar";
   }
   $("cuerpos").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (!b) return; elegido = b.dataset.id; lista(); });
   $("cuerpos").addEventListener("dblclick", e => { if (e.target.closest("button[data-id]")) $("entrar").click(); });
   document.querySelector(".sexo").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; sexo = b.dataset.s; if (!cuerpos.some(c => c.id === elegido && c.sexo === sexo)) elegido = null; lista(); });
-  const guarda = () => { if (elegido) { pon("isla-yo", elegido); pon("isla-sexo", sexo); } recuerdaNombre(); };
+  const guarda = () => { if (estrena) { pon("isla-estrena", $("suNombre").querySelector("input").value.trim()); quita("isla-usa"); } if (elegido) { pon("isla-yo", elegido); pon("isla-sexo", sexo); } recuerdaNombre(); };
   $("entrar").addEventListener("click", guarda); $("entrar2").addEventListener("click", guarda);
-  $("cambia").onclick = () => { cambiando = true; pinta(); };
+  $("cambia").onclick = () => { cambiando = true; estrena = false; pinta(); };
+  $("otro").onclick = () => { cambiando = estrena = true; elegido = null; pinta(); $("suNombre").querySelector("input").focus(); };
+  $("suNombre").querySelector("input").oninput = () => lista();
   $("invitado").onclick = () => { invitado = true; pinta(); };
 
   // arranca cuando el inicio de sesión de la casa esté listo; si no llega, se ofrece entrar como invitado

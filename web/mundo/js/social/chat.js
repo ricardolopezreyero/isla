@@ -157,7 +157,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     if (cerca.length) {
       cuerpo.append(el('h4', '', cerca.length === 1 ? 'Alguien anda por aquí' : `${cerca.length} personas por aquí`));
       for (const { v, g, d } of cerca) {
-        const r = el('div', 'pl-fila'), n = el('div', 'pl-quien'), mio = v.corro && v.corro === p.corro; n.append(el('b', '', g.nombre), el('span', '', mio ? 'Platica contigo' : v.corro ? 'Está platicando' : d < 999 ? `A ${Math.max(1, Math.round(d / 5) * 5)} metros` : '')); r.append(cara(g), n);
+        const r = el('div', 'pl-fila'), n = el('div', 'pl-quien'), mio = v.corro && v.corro === p.corro; n.append(el('b', '', g.nombre), el('span', '', mio ? 'Platica contigo' : v.corro ? 'Está platicando' : d < 999 ? `A ${Math.max(5, Math.round(d / 5) * 5)} metros` : '')); r.append(cara(g), n);
         if (!mio) { const b = botTxt(d < 15 ? 'oro' : '', d < 15 ? (v.corro ? 'Pedir unirme' : 'Platicar') : 'Acércate', () => alPedir(g.id)); b.disabled = d >= 15; r.append(b); } cuerpo.append(r);
       }
     }

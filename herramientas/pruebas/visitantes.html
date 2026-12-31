@@ -14,8 +14,14 @@ const q = new URLSearchParams(location.search), camara = new THREE.PerspectiveCa
 await cargaDatos('/mundo/datos/');
 const jugador = new Jugador(camara, lienzo, { piso: () => 2, empuja: (x, y, z) => ({ x, z }) }); jugador.suelos.push(() => 2); jugador.pos.set(+(q.get('x') || 0), 2, +(q.get('z') || 0)); jugador.rumbo = +(q.get('rumbo') || 0) * Math.PI / 180;
 const mundo = window.mundo = { THREE, q, camara, jugador, renderer: { domElement: lienzo }, calidad: { nombre: 'media' }, reloj: { t: 0 }, interacciones: [], capas: {}, viaje: { ocupado: false }, viaja() {}, amb: { hora: 12, fijaHora(h) { this.hora = h; } } };
+// ?habitantes=1: dos personas de la isla de a mentiras, para probar que lo que se platica con ellas se guarda (y ponle &cerebro=local)
+if (q.has('habitantes')) {
+  const censo = (await (await fetch('/mundo/datos/personas.json')).json()).personas, enCenso = new Map(censo.map(x => [x.id, x])), personas = [censo.find(x => x.rol === 'equipo'), censo.find(x => x.rol !== 'equipo' && x.sociable > 0.7)].map((persona, i) => ({ persona, k: i, obj: new THREE.Object3D(), pos: new THREE.Vector3(3 + i * 60, 2, 2), giro: 0, modo: 'pie', visible: true, staff: i === 0 }));
+  const porId = new Map(personas.map(o => [o.persona.id, o])), nada = () => {}; mundo.capas.gente = { personas, porId, censo: enCenso, alCenso: f => f(), trae: id => porId.get(id), encarna: () => true, asientos: [], vida: { atiende: nada, dice: nada, notado: nada }, movimiento: { levanta: nada } }; window.__habitantes = personas.map(o => o.persona);
+  mundo.techos = { claridad: () => 1 }; mundo.altura = () => 2; mundo.D = null;
+}
 const ui = q.has('conui') ? montaUI(mundo) : null; if (!ui) mundo.hoja = () => {}; const control = creaControl(mundo);
-mundo.capas.visitantes = await monta(mundo); let t = 0, antes = performance.now();
-const paso = () => { const n = performance.now(), dt = Math.min(0.1, (n - antes) / 1000); antes = n; t += dt; control.actualiza(dt); jugador.actualiza(dt); camara.updateMatrixWorld(); mundo.capas.visitantes.actualiza(dt, t); ui?.actualiza(dt); requestAnimationFrame(paso); };
+mundo.capas.visitantes = await monta(mundo); if (q.has('habitantes')) mundo.capas.charla = await (await import('/mundo/js/gente/capa_charla.js')).monta(mundo); let t = 0, antes = performance.now();
+const paso = () => { const n = performance.now(), dt = Math.min(0.1, (n - antes) / 1000); antes = n; t += dt; control.actualiza(dt); jugador.actualiza(dt); camara.updateMatrixWorld(); mundo.capas.visitantes.actualiza(dt, t); mundo.capas.charla?.actualiza(dt, t); ui?.actualiza(dt); requestAnimationFrame(paso); };
 paso(); window.__listo = true;
 </script></body></html>

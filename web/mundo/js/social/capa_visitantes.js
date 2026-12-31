@@ -24,14 +24,14 @@ export async function monta(mundo) {
   const { q, jugador } = mundo, quiere = q.get('plaza'); if (quiere === '0' || (quiere !== '1' && (q.has('captura') || q.get('ui') === '0')) || !globalThis.crypto?.subtle) return { actualiza() {} };
   const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const miNombre = () => { const g = gustos.lee('nombre', ''); if (g) return g; try { return (JSON.parse(lee('isla-charla') || '{}').v || '').split(' ')[0] || 'Visitante'; } catch { return 'Visitante'; } };
-  const miAvatar = () => q.get('yo') || lee('isla-yo') || 'v51';
+  const pon = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* sin memoria */ } };
+  let deHoy = q.get('yo'); const miAvatar = () => deHoy || lee('isla-yo') || 'v51';
   const llavero = await abreLlavero(), gente = () => mundo.capas.gente;
   /** Un habitante de la isla como si fuera uno más de la plática: su nombre, su oficio y la cara que trae hoy. */
   const habitante = id => { const n = +id.slice(4), h = gente()?.censo?.get(n); return h ? { nombre: `${h.nombre} ${h.apellidos.split(' ')[0]}`, oficio: h.oficio, avatar: gente().porId.get(n)?.archivo || '' } : null; };
-  gente()?.alCenso?.(() => { for (const s of p.salas.values()) for (const h of s.con) if (esHab(h)) p.nombraHab(h); chat?.pinta(); });
 
   // ── Dónde estoy yo ──
-  const mia = [0, 0, 0, 0, 0, 0], dicha = [0, 0, 0, 0, 0, -1]; let tDicha = -9, respaldado = false;
+  const mia = [0, 0, 0, 0, 0, 0], dicha = [0, 0, 0, 0, 0, -1]; let tDicha = -9; const respaldadas = new Set();
   function leeMia() {
     const a = mundo.capas.yo?.asiento, j = jugador;
     if (a) { mia[0] = a.pos.x; mia[1] = a.pos.y; mia[2] = a.pos.z; mia[3] = Math.PI - a.rumbo; mia[4] = 0; mia[5] = a.relajado >= 1 ? RECOSTADO : SENTADO; return mia; }
@@ -51,12 +51,29 @@ export async function monta(mundo) {
 
   // ── El cerebro y la ventana ──
   let chat = null; const dentro = new Map();                                // id → { v, o, … } los que se ven
-  const p = creaPlatica({ enchufa: () => enchufa('/api/plaza'), api: apiCruda, llavero, habitante, de: () => lee('isla-de') || '', avatar: miAvatar, nombre: miNombre, pase: () => lee('ct_sesion') || '', pos: () => leeMia().slice(),
-    alCambiar(que) { if (que === 'gente' || que === 'dentro') acomoda(); if (que === 'dentro' && !respaldado) { respaldado = true; p.respalda().catch(() => { respaldado = false; }); } if (que === 'corro') marca(); if (que === 'solicitud' && p.solicitudes.size) mundo.control?.vibra(); chat?.cambio(que); },
+  const p = creaPlatica({ enchufa: () => enchufa('/api/plaza'), api: apiCruda, llavero, habitante, de: () => q.get('de') || lee('isla-de') || '', avatar: miAvatar, nombre: miNombre, pase: () => lee('ct_sesion') || '', pos: () => leeMia().slice(),
+    alCambiar(que) { if (que === 'gente' || que === 'dentro') acomoda(); if (que === 'dentro') { const k = llavero.actual.kid; if (!respaldadas.has(k)) { respaldadas.add(k); p.respalda().catch(() => respaldadas.delete(k)); } if (p.yo.nombre) gustos.pon('nombre', p.yo.nombre); antes = null; tDicha = -9; } if ((que === 'muchos-avatares' || que === 'perfil') && antes) { viste(antes); antes = null; } if ((que === 'dentro' || que === 'perfiles') && p.yo) { recuerda(); mundo.ajustes?.refresca(); } if (que === 'corro') marca(); if (que === 'solicitud' && p.solicitudes.size) mundo.control?.vibra(); chat?.cambio(que); },
     alOir(m, grupo) { if (grupo === p.ahora) habla(dentro.get(m.de), m); chat.oye(m, grupo); } });
+  // ── Mis avatares: cada uno con su cuerpo, su nombre y sus pláticas ──
+  let antes = null; const viste = ({ avatar, nombre }) => { deHoy = null; pon('isla-yo', avatar); if (nombre) gustos.pon('nombre', nombre); mundo.capas.yo?.viste?.(avatar).catch(err => console.error('[yo]', err)); };
+  /** La puerta (la portada) no entra a la plaza: con esto sabe qué avatares hay para ofrecerlos. `de`: de qué cuenta son. */
+  const cuenta = () => { try { return JSON.parse(atob(lee('ct_sesion').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''; } catch { return ''; } };
+  const recuerda = () => pon('isla-avatares', JSON.stringify({ de: cuenta(), yo: p.yo.id, lista: p.perfiles.map(({ id, nombre, avatar, primero }) => ({ id, nombre, avatar, primero })) }));
+  const avatares = {
+    async usa(id) { const x = p.perfiles.find(y => y.id === id); if (!x || p.yo?.id === id) return; antes = { avatar: miAvatar(), nombre: p.yo?.nombre }; viste(x); await p.usa(id); },
+    async estrena(quien) { antes = { avatar: miAvatar(), nombre: p.yo?.nombre }; viste(quien); await p.estrena(quien); },
+    async cambia(avatar) { viste({ avatar }); await p.cuerpo(avatar); },
+  };
+  /** Lo que se escogió en la portada antes de entrar: con cuál avatar, o que estrena uno. */
+  async function llega() {
+    const usa = lee('isla-usa'), nuevo = lee('isla-estrena'); pon('isla-usa', null); pon('isla-estrena', null);
+    if (nuevo) { antes = { avatar: miAvatar(), nombre: p.yo?.nombre }; return p.estrena({ nombre: nuevo.slice(0, 20), avatar: miAvatar() }); }
+    if (usa) await llavero.elige(usa === 'primero' ? null : usa); return p.entra();
+  }
   const pide = id => p.pide(id).then(r => { if (r.estado === 'pedido') chat.dice(`Le preguntamos a ${p.gente.get(id)?.nombre}. Si dice que sí, se abre la plática.`, p.gente.get(id)); }).catch(err => chat.dice(porque(err)));
   const metros = v => Math.hypot(v.pos[0] - jugador.pos.x, v.pos[2] - jugador.pos.z);
   chat = creaChat({ p, mundo, dondeEsta: metros, alPedir: Object.assign(pide, { codigo: () => mundo.ajustes?.abre('codigo') }) });
+  gente()?.alCenso?.(() => { for (const s of p.salas.values()) for (const h of s.con) if (esHab(h)) p.nombraHab(h); chat?.pinta(); });
 
   // ── Los demás ──
   const letreros = document.createElement('div'); letreros.className = 'pl-letreros'; chat.raiz.prepend(letreros);
@@ -87,7 +104,7 @@ export async function monta(mundo) {
 
   const ver = new THREE.Vector3(); let tLento = 0, tAcomoda = 0, piso = 1e9; const cercanos = [];
   const api = {
-    p, chat, llavero, vecino: null, dentro, pide, entra: () => p.entra(), nombre: miNombre,
+    p, chat, llavero, avatares, vecino: null, dentro, pide, entra: () => p.entra(), nombre: miNombre,
     desmonta() { p.cuelga(); if (sube) mundo.camara.clearViewOffset(); for (const x of dentro.values()) if (x.o) gente()?.despide?.(x.o); chat.desmonta(); },
     actualiza(dt, t) {
       if (!p.viva) return; if (!mundo.viaje?.ocupado) avisa(t);
@@ -126,5 +143,5 @@ export async function monta(mundo) {
   };
   const MANOS = ['explica', 'explica_ambas', 'palmas_arriba']; let turno = 0;
   const HABLA = { habla: true }, CALLA = { habla: false }, porCerca = (a, b) => a.d - b.d;
-  p.entra(); return api;
+  llega().catch(err => { console.error('[plaza]', err); p.entra(); }); return api;
 }

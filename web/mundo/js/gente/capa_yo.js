@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { adelantaDetalle, moldea } from './molde_gente.js';
 import { dotaFino, esFino, mueveFino } from './fino.js';
-import { comun, cuerpoDe, generadas } from './generador.js';
+import { comun, cuerpoDe, generadas, suelta as suelta3D } from './generador.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
 export const CAPA_CUERPO = 1;
@@ -29,8 +29,8 @@ export async function monta(mundo) {
   let distancia = 3.2, aviso = null, tAviso = 0;
 
   // El cuerpo se carga sin detener la entrada al mundo
-  (async () => {
-    const hay = await generadas(), ficha = hay.find(f => f.id === pide) || hay.find(f => !f.uniforme); if (!ficha) return;      // quien traía un cuerpo de los de antes estrena uno; si el Avatar no contesta, hoy no se ve a sí mismo
+  let turno = 0; const viste = async id => {
+    const mio = ++turno, hay = await generadas(), ficha = hay.find(f => f.id === id) || hay.find(f => !f.uniforme); if (!ficha) return;      // quien traía un cuerpo de los de antes estrena uno; si el Avatar no contesta, hoy no se ve a sí mismo
     const gltf = await cuerpoDe(ficha.id); await adelantaDetalle();                                    // la trama de piel y tela, en pedacitos: de golpe congelaba la imagen
     const obj = gltf.scene, c = ficha.tintables;
     moldea(gltf, ficha, { mundo, anisotropia: 8, camisa: c.camisa, abajo: c.pantalon });
@@ -41,18 +41,18 @@ export async function monta(mundo) {
     });
     obj.rotation.order = 'YXZ';
     obj.name = 'Yo';
-    yo.huesos = huesosDe(obj); { const c = await comun(); yo.huesos.apoyo = c.apoyo; yo.velocidad = c.velocidad; }
-    obj.traverse(m => { if (m.isSkinnedMesh && !yo.fino && esFino(m.skeleton)) yo.fino = dotaFino(m.skeleton); });
-    yo.mezcla = new THREE.AnimationMixer(obj);
-    const clip = n => gltf.animations.find(c => c.name === n) || gltf.animations[0];
+    const n = { huesos: huesosDe(obj), fino: null, mezcla: new THREE.AnimationMixer(obj), caminar: null, quieto: null }; { const c = await comun(); n.huesos.apoyo = c.apoyo; yo.velocidad = c.velocidad; }
+    obj.traverse(m => { if (m.isSkinnedMesh && !n.fino && esFino(m.skeleton)) n.fino = dotaFino(m.skeleton); });
+    const clip = k => gltf.animations.find(c => c.name === k) || gltf.animations[0];
     if (gltf.animations.length) {
-      yo.caminar = yo.mezcla.clipAction(clip('caminar')); yo.quieto = yo.mezcla.clipAction(clip('quieto'));
-      yo.caminar.play(); yo.quieto.play(); yo.caminar.setEffectiveWeight(0);
-      yo.mezcla.update(0);
+      n.caminar = n.mezcla.clipAction(clip('caminar')); n.quieto = n.mezcla.clipAction(clip('quieto'));
+      n.caminar.play(); n.quieto.play(); n.caminar.setEffectiveWeight(0);
+      n.mezcla.update(0);
     }
-    yo.pelvis = altoPelvis(obj, yo.huesos);
-    await mundo.estrena(obj); mundo.escena.add(obj); yo.obj = obj;
-  })().catch(err => console.error('[yo] no pude cargar el cuerpo', pide, err));
+    n.pelvis = altoPelvis(obj, n.huesos); await mundo.estrena(obj); if (mio !== turno) return suelta3D(obj);                    // ya se escogió otro
+    const era = yo.obj; Object.assign(yo, n, { obj }); mundo.escena.add(obj); if (era) { mundo.escena.remove(era); suelta3D(era); }
+  };
+  viste(pide).catch(err => console.error('[yo] no pude cargar el cuerpo', pide, err));
 
   // Rótulo breve al cambiar de vista
   const ui = document.getElementById('ui');
@@ -87,6 +87,8 @@ export async function monta(mundo) {
     /** Dónde estaba parado antes de sentarse (o null si no está sentado): ahí vuelve si cierra la página (nucleo/sitio.js). */
     get dePie() { return sentado?.de || null; },
     get cuerpo() { return yo.obj; },
+    /** Cambia de cuerpo sin salir de la isla: el de antes se queda puesto hasta que el nuevo está listo. */
+    viste,
     vistas: VISTAS,
     ponVista(v) {
       if (!VISTAS.includes(v)) return;

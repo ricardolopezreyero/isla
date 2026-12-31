@@ -8,7 +8,7 @@ _RLR = "Ricardo López Reyero"
 GRUPOS = [("Caras", 0), ("Gente", 1), ("Naturaleza", 3), ("Comida", 4), ("Viajes", 5), ("Actividades", 6), ("Objetos", 7), ("Símbolos", 8), ("Banderas", 9)]
 TOPE = 14        # los más nuevos todavía salen como un cuadrito en muchos celulares
 def limpio(t): return unicodedata.normalize("NFD", t.lower()).encode("ascii", "ignore").decode()
-def fuera(e):    # los que sólo cambian de género o de pelo no se repiten en la lista
+def fuera(e):    # los más nuevos todavía no se ven en muchos aparatos
     return e.get("version", 99) > TOPE
 def main():
     todos = json.load(open(pathlib.Path(sys.argv[1]) / "es-mx" / "data.json", encoding="utf-8")); sale = []

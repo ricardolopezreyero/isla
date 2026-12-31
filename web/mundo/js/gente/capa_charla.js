@@ -9,17 +9,23 @@
 //  · Si es a caminar, se van platicando por las calles (compania.js): «Espérame», «Vamos en carrito», «Quédate aquí».
 //    Se puede invitar («¿me acompañas al otro lado de la isla?»), te pueden decir que no, y también te invitan a ti.
 //  · Contestan por escrito: su frase sale también en una burbuja sobre su cabeza y mueven la boca lo que tardarían en decirla (dilo).
+//  · TODO lo que se platica se guarda, cifrado, en la historia entre ese avatar tuyo y esa persona (social/platica.js): al volver, ahí sigue, con sus fechas.
 //    (La voz con sonido se archivó en archivo/voz: gastaba crédito y hacía lento el mundo.)
+// mundo.capas.charla.visita(idPersona) te lleva con alguien, esté donde esté, y le hablas.
 // Para probar sin teclado: mundo.capas.charla.abre(idPersona) · .di('hola') · .cierra()
 import { gesto } from './molde_gente.js';
 import * as N from './naturalidad.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { creaCompania } from './compania.js';
 import { haz } from './gestos.js';
+import { creaCaja, escribiendo } from '../social/caja.js';
+import { creaPaletas } from '../social/paletas.js';
+import { claveDe, habDe } from '../social/platica.js';
 import { queHacemos, contesta, pasos, ideas, deParado } from './juntos.js';
 
 const ICONO = {
   mic: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  cara: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/></svg>',
   envia: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>',
 };
 const el = (etiqueta, clase, html) => { const x = document.createElement(etiqueta); if (clase) x.className = clase; if (html != null) x.innerHTML = html; return x; };
@@ -36,9 +42,12 @@ export async function monta(mundo) {
   const tactil = matchMedia('(pointer: coarse)').matches;
 
   // ── Lo que se recuerda entre visitas (en este navegador): con quién se platicó y cómo se llama el visitante ──
-  let memoria = { p: {} };
-  try { memoria = { p: {}, ...JSON.parse(localStorage.getItem('isla-charla') || '{}') }; } catch { /* sin memoria */ }
-  const guarda = () => { try { localStorage.setItem('isla-charla', JSON.stringify(memoria)); } catch { /* lleno o privado */ } };
+  // Cada avatar es otra persona para ellos: el primero usa el cajón de siempre y los demás, el suyo.
+  const plaza = () => mundo.capas.visitantes?.p; let memoria = { p: {} }, cajon = '';
+  const cualCajon = () => { const p = plaza(), yo = p?.yo; return yo && !p.perfiles.find(x => x.id === yo.id)?.primero ? 'isla-charla:' + yo.id : 'isla-charla'; };
+  function recuerda() { const k = cualCajon(); if (k === cajon) return; cajon = k; memoria = { p: {} }; try { memoria = { p: {}, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { /* sin memoria */ } if (k !== 'isla-charla') memoria.v ||= plaza().yo.nombre; }
+  recuerda();
+  const guarda = () => { try { localStorage.setItem(cajon, JSON.stringify(memoria)); } catch { /* lleno o privado */ } };
 
   // ── Piezas en pantalla ───────────────────────────────────────────────────────────────────
   const raiz = el('div', 'charla');
@@ -47,11 +56,15 @@ export async function monta(mundo) {
   panel.innerHTML = `<header><i class="ch-punto"></i><div class="ch-quien"><b></b><span></span></div>
     <button type="button" class="ch-cierra" title="Terminar la plática">×</button></header>
     <div class="ch-mensajes"></div><div class="ch-acciones"></div>
-    <form class="ch-entrada"><button type="button" class="ch-mic" title="Dictar">${ICONO.mic}</button><input type="text" maxlength="400" autocomplete="off" autocapitalize="sentences" enterkeyhint="send"><button type="submit" class="ch-envia" title="Enviar">${ICONO.envia}</button></form>`;
+    <form class="ch-entrada"><button type="button" class="ch-mic" title="Dictar">${ICONO.mic}</button><button type="submit" class="ch-envia" title="Enviar">${ICONO.envia}</button></form>`;
+  const $ = s => panel.querySelector(s), lista = $('.ch-mensajes'), acciones = $('.ch-acciones');
+  const entrada = creaCaja({ tope: 400, alMandar: () => manda(), alSalir: () => { if (paletas.abierto) { abrePaletas(false); return true; } return false; } }), paletas = creaPaletas({ alEmoji: e => entrada.mete(e, tactil), alBorrar: tactil ? () => entrada.borraUno() : null });
+  const escribe = el('div', 'pl-escribe'), bCara = el('button', 'pl-carita', ICONO.cara); bCara.type = 'button'; bCara.title = 'Emojis'; bCara.setAttribute('aria-label', 'Emojis'); escribe.append(entrada.e, bCara); panel.querySelector('.ch-mic').after(escribe); panel.append(paletas.e);
+  function abrePaletas(si) { si ? paletas.abre() : paletas.cierra(); bCara.classList.toggle('si', si); panel.classList.toggle('con-paletas', si); if (si && tactil) entrada.e.blur(); lista.scrollTop = lista.scrollHeight; }
+  bCara.onclick = () => abrePaletas(!paletas.abierto); entrada.e.addEventListener('focus', () => { if (tactil && paletas.abierto) abrePaletas(false); });
   raiz.append(etiqueta, globo, burbuja, panel, velo);
   document.body.append(raiz);
-  const $ = s => panel.querySelector(s);
-  const lista = $('.ch-mensajes'), acciones = $('.ch-acciones'), entrada = $('input'), bMic = $('.ch-mic');
+  const bMic = $('.ch-mic');
 
   let abierta = null;                 // { o, p, e, hist, ocupado, porVoz, cuentaVista, pagada }
   let cerca = null;                   // la persona más próxima con la que se puede hablar
@@ -77,8 +90,8 @@ export async function monta(mundo) {
       entrada.value = (fin + ' ' + va).trim();
       if (fin && !va) { const t = entrada.value; sordo(); entrada.value = ''; turno(t, true); }
     };
-    r.onerror = r.onend = () => { if (oyendo === r) { oyendo = null; bMic.classList.remove('on'); entrada.placeholder = pista(); } };
-    try { r.start(); oyendo = r; bMic.classList.add('on'); entrada.placeholder = 'Te escucho…'; } catch { oyendo = null; }
+    r.onerror = r.onend = () => { if (oyendo === r) { oyendo = null; bMic.classList.remove('on'); entrada.etiqueta = pista(); } };
+    try { r.start(); oyendo = r; bMic.classList.add('on'); entrada.etiqueta = 'Te escucho…'; } catch { oyendo = null; }
   }
   function sordo() { const r = oyendo; oyendo = null; bMic.classList.remove('on'); try { r?.stop(); } catch { /* ya paró */ } }
   if (!Dictado) bMic.classList.add('oculto');
@@ -107,12 +120,25 @@ export async function monta(mundo) {
 
   // ── El chat ──────────────────────────────────────────────────────────────────────────────
   const pista = () => (abierta ? `Escríbele a ${abierta.p.nombre}…` : '');
-  function pinta(de, texto, escribiendo) {
-    const b = el('div', `ch-m ch-${de}${escribiendo ? ' escribe' : ''}`);
+  function pinta(de, texto, pensando) {
+    const b = el('div', `ch-m ch-${de}${pensando ? ' escribe' : ''}`);
     b.textContent = texto;
-    if (escribiendo) b.innerHTML = '<i></i><i></i><i></i>';
+    if (pensando) b.innerHTML = '<i></i><i></i><i></i>';
     lista.append(b); lista.scrollTop = lista.scrollHeight;
     return b;
+  }
+  /** Queda en la historia de ustedes dos, cifrado. `suyo`: lo dijo el habitante. */
+  function anota(c, suyo, texto) { const m = plaza()?.anota(habDe(c.p.id), suyo, texto, `${c.p.nombre} ${c.p.apellidos.split(' ')[0]}`); if (m) c.deHoy.add(m); }
+  /** Lo que ya habían platicado, con sus fechas, arriba de lo de hoy. Con «Ver más» se llega hasta la primera vez. */
+  async function historia(c) {
+    const p = plaza(); if (!p?.yo) return; const g = claveDe([p.yo.id, habDe(c.p.id)]), h = p.hoja(g); if (!h.vista) await p.antes(g); if (abierta !== c || plaza()?.yo?.id !== p.yo.id) return; pintaHistoria(c, g, true);
+  }
+  function pintaHistoria(c, g, primera) {
+    const p = plaza(), l = p.renglones(g).filter(r => r.tipo === 'msg' && !c.deHoy.has(r.m) && (r.m.texto || r.m.borrado || r.m.cerrado)).map(r => r.m), h = p.hoja(g), caja = c.arriba, y = lista.scrollHeight - lista.scrollTop; caja.textContent = ''; if (!l.length) return; let dia = '';
+    if (h.mas) { const b = el('button', 'ch-mas', 'Ver más de lo que han platicado'); b.type = 'button'; b.onclick = async () => { b.disabled = true; await p.antes(g); if (abierta === c) pintaHistoria(c, g); }; caja.append(b); }
+    for (const m of l) { const d = new Date(m.creado), k = d.toDateString(); if (k !== dia) { dia = k; const f = el('p', 'pl-dia'); f.textContent = k === new Date().toDateString() ? 'Hoy' : d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }); caja.append(f); } const b = el('div', `ch-m ch-${m.de === p.yo.id ? 'v' : 'h'} ch-vieja`); b.textContent = m.borrado ? 'Comentario borrado' : m.cerrado ? 'Mensaje de otro aparato' : m.texto; if (m.borrado || m.cerrado) b.classList.add('nota'); b.title = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' }); caja.append(b); }
+    const f = el('p', 'pl-dia'); f.textContent = 'Ahora'; caja.append(f); lista.scrollTop = lista.scrollHeight - y;
+    if (primera) { c.hist.unshift(...l.filter(m => m.texto).slice(-8).map(m => ({ de: m.de === p.yo.id ? 'v' : 'h', texto: m.texto.slice(0, 400) }))); lista.scrollTop = lista.scrollHeight; }     // y ella también se acuerda de lo último que se dijeron
   }
   function boton(texto, alTocar, clase = '') { const b = el('button', clase); b.type = 'button'; b.textContent = texto; b.onclick = alTocar; acciones.append(b); return b; }
 
@@ -120,18 +146,18 @@ export async function monta(mundo) {
   function abre(o, invitado = null) {
     if (typeof o === 'number') o = gente.porId.get(o);
     if (!o?.persona || abierta?.o === o) return;
-    if (abierta) cierra();
-    const p = o.persona, rec = memoria.p[p.id];
-    const c = abierta = { o, p, e: N.nuevoEstado(rec ? { veces: rec, nombre: memoria.v } : null), hist: [], ocupado: false };
+    if (abierta) cierra(); recuerda(); mundo.capas.visitantes?.chat?.cierra?.();
+    const p = o.persona, h0 = plaza(), rec = memoria.p[p.id] || (h0?.yo && h0.lista().some(x => x.con.some(g => g.id === habDe(p.id))) ? 1 : 0), miNombre = memoria.v || (rec && !/^Visitante/.test(h0?.yo?.nombre || 'V') ? h0.yo.nombre : null);          // en otro aparato no hay memoria de aquí, pero la historia sí llega
+    const c = abierta = { o, p, e: N.nuevoEstado(rec ? { veces: rec, nombre: miNombre } : null), hist: [], ocupado: false, deHoy: new Set(), arriba: el('div', 'ch-antes') };
     o.atento = true; quitaPropuesta(); gente.vida.atiende(o);
     panel.querySelector('.ch-punto').style.background = p.avatar?.camisa || '#d9b77a';
     panel.querySelector('.ch-quien b').textContent = `${p.nombre} ${p.apellidos.split(' ')[0]}`;
     panel.querySelector('.ch-quien span').textContent = p.rol === 'equipo' ? `${p.oficio} · equipo de la isla` : `${p.oficio} · ${p.ciudad}`;
-    lista.textContent = ''; entrada.value = ''; entrada.placeholder = pista();
+    lista.textContent = ''; lista.append(c.arriba); entrada.value = ''; entrada.etiqueta = pista(); abrePaletas(false); historia(c).catch(err => console.error('[charla] historia', err));
     panel.classList.remove('oculto'); globo.classList.add('oculto');
     document.exitPointerLock?.();
-    if (!tactil) setTimeout(() => entrada.focus(), 80);
-    if (invitado) { c.hist.push({ de: 'h', texto: invitado.texto }); pinta('h', invitado.texto); N.invitaDeEntrada(c.e, p, invitado.lugar); c.e.dijo.push('nombre'); turno('Sí, vamos'); return; }
+    if (!tactil) setTimeout(() => entrada.enfoca(), 80);
+    if (invitado) { c.hist.push({ de: 'h', texto: invitado.texto }); pinta('h', invitado.texto); anota(c, true, invitado.texto); N.invitaDeEntrada(c.e, p, invitado.lugar); c.e.dijo.push('nombre'); turno('Sí, vamos'); return; }
     // Quien es sociable (o atiende) saluda primero; los demás esperan a que los saluden
     if (p.rol === 'equipo' || (p.sociable ?? 0.6) >= 0.5 || rec) { c.ocupado = true; responde(c, N.decide(c.e, N.lee(''), p, ctx()), N.lee('')).finally(() => libera(c)); }
     else ofrece(c);
@@ -143,7 +169,7 @@ export async function monta(mundo) {
     abierta = null; c.o.atento = false; clearTimeout(c.boca); gesto(c.o.obj, { habla: false }); tBurbuja = 0; burbuja.classList.add('oculto');
     sordo();
     if (c.e.turnos > 0) { memoria.p[c.p.id] = (memoria.p[c.p.id] || 0) + 1; if (c.e.visitante) memoria.v = c.e.visitante; guarda(); }
-    panel.classList.add('oculto'); entrada.blur();
+    panel.classList.add('oculto'); entrada.e.blur(); abrePaletas(false);
   }
 
   /** Terminó de contestar: si mientras tanto le dijeron algo más, sigue con eso. */
@@ -157,11 +183,11 @@ export async function monta(mundo) {
     const c = abierta; texto = String(texto || '').trim().slice(0, 400);
     if (!c || !texto) return;
     if (c.ocupado) {                               // está hablando o pensando: se queda apuntado y le contesta en cuanto termine
-      pinta('v', texto); const antes = c.espera;
+      pinta('v', texto); anota(c, false, texto); const antes = c.espera;
       return new Promise(ok => { c.espera = { texto: antes ? antes.texto + ' ' + texto : texto, porVoz, ok: () => { antes?.ok(); ok(); } }; });
     }
     c.ocupado = true; c.porVoz = porVoz;
-    if (!yaPintado) pinta('v', texto); c.hist.push({ de: 'v', texto });
+    if (!yaPintado) { pinta('v', texto); anota(c, false, texto); } c.hist.push({ de: 'v', texto });
     const plan = (!c.e.paseo || c.e.paseo.quieto) && c.e.invitacion !== 'propuesta' && !(c.e.cuenta && c.e.cuenta !== 'cerrada') ? queHacemos(texto) : null;      // «¿bailamos?», «chócala»: se hace y ya, sin preguntarle al modelo
     if (plan) { try { await juntos(c, plan); } finally { libera(c); } return; }
     const I = N.lee(texto), d = N.decide(c.e, I, c.p, ctx());
@@ -178,7 +204,7 @@ export async function monta(mundo) {
     acciones.textContent = ''; c.e.turnos++; c.hechas = (c.hechas || 0) + 1; c.e.presentado = true;
     const b = pinta('h', '', true), texto = contesta(plan, c.p, c.hechas); await pausa(420 + texto.length * 6);
     if (abierta !== c) { b.remove(); return; }
-    b.classList.remove('escribe'); b.textContent = texto; lista.scrollTop = lista.scrollHeight; c.hist.push({ de: 'h', texto });
+    b.classList.remove('escribe'); b.textContent = texto; lista.scrollTop = lista.scrollHeight; c.hist.push({ de: 'h', texto }); anota(c, true, texto);
     gente.vida.atiende(c.o); const total = pasos(plan).reduce((s, p) => s + (p.dura || 2.4) + 0.15, 0); let t = 0;
     if (deParado(plan) && c.o.modo === 'sentado') t = gente.movimiento.levanta(c.o, total + 2) ? 1.4 : 0;
     const parado = c.o.modo !== 'recostado' && (c.o.modo !== 'sentado' || t > 0);
@@ -197,7 +223,7 @@ export async function monta(mundo) {
     else { texto = N.local(c.e, d, c.p, I, ctx()); const falta = N.ritmo(texto) - (performance.now() - t0); if (falta > 0) await pausa(falta); }
     if (abierta !== c) { b.remove(); return; }
     b.classList.remove('escribe'); b.textContent = texto; lista.scrollTop = lista.scrollHeight; gente.vida.dice(c.o, texto);
-    c.hist.push({ de: 'h', texto });
+    c.hist.push({ de: 'h', texto }); anota(c, true, texto);
     dilo(c, texto);
     ofrece(c);
     if (c.e.fin) setTimeout(() => { if (abierta === c) cierra(); }, 1200 + texto.length * 55);
@@ -267,7 +293,7 @@ export async function monta(mundo) {
 
   // ── Irse caminando, platicando ───────────────────────────────────────────────────────────
   const aOscuras = async f => { velo.classList.add('on'); await pausa(420); f(); await pausa(260); velo.classList.remove('on'); };
-  function sigueme(c) { c.e.invitacion = 'cumplida'; c.e.paseo = { id: 'libre', quieto: false }; compania.sigue(c.o); entrada.blur(); c.o.atento = true; ofrece(c); }
+  function sigueme(c) { c.e.invitacion = 'cumplida'; c.e.paseo = { id: 'libre', quieto: false }; compania.sigue(c.o); entrada.e.blur(); c.o.atento = true; ofrece(c); }
   function caminar(c, id) {
     const pl = compania.plan(id);
     if (!pl) { c.e.invitacion = null; ofrece(c); return; }
@@ -278,7 +304,7 @@ export async function monta(mundo) {
   }
   function echaAndar(c, pl) {
     c.e.invitacion = 'cumplida'; c.e.paseo = { id: pl.id, quieto: false };
-    if (tactil) entrada.blur(); else { entrada.blur(); mundo.renderer.domElement.focus?.(); }          // las flechas vuelven a ser para caminar
+    if (tactil) entrada.e.blur(); else { entrada.e.blur(); mundo.renderer.domElement.focus?.(); }          // las flechas vuelven a ser para caminar
     compania.ir(c.o, pl, { alLlegar: () => llegamos(c), alAtorarse: aOscuras });
     c.o.atento = true; c.dicho = reloj; ofrece(c);
   }
@@ -296,7 +322,7 @@ export async function monta(mundo) {
   }
   /** Dejan de caminar donde estén y siguen platicando. */
   function termina(c, texto) {
-    compania.para(); c.o.atento = true; c.e.paseo = null; c.e.invitacion = null; c.e.propuso = c.e.turnos; pinta('h', texto); c.hist.push({ de: 'h', texto }); dilo(c, texto); ofrece(c);
+    compania.para(); c.o.atento = true; c.e.paseo = null; c.e.invitacion = null; c.e.propuso = c.e.turnos; pinta('h', texto); c.hist.push({ de: 'h', texto }); anota(c, true, texto); dilo(c, texto); ofrece(c);
   }
 
   // ── Ir juntos a la mesa (o en carrito hasta la puerta) ─────────────────────────────────────────────────────────────────
@@ -344,12 +370,13 @@ export async function monta(mundo) {
   }
 
   // ── Teclado y ratón ──────────────────────────────────────────────────────────────────────
-  panel.querySelector('form').onsubmit = ev => { ev.preventDefault(); const t = entrada.value; entrada.value = ''; sordo(); turno(t); };
+  function manda() { const t = entrada.value; entrada.value = ''; sordo(); turno(t); }
+  panel.querySelector('form').onsubmit = ev => { ev.preventDefault(); manda(); };
   panel.querySelector('.ch-cierra').onclick = cierra;
-  entrada.addEventListener('keydown', ev => { if (ev.code === 'Escape') { ev.stopPropagation(); entrada.blur(); cierra(); } });
+  panel.addEventListener('keydown', ev => { if (escribiendo(ev)) ev.stopPropagation(); if (ev.code === 'Escape' && !ev.defaultPrevented) { ev.stopPropagation(); if (paletas.abierto) abrePaletas(false); else cierra(); } });
   addEventListener('keydown', ev => {
-    if (!abierta || ev.target.tagName === 'INPUT') return;
-    if (ev.code === 'Enter' || ev.code === 'KeyT') { ev.preventDefault(); document.exitPointerLock?.(); entrada.focus(); }      // volver a escribir sin soltar el mundo
+    if (!abierta || escribiendo(ev)) return;
+    if (ev.code === 'Enter' || ev.code === 'KeyT') { ev.preventDefault(); document.exitPointerLock?.(); entrada.enfoca(); }      // volver a escribir sin soltar el mundo
   });
   for (const tipo of ['pointerdown', 'mousedown', 'click', 'touchstart', 'wheel']) panel.addEventListener(tipo, ev => ev.stopPropagation());
 
@@ -403,20 +430,20 @@ export async function monta(mundo) {
     jugador.coloca(x, -z, Math.atan2(o.pos.x - x, -(o.pos.z - z)) * 180 / Math.PI, o.modo === 'pie' || o.modo === 'camina' ? o.pos.y : undefined);
   }
   // ?habla=<id>: viene del directorio de habitantes; en cuanto esa persona tiene cuerpo (y el visitante ya entró), se le lleva con ella
-  const cita = Number(mundo.q.get('habla'));
-  if (cita) {
-    let n = 0;
+  function visita(id, alEntrar = false) {
+    let n = 0; if (abierta?.p.id === id) return;
     const reloj = setInterval(() => {
-      const o = gente.porId.get(cita), ayuda = document.querySelector('.ayuda');
+      const o = gente.trae ? gente.trae(id) : gente.porId.get(id), ayuda = document.querySelector('.ayuda');
       if (++n > 400) clearInterval(reloj);
       if (o && !o.obj) gente.encarna?.(o);                              // los cuerpos se crean al acercarse: a esta persona la queremos ya
-      if (!o?.obj || (ayuda && !ayuda.classList.contains('oculto'))) return;
+      if (!o?.obj || (alEntrar && ayuda && !ayuda.classList.contains('oculto'))) return;
       clearInterval(reloj); llegaCon(o); setTimeout(() => abre(o), 600);
     }, 400);
   }
+  const cita = Number(mundo.q.get('habla')); if (cita) visita(cita, true);
 
   return {
-    llegaCon, compania, sobre, propon, acepta,
+    llegaCon, visita, compania, sobre, propon, acepta,
     get propuesta() { return propuesta; },
     get abierta() { return abierta; }, get cerca() { return cerca; }, get remoto() { return remoto; },
     abre, cierra, di: turno, vamos: () => abierta && vamos(abierta),

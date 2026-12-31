@@ -217,9 +217,15 @@ export class Plaza extends DurableObject {
   nombre(ws, s, m) {
     const n = nombreBueno(m.nombre); if (!n) return "nombre-malo"; if (this.fila("SELECT 1 FROM personas WHERE plano = ? AND id <> ?", plano(n), s.id)) return "nombre-ocupado";
     this.sql.exec("UPDATE personas SET nombre = ?, plano = ? WHERE id = ?", n, plano(n), s.id); for (const [w, o] of this.gente()) if (o.id === s.id) this.pon(w, o, { nombre: n }); s.nombre = n;
-    for (const [w, o] of this.gente()) if (this.seVen(s, o) && (o.corro && o.corro === s.corro || cerca(s.pos, o.pos) < TOPES.vista ** 2)) this.manda(w, { t: "ficha", id: s.id, nombre: n, avatar: s.avatar });
-    return { nombre: n };
+    this.seSabe(s); return { nombre: n };
   }
+  /** cuerpo { avatar }: el mismo avatar, con otra apariencia. */
+  cuerpo(ws, s, m) {
+    if (!/^v\d{1,4}$/.test(m.avatar || "")) return "faltan-datos"; this.sql.exec("UPDATE personas SET avatar = ? WHERE id = ?", m.avatar, s.id);
+    for (const [w, o] of this.gente()) if (o.id === s.id) this.pon(w, o, { avatar: m.avatar }); s.avatar = m.avatar; this.seSabe(s); return { avatar: m.avatar };
+  }
+  /** Su nombre y su apariencia de ahora, para quienes lo tienen cerca o platican con él. */
+  seSabe(s) { for (const [w, o] of this.gente()) if (this.seVen(s, o) && (o.corro && o.corro === s.corro || cerca(s.pos, o.pos) < TOPES.vista ** 2)) this.manda(w, { t: "ficha", id: s.id, nombre: s.nombre, avatar: s.avatar }); }
   /** respalda { kid, sellado }: la llave privada de uno de sus aparatos, sellada con el código de ÉSTE, que sólo tiene su dueño. El servidor no la puede abrir.
    *  Así el código de cualquiera de sus aparatos abre también lo que ese aparato ya había recuperado de los otros. */
   respalda(ws, s, m) {
@@ -416,8 +422,8 @@ export class Plaza extends DurableObject {
     return Response.json({ id });
   }
 }
-const PEDIDOS = Object.fromEntries(["hola", "nombre", "respalda", "respaldos", "adopta", "pide", "responde", "sal", "bloquea", "abre", "llaves", "sella", "pidellave", "devuelve", "di", "historia", "ultimos", "lee", "borra", "escribe"].map((x) => [x, x]));
-const CAROS = new Set(["abre", "llaves", "sella", "pidellave", "devuelve", "historia", "ultimos", "bloquea", "respalda", "respaldos", "nombre", "adopta"]);
+const PEDIDOS = Object.fromEntries(["hola", "nombre", "cuerpo", "respalda", "respaldos", "adopta", "pide", "responde", "sal", "bloquea", "abre", "llaves", "sella", "pidellave", "devuelve", "di", "historia", "ultimos", "lee", "borra", "escribe"].map((x) => [x, x]));
+const CAROS = new Set(["abre", "llaves", "sella", "pidellave", "devuelve", "historia", "ultimos", "bloquea", "respalda", "respaldos", "nombre", "cuerpo", "adopta"]);
 /** ¿De veras es una llave pública de las nuestras? Con una inventada, a los demás les tronaría el candado. */
 async function llaveBuena(t) { if (!B64.test(t) || t.length !== 88) return false; try { await crypto.subtle.importKey("raw", Uint8Array.from(atob(t), (c) => c.charCodeAt(0)), { name: "ECDH", namedCurve: "P-256" }, false, []); return true; } catch { return false; } }
 /** Lee lo que suben y se detiene en cuanto se pasa del tope: lo que digan que mide no cuenta. */

@@ -1,9 +1,12 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// La hoja de Ajustes: los controles de juegos (qué hace cada botón, enseñar uno raro, conectar el de Wii) y la plática (tu nombre, oír los audios, tu código).
-//   montaAjustes(mundo) → mundo.ajustes = { abre('controles' | 'platica' | 'codigo'), cierra(), alterna(), abierta }      La abre interfaz/ui.js, tecla O.
+// La hoja de Ajustes: los controles de juegos (qué hace cada botón, enseñar uno raro, conectar el de Wii) y la plática (tu nombre, oír los audios, tu código) y tus avatares.
+//   montaAjustes(mundo) → mundo.ajustes = { abre('controles' | 'avatares' | 'platica' | 'codigo'), cierra(), alterna(), abierta }      La abre interfaz/ui.js, tecla O.
 // Aquí sólo se pregunta y se muestra: lo que se elige vive en nucleo/gustos.js, los botones en nucleo/control.js y la plática en social/platica.js.
 import { gustos } from '../nucleo/gustos.js';
 import { ACCIONES } from '../nucleo/control.js';
+import { generadas } from '../gente/generador.js';
+import { GENERADOR } from '../nucleo/red.js';
+import { escribiendo } from '../social/caja.js';
 
 const _RLR = 'Ricardo López Reyero';
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt !== undefined) e.textContent = txt; return e; };
@@ -11,8 +14,8 @@ const FALLO = { 'nombre-ocupado': 'Ese nombre ya lo tiene alguien. Prueba con ot
 
 export function montaAjustes(mundo) {
   const h = el('section', 'mapa ajustes oculto'), hoja = el('div', 'hoja'), cierra = el('button', 'cierra', '×'), caja = el('div', 'aj'); cierra.type = 'button'; cierra.setAttribute('aria-label', 'Cerrar Ajustes'); h.setAttribute('aria-label', 'Ajustes'); hoja.append(cierra, el('h2', '', 'Ajustes'), caja); h.append(hoja);
-  let clase = null, verCodigo = false;
-  const bot = (txt, f, c = '') => { const b = el('button', c, txt); b.type = 'button'; b.onclick = f; return b; }, seccion = (id, titulo) => { const s = el('section', 'aj-parte'); s.dataset.id = id; s.append(el('h3', '', titulo)); caja.append(s); return s; };
+  let clase = null, verCodigo = false, armario = null, donde = caja;
+  const bot = (txt, f, c = '') => { const b = el('button', c, txt); b.type = 'button'; b.onclick = f; return b; }, seccion = (id, titulo) => { const s = el('section', 'aj-parte'); s.dataset.id = id; s.append(el('h3', '', titulo)); donde.append(s); return s; };
   const nota = (s, txt) => { const p = el('p', 'aj-nota', txt); s.append(p); return p; };
   /** Un renglón que se prende y se apaga. */
   const llave = (s, txt, n, omision) => { const b = el('button', 'aj-llave'); b.type = 'button'; b.setAttribute('role', 'switch'); const pon = () => b.setAttribute('aria-checked', String(!!gustos.lee(n, omision))); b.append(el('span', '', txt), el('i')); b.onclick = () => { gustos.pon(n, !gustos.lee(n, omision)); pon(); }; pon(); s.append(b); };
@@ -32,6 +35,22 @@ export function montaAjustes(mundo) {
     nota(s, c?.puedeWii ? 'El de Wii se empareja por Bluetooth y funciona en Chrome o Edge de computadora, con o sin Nunchuk.' : 'El de Wii sólo funciona en Chrome o Edge de computadora.');
   }
 
+  /** Tus avatares: cada uno es otra persona para los demás, con su nombre, su cuerpo y sus propias pláticas. */
+  function avatares() {
+    const V = mundo.capas.visitantes, p = V?.p, s = seccion('avatares', 'Tus avatares'); if (!p?.yo) { nota(s, 'Tus avatares aparecen aquí en cuanto haya conexión.'); return; }
+    s.append(el('p', '', 'Puedes tener varios. Cada uno tiene su nombre, su apariencia y su propia historia con cada persona de la isla. Nadie más puede saber que son tuyos.')); const l = el('div', 'aj-avatares'), dice = el('p', 'aj-estado'), foto = v => { const i = el('img'); i.src = `${GENERADOR}mini/${v}.webp`; i.alt = ''; i.loading = 'lazy'; return i; };
+    const espera = (f, txt) => { dice.textContent = txt; f.then(() => { armario = null; pinta(); }, err => { dice.textContent = FALLO[err.motivo] || 'No se pudo. Intenta otra vez.'; }); };
+    for (const x of p.perfiles) { const soy = x.id === p.yo.id, b = bot('', () => { if (!soy) espera(V.avatares.usa(x.id), `Entrando como ${x.nombre}…`); }, soy ? 'si' : ''); b.setAttribute('aria-pressed', soy); const t = el('span'); t.append(el('b', '', x.nombre), el('small', '', soy ? 'Eres tú ahora' : x.sin ? `${x.sin} sin leer` : x.platicas ? `${x.platicas} ${x.platicas === 1 ? 'plática' : 'pláticas'}` : 'Sin pláticas')); b.append(foto(x.avatar), t); l.append(b); } s.append(l, dice);
+    if (p.suelto) { const f = el('div', 'aj-fila'); f.append(el('span', '', `Antes de iniciar sesión platicaste como ${p.suelto.nombre}.`), bot('Sumarlo a mis avatares', () => espera(p.adopta(), 'Sumándolo…'), 'oro')); s.append(f); }
+    if (!armario) { const f = el('div', 'aj-fila'); f.append(bot('Cambiar cómo me veo', () => { armario = { para: 'cambia', cual: p.yo.avatar, nombre: '' }; pinta(); })); if (p.perfiles.length < 12) f.append(bot('Estrenar otro avatar', () => { armario = { para: 'estrena', cual: null, nombre: '' }; pinta(); })); s.append(f); return; }
+    const o = el('form', 'aj-armario'), va = el('button', 'oro', armario.para === 'cambia' ? 'Así me quiero ver' : 'Estrenarlo'), r = el('div', 'aj-cuerpos'); va.type = 'submit'; r.setAttribute('role', 'listbox'); r.setAttribute('aria-label', 'Cómo se ve');
+    if (armario.para === 'estrena') { const q = el('label', 'aj-pide', 'Cómo se llama'), n = el('input'); n.maxLength = 20; n.placeholder = 'Su nombre'; n.autocomplete = 'off'; n.value = armario.nombre; n.oninput = () => { armario.nombre = n.value; lista(); }; q.append(n); o.append(q); }
+    const lista = () => { va.disabled = !armario.cual || (armario.para === 'estrena' && armario.nombre.trim().length < 2); for (const b of r.children) b.setAttribute('aria-selected', b.dataset.id === armario.cual); };
+    generadas().then(hay => { for (const c of hay.filter(x => !x.uniforme)) { const b = bot('', () => { armario.cual = c.id; lista(); }); b.dataset.id = c.id; b.setAttribute('role', 'option'); b.setAttribute('aria-label', 'Apariencia ' + c.id.slice(1)); b.append(foto(c.id)); r.append(b); } lista(); if (!hay.length) r.append(el('p', 'aj-nota', 'Ahorita no se pueden traer las apariencias. Intenta en un momento.')); });
+    const f = el('div', 'aj-fila'); f.append(va, bot('Mejor no', () => { armario = null; pinta(); })); o.append(r, f); lista();
+    o.onsubmit = e => { e.preventDefault(); if (va.disabled) return; const { para, cual, nombre } = armario; espera(para === 'cambia' ? V.avatares.cambia(cual) : V.avatares.estrena({ nombre: nombre.trim(), avatar: cual }), para === 'cambia' ? 'Cambiándote…' : 'Estrenándolo…'); }; s.append(o);
+  }
+
   function platica() {
     const V = mundo.capas.visitantes, p = V?.p, s = seccion('platica', 'Plática'); if (!p) { nota(s, 'El chat no está encendido en esta visita.'); return; }
     const yo = p.yo, quien = el('form', 'aj-nombre'), n = el('input'), g = bot('Guardar', null); g.type = 'submit'; n.value = yo?.nombre || ''; n.maxLength = 20; n.placeholder = 'Tu nombre de usuario'; n.setAttribute('aria-label', 'Tu nombre de usuario'); n.autocomplete = 'off'; const dice = el('span', 'aj-dice'); quien.append(el('label', '', 'Tu nombre'), n, g, dice);
@@ -47,12 +66,14 @@ export function montaAjustes(mundo) {
     nota(s, 'Al dictar, tu navegador convierte la voz en texto. Algunos, como Chrome, lo hacen en los servidores de su fabricante. Si no quieres, escribe.');
   }
   const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  function pinta() { const y = hoja.scrollTop; caja.textContent = ''; controles(); platica(); hoja.scrollTop = y; if (mundo.control) mundo.control.alCambiar = () => { if (api.abierta && !clase && !h.contains(document.activeElement?.closest?.('form'))) pinta(); }; }
+  function pinta() { const y = hoja.scrollTop; caja.textContent = ''; donde = el('div'); caja.append(donde); avatares(); platica(); donde = el('div'); caja.append(donde); controles(); hoja.scrollTop = y; if (mundo.control) mundo.control.alCambiar = () => { if (api.abierta && !clase && !h.contains(document.activeElement?.closest?.('form'))) pinta(); }; }
 
-  h.addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName) && e.key !== 'Escape') e.stopPropagation(); });
+  h.addEventListener('keydown', e => { if (escribiendo(e) && e.key !== 'Escape') e.stopPropagation(); });
   const api = mundo.ajustes = {
     get abierta() { return h.isConnected && !h.classList.contains('oculto'); },
-    abre(que = '') { clase?.deja(); clase = null; verCodigo = false; pinta(); mundo.hoja(h); hoja.scrollTop = 0; const a = que === 'codigo' ? caja.querySelector('[data-codigo]') : que && caja.querySelector(`[data-id=${que}]`); if (a) { a.scrollIntoView({ block: 'center' }); if (que === 'codigo') a.focus(); } },
+    abre(que = '') { clase?.deja(); clase = armario = null; verCodigo = false; pinta(); mundo.hoja(h); hoja.scrollTop = 0; const a = que === 'codigo' ? caja.querySelector('[data-codigo]') : que && caja.querySelector(`[data-id=${que}]`); if (a) { a.scrollIntoView({ block: que === 'codigo' ? 'center' : 'start' }); if (que === 'codigo') a.focus(); } },
+    /** Cambió algo por fuera (otro avatar, otro nombre): se vuelve a pintar, si no se está escribiendo aquí. */
+    refresca() { if (api.abierta && !clase && !armario && !h.contains(document.activeElement?.closest?.('form'))) pinta(); },
     cierra() { mundo.hoja(null); }, alterna() { api.abierta ? api.cierra() : api.abre(); },
   };
   return api;
