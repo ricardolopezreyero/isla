@@ -92,6 +92,18 @@ Si cambian los **muros** de un edificio: fábrica → `luz.py` → `muros.py` �
 | El agua del mar (color, olas, luz bajo el agua) | `mar/mar.js` | nada |
 | Una textura escaneada nueva | `materiales/prepara.py` | `python3 herramientas/materiales/prepara.py <id>` y `node herramientas/materiales/ktx2.mjs` |
 
+### El aparato de cada visitante
+
+Al entrar se mide la gráfica una décima de segundo y con eso se escoge la calidad. Después, con la isla ya puesta, se va guardando en el aparato lo que más se usa, para que la siguiente visita casi no baje nada.
+
+| Quiero… | Toco | Corro |
+|---|---|---|
+| Qué calidad le toca a cada aparato | `nucleo/aparato.js` (`REFERENCIA` es lo medido en la Mac de Ricardo; lo demás es regla de tres) | `aparato.cjs`; con `cuadros` vuelve a medir la referencia |
+| Cuánto se guarda (100 MB, y nunca más del 20 % de lo libre) y cuándo se detiene | `nucleo/alacena.js` | `alacena.cjs` |
+| Qué se guarda primero | nada a mano: sale de pasear por los lugares del mapa | `ISLA_GPU=1 node herramientas/precarga.cjs frecuentes` |
+
+La huella de cada archivo (`datos/huellas.json`) se escribe sola al publicar: si algo cambió, se baja otra vez. Con datos de celular o con ahorro de datos no se adelanta nada. Lo guardado se ve y se vacía en Ajustes.
+
 ### Las nubes
 
 Las nubes no se calculan completas en cada imagen: se dibujan sobre una **bóveda**, un pedacito por imagen, y al terminar la bóveda nueva se funde
@@ -138,6 +150,8 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Un gesto, un carácter, un juego en grupo o algo que hacer con el visitante | [docs/14](14-habitantes-y-charla.md), sección 7 | `convive.cjs` |
 | **Cómo pone la mano, los ojos o los labios una persona de cuerpo completo** | `gente/fino.js` (`MANOS`, `CUANDO`, `EN_MANO`, `BOCA`) | `AVATAR_DIR=<carpeta> node herramientas/pruebas/gestos.cjs <carpeta> <gesto> v56,v55` |
 | **Agregar personas** (más cuerpos distintos, menos repetidas) | nada aquí: se hacen y se publican en avatar.capitaltorreon.com y salen solas | allá, `fabrica/web/isla_todas.sh` ([docs/14](14-habitantes-y-charla.md), sección 1) |
+| **El pelo cabello por cabello, los ojos y la piel de cerca** (uno mismo y quien tiene enfrente) | cómo se hace: `gente/pelo_fino.js`; cuántos cabellos, a cuántas personas y a qué distancia: el renglón `fino` de `nucleo/ajustes.js` | `gente.cjs <carpeta> alta 4 1` (lo compara con los otros cuerpos) y `gentio.cjs`; `?sinfino=1` lo apaga |
+| **Las fotos de los avatares en la portada** y el avatar en grande que se gira | luz y encuadre: `web/estudio.js` (los dos salen de ahí) | `ISLA_GPU=1 node herramientas/estudio/minis.cjs` (1 min; se repite si el Avatar estrena personas) |
 | **Cuándo sale la versión completa y cuándo la ligera** | `NIVELES` en `gente/multitud.js` | `node herramientas/pruebas/gentio.cjs` |
 | Cuántos hombres y cuántas mujeres hay | `HOMBRES` en `estudio/personas.py` (0.5 es la mitad) | lo mismo |
 | **Las personas de verdad: cómo se ven, el chat privado, sus topes** | `social/` y `src/plaza.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 8) | `plaza.mjs`, `plaza_ataques.mjs` y `visitantes.mjs` |
@@ -381,6 +395,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | Capturas grandes y bonitas, cada una con su lugar y su hora | `album.cjs <lista.json> <carpeta>` |
 | ¿La gente se ve bien de cerca y de lejos? | `gente.cjs <carpeta>` |
 | ¿Cambia sola entre completa y ligera, y el equipo va de uniforme? | `gentio.cjs <carpeta>` |
+| ¿Mide bien el aparato? ¿La segunda visita baja casi nada? | `aparato.cjs` · `alacena.cjs` |
 | ¿Cómo quedó una cara, antes de instalarla? | `retratos.cjs <carpeta> v56 cara,torso,cuerpo` |
 | ¿Se abre la ropa al sentarse? (de pie no se nota) | `retratos.cjs <carpeta> v56 sentado,cintura` |
 
@@ -400,7 +415,7 @@ El celular se **emula** en la computadora: sirve para comparar, no sustituye a u
 
 1. `ISLA_GPU=1 bash herramientas/pruebas/todo.sh` sin fallas y fotos revisadas a la altura de los ojos, de día y de noche.
 2. Si agregaste cosas al mundo: `ISLA_GPU=1 node herramientas/censo.cjs` (los números de la portada salen de ahí, nunca se escriben a mano) y, si cambió la forma de la isla, `node herramientas/maqueta.cjs` (la isla en 3D de la portada).
-   Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada). Si sólo cambió código: `node herramientas/precarga.cjs repasa` (1 segundo).
+   Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada). Si sólo cambió código: `node herramientas/precarga.cjs repasa` (1 segundo). Si cambiaron muchos modelos, también `… frecuentes` (4 minutos).
 3. Guardar en Git y subir.
 4. Desde la computadora de Ricardo, en una copia limpia de lo subido:
 

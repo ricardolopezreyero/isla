@@ -25,12 +25,12 @@ export const CALIDADES = {
     mar: { radio: 44, coral: 2.1, detalle: 5, malla: 24, peces: 0.7, cupo: 0.75, lamina: 0.75 },
     nubes: { lado: 1440, trozos: 16, pasos: 120, pasosSol: 4, paso: [28, 0.0088], zancada: [120, 0.024], ruido: 96, mapa: 512, reflejo: 384, prisa: 8, cima: 44 }, estrellas: { polvo: 28000, espejo: 1000 },
     platillos: { cuantos: 110, cerca: 6, medio: 22, aCerca: 1.7, aMedio: 4.4, lejos: 20 },
-    bebidas: { cuantas: 160, finas: 12, cerca: 5, lejos: 16 }, fino: { cuantos: 1, cabellos: 10000, tramos: 14, a: 3 } },
+    bebidas: { cuantas: 160, finas: 12, cerca: 5, lejos: 16 }, fino: { cuantos: 1, cabellos: 10000, tramos: 14, a: 3.3 } },
   baja:  { nombre: 'baja',  sombras: 1024, radioSombra:  80, sombraPlantas: 6, dpr: 1.0, revelado: false, veg: 0.50, gente: 70,
     mar: { radio: 34, coral: 1.0, detalle: 3.5, malla: 16, peces: 0.4, cupo: 0.5, lamina: 0.5 },
     nubes: { lado: 960, trozos: 12, pasos: 84, pasosSol: 3, paso: [42, 0.0130], zancada: [140, 0.032], ruido: 64, mapa: 256, reflejo: 256, prisa: 10, cima: 30 }, estrellas: { polvo: 12000, espejo: 400 },
     platillos: { cuantos: 60, cerca: 3, medio: 8, aCerca: 1.35, aMedio: 2.6, lejos: 13 },
-    bebidas: { cuantas: 90, finas: 6, cerca: 3.2, lejos: 11 }, fino: { cuantos: 1, cabellos: 4500, tramos: 12, a: 2.6 } },
+    bebidas: { cuantas: 90, finas: 6, cerca: 3.2, lejos: 11 }, fino: { cuantos: 1, cabellos: 4500, tramos: 12, a: 3.3 } },
 };
 
 /** La calidad de esta visita: la que pide la dirección, la que eligió antes, o la que aguanta su equipo (se mide: nucleo/aparato.js). La portada usa esta misma. */
