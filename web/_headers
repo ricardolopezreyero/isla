@@ -4,6 +4,8 @@
   Cache-Control: public, max-age=600, must-revalidate
 /mundo/datos/*
   Cache-Control: public, max-age=600, must-revalidate
+/letras/*
+  Cache-Control: public, max-age=86400
 /mundo/tex/*
   Cache-Control: public, max-age=86400
 /mundo/lib/*

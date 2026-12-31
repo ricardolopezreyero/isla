@@ -15,6 +15,8 @@ const hasta = async (f, ms = 6000) => { for (const t = Date.now(); Date.now() - 
 // ── Las páginas ──
 const aviso = lee('web/privacidad/index.html'), terminos = lee('web/terminos/index.html'), portada = lee('web/index.html'), conf = lee('wrangler.jsonc');
 dice([aviso, terminos].every(t => t.includes(`<time datetime="${ACUERDO}">`)), `el aviso y los términos dicen la fecha vigente (${ACUERDO})`);
+dice(![portada, lee('web/proyecciones/index.html'), lee('web/mundo/index.html')].some(t => /fonts\.(googleapis|gstatic)/.test(t)) && ['inter', 'cormorant', 'cormorant-cursiva'].every(n => fs.existsSync(`${RAIZ}web/letras/${n}.woff2`)), 'las letras las sirve la isla: Google no se entera de quién nos visita');
+dice([/domicilio en/, /datos sensibles/, /necesarios/, /Para limitar/, /derechos ARCO/, /20 días hábiles/, /Cambios a este aviso/, /Transferencias/, /Secretaría Anticorrupción/].every(x => x.test(aviso)) && /<small>Ingeniería Digital/.test(portada), 'el aviso trae lo que piden los artículos 15 y 35 de la ley, y la puerta su versión corta (artículo 16)');
 dice(portada.includes('href="/privacidad/"') && portada.includes('href="/terminos/"') && !/type="checkbox"[^>]*checked/.test(portada), 'la portada los enlaza y la casilla no viene palomeada');
 dice(![aviso, terminos].some(t => /<script|https?:\/\/fonts\./.test(t)), 'las dos páginas se leen sin programas ni terceros');
 dice(!/"observability"/.test(conf) && !/google-analytics|gtag\(|plausible|clarity\.ms|facebook\.net/.test(portada + lee('web/mundo/index.html')), 'nadie mide visitas ni guarda bitácoras, como dice el aviso');

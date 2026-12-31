@@ -116,7 +116,7 @@ Se conecta el control, se aprieta cualquier botón y listo. Los letreros de la p
 - agregar un medidor de visitas, anuncios, bitácoras (`observability`), otro proveedor o un dato nuevo;
 - usar los datos para algo más que hacer funcionar la isla.
 
-Lo redactó Claude con lo que hace el sistema y la ley de 2025; **falta que lo revise un abogado**.
+Lo redactó Claude con lo que hace el sistema y se cotejó con el [texto oficial de la ley](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf) (última reforma del 14 de noviembre de 2025; artículos 7, 15, 16, 19, 24, 28, 31 a 36 y 40). Las letras se sirven desde `web/letras/` para que Google no reciba la dirección de nadie: no volver a enlazar fonts.googleapis.com. **falta que lo revise un abogado**.
 
 ## 8. Cambiar cosas
 

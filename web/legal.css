@@ -1,7 +1,7 @@
 /* RLR · Isla La Encantada — Ricardo López Reyero
-   Las dos páginas para leer: privacidad y términos. Con las letras del aparato: aquí no se le pide nada a nadie más. */
+   Las dos páginas para leer: privacidad y términos. Todo lo sirve la isla: aquí no se le pide nada a nadie más. */
 :root{--noche:#0b1a24;--arena:#f4ead8;--sol:#f2b35b;--texto:#f7f3ec;--suave:#d8e4e8;--linea:rgba(255,255,255,.16);--serif:"Cormorant Garamond","Iowan Old Style",Palatino,Georgia,serif}
-*{box-sizing:border-box}html{background:var(--noche);color:var(--texto);font:400 17px/1.62 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}html{background:var(--noche);color:var(--texto);font:400 17px/1.62 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
 body{margin:0 auto;max-width:760px;padding:28px clamp(18px,5vw,32px) 72px}
 a{color:var(--sol);text-underline-offset:3px}a:focus-visible{outline:2px solid var(--sol);outline-offset:3px;border-radius:4px}
 .marca{display:inline-flex;flex-direction:column;line-height:1;text-decoration:none}.marca b{font-size:21px;font-weight:600;letter-spacing:.32em;color:var(--arena)}.marca i{font:italic 500 17px/1.15 var(--serif)}
