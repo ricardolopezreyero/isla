@@ -1,7 +1,8 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Las fotos de la galería (/galeria): lee data/galeria.json y deja cada foto en web/galeria/fotos/<id>.webp, la chica en <id>.m.webp y la lista en web/galeria/fotos.json
-//   ISLA_GPU=1 node herramientas/estudio/galeria.cjs [id,id…|falta]        PRUEBA=<carpeta>: chicas y rápidas, para escoger el ángulo (no toca web/) · LISTA=<otra lista.json>
+//   ISLA_GPU=1 node herramientas/estudio/galeria.cjs [id,id…|falta|lista]        PRUEBA=<carpeta>: chicas y rápidas, para escoger el ángulo (no toca web/) · LISTA=<otra lista.json>
 //   UNREAL=<carpeta>: en vez de tomar la foto, deja ahí todo lo que Unreal necesita para retratar ese mismo instante (herramientas/unreal/)
+//   «lista» no toma nada: rehace fotos.json con lo que haya (la versión de Unreal de cada foto es <id>.u.webp y <id>.u.m.webp)
 //   FINA=<carpeta>: la mitad más grandes por lado (4K) y con más tomas; ahí queda <id>.4k.webp, y en web/ la de siempre, reducida de ésa
 // Cada foto se suma de muchas tomas del mismo instante, moviendo la cámara menos de un punto: las orillas y las hojas salen limpias. Con «lente» la cámara
 // también se mueve dentro del cristal (en metros) y enfoca a la persona: el fondo se desenfoca como en una cámara de verdad.
@@ -161,5 +162,5 @@ async function conElMotor(lista) {
 (async () => {
   fs.mkdirSync(DIR, { recursive: true }); if (FINA) fs.mkdirSync(FINA, { recursive: true }); const cual = process.argv[2], hay = f => fs.existsSync(path.join(DIR, f.id + '.webp')), van = D.fotos.filter(f => cual === 'falta' ? !hay(f) : !cual || cual.split(',').some(x => f.id.startsWith(x)));
   const isla = van.filter(f => f.donde !== 'estudio'), motor = van.filter(f => f.modelo); if (isla.length) await enLaIsla(isla); if (UNREAL) return; if (motor.length) await conElMotor(motor);
-  if (!PRUEBA) fs.writeFileSync(path.join(RAIZ, 'web/galeria/fotos.json'), JSON.stringify({ RLR: _RLR, fotos: D.fotos.filter(hay).map(f => ({ id: f.id, tema: f.tema, donde: f.donde || 'isla', titulo: f.titulo, dice: f.dice, w: mide(f)[0] / K, h: mide(f)[1] / K })) }, null, 1) + '\n');
+  if (!PRUEBA) fs.writeFileSync(path.join(RAIZ, 'web/galeria/fotos.json'), JSON.stringify({ RLR: _RLR, fotos: D.fotos.filter(hay).map(f => ({ id: f.id, tema: f.tema, donde: f.donde || 'isla', titulo: f.titulo, dice: f.dice, w: mide(f)[0] / K, h: mide(f)[1] / K, ...(fs.existsSync(path.join(DIR, f.id + '.u.webp')) && { unreal: 1 }) })) }, null, 1) + '\n');
 })().catch(e => { console.error(String(e.stack || e).slice(0, 700)); process.exit(1); });

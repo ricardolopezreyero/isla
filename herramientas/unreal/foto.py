@@ -22,8 +22,8 @@ if (z > 0.01 && all(uv > 0.0005) && all(uv < 0.9995)) {
 Normal *= Lado; return col;'''
 HLSL_AGUA = '''
 float3 d = float3(P.x, P.z, P.y) * 0.01; float z = dot(d, Ade.xyz); float2 t = float2(dot(d, Der.xyz) / (z * Tan.x), dot(d, Arr.xyz) / (z * Tan.y)); float2 uv = float2(0.5 + 0.5 * t.x, 0.5 - 0.5 * t.y);
-Normal = float3(0, 0, 1); Rugoso = 0.06; float3 col = Hondo.rgb; float2 r = (d.xz + Ojo.xz); 
-if (z > 0.01 && all(uv > 0.0) && all(uv < 1.0)) { uint w, h; TM.GetDimensions(w, h); int2 c = clamp(int2(uv * float2(w, h)), 0, int2(w, h) - 1); col = min(TM.Load(int3(c, 0)).rgb, 30.0); if (Mar > 0.5) { float3 n = TO.Load(int3(c, 0)).xyz; if (n.y > 0.4 && dot(n, n) < 1.3) Normal = normalize(float3(n.x * 1.25, n.z * 1.25, n.y)); } }
+Normal = float3(0, 0, 1); Rugoso = 0.09; float3 col = Hondo.rgb; float2 r = (d.xz + Ojo.xz); 
+if (z > 0.01 && all(uv > 0.0) && all(uv < 1.0)) { uint w, h; TM.GetDimensions(w, h); int2 c = clamp(int2(uv * float2(w, h)), 0, int2(w, h) - 1); col = min(TM.Load(int3(c, 0)).rgb, 30.0); if (Mar > 0.5) { float3 n = TO.Load(int3(c, 0)).xyz; if (n.y > 0.4 && dot(n, n) < 1.3) Normal = normalize(float3(n.x * 0.85, n.z * 0.85, n.y)); } }
 if (Mar < 0.5) { float2 g = 0; [loop] for (int i = 0; i < 6; i++) { float a = i * 2.399 + 0.7, k = 2.1 * pow(1.62, i); float2 s = float2(cos(a), sin(a)); g += s * cos(dot(r, s) * k + i * 1.7 + 0.8 * sin(dot(r, s.yx) * k * 0.45)) * 0.010; } Normal = normalize(float3(g.x, g.y, 1)); Rugoso = 0.03; }
 Normal *= Lado; return col;'''
 HLSL_CIELO = '''float3 d = normalize(float3(P.x, P.z, P.y)); float u = frac((atan2(d.z, d.x) - Giro) / 6.2831853 + 0.5), v = acos(clamp(d.y, -1, 1)) / 3.14159265; uint w, h; T.GetDimensions(w, h); float2 p = float2(u * w, v * h) - 0.5, f = frac(p); int2 b = int2(floor(p)); float3 c = 0;
@@ -142,14 +142,14 @@ def orden(S, d):
     dice(S['id'], hechas)
     # sol o luna, en la dirección exacta de la isla
     s = S['sol']; u = AS().spawn_actor_from_class(unreal.DirectionalLight, V3()); u.set_actor_rotation(unreal.MathLibrary.make_rot_from_x(con(s['dir'], -1)), False); c = u.light_component; mx = max(max(s['color']), 1e-6); c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(mx); c.set_light_color(unreal.LinearColor(*[x / mx for x in s['color']], 1), True); c.set_editor_property('light_source_angle', .6)
-    # cielo fotografiado, del brillo que tiene el de la isla
+    # cielo fotografiado, del brillo que tiene el de la isla (de noche sólo alumbra: las estrellas de la isla las pone revela.py)
     h, v = S['hora'], s['verdadero']; alto = v[1]; lum = lambda c: .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; oscuro = lum(S['horizonte']) < .12
-    n = S['cielo'] if 'cielo' in S else 'qwantani_night_puresky' if oscuro else 'qwantani_dusk_2_puresky' if alto < 0 else ['qwantani_sunset_puresky', 'belfast_sunset_puresky', 'rosendal_park_sunset_puresky'][sum(map(ord, S['id'])) % 3] if alto < .24 else 'qwantani_late_afternoon_puresky' if alto < .36 else 'qwantani_morning_puresky' if h < 9 else 'kloofendal_48d_partly_cloudy_puresky'
+    n = S['cielo'] if 'cielo' in S else 'qwantani_dusk_1_puresky' if oscuro else 'qwantani_dusk_2_puresky' if alto < 0 else ['qwantani_sunset_puresky', 'belfast_sunset_puresky', 'rosendal_park_sunset_puresky'][sum(map(ord, S['id'])) % 3] if alto < .24 else 'qwantani_late_afternoon_puresky' if alto < .36 else 'kloofendal_48d_partly_cloudy_puresky'
     r = '/Game/Base/' + n
     if not EAL.does_asset_exist(r): trae([f'{B}cielos/{n}.exr'], '/Game/Base'); imagen(r, compression_settings=unreal.TextureCompressionSettings.TC_HDR, filter=unreal.TextureFilter.TF_NEAREST)
     fi = json.load(open(B + 'cielos/cielos.json'))[n]                       # la fotografía pone las nubes y los matices; el color del horizonte y de arriba es el de la isla a esa hora
-    def tinte(quiere, tiene, k=.75): a, b = max(lum(quiere), 1e-5), max(lum(tiene), 1e-6); g = a / b; return unreal.LinearColor(*[g * max(.3, min(3.2, ((q / a) / (t / b)) ** k)) for q, t in zip(quiere, tiene)], 1)
-    g = fi['medio']; o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere')); c.set_material(0, inst('MI_cielo', 'M_Cielo', T=unreal.load_asset(r), Giro=math.atan2(v[2], v[0]), Fuerza=tinte(S['horizonte'], fi['hor']), Arriba=tinte(S['cenit'], fi['cen']), Viva=1.1)); o.set_actor_scale3d(V3(1.2e5, 1.2e5, 1.2e5)); c.set_editor_property('cast_shadow', False)
+    def tinte(quiere, tiene, k=1. if oscuro else .8): a, b = max(lum(quiere), 1e-5), max(lum(tiene), 1e-6); g = a / b * (4. if oscuro else 1.); return unreal.LinearColor(*[g * max(.3, min(3.2, ((q / a) / (t / b)) ** k)) for q, t in zip(quiere, tiene)], 1)
+    g = fi['medio']; o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere')); c.set_material(0, inst('MI_cielo', 'M_Cielo', T=unreal.load_asset(r), Giro=math.atan2(v[2], v[0]), Fuerza=tinte(S['horizonte'], fi['hor']), Arriba=tinte(S['cenit'], fi['cen']), Viva=1.3 if alto > .36 and not oscuro else 1.1)); o.set_actor_scale3d(V3(1.2e5, 1.2e5, 1.2e5)); c.set_editor_property('cast_shadow', False)
     # lámparas: cada una con su cono, su color de foco cálido y la luz que deja en el piso
     nl = 0; dia = max(0., min(1., (alto - .05) / .35)) if not oscuro else 0.        # de día las lámparas de adentro apenas acompañan a la luz de la ventana
     for l in S['focos'][:700]:

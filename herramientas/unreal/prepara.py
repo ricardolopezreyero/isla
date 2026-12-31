@@ -8,7 +8,7 @@ F = json.load(open(D + 'foto.json')); W, H = F['W'], F['H']; mats = [dict(dict(n
 lee = lambda n, k: np.nan_to_num(np.fromfile(D + n + '.half', np.float16).reshape(H * k, W * k, 4)[::-1], nan=0, posinf=6e4, neginf=0)
 def exr(n, a): OpenEXR.File({'compression': OpenEXR.NO_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGBA': np.ascontiguousarray(a.astype(np.float16))}).write(O + n + '.exr')
 C, N, B, L = (lee(n, 2) for n in ('color', 'relieve', 'brillo', 'luz'))
-zlog = B[..., 2].copy(); met = B[..., 1].copy(); N[..., 3] = B[..., 0]; C[..., 3] = met; L[..., 3] = zlog; exr('color', C); exr('relieve', N); exr('luz', L); exr('mar', lee('mar', 1)); exr('olas', lee('olas', 1))
+zlog = B[..., 2].copy(); met = B[..., 1].copy(); N[..., 3] = B[..., 0]; C[..., 3] = met; L[..., 3] = zlog; exr('color', C); exr('relieve', N); exr('luz', L);  exr('olas', lee('olas', 1))
 
 VID = re.compile(r'^(vidrio(_corre|_baranda|_interior|_color)?|cristal|bebidas_claro|utileria_vidrio)$')
 def clase(i, n):
@@ -37,6 +37,22 @@ for it in F['lista']:
     nv, ni = it['nv'], it['ni']; ini = o; o += nv * 32 + ni * 4; k = clase(it['m'], it['n'])
     if k is None: fuera[mats[it['m']]['n'] or it['n'] or mats[it['m']]['t']] = ni // 3; continue
     P = np.frombuffer(M[ini:ini + nv * 12], np.float32).reshape(-1, 3); cosas.append((it, k, ini, medio(P) if k in ('solido', 'pasto') or k[:4] == 'hoja' else None))
+def limpia_mar():
+    """Las luces bajo el agua de los yates salen como cuadros en la foto del mar: se borran con el color de alrededor y en su lugar queda un resplandor suave."""
+    A = lee('mar', 1).astype(np.float32); o = 0; q = np.zeros((H, W), np.uint8); luz = None
+    for it in F['lista']:
+        nv, ni = it['nv'], it['ni']; ini = o; o += nv * 32 + ni * 4
+        if mats[it['m']]['n'] != 'luz_submarina': continue
+        P = np.frombuffer(M[ini:ini + nv * 12], np.float32).reshape(-1, 3); I = np.frombuffer(M[ini + nv * 32:ini + nv * 32 + ni * 4], np.uint32).reshape(-1, 3); z = P @ ade; luz = np.array(mats[it['m']]['luz'] or [0, 0, 0], np.float32)
+        for t in I:
+            if (z[t] < .1).any(): continue
+            cv2.fillConvexPoly(q, np.c_[(P[t] @ der / z[t] / tx * .5 + .5) * W, (.5 - P[t] @ arr / z[t] / ty * .5) * H].round().clip(-9999, 9999).astype(np.int32), 255)
+    if luz is not None and q.any():
+        k = 4; m = cv2.dilate(q, np.ones((13, 13), np.uint8)); w, h = W // k, H // k; b = cv2.resize(A[..., :3], (w, h), interpolation=cv2.INTER_AREA); n = 1 - cv2.dilate(cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA), np.ones((3, 3), np.uint8)).astype(np.float32).clip(0, 1); s, t = b * n[..., None], n.copy()
+        for g in (3, 9, 27, 80): f, e = cv2.GaussianBlur(b * n[..., None], (0, 0), g), cv2.GaussianBlur(n, (0, 0), g); x = np.clip((e - .02) / .1, 0, 1) * (t < .5); s = np.where((x > 0)[..., None], f / np.maximum(e, 1e-4)[..., None], s); t = np.maximum(t, (x > 0).astype(np.float32))
+        r = cv2.resize(s, (W, H), interpolation=cv2.INTER_LINEAR); v = cv2.GaussianBlur((m > 0).astype(np.float32), (0, 0), 3)[..., None]; v = np.maximum(v, (m > 0)[..., None]); g = cv2.erode(q, np.ones((3, 3), np.uint8)).astype(np.float32) / 255; g = cv2.resize(cv2.GaussianBlur(cv2.resize(g, (w, h), interpolation=cv2.INTER_AREA), (0, 0), 12), (W, H)); A[..., :3] = A[..., :3] * (1 - v) + r * v + g[..., None] ** 1.5 * luz * .5
+    exr('mar', A)
+limpia_mar()
 por = {}
 for it, k, _, m in cosas:
     if m: por.setdefault(it['m'], []).append(m)

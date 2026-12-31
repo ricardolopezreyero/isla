@@ -8,6 +8,7 @@ let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : 
   const hay = JSON.parse(fs.readFileSync(path.join(RAIZ, 'web/galeria/fotos.json'))).fotos, cuenta = f => hay.filter(f).length;
   dice(hay.length === lista.length && hay.every((f, i) => f.id === lista[i].id && f.titulo === lista[i].titulo && f.dice === lista[i].dice && ['', '.m'].every(x => fs.existsSync(path.join(RAIZ, `web/galeria/fotos/${f.id}${x}.webp`)))), `están las ${lista.length} fotos de data/galeria.json, con su texto y su tamaño chico (${hay.length})`);
   dice(['mujer', 'hombre'].every(t => ['isla', 'estudio'].every(d => cuenta(f => f.tema === t && f.donde === d) === 5)), '10 de mujeres y 10 de hombres: 5 en la isla y 5 solos cada quien');
+  dice(hay.every(f => !f.unreal || ['.u', '.u.m'].every(x => fs.existsSync(path.join(RAIZ, `web/galeria/fotos/${f.id}${x}.webp`)))), `${cuenta(f => f.unreal)} fotos con sus dos versiones, la de la isla y la de Unreal`);
   const srv = await sirve(), url = `http://127.0.0.1:${srv.address().port}/galeria/`, nav = await lanza(), errores = [];
   for (const [que, op] of [['computadora', { viewport: { width: 1440, height: 900 } }], ['celular (emulado)', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
     const p = await (await nav.newContext(op)).newPage(); p.on('pageerror', e => errores.push(String(e))); p.on('console', m => m.type() === 'error' && errores.push(m.text()));
@@ -22,6 +23,7 @@ let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : 
     dice(a === `1 de ${n}` && b === `2 de ${n}` && c === `${n} de ${n}`, `${que}: abre, avanza, regresa y da la vuelta`);
     await p.locator('#auto').click(); await p.waitForFunction(x => document.getElementById('cual').textContent === x, `2 de ${n}`, { timeout: 15000 }); await p.locator('#auto').click(); const q = await cual(); await p.waitForTimeout(6000);
     dice(await cual() === q, `${que}: el automático pasa solo, y en pausa se queda`);
+    if (hay.find(f => f.tema === 'isla' && f.unreal)) { const src = () => p.evaluate(() => document.querySelector('#lienzo img:last-child').getAttribute('src')); await p.locator('#como2 button').nth(1).click(); await ve(); const u = await src(); await p.waitForTimeout(700); await foto('unreal'); await p.locator('#como2 button').nth(0).click(); await ve(); dice(/\.u\.webp$/.test(u) && !/\.u\./.test(await src()) && await cual() === q, `${que}: cambia entre la isla y Unreal sin moverse de foto`); await p.waitForTimeout(600); }
     if (op.isMobile) await p.locator('#cierra').tap(); else await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.getElementById('visor').open); const uno = !p.url().includes('#');
     await p.locator('#muro a').nth(2).click(); await ve(); await p.goBack(); await p.waitForFunction(() => !document.getElementById('visor').open);
     dice(uno && p.url().includes('ver=isla'), `${que}: cierra con ✕ o Esc y con «atrás», y se queda donde ibas`);
