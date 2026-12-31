@@ -1,0 +1,2 @@
+{"FileVersion": 3, "EngineAssociation": "", "Category": "", "Description": "Isla La Encantada — Ricardo López Reyero · sólo para revelar fotos",
+ "Plugins": [{"Name": "PythonScriptPlugin", "Enabled": true}, {"Name": "EditorScriptingUtilities", "Enabled": true}, {"Name": "MovieRenderPipeline", "Enabled": true}, {"Name": "Interchange", "Enabled": true}, {"Name": "OpenImageDenoise", "Enabled": true}, {"Name": "HairStrands", "Enabled": true}]}
