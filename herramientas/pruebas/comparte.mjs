@@ -1,0 +1,42 @@
+// RLR · Isla La Encantada — Ricardo López Reyero
+// Compartir: el código QR se lee de vuelta con un lector ajeno y lleva a la liga de esa persona; se copia; quien entra con ella se cuenta; y la foto de la pantalla sale con
+// el chat, más nítida que la pantalla y con la marca de agua escaneable, en computadora y celular. Guarda las fotos para compararlas a ojo con lo que se veía.
+//   node herramientas/pruebas/comparte.mjs [carpeta de fotos]      (≈ 30 s)      El lector: npm i jsqr en cualquier carpeta y NODE_PATH=esa/node_modules; sin él, avisa y no lo revisa.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { escena } from './_visita.mjs';
+const _RLR = 'Ricardo López Reyero', dir = process.argv[2] || '', { dice, persona, foto, escribe, llega, acaba } = await escena(dir), si = p => p.then(() => true, () => false); let lector = null; try { lector = createRequire(import.meta.url).resolve('jsqr'); } catch { console.log('  (sin jsqr no se puede leer el código de vuelta: ver arriba)'); }
+/** Todos los códigos que un lector de verdad encuentra en una imagen, achicada a `lado` como la vería la cámara de un celular. */
+const lee = async (p, de, lado = 0) => { if (!lector) return null; await p.addScriptTag({ path: lector }).catch(() => {}); return p.evaluate(async ([de2, lado2]) => { const f = de2 === 'foto' ? mundo.compartir.ultima.archivo : await new Promise(r => document.querySelector(de2).toBlob(r)), i = await createImageBitmap(f), k = lado2 ? lado2 / Math.max(i.width, i.height) : 1, c = document.createElement('canvas'); c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, c.width, c.height); const M = mundo.compartir.marca, q = i.width / innerWidth; void q; const z = de2 === 'foto' ? [M.x * k - 12, M.y * k - 12, M.w * k + 24, M.h * k + 24].map(Math.round) : [0, 0, c.width, c.height], d = g.getImageData(...z); return jsQR(d.data, d.width, d.height)?.data || ''; }, [de, lado]); };
+const guarda = async (p, n) => { if (!dir) return; const b = await p.evaluate(async () => { const r = new FileReader(); return new Promise(s => { r.onload = () => s(r.result.split(',')[1]); r.readAsDataURL(mundo.compartir.ultima.archivo); }); }); fs.writeFileSync(path.join(dir, n + '.jpg'), Buffer.from(b, 'base64')); };
+try {
+  const [ana, beto] = await Promise.all([persona('Ana', 'v56', 'z=0&conui=1'), persona('Beto', 'v512', 'z=-2.4&rumbo=180&conui=1', true)]), sirve = await si(Promise.all([ana, beto].map(p => p.waitForFunction(() => mundo.capas.visitantes.p.codigo)))), liga = await ana.evaluate('mundo.compartir.liga');
+  dice(sirve && /^https:\/\/isla\.capitaltorreon\.com\/\?de=[2-9A-Z]{7}$/.test(liga), `Ana tiene su propia liga: ${liga}`);
+  for (const p of [ana, beto]) { const c = await p.evaluate(() => [...document.querySelectorAll('.comparte button')].map(b => { const r = b.getBoundingClientRect(); return { t: b.getAttribute('aria-label'), ok: r.width >= 38 && r.height >= 38 && r.top < 70 && r.right <= innerWidth && r.left > innerWidth * 0.45, libre: b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }; })); dice(c.length === 2 && c[0].t === 'Código QR' && c.every(x => x.ok && x.libre), `${p.nombre}: «Código QR» y «Descargar» arriba a la derecha, sin que nada los tape`); await foto(p, '01_botones_' + p.nombre); }
+
+  // ── El código ──
+  await ana.context().grantPermissions(['clipboard-read', 'clipboard-write']); await ana.keyboard.press('k'); await ana.locator('.in-qr').waitFor(); await foto(ana, '02_codigo_Ana'); const leido = await lee(ana, '.in-qr'); if (lector) dice(leido.replace('.com?', '.com/?') === liga, `el código se lee: ${leido}`);
+  await ana.getByRole('button', { name: 'Copiar', exact: true }).click(); dice(await ana.evaluate(() => navigator.clipboard.readText()) === liga, 'la liga se copia'); await ana.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error('no')); }); await ana.getByRole('button', { name: 'Copiar', exact: true }).click(); dice(await si(ana.locator('.in-dice', { hasText: 'copiada' }).waitFor()), 'y también donde el navegador no deja copiar a la moderna');
+  const [baja] = await Promise.all([ana.waitForEvent('download'), ana.getByRole('button', { name: 'Guardar el código' }).click()]); if (dir) await baja.saveAs(path.join(dir, '03_tarjeta.png')); dice(/codigo-qr\.png$/.test(baja.suggestedFilename()), 'el código se guarda como imagen');
+  await ana.keyboard.press('k'); dice(await ana.locator('.invita').evaluate(e => e.classList.contains('oculto')), 'con K se abre y se cierra'); await beto.locator('.c-qr').tap(); await beto.locator('.in-qr').waitFor(); await foto(beto, '02_codigo_Beto'); await beto.locator('.invita .cierra').tap();
+  const luz = await persona('Luz', 'v530', `z=40&de=${liga.split('=')[1]}`); dice(await si(ana.waitForFunction(() => mundo.capas.visitantes.p.llegaron === 1)), 'alguien entra con la liga de Ana y se le cuenta'); await luz.close();
+
+  // ── La foto, con el chat abierto ──
+  await ana.evaluate('mundo.capas.visitantes.pide(mundo.capas.visitantes.vecino.v.id)'); await beto.locator('.pl-aviso button.oro').tap(); await ana.locator('.pl-barra').waitFor(); for (const t of ['¡Qué bonito se ve desde aquí!', 'Vamos al muelle a ver el atardecer 🌅 y luego cenamos en la playa, ¿te late?']) { await escribe(ana, t); await llega(beto, t); } await escribe(beto, 'Me encanta 😍🌴'); await llega(ana, 'Me encanta'); await ana.locator('.pl-barra .pl-caja').fill('Ya voy para allá'); await ana.waitForTimeout(700);
+  for (const p of [ana, beto]) {
+    await foto(p, '04_se_veia_' + p.nombre); const [d] = await Promise.all([p.waitForEvent('download'), p.locator('.c-baja').click()]), v = await p.evaluate(() => ({ ...mundo.compartir.ultima, archivo: null, peso: mundo.compartir.ultima.archivo.size, an: innerWidth, al: innerHeight })); await guarda(p, '05_foto_' + p.nombre);
+    dice(/^isla-la-encantada-\d{4}-\d\d-\d\d-.*\.jpg$/.test(d.suggestedFilename()) && Math.max(v.w, v.h) >= 3000 && Math.abs(v.w / v.h - v.an / v.al) < 0.01, `${p.nombre}: se descarga a ${v.w} × ${v.h} (la pantalla es de ${v.an} × ${v.al}), ${(v.peso / 1048576).toFixed(1)} MB`);
+    if (lector) { const a = await lee(p, 'foto'), b = await lee(p, 'foto', 1600); dice(a.includes('?de=') && b === a, `${p.nombre}: la marca de agua se escanea, también si la foto se encoge a 1600 puntos: ${a}`); } await foto(p, '06_hoja_' + p.nombre);
+  }
+  await ana.getByRole('button', { name: 'Sin botones' }).click(); await ana.getByRole('button', { name: 'Con botones' }).waitFor(); await guarda(ana, '07_foto_sin_botones'); dice(true, 'y se puede pedir sin los botones'); await ana.getByRole('button', { name: 'Con botones' }).click(); await ana.getByRole('button', { name: 'Sin botones' }).waitFor();
+  await beto.locator('.invita .cierra').tap(); await ana.getByRole('button', { name: 'Mandar al chat' }).click(); await ana.locator('.pl-escogidas img').waitFor(); await ana.locator('.pl-barra .pl-caja').press('Enter'); dice(await si(beto.locator('.pl-globo .pl-fotos img').first().waitFor({ state: 'attached' })), 'la foto se manda al chat de un toque');
+
+  // ── Un GIF de lo que se ve ──
+  const g = await ana.evaluate(async () => { const x = await mundo.clip(); return { n: x.bytes.length, c: String.fromCharCode(...x.bytes.slice(0, 6)), w: x.w, h: x.h }; }); dice(g.c === 'GIF89a' && g.w === 320 && g.n > 2000, `hace un GIF de lo que se ve: ${g.w} × ${g.h}, ${Math.round(g.n / 1024)} KB`);
+
+  // ── Con otras hojas encima, y en un iPhone ──
+  await ana.evaluate(() => mundo.ajustes.abre('avatares')); await ana.waitForTimeout(500); await foto(ana, '08_se_veia_ajustes'); await Promise.all([ana.waitForEvent('download'), ana.keyboard.press('g')]); await guarda(ana, '08_foto_ajustes'); dice(true, 'con Ajustes abierto también');
+  await beto.evaluate(() => { mundo.hoja(null); Object.defineProperty(navigator, 'userAgent', { get: () => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)' }); navigator.canShare = () => true; navigator.share = async d => { window.__mando = d; }; }); await beto.locator('.c-baja').tap(); await beto.getByRole('button', { name: 'Guardar o compartir' }).tap(); dice(await beto.evaluate(() => window.__mando.files[0].type) === 'image/jpeg', 'en iPhone se ofrece la hoja del teléfono, con «Guardar imagen»'); await foto(beto, '09_iphone');
+  await acaba();
+} catch (err) { await acaba(err); }

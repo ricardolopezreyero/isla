@@ -1,5 +1,5 @@
 <!-- RLR · Isla La Encantada — Ricardo López Reyero -->
-# 20 · Visitantes, chat privado y controles
+# 20 · Visitantes, avatares, chat privado, compartir y controles
 
 Quien entra a la isla ve a las demás personas que andan ahí en ese momento, puede platicar con ellas en privado y puede jugar con un control.
 
@@ -21,11 +21,26 @@ Quien entra a la isla ve a las demás personas que andan ahí en ese momento, pu
 Cada mensaje lleva la cara del avatar, el nombre y la hora, y además sale en una burbuja sobre la cabeza de quien lo dice, que mueve la boca.
 Puede llevar texto, fotos o audio; **video no**. El chat vive minimizado abajo a la izquierda, con la cuenta de lo que falta por leer.
 
+- **Emojis:** la carita, o escribir `:risa` y Tab. También hay **animados** (hechos aquí) y **GIF**: se escoge un archivo, se pega, o se hace uno de tres segundos de lo que se está viendo.
+- **Reaccionar, responder y copiar:** pasando el cursor sobre el mensaje, o dejando el dedo encima.
+- **Teclear:** Enter manda, Mayúsculas + Enter baja de renglón, flecha arriba responde el último. Lo que se quedó a medias espera ahí (hasta cerrar la pestaña). Hay buscador dentro de cada plática y en la lista.
 - **Fotos:** se achican en el aparato antes de mandarse (a lo más 1600 px), y con eso se les quita el lugar, la fecha y el modelo del teléfono. Con un toque se abren en grande; con el botón de cuadritos, toda la galería.
 - **Audio:** se mantiene o se toca el micrófono, se habla, y se mandan la voz y su texto. En Ajustes se escoge si los audios que llegan suenan solos.
 - **Borrar:** sólo el autor. Se borra de verdad (texto, fotos y audio) en todos los aparatos y queda en su lugar «Comentario borrado por su autor a las …».
 - **Bloquear:** ninguno de los dos vuelve a escribirle al otro ni entra a la plática donde el otro está.
 - **Si alguien entra mientras escribes,** lo que llevas escrito no se le va: una franja dice quién lo va a leer y tú decides.
+
+### Con los habitantes y el personal
+
+Todo lo que se platica con cualquiera de los 1,450 también se guarda, cerrado igual, en la historia entre ese avatar y esa persona. Al volver con ella aparece lo anterior con sus fechas, y ella se acuerda de lo último. Sale en la misma lista de pláticas, con un botón para ir a buscarla.
+Lo guardado va cerrado; lo que se le escribe a un habitante cuando contesta el cerebro de verdad ([docs/14](14-habitantes-y-charla.md)) sí pasa abierto por el servidor, porque hay que leerlo para contestar.
+
+### Varios avatares
+
+- Cada persona puede tener hasta **12**. Cada uno tiene su nombre, su apariencia, su invitación y **sus propias pláticas**: lo que hizo uno no lo ve ni lo recuerda nadie con el otro.
+- Se estrenan y se cambian en **Ajustes → Tus avatares**, o en la portada antes de entrar. «Cambiar cómo me veo» conserva las pláticas; «Estrenar otro» empieza de cero.
+- Los demás nunca se enteran de que dos avatares son de la misma persona. El servidor sí lo sabe: por eso un bloqueo vale para todos los avatares.
+- Lo platicado como invitado se puede sumar a la cuenta al iniciar sesión.
 
 ## 3. Cómo se guarda en secreto
 
@@ -55,7 +70,22 @@ Todos están en `TOPES`, en `src/plaza.js`: 50 por plática, 400 conexiones a la
 Cabe en lo gratuito de Cloudflare hasta unas 1,000 visitas al día; de ahí en adelante, el plan de 5 USD al mes. Es un cálculo, no una medición con esa cantidad de gente.
 Para cerrar la plaza sin tocar código: `PLAZA_ABIERTA` en `"0"` (`wrangler.jsonc`); la isla sigue igual, sin visitantes ni chat.
 
-## 5. Controles
+## 5. Compartir
+
+Dos botones siempre arriba a la derecha (`interfaz/comparte.js`):
+
+- **Código QR (K):** la invitación de ese avatar, `isla.capitaltorreon.com/?de=CÓDIGO`. Se escanea, se copia, se comparte o se guarda como imagen. Cuando alguien nuevo entra con ella, se avisa y se cuenta una sola vez.
+- **Descargar (G):** la pantalla tal cual está, con el chat si está abierto, a más puntos que la pantalla, y con el QR de esa persona como marca de agua en el lugar donde menos tape. Después se puede pedir sin botones, copiar, compartir o mandar al chat. El código de recuperación nunca sale en la foto.
+
+| Aparato | Qué pasa al tocar Descargar |
+|---|---|
+| Computadora y Android | Se guarda sola en las descargas |
+| iPhone y iPad | Sale la hoja del teléfono, con «Guardar imagen» |
+| El navegador de adentro de otra app | La foto queda en pantalla: se deja el dedo encima y se guarda |
+
+La foto no usa trucos de un solo navegador: `social/pintor.js` pregunta dónde quedó cada pieza y la vuelve a dibujar. **Si se inventa un adorno nuevo en `mundo.css`** (una máscara, un filtro), hay que ver que también salga en la foto: `comparte.mjs <carpeta>` deja juntas la pantalla y la foto.
+
+## 6. Controles
 
 Se conecta el control, se aprieta cualquier botón y listo. Los letreros de la pantalla cambian a los botones de ese control, y todos los menús se manejan con la cruceta.
 
@@ -74,7 +104,7 @@ Se conecta el control, se aprieta cualquier botón y listo. Los letreros de la p
 - **Uno que el navegador no conoce** se enseña una vez en Ajustes (17 pasos) y se queda guardado en ese aparato.
 - **Todo esto está probado con controles simulados, no con uno en la mano.** El de Wii es el que más conviene probar de verdad.
 
-## 6. Cambiar cosas
+## 7. Cambiar cosas
 
 | Quiero… | Toco… | Corro |
 |---|---|---|
@@ -83,6 +113,11 @@ Se conecta el control, se aprieta cualquier botón y listo. Los letreros de la p
 | Qué se ve de cada plática y cuándo | `web/mundo/js/social/platica.js` | `plaza.mjs` |
 | El candado | `web/mundo/js/social/cifrado.js` | `plaza.mjs` y `plaza_ataques.mjs llaves` |
 | La ventana del chat | `web/mundo/js/social/chat.js` y el bloque del chat en `mundo.css` | `visitantes.mjs <carpeta>` |
+| Emojis, animados y GIF | `social/paletas.js`, `social/animados.js`, `social/gif.js`; la lista de emojis sale de `herramientas/emojis.py` | `comodo.mjs` y `gif.mjs` |
+| La caja donde se escribe | `web/mundo/js/social/caja.js` | `comodo.mjs <carpeta>` |
+| Los avatares de cada quien | `avatares` en `social/capa_visitantes.js`; en el servidor, `perfiles` de `src/plaza.js` | `avatares.mjs` y `misavatares.mjs <carpeta>` |
+| Lo guardado con habitantes | `anota` e `historia` en `web/mundo/js/gente/capa_charla.js` | `misavatares.mjs <carpeta>` |
+| El QR, la liga y la foto | `interfaz/comparte.js`, `social/qr.js`, `social/pintor.js` | `comparte.mjs <carpeta>` |
 | Tamaño de las fotos, grabación | `web/mundo/js/social/medios.js` | `visitantes.mjs` |
 | Cómo se ven y se mueven los demás | `web/mundo/js/social/capa_visitantes.js` | `juntos.mjs <carpeta> 46 media` |
 | Qué hace cada botón del control | `ACCIONES` en `web/mundo/js/nucleo/control.js` | `control.mjs` |

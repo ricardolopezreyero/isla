@@ -135,7 +135,13 @@ async function inicia() {
       ojo += (meta - ojo) * (1 - Math.exp(-dt * 2.2)); renderer.toneMappingExposure = base * ojo * EXPOSICION_BAJA;
       renderer.render(raiz, camara); renderer.toneMappingExposure = base;
     }
-    cuadros++;
+    cuadros++; mundo.trasCuadro?.();                        // quien quiera copiar lo que se ve (interfaz/comparte.js), aquí mismo: un momento después ya no está
+  };
+  /** Una foto de lo que se ve ahora, con más nitidez que la pantalla (`largo`: puntos del lado mayor). Devuelve un canvas aparte y deja todo como estaba. */
+  mundo.retrato = largo => {
+    const pr = renderer.getPixelRatio(), tope = Math.min(renderer.capabilities.maxTextureSize, 4096), k = Math.max(pr, Math.min(tope, largo) / Math.max(innerWidth, innerHeight)), foto = document.createElement('canvas'), ajena = mundo.trasCuadro;
+    const toma = nitidez => { mundo.trasCuadro = () => { foto.width = lienzo.width; foto.height = lienzo.height; foto.getContext('2d').drawImage(lienzo, 0, 0); }; if (nitidez !== renderer.getPixelRatio()) renderer.setPixelRatio(nitidez); paso(0); };
+    try { toma(k); if (renderer.getContext().isContextLost()) throw new Error('la gráfica no pudo'); } finally { mundo.trasCuadro = null; if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); paso(0); } mundo.trasCuadro = ajena; } return foto;
   };
   const cuadro = () => {
     reloj.update(); const dt = Math.min(reloj.getDelta(), 0.1);

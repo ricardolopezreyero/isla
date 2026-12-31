@@ -6,6 +6,7 @@ import { D, altura } from '../nucleo/datos.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { pintaMapa } from './mapa.js';
 import { montaAjustes } from './ajustes_hoja.js';
+import { montaComparte } from './comparte.js';
 
 const FICHAS = {
   horizonte: ['Villa Horizonte', 'La villa más especial de la isla: 25 suites para 60 personas, alberca de 40 m y vista de 270° sobre la península norte.'],
@@ -209,7 +210,7 @@ export function montaUI(mundo) {
 
   // ── Abrir / cerrar hojas ─────────────────────────────────────────────────────────────────
   const hojas = [mapa, carta];
-  function abre(h) { creaMapas(); hojas.forEach(x => x.classList.toggle('oculto', x !== h)); document.exitPointerLock?.(); }
+  function abre(h) { creaMapas(); if (!h.contains(document.activeElement)) document.activeElement?.blur?.(); hojas.forEach(x => x.classList.toggle('oculto', x !== h)); document.exitPointerLock?.(); }
   function cierra() { hojas.forEach(x => x.classList.add('oculto')); }
   const conCierre = h => { h.querySelector('.cierra').onclick = cierra; h.onclick = e => { if (e.target === h) cierra(); }; };
   hojas.forEach(conCierre);
@@ -225,7 +226,7 @@ export function montaUI(mundo) {
   bSonido.classList.add('on');
   const sel = el('select', 'calidad', ['alta', 'media', 'baja'].map(c => `<option value="${c}"${c === mundo.calidad.nombre ? ' selected' : ''}>Calidad ${c}</option>`).join(''));
   sel.onchange = () => { localStorage.setItem('isla-calidad', sel.value); const u = new URL(location.href); u.searchParams.delete('calidad'); location.href = u; };
-  montaAjustes(mundo); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel);
+  montaAjustes(mundo); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel); const compartir = montaComparte(mundo, raiz);
   mundo.usa.mapa = () => (mapa.classList.contains('oculto') ? abre(mapa) : cierra()); mundo.usa.vuela = () => bVuelo.click();
 
   addEventListener('keydown', e => {
@@ -235,6 +236,8 @@ export function montaUI(mundo) {
     else if (e.code === 'KeyF') bVuelo.click();
     else if (e.code === 'KeyE') usa();
     else if (e.code === 'KeyO') mundo.ajustes.alterna();
+    else if (e.code === 'KeyK' && !e.ctrlKey && !e.metaKey) compartir.codigo();
+    else if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !e.repeat) compartir.foto();
     else if (e.code === 'KeyV') mundo.capas.yo?.cambiaVista?.();
     else if (e.code === 'KeyN') bSonido.click();
     else if (e.code === 'Escape') cierra();

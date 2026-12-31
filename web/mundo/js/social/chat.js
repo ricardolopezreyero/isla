@@ -287,7 +287,10 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
   const quitaGusto = gustos.oye(n => { if (n === 'oye') { ultimaLista = ''; pinta(); } });
   document.addEventListener('visibilitychange', pinta);
   return {
-    raiz, panel, visor, abre, cierra, dice, habla, pinta, get abierto() { return abierto; }, get vista() { return vista; }, get grabando() { return !!grabando; },
+    raiz, panel, visor, abre, cierra, dice, habla, pinta,
+    /** Deja una foto lista para mandar en la plática que está abierta (la de «Descargar», por ejemplo). */
+    adjunta(archivo2) { if (!vista) return; abre(vista); return escoge([archivo2]); },
+    get abierto() { return abierto; }, get vista() { return vista; }, get grabando() { return !!grabando; },
     /** El cerebro avisa que algo cambió. */
     cambio(que) {
       if (que === 'cerrada' || que === 'vencida') { apagado = que; if (que === 'vencida') dice('Tu sesión se venció. Vuelve a iniciar sesión para seguir en el chat.'); } if (que === 'dentro') { apagado = ''; if (borradoresDe !== p.yo.id) { borradoresDe = p.yo.id; leeBorradores(); } } if (que === 'muchos-avatares') dice('Ya tienes 12 avatares, que es lo más que se puede.'); if (que === 'perfil') dice('Ese avatar ya no está en tu cuenta. Entraste con el primero.'); if (que === 'llegaron' && p.llego) dice(`${p.llego.nombre} llegó a la isla con tu invitación`, p.llego); if (que === 'mensajes') pintaCita();

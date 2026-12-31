@@ -35,6 +35,11 @@ corre "La plaza contra gente mañosa: llaves" node herramientas/pruebas/plaza_at
 corre "La plaza contra gente mañosa: bloqueos, nombres y ruido" node herramientas/pruebas/plaza_ataques.mjs trato
 corre "La plaza contra gente mañosa: cortes, sesiones y topes" node herramientas/pruebas/plaza_ataques.mjs red
 corre "El chat en pantalla, con tres personas" node herramientas/pruebas/visitantes.mjs
+corre "Varios avatares, cada uno con su historia" node herramientas/pruebas/avatares.mjs
+corre "Los avatares y lo platicado con habitantes, en pantalla" node herramientas/pruebas/misavatares.mjs
+corre "Emojis, reacciones, buscar y teclear" node herramientas/pruebas/comodo.mjs
+corre "Los GIF" node herramientas/pruebas/gif.mjs
+corre "El código QR y la foto de la pantalla" node herramientas/pruebas/comparte.mjs
 corre "Los controles de juegos" node herramientas/pruebas/control.mjs
 corre "Dos visitantes en la isla de verdad, y luego 46" node herramientas/pruebas/juntos.mjs "$SALIDA/juntos"
 corre "Las pláticas están bien escritas" node herramientas/pruebas/platicas.mjs

@@ -38,7 +38,7 @@ Es lógica pura, compartida por el navegador y el Worker. En cada turno: `lee()`
 1. **Espejo** · contesta del tamaño de lo que le dijeron: una o dos frases.
 2. **Turno** · una idea por turno y a lo mucho una pregunta; nunca interroga.
 3. **Eco** · retoma algo concreto de lo que dijo el visitante.
-4. **Memoria** · recuerda el nombre y lo ya contado; en la siguiente visita lo reconoce («¡Ricardo! Qué gusto verte otra vez»).
+4. **Memoria** · recuerda el nombre y lo ya contado; en la siguiente visita lo reconoce («¡Ricardo! Qué gusto verte otra vez»). Todo lo platicado queda guardado y cerrado, por avatar, y vuelve a salir al abrir la plática ([docs/20](20-visitantes-chat-y-controles.md)).
 5. **Carácter** · la energía, el humor y el ánimo de hoy tiñen cada respuesta.
 6. **Iniciativa** · cada dos o tres turnos cuenta algo propio.
 7. **Ritmo** · tarda lo que tardaría una persona en decirlo (menos de segundo y medio).
