@@ -19,9 +19,10 @@ function lanza() {
   let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
   return pw.chromium.launch(process.env.ISLA_GPU ? { channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info'] } : { args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 }
-/** AVATAR_DIR=<carpeta>: las personas que hace el Avatar se leen de esa carpeta en vez del sitio publicado (así se prueban antes de publicarlas); AVATAR_DIR=caido: como si no contestara. */
+/** El sitio del Avatar sólo le contesta a la isla publicada; en local se le pide desde aquí, para que en las pruebas también haya gente. AVATAR_DIR=<carpeta>: las personas que hace el Avatar se leen de esa carpeta en vez del sitio publicado (así se prueban antes de publicarlas); AVATAR_DIR=caido: como si no contestara. */
 async function delAvatar(p) {
-  const D = process.env.AVATAR_DIR; if (!D) return; const cors = { 'access-control-allow-origin': '*' };
+  const D = process.env.AVATAR_DIR, cors = { 'access-control-allow-origin': '*' };
+  if (!D) { if (!process.env.ISLA_URL) await p.route('https://avatar.capitaltorreon.com/isla/**', async r => { try { const x = await r.fetch(); await r.fulfill({ response: x, headers: { ...x.headers(), ...cors } }); } catch { await r.abort().catch(() => {}); } }); return; }
   await p.route('https://avatar.capitaltorreon.com/isla/**', r => { const f = path.join(D, new URL(r.request().url()).pathname.replace(/^\/isla\/(2\/)?/, '')); if (D === 'caido') return r.abort(); if (!fs.existsSync(f)) return r.fulfill({ status: 404, headers: cors }); r.fulfill({ body: fs.readFileSync(f), headers: { ...cors, 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream' } }); });
 }
 async function abre({ consulta = '', ancho = 1280, alto = 800, escala = 1, movil = false, tope = 240000, antes, pronto = false, ui = 0 } = {}) {
