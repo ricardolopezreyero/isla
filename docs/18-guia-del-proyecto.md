@@ -139,7 +139,7 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | **Cómo pone la mano, los ojos o los labios una persona de cuerpo completo** | `gente/fino.js` (`MANOS`, `CUANDO`, `EN_MANO`, `BOCA`) | `AVATAR_DIR=<carpeta> node herramientas/pruebas/gestos.cjs <carpeta> <gesto> v56,v55` |
 | **Agregar personas** (más cuerpos distintos, menos repetidas) | nada aquí: se hacen y se publican en avatar.capitaltorreon.com y salen solas | allá, `fabrica/web/isla_todas.sh` ([docs/14](14-habitantes-y-charla.md), sección 1) |
 | **Cuándo sale la versión completa y cuándo la ligera** | `NIVELES` en `gente/multitud.js` | `node herramientas/pruebas/gentio.cjs` |
-| Que vuelva a haber hombres | `MUJERES` en `estudio/personas.py`, ya que el Avatar tenga cuerpos de hombre | lo mismo |
+| Cuántos hombres y cuántas mujeres hay | `HOMBRES` en `estudio/personas.py` (0.5 es la mitad) | lo mismo |
 | **Las personas de verdad: cómo se ven, el chat privado, sus topes** | `social/` y `src/plaza.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 8) | `plaza.mjs`, `plaza_ataques.mjs` y `visitantes.mjs` |
 | **El aviso de privacidad, los términos o lo que se acepta al entrar** | `web/privacidad/`, `web/terminos/`, la fecha en `nucleo/acuerdo.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 7) | `privacidad.mjs` y `puerta.mjs <carpeta>` |
 | La voz de los habitantes | se quitó; está en `archivo/voz` | [docs/14](14-habitantes-y-charla.md), sección 4 |

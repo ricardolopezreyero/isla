@@ -14,8 +14,8 @@ RAIZ = Path(__file__).resolve().parent.parent.parent
 SALIDA = RAIZ / "web/mundo/datos/personas.json"
 MENU = json.loads((RAIZ / "web/mundo/datos/menu.json").read_text("utf-8"))
 R = random.Random(20261228)
-MUJERES = 1.0           # qué parte de la gente es mujer
-HOMBRES = 18            # y cuántos de los visitantes son hombres: uno por cada mujer distinta que hay de visita, porque el Avatar lleva un solo hombre (a más cuerpos de hombre, más de éstos)
+HOMBRES = 0.5           # qué parte de los visitantes y del equipo son hombres (el Avatar tiene 50 cuerpos de cada uno para visitas y 50 para el equipo)
+PRIMEROS = 18           # los que ya eran hombres cuando el Avatar sólo tenía uno: siguen siendo los mismos
 
 # ── Nombres ──────────────────────────────────────────────────────────────────────────────────
 N_F = """Mariana Valeria Ximena Regina Fernanda Camila Sofía Renata Daniela Paulina Andrea Natalia Isabela Lucía Victoria
@@ -483,14 +483,16 @@ def main():
     R.shuffle(orden)
     k = 0
     for i, es_equipo in enumerate(orden, 1):
-        sexo = "f" if R.random() < MUJERES else "m"
+        R.random(); sexo = "f"            # todas nacen mujeres; abajo se cambia a la mitad (este sorteo se queda para que nadie más cambie)
         gente.append(crea(i, sexo, cupos[k][0], usados, avatares, cupos[k][1]) if es_equipo else crea(i, sexo, None, usados, avatares))
         k += es_equipo
-    # los hombres: se cambian visitantes salteados, cada uno con su propio sorteo, para que los demás sigan siendo quienes eran
-    de_visita = [k for k, p in enumerate(gente) if p["rol"] == "visitante"]; siempre = R
-    for n in range(HOMBRES):
-        k = de_visita[int((n + .5) * len(de_visita) / HOMBRES)]; R = random.Random(f"hombre {n}"); ropa = {c: gente[k]["avatar"][c] for c in ("camisa", "abajo")}
-        gente[k] = crea(gente[k]["id"], "m", None, usados, set(), None); gente[k]["avatar"].update(ropa)
+    # los hombres: se cambia a la mitad de cada grupo, cada uno con su propio sorteo, para que las demás sigan siendo quienes eran
+    siempre, suyo = R, dict(zip([k for k, e in enumerate(orden) if e], cupos)); visita, equipo = ([k for k, e in enumerate(orden) if e == q] for q in (False, True))
+    primeros = [visita[int((n + .5) * len(visita) / PRIMEROS)] for n in range(PRIMEROS)]; azar = lambda l, n: random.Random(f"mitad {len(l)}").sample(l, n)
+    otros = azar([k for k in visita if k not in primeros], round(len(visita) * HOMBRES) - PRIMEROS) + azar(equipo, round(len(equipo) * HOMBRES))
+    for n, k in enumerate(primeros + sorted(otros)):
+        R = random.Random(f"hombre {n}" if n < PRIMEROS else f"hombre de {k}"); ropa = {c: gente[k]["avatar"][c] for c in ("camisa", "abajo")}; q, villa = suyo.get(k, (None, None))
+        gente[k] = crea(gente[k]["id"], "m", q, usados, set(), villa); gente[k]["avatar"].update(ropa)
     R = siempre
     por_villa = {}
     for p in gente:
