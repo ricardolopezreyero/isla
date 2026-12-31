@@ -147,12 +147,12 @@ def orden(S, d):
         if not q: continue
         if k == 'solido': m = inst('MI_' + k, 'M_Solido', **P3)
         elif k in ('mar', 'agua'): m = inst('MI_' + k, 'M_Agua', TM=T['TM'], TO=T['TO'], Mar=1. if k == 'mar' else 0.)
-        elif k == 'pasto': m = inst('MI_' + k, 'M_Hoja', **P3, Entera=1., Pasa=1., Cara=float(S.get('cara', 0)))
+        elif k == 'pasto': m = inst('MI_' + k, 'M_Hoja', **P3, Entera=1., Pasa=1., Cara=1.)
         elif k == 'coral': m = inst('MI_' + k, 'M_Coral', TM=T['TM'], Bruma=unreal.LinearColor(*S['buzo'][:4]), Claro=S['buzo'][4])
         elif k == 'vidrio': m = unreal.load_asset('/Game/Base/M_Vidrio')
         elif k == 'velo': m = unreal.load_asset('/Game/Base/M_Velo')
-        else: _, a, b = k.split('_'); m = inst('MI_' + k, 'M_Hoja', **P3, T1=imagen(f'{G}/recorte_{a}'), T2=imagen(f'{G}/recorte_{a if b == "x" else b}'), Dos=0. if b == 'x' else 1.)
-        o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(q); c.set_material(0, m); o.set_actor_label(k); c.set_editor_property('cast_shadow', k not in ('mar', 'agua') and not (k == 'pasto' and S.get('sinsombra'))); b = q.get_bounding_box(); hechas.append((k, [round(x / 100) for x in (b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z)]))
+        else: _, a, b = k.split('_'); m = inst('MI_' + k, 'M_Hoja', **P3, T1=imagen(f'{G}/recorte_{a}'), T2=imagen(f'{G}/recorte_{a if b == "x" else b}'), Dos=0. if b == 'x' else 1., Cara=float(S.get('cara', 0)))
+        o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(q); c.set_material(0, m); o.set_actor_label(k); c.set_editor_property('cast_shadow', k not in ('mar', 'agua') and k != 'pasto'); b = q.get_bounding_box(); hechas.append((k, [round(x / 100) for x in (b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z)]))
     dice(S['id'], hechas)
     # sol o luna, en la dirección exacta de la isla
     s = S['sol']; u = AS().spawn_actor_from_class(unreal.DirectionalLight, V3()); u.set_actor_rotation(unreal.MathLibrary.make_rot_from_x(con(s['dir'], -1)), False); c = u.light_component; mx = max(max(s['color']), 1e-6); c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(mx); c.set_light_color(unreal.LinearColor(*[x / mx for x in s['color']], 1), True); c.set_editor_property('light_source_angle', .6)

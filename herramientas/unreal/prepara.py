@@ -53,7 +53,10 @@ def limpia_mar():
         k = 4; m = cv2.dilate(q, np.ones((13, 13), np.uint8)); w, h = W // k, H // k; b = cv2.resize(A[..., :3], (w, h), interpolation=cv2.INTER_AREA); n = 1 - cv2.dilate(cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA), np.ones((3, 3), np.uint8)).astype(np.float32).clip(0, 1); s, t = b * n[..., None], n.copy()
         for g in (3, 9, 27, 80): f, e = cv2.GaussianBlur(b * n[..., None], (0, 0), g), cv2.GaussianBlur(n, (0, 0), g); x = np.clip((e - .02) / .1, 0, 1) * (t < .5); s = np.where((x > 0)[..., None], f / np.maximum(e, 1e-4)[..., None], s); t = np.maximum(t, (x > 0).astype(np.float32))
         r = cv2.resize(s, (W, H), interpolation=cv2.INTER_LINEAR); v = cv2.GaussianBlur((m > 0).astype(np.float32), (0, 0), 3)[..., None]; v = np.maximum(v, (m > 0)[..., None]); g = cv2.erode(q, np.ones((3, 3), np.uint8)).astype(np.float32) / 255; g = cv2.resize(cv2.GaussianBlur(cv2.resize(g, (w, h), interpolation=cv2.INTER_AREA), (0, 0), 12), (W, H)); A[..., :3] = A[..., :3] * (1 - v) + r * v + g[..., None] ** 1.5 * luz * .5
-        Z = lee('olas', 1).astype(np.float32); Z[..., :3] = Z[..., :3] * (1 - v) + np.array([0, 1, 0], np.float32) * v; exr('olas', Z)
+        Z = lee('olas', 1).astype(np.float32); l = np.linalg.norm(Z[..., :3], axis=2); tapa = v[..., 0] > .01; ola = (abs(l - 1) < .04) & (Z[..., 1] > .5) & ~tapa; y, x = np.nonzero(tapa); n = np.tile(np.array([0, 1, 0], np.float32), (len(y), 1)); falta = np.ones(len(y), bool)      # las olas del hueco se copian de al lado, a la misma altura de la foto
+        for dx in (260, -260, 520, -520, 840, -840, 1200, -1200, 1700, -1700):
+            u = x + dx * W // 3840; k = falta & (u >= 0) & (u < W); k[k] = ola[y[k], u[k]]; n[k] = Z[y[k], u[k], :3]; falta &= ~k
+        Z[y, x, :3] = n; exr('olas', Z)
     else: exr('olas', lee('olas', 1))
     exr('mar', lee('guia', 1) if BUZO else A)
 limpia_mar()
