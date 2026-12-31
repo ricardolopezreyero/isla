@@ -112,13 +112,17 @@ export async function afina(raiz, { cabellos = 16000, tramos = 16, semilla = 7, 
 async function casco(raiz, raices, color, respira) {
   const L = 0.014, caja = new Map(), llave = (i, j, k) => (i + 500) * 4e6 + (j + 500) * 2e3 + k + 500, de = v => Math.floor(v / L), piel = [];
   for (let i = 0; i < raices.length; i += 9) { const k = llave(de(raices[i]), de(raices[i + 1]), de(raices[i + 2])); caja.has(k) ? caja.get(k).push(i) : caja.set(k, [i]); } await respira();
+  const R = 0.036, G = 0.008, celdas = new Map(); for (let i = 0; i < raices.length; i += 3) { const x = Math.floor(raices[i] / G), y = Math.floor(raices[i + 1] / G), w = Math.floor(raices[i + 2] / G), k = llave(x, y, w); if (!celdas.has(k)) celdas.set(k, [(x + 0.5) * G, (y + 0.5) * G, (w + 0.5) * G]); } const claros = [...celdas.values()];      // para tapar los claros: dónde hay pelo, a grandes rasgos
   raiz.traverse(o => { const m = o.material?.userData?.molde; if (o.isSkinnedMesh && m?.tipo === 'piel' && m.fina) piel.push(o); });
   for (const o of piel) {
     const p = o.geometry.attributes.position, z = o.geometry.attributes._zona, a = new Uint8Array(p.count * 4); let hay = false;
     for (let i = 0; i < p.count; i++) {
       if (!(i & 127)) await respira(); if (z && z.getX(i) < 0.5) continue; const x = p.getX(i), y = p.getY(i), w = p.getZ(i); let n = 0, cx = 0, cy = 0, cz = 0;
       for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) for (let l = -1; l < 2; l++) { const c = caja.get(llave(de(x) + j, de(y) + k, de(w) + l)); if (c) for (const q of c) { const dx = raices[q] - x, dy = raices[q + 1] - y, dz = raices[q + 2] - w, f = 1 - (dx * dx + dy * dy + dz * dz) / (L * L); if (f > 0) { n += f; cx += dx * f; cy += dy * f; cz += dz * f; } } }
-      if (n > 1) { const orilla = Math.hypot(cx, cy, cz) / n / L; a[i * 4] = 255 * Math.min(1, n / 9) * Math.min(1, Math.max(0, 1.95 - orilla * 3.9)); hay = true; }
+      let v = n > 1 ? Math.min(1, n / 9) * Math.min(1, Math.max(0, 1.95 - Math.hypot(cx, cy, cz) / n / L * 3.9)) : 0; n = cx = cy = cz = 0;
+      for (const q of claros) { const dx = q[0] - x, dy = q[1] - y, dz = q[2] - w, f = 1 - (dx * dx + dy * dy + dz * dz) / (R * R); if (f > 0) { n += f; cx += dx * f; cy += dy * f; cz += dz * f; } }
+      if (n > 3) v = Math.max(v, Math.min(1, n / 12) * Math.min(1, Math.max(0, (0.30 - Math.hypot(cx, cy, cz) / n / R) / 0.13)));      // un claro con pelo a todo su alrededor también se tapa
+      if (v) { a[i * 4] = 255 * v; hay = true; }
     }
     if (hay) { o.geometry.setAttribute('_casco', new THREE.BufferAttribute(a, 4, true)); o.material.userData.molde.casco = '#' + color.getHexString(); o.material.needsUpdate = true; }
   }
