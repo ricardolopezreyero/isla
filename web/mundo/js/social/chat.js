@@ -28,9 +28,11 @@ const reloj = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(
 export function cara(g, cls = '') { const e = el('i', 'pl-cara ' + cls); e.setAttribute('aria-hidden', 'true'); if (/^v\d{1,4}$/.test(g?.avatar || '')) e.style.backgroundImage = `url(${GENERADOR}mini/${g.avatar}.webp)`; return e; }
 const caras = l => { const e = el('span', 'pl-caras' + (l.length > 1 ? ' varias' : '')); for (const g of l.slice(0, 3)) e.append(cara(g)); if (l.length > 3) e.append(el('b', '', '+' + (l.length - 3))); return e; };
 export const nombres = l => { const n = l.map(g => g.nombre || '…'); return n.length > 4 ? `${n.slice(0, 3).join(', ')} y ${n.length - 3} más` : n.length > 1 ? `${n.slice(0, -1).join(', ')} y ${n.at(-1)}` : n[0] || ''; };
-const FALLOS = { red: 'Sin conexión.', 'sin-permiso': 'Ya no se puede escribir en esta plática.', lleno: 'Ya no cabe más en esta plática.', 'muchos-hoy': 'Ya mandaste muchas fotos y audios hoy. Mañana se puede otra vez.', despacio: 'Vas muy rápido. Espera un momento.', llave: 'No se pudo cerrar con llave. Intenta otra vez.' };
-const NO = { lejos: 'Acércate un poco más.', 'ahorita-no': 'Ahorita no quiere platicar.', despacio: 'Espera un momento.', red: 'Se fue la conexión.', lleno: 'Ya no cabe nadie más en esa plática.', 'no-esta': 'Ya no está por aquí.', 'ya-no': 'Ya se había contestado.', espera: 'Ya le preguntaste. Dale un momento.' };
+const FALLOS = { red: 'Sin conexión.', 'sin-permiso': 'Para escribirles, primero júntense a platicar.', bloqueado: 'Aquí ya no se puede escribir: hay alguien bloqueado.', lleno: 'Ya no caben más fotos ni audios. El texto sí.', 'tope-del-dia': 'Ya mandaste muchas fotos y audios hoy. Mañana se puede otra vez.', 'tu-espacio': 'Llenaste tu espacio de fotos y audios. Borra algunos y listo.', 'muy-grande': 'Es demasiado grande.', 'muy-seguido': 'Vas muy rápido. Espera un momento.', llave: 'No se pudo cerrar con llave. Intenta otra vez.' };
+const NO = { lejos: 'Acércate un poco más.', 'ahorita-no': 'Ahorita no se puede.', 'muy-seguido': 'Espera un momento.', muchos: 'Ya bloqueaste a mucha gente. Desbloquea a alguien primero.', red: 'Se fue la conexión.', lleno: 'Ya no cabe nadie más en esa plática.', 'no-esta': 'Ya no está por aquí.', 'ya-no': 'Ya se había contestado.', espera: 'Ya le preguntaste. Dale un momento.' };
 export const porque = err => NO[err?.motivo] || 'No se pudo. Intenta otra vez.';
+
+const claveMsg = m => m.de + m.cid;                                       // el número lo pone cada aparato: dos personas podrían traer el mismo
 
 export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} }) {
   const tactil = matchMedia('(pointer: coarse)').matches, raiz = el('div', 'platica'); let abierto = false, vista = null, sucio = 0, apagado = '', mandando = false, confirma = null, opciones = false, grabando = null, fotos = [], abiertos = new Set(), tTecla = 0, ultimaLista = '', pegado = true, tomado = null;
@@ -43,7 +45,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
   caja.rows = 1; caja.maxLength = 2000; caja.placeholder = tactil ? 'Escribe…' : 'Escribe…  (T)'; caja.setAttribute('aria-label', 'Tu mensaje'); caja.enterKeyHint = 'send';
   const bFoto = bot('', I.foto, 'Mandar fotos', () => archivo.click()), bMic = bot('', I.mic, 'Hablar: se manda tu voz y lo que dijiste', () => habla(true)), bManda = bot('pl-manda oculto', I.manda, 'Mandar', () => manda());
   barra.append(bFoto, caja, bMic, bManda, archivo); if (!puedeGrabar()) bMic.remove();
-  const voz = el('div', 'pl-voz oculto'), vozNivel = el('i', 'pl-nivel'), vozTxt = el('span'), vozT = el('time'); voz.append(bot('', I.equis, 'Cancelar', () => habla(false, true)), vozNivel, vozTxt, vozT, bot('pl-manda', I.manda, 'Mandar lo que dije', () => habla(false))); pie.append(escogidas, barra, voz);
+  const voz = el('div', 'pl-voz oculto'), vozNivel = el('i', 'pl-nivel'), vozTxt = el('span'), vozT = el('time'); voz.append(bot('', I.equis, 'Cancelar', () => habla(false, true)), vozNivel, vozTxt, vozT, bot('pl-manda', I.manda, 'Mandar lo que dije', () => habla(false))); const franja = el('div', 'pl-franja oculto'); pie.append(franja, escogidas, barra, voz);
 
   // El chat no le pasa sus teclas ni sus toques al mundo
   raiz.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { if (confirma) { confirma = null; pinta(); } else cierra(); } });
@@ -66,6 +68,14 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     escogidas.textContent = ''; escogidas.classList.toggle('oculto', !fotos.length);
     for (const f of fotos) { const q = el('div'), i = el('img'); i.src = f.ver; i.alt = 'Foto por mandar'; q.append(i, bot('', I.equis, 'Quitar esta foto', () => { URL.revokeObjectURL(f.ver); fotos = fotos.filter(x => x !== f); pintaFotos(); })); escogidas.append(q); } ajusta();
   }
+  /** Hay algo a medio escribir o a medio decir: entonces la ventana NO se cambia sola de plática, para que nada le llegue a quien no era. */
+  const aMedias = () => !!caja.value.trim() || fotos.length > 0 || !!grabando;
+  /** Si lo que se escribe aquí no es para quienes platican ahora mismo, se dice quién lo va a leer y se ofrece cambiar. */
+  function pintaFranja() {
+    const a = p.ahora, si = !!vista && !!a && a !== vista, f = si ? vista + '|' + a : ''; if (franja.dataset.f === f) return; franja.dataset.f = f; franja.textContent = ''; franja.classList.toggle('oculto', !si); if (!si) return;
+    const son = otros(vista), estan = otros(a), llegan = estan.filter(g => !vista.includes(g.id)), van = son.filter(g => !a.includes(g.id));
+    franja.append(el('span', '', `${llegan.length && !van.length ? `${nombres(llegan)} ${llegan.length > 1 ? 'se unieron' : 'se unió'}. ` : van.length && !llegan.length ? `${nombres(van)} ya no ${van.length > 1 ? 'están' : 'está'}. ` : ''}Lo que escribas aquí lo ${son.length > 1 ? 'leen' : 'lee sólo'} ${nombres(son)}.`), botTxt('oro', `Hablar con ${nombres(estan)}`, () => { abre(a); caja.focus(); }));
+  }
   function manda() {
     if (!vista) return; const texto = caja.value, van = fotos; if (!texto.trim() && !van.length) return;
     caja.value = ''; fotos = []; pintaFotos(); tTecla = 0; pegado = true; p.escribe(vista, false); for (const f of van) { URL.revokeObjectURL(f.ver); delete f.ver; } p.manda(vista, { texto, fotos: van });
@@ -73,13 +83,16 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
   /** Dictar: habla(true) empieza; habla(false) manda el audio con su texto; habla(false, true) lo tira. */
   async function habla(si, tira = false) {
     if (si) {
-      if (grabando || !puedeGrabar()) return; if (!vista) abre(p.ahora); if (!vista) return; const para = vista; fila.calla(); const turno = grabando = { para }; voz.classList.remove('oculto'); barra.classList.add('oculto'); vozTxt.textContent = 'Preparando el micrófono…'; vozT.textContent = '0:00';
+      if (grabando || !puedeGrabar()) return; if (!vista) abre(p.ahora); if (!vista) return; const para = vista; fila.calla(); const turno = grabando = { para, viva: para === p.ahora }; voz.classList.remove('oculto'); barra.classList.add('oculto'); vozTxt.textContent = 'Preparando el micrófono…'; vozT.textContent = '0:00';
       try { const g = await graba(q => { vozNivel.style.transform = `scale(${(0.5 + Math.min(1, q.nivel * 3) * 0.7).toFixed(2)})`; vozTxt.textContent = q.texto || 'Te escucho…'; vozT.textContent = reloj(q.dura); }, () => habla(false)); if (grabando !== turno) return g.cancela(); turno.g = g; if (turno.suelta) habla(false, turno.tira); }
       catch (err) { if (grabando === turno) quita(); dice(err.motivo === 'permiso' ? 'Para hablar, dale permiso al micrófono en tu navegador.' : 'No encontré un micrófono.'); }
       return;
     }
     const q = grabando; if (!q) return; if (!q.g) { q.suelta = true; q.tira = tira; return; } quita(); if (tira) return q.g.cancela();
-    const r = await q.g.para(); if (!r) return dice('Fue muy corto. Mantén y habla.'); pegado = true; p.manda(q.para, { texto: r.texto, audio: r.audio });
+    const r = await q.g.para(); if (!r) return dice('Fue muy corto. Mantén y habla.'); pegado = true;
+    // Si alguien llegó o se fue mientras hablabas, tu voz es sólo para quienes estuvieron todo el rato
+    let para = q.para; const a = p.ahora; if (q.viva && a && a !== para) { const quedan = para.split(',').filter(x => a.includes(x)); if (quedan.length > 1) para = claveDe(quedan); dice(`Tu audio fue sólo para ${nombres(otros(para))}: el grupo cambió mientras hablabas.`); }
+    p.manda(para, { texto: r.texto, audio: r.audio }); if (vista === q.para && para !== vista) abre(para); else pinta();
   }
   const quita = () => { grabando = null; voz.classList.add('oculto'); barra.classList.remove('oculto'); ajusta(); };
 
@@ -97,7 +110,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
   function pinta() { if (!sucio) sucio = setTimeout(() => { sucio = 0; try { ahora(); } catch (err) { console.error('[chat]', err); } }, 16); }
   function ahora() {
     const n = p.sin(); cuenta.textContent = n > 99 ? '99+' : n; cuenta.classList.toggle('oculto', !n); globito.setAttribute('aria-label', n ? `Abrir el chat, ${n} sin leer` : 'Abrir el chat'); globito.classList.toggle('platicando', !!p.corro);
-    pintaAvisos(); if (!abierto) return; panel.dataset.vista = vista ? 'platica' : 'lista'; pie.classList.toggle('oculto', !vista); vista ? pintaPlatica() : pintaLista();
+    pintaAvisos(); if (!abierto) return; panel.dataset.vista = vista ? 'platica' : 'lista'; pie.classList.toggle('oculto', !vista); pintaFranja(); vista ? pintaPlatica() : pintaLista();
   }
   const gente = id => p.gente.get(id) || { id, nombre: '…' }, otros = g => g.split(',').filter(x => x !== p.yo?.id).map(gente);
 
@@ -110,7 +123,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     for (const [k, q] of p.piden) pon('l' + k, q.de, `entró desde otro aparato y pide los mensajes que ya platicaron. Antes de decir que sí, pregúntale si de verdad es ${q.de.nombre}.`, () => p.devuelve(q, true).then(() => dice('Listo, ya los tiene.')).catch(e => dice(porque(e))), () => p.devuelve(q, false), 'Sí, dárselos');
     for (const [k, c] of vistos) if (!hay.has(k)) { c.remove(); vistos.delete(k); }
   }
-  function dice(texto, g = null) { const c = el('div', 'pl-aviso corto'); if (g) c.append(cara(g)); c.append(el('p', '', texto)); avisos.append(c); setTimeout(() => c.classList.add('va'), 4200); setTimeout(() => c.remove(), 4700); }
+  function dice(texto, g = null) { avisos.querySelector('.corto')?.remove(); const c = el('div', 'pl-aviso corto'); if (g) c.append(cara(g)); c.append(el('p', '', texto)); avisos.append(c); setTimeout(() => c.classList.add('va'), 4200); setTimeout(() => c.remove(), 4700); }
 
   // ── La lista: quién anda por aquí y con quién se ha platicado ──
   function pintaLista() {
@@ -119,7 +132,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     cabeza.textContent = ''; const t = el('div', 'pl-quien'); t.append(el('b', '', 'Pláticas'), el('span', '', p.viva ? `Eres ${p.yo.nombre}` : 'Conectando…')); cabeza.append(t, bOye(), bot('', I.baja, 'Minimizar el chat', cierra));
     const sube = cuerpo.scrollTop; cuerpo.textContent = ''; cuerpo.dataset.de = 'lista'; cuerpo.onscroll = null;
     const nota = txt => cuerpo.append(el('p', 'pl-nota', txt));
-    if (p.sombra) nota('Abriste la isla en otra ventana. El chat sigue allá.'); else if (apagado) nota(apagado === 'cerrada' ? 'El chat está apagado por ahora.' : 'Hoy no se pudo entrar al chat. Vuelve a cargar la página más tarde.');
+    if (p.sombra) nota('Abriste la isla en otra ventana. El chat sigue allá.'); else if (apagado) nota(apagado === 'vencida' ? 'Tu sesión se venció. Vuelve a iniciar sesión y tus pláticas regresan solas.' : 'Hoy no se pudo entrar al chat. Vuelve a cargar la página más tarde.');
     if (cerca.length) {
       cuerpo.append(el('h4', '', cerca.length === 1 ? 'Alguien anda por aquí' : `${cerca.length} personas por aquí`));
       for (const { v, g, d } of cerca) {
@@ -140,9 +153,9 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
   const puestos = new Map();                                               // clave → { e, firma }: sólo se rehace lo que cambió, para que nada parpadee ni se corte un audio
   function pintaPlatica() {
     if (!p.yo) return; const g = vista, con = otros(g), junto = p.ahora === g, h = p.hoja(g);
-    const firma = [g, con.map(x => x.nombre + x.avatar), junto, p.viva, gustos.lee('oye', true), p.bloqueados.length, opciones].join('|');
+    const firma = [g, con.map(x => x.nombre + x.avatar + p.aqui.has(x.id)), junto, p.viva, gustos.lee('oye', true), p.bloqueados.length, opciones].join('|');
     if (cabeza.dataset.f !== firma || cuerpo.dataset.de !== g) {
-      cabeza.dataset.f = firma; cabeza.textContent = ''; const t = el('div', 'pl-quien'); t.append(el('b', '', nombres(con)), el('span', '', !p.viva ? 'Sin conexión, volviendo…' : junto ? 'Platicando ahora' : 'Lo verá cuando entre'));
+      cabeza.dataset.f = firma; cabeza.textContent = ''; const t = el('div', 'pl-quien'); t.append(el('b', '', nombres(con)), el('span', '', !p.viva ? 'Sin conexión, volviendo…' : junto ? 'Platicando ahora' : con.some(x => p.aqui.has(x.id)) ? 'Anda por aquí' : 'Lo verá cuando entre'));
       cabeza.append(bot('', I.atras, 'Ver todas las pláticas', aLista), caras(con), t, bot('', I.galeria, 'Ver las fotos de esta plática', () => abreGaleria(g)), bot(opciones ? 'si' : '', I.mas, 'Más opciones', () => { opciones = !opciones; pinta(); }), bot('', I.baja, 'Minimizar el chat', cierra));
       if (opciones) {
         const o = el('div', 'pl-opciones'), oye = gustos.lee('oye', true); o.append(botTxt('', oye ? 'No oír los audios al llegar' : 'Oír los audios al llegar', () => { gustos.pon('oye', !oye); if (oye) fila.calla(); })); if (junto) o.append(botTxt('', 'Irme de la plática', () => { opciones = false; p.sal().catch(() => {}); }));
@@ -158,7 +171,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     const nota = t => { while (i < notas.length && notas[i].t <= t) { const a = notas[i++]; pon('n' + a.t + a.texto, '', () => el('p', 'pl-nota', a.texto)); antes = null; } };
     const msg = (m, extra) => {
       const d = new Date(m.creado).toDateString(); if (d !== dia) { dia = d; pon('d' + d, '', () => el('p', 'pl-dia', d === new Date().toDateString() ? 'Hoy' : new Date(m.creado).toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' }))); antes = null; }
-      const junta = antes && antes.de === m.de && m.creado - antes.creado < 4 * 6e4; antes = m; pon('m' + m.cid, [m.borrado, m.texto, m.saliendo, m.fallo, m.cerrado, m.roto, junta, confirma === m.id, tomado === m.cid, gente(m.de).nombre, extra, m.id > 1e15].join('|'), () => pintaMensaje(m, junta, extra)); };
+      const junta = antes && antes.de === m.de && m.creado - antes.creado < 4 * 6e4; antes = m; pon('m' + claveMsg(m), [m.borrado, m.texto, m.saliendo, m.fallo, m.cerrado, m.roto, junta, confirma === m.id, tomado === claveMsg(m), gente(m.de).nombre, extra, m.id > 1e15].join('|'), () => pintaMensaje(m, junta, extra)); };
     let vio = false;
     for (const r of p.renglones(g)) {
       if (r.tipo === 'doblez') { nota(r.lista[0].creado); const si = abiertos.has(r.clave), n = r.lista.length; pon('z' + r.clave, [n, si].join(), () => { const b = botTxt('pl-doblez', `${si ? 'Ocultar lo que platicaron' : `Con ${r.con.join(' y ')}`} · ${n} ${n === 1 ? 'mensaje' : 'mensajes'}`, () => { si ? abiertos.delete(r.clave) : abiertos.add(r.clave); pinta(); }); b.setAttribute('aria-expanded', si); return b; }); antes = null; if (si) { for (const m of r.lista) msg(m, 'con'); p.lee(claveDe(p.salas.get(r.sala).con)); } continue; }
@@ -167,7 +180,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     nota(Infinity); if (!vio && h.vista && !l.length) pon('vacia', '', () => el('p', 'pl-nota', `Aquí empieza su plática. Sólo la ${con.length > 1 ? 'pueden ver ustedes' : `ven tú y ${con[0]?.nombre}`}.`));
     const teclean = [...p.escriben].filter(([id, x]) => Date.now() - x.t < 6000 && g.includes(id) && (junto || p.salas.get(x.sala)?.con.length === con.length + 1)).map(([id]) => gente(id)); if (teclean.length) pon('teclea', teclean.map(x => x.id).join(), () => { const c = el('div', 'pl-m teclea'); c.append(cara(teclean[0])); const b = el('div', 'pl-globo'); b.append(el('b', '', nombres(teclean)), el('span', '', teclean.length > 1 ? 'están escribiendo' : 'está escribiendo')); const pts = el('i', 'pl-puntos'); pts.append(el('i'), el('i'), el('i')); b.append(pts); c.append(b); return c; });
     const van = new Set(l.map(x => x[0])); for (const [k, x] of puestos) if (!van.has(k)) { x.e.remove(); puestos.delete(k); }
-    let sitio = cuerpo.firstChild; for (const [k, f, haz] of l) { let x = puestos.get(k); if (!x || x.f !== f) { const e = haz(); if (x) { if (sitio === x.e) sitio = e; x.e.replaceWith(e); } puestos.set(k, x = { e, f }); } if (x.e === sitio) sitio = sitio.nextSibling; else cuerpo.insertBefore(x.e, sitio); }
+    let sitio = cuerpo.firstChild; for (const [k, f, haz] of l) { let x = puestos.get(k); if (!x || x.f !== f) { let e; try { e = haz(); } catch (err) { console.error('[chat]', err); e = el('p', 'pl-nota', 'Este mensaje no se pudo mostrar'); } if (x) { if (sitio === x.e) sitio = e; x.e.replaceWith(e); } puestos.set(k, x = { e, f }); } if (x.e === sitio) sitio = sitio.nextSibling; else cuerpo.insertBefore(x.e, sitio); }
     if (pegado) cuerpo.scrollTop = cuerpo.scrollHeight; else if (sube < 80 && cuerpo.scrollHeight > alto && h.vista) cuerpo.scrollTop = sube + cuerpo.scrollHeight - alto;       // al llegar lo de antes, lo que se estaba leyendo no brinca
     if (!document.hidden) p.lee(g);
   }
@@ -182,7 +195,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     else if (mio && !m.saliendo) {
       if (confirma === m.id) { pie.append(el('span', '', '¿Borrarlo para todos?'), botTxt('peligro', 'Sí, borrar', () => { confirma = null; p.borra(m).catch(e => dice(porque(e))); pinta(); }), botTxt('', 'No', () => { confirma = null; pinta(); })); c.classList.add('tomado'); }
       else pie.append(bot('pl-borra', I.borra, 'Borrar este comentario', () => { confirma = m.id; pinta(); }));
-      if (tomado === m.cid) c.classList.add('tomado'); b.onclick = e => { if (e.target.closest('button')) return; tomado = tomado === m.cid ? null : m.cid; pinta(); };
+      const k = claveMsg(m); if (tomado === k) c.classList.add('tomado'); b.onclick = e => { if (e.target.closest('button')) return; tomado = tomado === k ? null : k; pinta(); };
     }
     b.append(pie); c.append(b); return c;
   }
@@ -196,7 +209,7 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     if (n === 1) c.style.aspectRatio = String(Math.min(1.9, Math.max(0.7, m.fotos[0].w / m.fotos[0].h || 1.33))); return c;
   }
   function pintaAudio(m) {
-    const a = m.audio, k = m.cid, c = el('div', 'pl-audio'), o = el('span', 'pl-ondas'), t = el('time', '', reloj(Number(a.dura) || 0)), b = bot('', I.toca, 'Oír el audio', () => fila.toca(k, p.pieza(m, a)).catch(() => dice('Este audio no se pudo abrir.'))); c.dataset.audio = k;
+    const a = m.audio, k = claveMsg(m), c = el('div', 'pl-audio'), o = el('span', 'pl-ondas'), t = el('time', '', reloj(Number(a.dura) || 0)), b = bot('', I.toca, 'Oír el audio', () => fila.toca(k, p.pieza(m, a)).catch(() => dice('Este audio no se pudo abrir.'))); c.dataset.audio = k;
     for (const n of (Array.isArray(a.ondas) ? a.ondas : []).slice(0, 48)) { const i = el('i'); i.style.height = 12 + Math.min(9, Math.max(0, n | 0)) * 9 + '%'; o.append(i); } c.append(b, o, t); return c;
   }
   let tAudio = 0; const mueveAudio = () => { for (const c of cuerpo.querySelectorAll('.pl-audio')) { const si = c.dataset.audio === fila.clave, l = c.querySelectorAll('.pl-ondas i'), n = si ? fila.va * l.length : -1; c.firstChild.innerHTML = si && fila.sonando ? I.para : I.toca; l.forEach((x, i) => x.classList.toggle('ya', i < n)); } clearTimeout(tAudio); if (fila.sonando) tAudio = setTimeout(mueveAudio, 120); }; fila.alCambiar = mueveAudio;
@@ -224,16 +237,17 @@ export function creaChat({ p, mundo, dondeEsta = () => null, alPedir = () => {} 
     raiz, panel, visor, abre, cierra, dice, habla, pinta, get abierto() { return abierto; }, get vista() { return vista; }, get grabando() { return !!grabando; },
     /** El cerebro avisa que algo cambió. */
     cambio(que) {
-      if (que === 'cerrada') { apagado ||= 'cerrada'; }
+      if (que === 'cerrada' || que === 'vencida') { apagado = que; if (que === 'vencida') dice('Tu sesión se venció. Vuelve a iniciar sesión para seguir en el chat.'); } if (que === 'dentro') apagado = '';
+      if (que === 'otro') { vista = conAntes = null; caja.value = ''; fotos = []; pintaFotos(); visor.cierra(); puestos.clear(); vistos.forEach(c => c.remove()); vistos.clear(); cuerpo.dataset.de = ''; ultimaLista = ''; }
       if (que === 'respuesta') { const r = p.respuesta, g = gente(r.de?.id || r.de); dice(r.si ? `${g.nombre} dijo que sí` : `${g.nombre} dice que ahorita no`, g); }
       if (que === 'mensajes') visor.borrado();
       if (que === 'corro') {                                               // la ventana sigue a la reunión: de tres a dos, se queda en la plática de esos dos
-        const a = p.ahora; if (a !== conAntes) { const seguia = !conAntes || vista === conAntes || !vista; if (a && !abierto && !mundo.capas.charla?.abierta && !conAntes && !p.regresa) abre(a); else if (a && abierto && seguia) abre(a); else if (!abierto) vista = null; if (a && !p.hoja(a).vista) p.antes(a); conAntes = a; }
+        const a = p.ahora; if (abierto && aMedias() && vista !== a) conAntes = a; else if (a !== conAntes) { const seguia = !conAntes || vista === conAntes || !vista; if (a && !abierto && !mundo.capas.charla?.abierta && !conAntes && !p.regresa) abre(a); else if (a && abierto && seguia) abre(a); else if (!abierto) vista = null; if (a && !p.hoja(a).vista) p.antes(a); conAntes = a; }
       }
       pinta();
     },
     /** Llegó algo de otra persona: si trae voz y así lo pidió, suena (sólo de la plática de ahora). */
-    oye(m, grupo) { if (m.audio && gustos.lee('oye', true) && grupo === p.ahora && !grabando && !document.hidden) fila.junta(m.cid, () => p.pieza(m, m.audio)); },
+    oye(m, grupo) { if (m.audio && gustos.lee('oye', true) && grupo === p.ahora && !grabando && !document.hidden) fila.junta(claveMsg(m), () => p.pieza(m, m.audio)); },
     desmonta() { clearInterval(repite); clearTimeout(sucio); quitaGusto(); fila.calla(); raiz.remove(); document.body.classList.remove('con-platica'); },
   };
 }

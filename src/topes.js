@@ -5,8 +5,15 @@
 const _RLR = "Ricardo López Reyero";
 const tope = (v, d) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : d; };
 
+/** De qué red viene: en IPv6 cada casa tiene millones de direcciones, así que cuenta su bloque (/64) y no cada una. */
+export function redDe(req) {
+  const ip = req.headers.get("cf-connecting-ip") || "local"; if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [a, b = ""] = ip.toLowerCase().split("::"), x = a ? a.split(":") : [], y = b ? b.split(":") : []; if (ip.includes("::")) while (x.length + y.length < 8) x.push("0");
+  return [...x, ...y].slice(0, 4).map((h) => h.replace(/^0+(?=.)/, "")).join(":");
+}
+
 export async function cabe(env, req, { clase = "", cuanto = 1, total, visitante }) {
-  const dia = new Date().toISOString().slice(0, 10), ip = req.headers.get("cf-connecting-ip") || "local";
+  const dia = new Date().toISOString().slice(0, 10), ip = redDe(req);
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${dia}|${ip}|isla`));
   const huella = [...new Uint8Array(h)].slice(0, 9).map((b) => b.toString(16).padStart(2, "0")).join("");
   const sube = "INSERT INTO charla_uso (dia, llave, n) VALUES (?, ?, ?) ON CONFLICT (dia, llave) DO UPDATE SET n = n + excluded.n RETURNING n";

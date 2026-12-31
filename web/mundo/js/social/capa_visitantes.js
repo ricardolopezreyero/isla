@@ -66,6 +66,9 @@ export async function monta(mundo) {
     }
     marca();
   }
+  /** En el celular la ventana tapa media pantalla: el mundo se sube para que la cara de quien te habla quede a la vista. */
+  let sube = 0;
+  function acomodaVista() { const angosta = chat.abierto && innerWidth <= 640, q = angosta ? innerHeight - chat.panel.offsetTop : 0; piso = angosta ? chat.panel.offsetTop - 6 : 1e9; if (q === sube) return; sube = q; if (q) mundo.camara.setViewOffset(innerWidth, innerHeight, 0, q / 2, innerWidth, innerHeight); else mundo.camara.clearViewOffset(); }
   /** Con quién se platica: voltean a verte (si son pocos, de cuerpo entero). */
   function marca() { const pocos = p.con.length <= 3; for (const [id, x] of dentro) if (x.o) { const mio = p.con.includes(id); x.o.mira = mio; x.o.atento = mio && pocos; } }
   function habla(x, m) {
@@ -81,7 +84,7 @@ export async function monta(mundo) {
   const ver = new THREE.Vector3(); let tLento = 0, tAcomoda = 0, piso = 1e9; const cercanos = [];
   const api = {
     p, chat, llavero, vecino: null, dentro, pide, entra: () => p.entra(), nombre: miNombre,
-    desmonta() { p.cuelga(); for (const x of dentro.values()) if (x.o) gente()?.despide?.(x.o); chat.desmonta(); },
+    desmonta() { p.cuelga(); if (sube) mundo.camara.clearViewOffset(); for (const x of dentro.values()) if (x.o) gente()?.despide?.(x.o); chat.desmonta(); },
     actualiza(dt, t) {
       if (!p.viva) return; if (!mundo.viaje?.ocupado) avisa(t);
       if ((tAcomoda -= dt) < 0) { tAcomoda = 0.7; if (!gente()?.visita) { /* sin cuerpos: quedan los nombres */ } else for (const x of dentro.values()) if (!x.o) { acomoda(); break; } }
@@ -107,7 +110,7 @@ export async function monta(mundo) {
         if (si) { ver.applyMatrix4(cam.projectionMatrix); x.e.style.transform = `translate(-50%, -100%) translate(${((ver.x * 0.5 + 0.5) * innerWidth).toFixed(1)}px, ${Math.min(piso, Math.max(70, (-ver.y * 0.5 + 0.5) * innerHeight)).toFixed(1)}px)`; } if (si !== x.sale) { x.sale = si; x.e.style.visibility = si ? 'visible' : 'hidden'; }
         cercanos.push(x);
       }
-      if ((tLento -= dt) > 0) return; tLento = 0.2; piso = chat.abierto && innerWidth <= 640 ? chat.panel.offsetTop - 6 : 1e9; cercanos.sort(porCerca); let mejor = null, nm = 1e9; const sr = Math.sin(jugador.rumbo), cr = Math.cos(jugador.rumbo);
+      if ((tLento -= dt) > 0) return; tLento = 0.2; acomodaVista(); cercanos.sort(porCerca); let mejor = null, nm = 1e9; const sr = Math.sin(jugador.rumbo), cr = Math.cos(jugador.rumbo);
       for (let i = 0; i < cercanos.length; i++) {
         const x = cercanos[i], id = x.v.id; x.puesto = i < ROTULOS; const teclea = p.con.includes(id) && Date.now() - (p.escriben.get(id)?.t || 0) < 6000, txt = p.gente.get(id)?.nombre + '|' + (teclea ? 2 : x.v.corro ? 1 : 0) + (p.con.includes(id) ? 'm' : '');
         if (txt !== x.escrito) { x.escrito = txt; x.n.textContent = p.gente.get(id)?.nombre || ''; x.n.prepend(cara(p.gente.get(id))); x.n.classList.toggle('mio', p.con.includes(id)); if (x.v.corro || teclea) { const c = document.createElement('i'); c.className = 'pl-puntos' + (teclea ? ' va' : ''); c.append(document.createElement('i'), document.createElement('i'), document.createElement('i')); x.n.append(c); } }

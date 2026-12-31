@@ -4,14 +4,15 @@
 //   l.viva · l.sube(sala, bytes) → id · l.baja(sala, id) → bytes · l.cuelga()
 const _RLR = 'Ricardo López Reyero';
 /** Motivos por los que no tiene caso insistir. */
-const NI_MODO = new Set(['cerrada', 'pase', 'muchas-altas', 'faltan-datos']);
+const NI_MODO = new Set(['cerrada', 'muchas-altas', 'muchos-aparatos', 'faltan-datos']);
 
-export function creaLinea({ enchufa, api, saludo, oye, alCambiar = () => {} }) {
-  let ws = null, n = 0, vuelta = 0, reloj = 0, latido = 0, oido = 0, fin = false, ficha = ''; const esperan = new Map();
+export function creaLinea({ enchufa, api, saludo, oye, pase = () => '', alCambiar = () => {} }) {
+  let ws = null, n = 0, vuelta = 0, reloj = 0, latido = 0, oido = 0, fin = false, vencido = null, ficha = ''; const esperan = new Map();
   const l = {
     viva: false,
     async conecta() {
       clearTimeout(reloj); if (fin || ws) return;
+      if (vencido !== null) { if (pase() === vencido) { reloj = setTimeout(l.conecta, 3000); reloj.unref?.(); return; } vencido = null; vuelta = 0; }      // la sesión se venció: se espera a que vuelva a entrar (o a que salga de su cuenta)
       const mio = ws = enchufa(); oido = Date.now();
       mio.onmessage = e => {
         oido = Date.now(); if (e.data === 'pong') return; let m; try { m = JSON.parse(e.data); } catch { return; }
@@ -20,8 +21,9 @@ export function creaLinea({ enchufa, api, saludo, oye, alCambiar = () => {} }) {
       };
       mio.onclose = () => { if (ws === mio) caida(); }; mio.onerror = () => {};
       mio.onopen = async () => {
+        const con = pase();
         try { const r = await pide('hola', await saludo()); if (ws !== mio) return; ficha = r.ficha; vuelta = 0; l.viva = true; oye({ ...r, t: 'dentro' }); alCambiar(true); }
-        catch (err) { if (NI_MODO.has(err.motivo)) { fin = true; console.warn('[plaza] hoy no se entra:', err.motivo); alCambiar(false, err.motivo); } mio.close(); if (ws === mio) caida(); }
+        catch (err) { if (NI_MODO.has(err.motivo)) { fin = true; console.warn('[plaza] hoy no se entra:', err.motivo); alCambiar(false, err.motivo); } else if (err.motivo === 'pase') { vencido = con; alCambiar(false, 'pase'); } mio.close(); if (ws === mio) caida(); }
       };
       clearInterval(latido); latido = setInterval(() => { if (Date.now() - oido > 65000) { mio.close(); if (ws === mio) caida(); } else if (mio.readyState === 1) mio.send('ping'); }, 25000);
       latido.unref?.();

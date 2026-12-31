@@ -53,7 +53,7 @@ try {
   ana.cuelga(); await ya(300); const ana2 = await persona('Ana', 3, { l: ana.l }); await ana2.antes(AB);
   dice(ana2.yo.id === ana.yo.id && textos(ana2, AB).join() === 'secreto de Ana y Beto ñandú 🐚,yo también te cuento,ya se fue Caro', 'Ana regresa otro día: su historial con Beto está completo');
   dice(dobla(ana2, AB).length === 1 && dobla(ana2, AB)[0].con.join() === 'Caro' && dobla(ana2, AB)[0].lista.length === 2, 'y lo que platicaron con Caro sale doblado en un renglón: «Con Caro · 2 mensajes»');
-  await beto.antes(AB); beto.lee(AB); await ana2.sal().catch(() => {}); await hasta(() => !beto.corro); dice(await junta(ana2, beto) === 'junto', 'ya se conocen: se le habla directo, sin volver a pedir permiso');
+  await beto.antes(AB); beto.lee(AB); await ana2.sal().catch(() => {}); await hasta(() => !beto.corro); const directo = await junta(ana2, beto).catch(e => e.motivo); dice(directo === 'junto', (directo === 'junto' ? '' : directo + ': ') + 'ya se conocen: se le habla directo, sin volver a pedir permiso');
 
   // ── Fotos y audio ──
   const foto = crypto.getRandomValues(new Uint8Array(60000)), son = crypto.getRandomValues(new Uint8Array(30000));

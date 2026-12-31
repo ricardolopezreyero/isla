@@ -36,11 +36,12 @@ export function visitantes(base) {
     return { invitado: K.azar(32), codigo, actual: a, privadas: new Map([[a.kid, a.privada]]), async agrega(k, u, p) { this.privadas.set(k, p); }, conoce: async () => c, guardaConoce(x) { c = x; } };
   }
   let nip = 0;
+  const enchufe = (ip = `10.1.${nip >> 8}.${nip++ & 255}`, origen = base.replace('127.0.0.1', 'localhost')) => new WebSocket(base.replace('http', 'ws') + '/api/plaza', { headers: { origin: origen, 'cf-connecting-ip': ip } });
   async function persona(nombre, x, { l, conPase, origen = base.replace('127.0.0.1', 'localhost'), espera = true, avatar = 'v60' } = {}) {
     l ||= await llavero(); const oidos = [], ip = `10.0.${nip >> 8}.${nip++ & 255}`, donde = Array.isArray(x) ? x : [x, 2, 0, 0, 0, 0];
-    const p = creaPlatica({ enchufa: () => new WebSocket(base.replace('http', 'ws') + '/api/plaza', { headers: { origin: origen, 'cf-connecting-ip': ip } }), api: (r, o = {}) => fetch(base + r, { ...o, headers: { ...o.headers, origin: origen } }), llavero: l, nombre: () => nombre, avatar: () => avatar, pase: () => conPase || '', pos: () => donde, alOir: (m, g) => oidos.push([m.texto, g]) });
+    const p = creaPlatica({ enchufa: () => enchufe(ip, origen), api: (r, o = {}) => fetch(base + r, { ...o, ...(o.body instanceof ReadableStream ? { duplex: 'half' } : {}), headers: { ...o.headers, origin: origen } }), llavero: l, nombre: () => nombre, avatar: () => avatar, pase: () => (typeof conPase === 'function' ? conPase() : conPase) || '', pos: () => donde, alOir: (m, g) => oidos.push([m.texto, g]) });
     if (process.env.VERBOSO) { const d = p.linea.pide; p.linea.pide = (t, m) => d(t, m).catch(e => { console.log('  ·', nombre, t, e.motivo); throw e; }); }
     p.l = l; p.donde = donde; p.oidos = oidos; p.va = nx => { donde[0] = nx; p.mueve(donde); }; p.entra(); if (espera) { await Promise.race([p.ya, new Promise(r => setTimeout(r, 8000))]); await p.respalda(); } return p;
   }
-  return { llavero, persona };
+  return { llavero, persona, enchufe };
 }
