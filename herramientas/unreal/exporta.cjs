@@ -84,7 +84,7 @@ async function exporta(id, W, H, puerto) {
   const total = partes.reduce((s, x) => s + x.byteLength, 0); let va = 0; while (partes.length) { let b = 0, k = 0; while (k < partes.length && (k === 0 || b < 3e7)) b += partes[k++].byteLength; await sube('mallas.bin', new Blob(partes.splice(0, k)), va++); }
 
   // ── Los planos sin luz. Lo transparente (vidrio, agua, velos) y el cielo no salen: Unreal los hace aparte
-  const quita = m => m.type === 'ShaderMaterial' || m.type === 'RawShaderMaterial' || m.isShaderMaterial || /^(vidrio(?!_oscuro|_yate)|cristal|agua_|velo|gasa|halo_|sombra_suave|bebidas_claro|utileria_vidrio|luz_degradada)/.test(m.name || ''), fuera = [];
+  const quita = m => m.type === 'ShaderMaterial' || m.type === 'RawShaderMaterial' || m.isShaderMaterial || /^(vidrio(?!_oscuro|_yate)|cristal|agua_|velo|gasa|halo_|sombra_suave|bebidas_claro|utileria_vidrio|luz_degradada|luz_submarina)/.test(m.name || ''), fuera = [];
   raiz.traverse(o => { for (const m of [o.material].flat()) if (m && m.visible && quita(m)) { m.visible = false; fuera.push(m); } });
   const fondo = raiz.background, esc = mundo.escena || raiz, bruma = raiz.fog; raiz.background = null; const cc = new T.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setClearColor(0, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
@@ -94,7 +94,7 @@ async function exporta(id, W, H, puerto) {
   // ── El mar sin reflejo, y la vista completa como guía (con su luz, sin revelar)
   const rm = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType }); pon(-1); r.setRenderTarget(rm); r.clear(); r.render(raiz, c); await lee('mar.half', rm); pon(-2); r.setRenderTarget(rm); r.clear(); r.render(raiz, c); await lee('olas.half', rm); pon(0); r.setRenderTarget(rm); r.clear(); r.render(raiz, c); await lee('guia.half', rm); rm.dispose();
   // ── Las flamas solas, sobre negro y tapadas por lo que tienen enfrente: se suman al revelar
-  const callados = [], idos = []; raiz.traverse(o => { if (!o.material || !o.visible) return; const fuego = /fogata|flama/i.test(o.name) || [o.material].flat().some(m => /luz_fuego/.test(m?.name || '')); for (const m of [o.material].flat()) if (m && !fuego && m.visible) { if (m.transparent || m.isShaderMaterial) { m.visible = false; idos.push(m); } else if (m.colorWrite) { m.colorWrite = false; callados.push(m); } } });
+  const callados = [], idos = []; raiz.traverse(o => { if (!o.material || !o.visible) return; const fuego = /fogata|flama/i.test(o.name || o.parent?.name) || [o.material].flat().some(m => /luz_fuego/.test(m?.name || '')); for (const m of [o.material].flat()) if (m && !fuego && m.visible) { if (m.transparent || m.isShaderMaterial) { m.visible = false; idos.push(m); } else if (m.colorWrite) { m.colorWrite = false; callados.push(m); } } });
   raiz.background = null; r.setClearColor(0, 0); const rf = new T.WebGLRenderTarget(W, H, { type: T.HalfFloatType }); r.setRenderTarget(rf); r.clear(); r.render(raiz, c); await lee('fuego.half', rf); rf.dispose(); callados.forEach(m => { m.colorWrite = true; }); idos.forEach(m => { m.visible = true; }); raiz.background = fondo; r.setClearColor(cc, ca);
   // ── Los recortes de hojas y pelo
   const q = new T.Mesh(new T.PlaneGeometry(2, 2)), es = new T.Scene(), co = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), rec = []; es.add(q); q.frustumCulled = false;

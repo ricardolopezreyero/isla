@@ -8,12 +8,14 @@ F = json.load(open(D + 'foto.json')); W, H = F['W'], F['H']; mats = [dict(dict(n
 lee = lambda n, k: np.nan_to_num(np.fromfile(D + n + '.half', np.float16).reshape(H * k, W * k, 4)[::-1], nan=0, posinf=6e4, neginf=0)
 def exr(n, a): OpenEXR.File({'compression': OpenEXR.NO_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGBA': np.ascontiguousarray(a.astype(np.float16))}).write(O + n + '.exr')
 C, N, B, L = (lee(n, 2) for n in ('color', 'relieve', 'brillo', 'luz'))
-zlog = B[..., 2].copy(); met = B[..., 1].copy(); N[..., 3] = B[..., 0]; C[..., 3] = met; L[..., 3] = zlog; exr('color', C); exr('relieve', N); exr('luz', L);  exr('olas', lee('olas', 1))
+zlog = B[..., 2].copy(); met = B[..., 1].copy(); N[..., 3] = B[..., 0]; C[..., 3] = met; L[..., 3] = zlog; exr('color', C); exr('relieve', N); exr('luz', L)
+BUZO = F['pos'][1] < 0 and (F['bruma']['dens'] or 0) > .01           # retrato bajo el agua
 
 VID = re.compile(r'^(vidrio(_corre|_baranda|_interior|_color)?|cristal|bebidas_claro|utileria_vidrio)$')
 def clase(i, n):
     m = mats[i]; k = m['n']
     if n == 'Mar': return 'mar'
+    if BUZO: return 'coral' if not m['corte'] and (not m['tr'] or n == 'Fondo marino') and 'Sky' not in k and re.match(r'^(arrecife|peces|Fondo|Terreno|rocas)', n) else None      # abajo del agua cada cosa trae su propio programa: su color sale de la vista completa
     if 'Shader' in m['t'] or k == 'SkyShader': return None
     if k.startswith('agua_'): return 'agua'
     if VID.match(k): return 'vidrio'
@@ -51,7 +53,9 @@ def limpia_mar():
         k = 4; m = cv2.dilate(q, np.ones((13, 13), np.uint8)); w, h = W // k, H // k; b = cv2.resize(A[..., :3], (w, h), interpolation=cv2.INTER_AREA); n = 1 - cv2.dilate(cv2.resize(m, (w, h), interpolation=cv2.INTER_AREA), np.ones((3, 3), np.uint8)).astype(np.float32).clip(0, 1); s, t = b * n[..., None], n.copy()
         for g in (3, 9, 27, 80): f, e = cv2.GaussianBlur(b * n[..., None], (0, 0), g), cv2.GaussianBlur(n, (0, 0), g); x = np.clip((e - .02) / .1, 0, 1) * (t < .5); s = np.where((x > 0)[..., None], f / np.maximum(e, 1e-4)[..., None], s); t = np.maximum(t, (x > 0).astype(np.float32))
         r = cv2.resize(s, (W, H), interpolation=cv2.INTER_LINEAR); v = cv2.GaussianBlur((m > 0).astype(np.float32), (0, 0), 3)[..., None]; v = np.maximum(v, (m > 0)[..., None]); g = cv2.erode(q, np.ones((3, 3), np.uint8)).astype(np.float32) / 255; g = cv2.resize(cv2.GaussianBlur(cv2.resize(g, (w, h), interpolation=cv2.INTER_AREA), (0, 0), 12), (W, H)); A[..., :3] = A[..., :3] * (1 - v) + r * v + g[..., None] ** 1.5 * luz * .5
-    exr('mar', A)
+        Z = lee('olas', 1).astype(np.float32); Z[..., :3] = Z[..., :3] * (1 - v) + np.array([0, 1, 0], np.float32) * v; exr('olas', Z)
+    else: exr('olas', lee('olas', 1))
+    exr('mar', lee('guia', 1) if BUZO else A)
 limpia_mar()
 por = {}
 for it, k, _, m in cosas:
@@ -76,5 +80,5 @@ for k, c in clases.items():
     j = json.dumps(g).encode(); j += b' ' * (-len(j) % 4)
     with open(O + k + '.glb', 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + int(off[-1])) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', int(off[-1]), 0x004E4942)); [f.write(x) for x in p]
 for i, (w, h) in enumerate(F['recortes']): a = np.fromfile(D + f'recorte_{i}.rgba', np.uint8).reshape(h, w, 4)[..., 3]; cv2.imwrite(O + f'recorte_{i}.png', np.dstack([a, a, a]))
-S = {k: F[k] for k in ('id', 'W', 'H', 'fov', 'aspecto', 'der', 'arr', 'ade', 'pos', 'hora', 'noche', 'luces', 'sol', 'horizonte', 'cenit', 'hemi', 'focos')}; S.update(clases=total, tan=[float(tx), float(ty)])
+S = {k: F[k] for k in ('id', 'W', 'H', 'fov', 'aspecto', 'der', 'arr', 'ade', 'pos', 'hora', 'noche', 'luces', 'sol', 'horizonte', 'cenit', 'hemi', 'focos')}; S.update(buzo=[*F['bruma']['color'], F['bruma']['dens'], float(.55 / np.percentile(lee('guia', 1)[H // 2:, :, :3].astype(np.float32) @ np.array([.2126, .7152, .0722], np.float32), 90))] if BUZO else None, clases=total, tan=[float(tx), float(ty)])
 json.dump(S, open(O + 'casi.json', 'w')); print(F['id'], sorted({(it['n'], mats[it['m']]['n']) for it, k, _, _ in cosas if not mats[it['m']]['n']}), total, 'fuera:', fuera, 'focos', len(F['focos']))

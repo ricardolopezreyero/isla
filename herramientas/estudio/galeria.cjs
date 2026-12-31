@@ -93,7 +93,8 @@ async function enLaIsla(lista) {
     if (UNREAL) {
       await pagina.evaluate(async () => { pinta(true); for (let i = 0; i < 30; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, 25)); } });
       await pagina.context().unrouteAll({ behavior: 'wait' });      // son cientos de megas: que no pasen por el intermediario de las pruebas
-      console.log(f.id, await pagina.evaluate(`(${UNREAL.exporta})(${JSON.stringify(f.id)}, ${W}, ${H}, ${buzon.address().port})`), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); await delAvatar(pagina.context()); continue; }
+      await pagina.evaluate(async ([W, H]) => { mundo.renderer.setSize(W, H, false); mundo.camara.aspect = W / H; mundo.camara.updateProjectionMatrix(); for (let i = 0; i < 2; i++) { mundo.paso(1 / 30); await new Promise(r => setTimeout(r, 0)); } }, [W, H]);      // las estrellas y los destellos se miden en puntos de pantalla: a tamaño de verdad
+      console.log(f.id, await pagina.evaluate(`(${UNREAL.exporta})(${JSON.stringify(f.id)}, ${W}, ${H}, ${buzon.address().port})`), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); await delAvatar(pagina.context()); await pagina.evaluate(() => mundo.renderer.setSize(256, 144, false)); continue; }
     const luz = f.modelo && await pagina.evaluate(luzDeAqui);
     const s = await pagina.evaluate(async ([W, H, n, lente, foco, exacta]) => {
       const r = mundo.renderer, w = innerWidth, h = innerHeight, c = mundo.camara, T = mundo.THREE || await import('three'); pinta(true); c.aspect = W / H; c.updateProjectionMatrix();

@@ -9,7 +9,7 @@ lum = lambda c: c @ np.array([.2126, .7152, .0722], np.float32)
 z = np.nan_to_num(np.fromfile(D + 'brillo.half', np.float16).reshape(F['H'] * 2, F['W'] * 2, 4)[::-1][..., 2].astype(np.float32)); z = cv2.resize(z, (W, H), interpolation=cv2.INTER_AREA); g = np.nan_to_num(np.fromfile(D + 'guia.half', np.float16).reshape(F['H'], F['W'], 4)[::-1][..., :3].astype(np.float32), posinf=100)
 b = F['bruma']
 if lum(np.array(F['horizonte'], np.float32)) < .12: v = np.nan_to_num(np.fromfile(D + 'brillo.half', np.float16).reshape(F['H'] * 2, F['W'] * 2, 4)[::-1][..., 2].astype(np.float32)); v = cv2.resize((v < 3).astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)[..., None]; a = a * (1 - v) + cv2.resize(g, (W, H), interpolation=cv2.INTER_AREA) * v      # de noche, el cielo es el de la isla: sus estrellas y su Vía Láctea
-if b['color'] and b['dens']: d = np.where(z > 4, 2 ** (z - 12), 0); a = a + (np.array(b['color'], np.float32) - a) * (1 - np.exp(-(b['dens'] * d) ** 2))[..., None]
+if b['color'] and b['dens'] and not (F['pos'][1] < 0 and b['dens'] > .01): d = np.where(z > 4, 2 ** (z - 12), 0); a = a + (np.array(b['color'], np.float32) - a) * (1 - np.exp(-(b['dens'] * d) ** 2))[..., None]
 fu = D + 'fuego.half'
 if os.path.exists(fu): a = a + np.clip(cv2.resize(np.nan_to_num(np.fromfile(fu, np.float16).reshape(F['H'], F['W'], 4)[::-1][..., :3].astype(np.float32), posinf=30), (W, H), interpolation=cv2.INTER_AREA), 0, 30)
 tono = lambda im: np.exp(np.log(np.clip(cv2.resize(im, (120, 68), interpolation=cv2.INTER_AREA), 1e-3, 3)).reshape(-1, 3).mean(0)); q = tono(g) / tono(a); q = (q / lum(q)) ** .55; a = a * np.clip(q, .6, 1.6).astype(np.float32)   # el mismo ambiente de color que la foto de la isla

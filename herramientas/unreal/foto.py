@@ -19,7 +19,11 @@ if (z > 0.01 && all(uv > 0.0005) && all(uv < 0.9995)) {
   for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++) { int2 p = clamp(c + int2(i, j), 0, int2(w, h) - 1); float a = abs(TL.Load(int3(p, 0)).a - q) + 0.0012 * (abs(i) + abs(j)); if (a < e) { e = a; m = p; } }
   if (e < 0.035) { float4 C = TC.Load(int3(m, 0)), N = TN.Load(int3(m, 0)); col = saturate(C.rgb); Metal = saturate(C.a); Rugoso = clamp(N.a, 0.03, 1.0); Brilla = min(TL.Load(int3(m, 0)).rgb, 60.0); float3 n = float3(N.x, N.z, N.y); if (dot(n, n) > 0.2) Normal = normalize(n); Ve = 1; }
 }
-Normal *= Lado; return col;'''
+Normal *= Cara > 0.5 ? 1.0 : Lado; return col;'''
+HLSL_CORAL = '''
+float3 d = float3(P.x, P.z, P.y) * 0.01; float z = dot(d, Ade.xyz); float2 t = float2(dot(d, Der.xyz) / (z * Tan.x), dot(d, Arr.xyz) / (z * Tan.y)); float2 uv = float2(0.5 + 0.5 * t.x, 0.5 - 0.5 * t.y); float q = exp(-pow(Bruma.a * max(z, 0), 2)); float3 col = float3(0.3, 0.3, 0.25);
+if (z > 0.01 && all(uv > 0.0) && all(uv < 1.0)) { uint w, h; TM.GetDimensions(w, h); col = max(TM.Load(int3(clamp(int2(uv * float2(w, h)), 0, int2(w, h) - 1), 0)).rgb - Bruma.rgb * (1 - q), 0) / max(q, 0.08) * Claro; }
+Brilla = Bruma.rgb * (1 - q); Normal = VN * Lado; return saturate(col) * q;'''
 HLSL_AGUA = '''
 float3 d = float3(P.x, P.z, P.y) * 0.01; float z = dot(d, Ade.xyz); float2 t = float2(dot(d, Der.xyz) / (z * Tan.x), dot(d, Arr.xyz) / (z * Tan.y)); float2 uv = float2(0.5 + 0.5 * t.x, 0.5 - 0.5 * t.y);
 Normal = float3(0, 0, 1); Rugoso = 0.09; float3 col = Hondo.rgb; float2 r = (d.xz + Ojo.xz); 
@@ -57,22 +61,29 @@ def materiales():
     donde = {'P': (unreal.MaterialExpressionWorldPosition, {}, ''), 'Lado': (unreal.MaterialExpressionTwoSidedSign, {}, ''), 'Der': vec('Der'), 'Arr': vec('Arr'), 'Ade': vec('Ade'), 'Tan': vec('Tan')}; hechos = {}
     for n in ('M_Solido', 'M_Hoja'):
         hoja = n == 'M_Hoja'; m = material(n, tangent_space_normal=False, **(dict(blend_mode=unreal.BlendMode.BLEND_MASKED, shading_model=unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE, opacity_mask_clip_value=.5) if hoja else {}))
-        c = propio(m, HLSL_PROY, dict(donde, VN=(unreal.MaterialExpressionVertexNormalWS, {}, ''), VC=(unreal.MaterialExpressionVertexColor, {}, ''), VA=(unreal.MaterialExpressionVertexColor, {}, 'A'), TC=tex('TC'), TN=tex('TN'), TL=tex('TL')), [('Normal', F3), ('Rugoso', F1), ('Metal', F1), ('Brilla', F3), ('Ve', F1)])
+        c = propio(m, HLSL_PROY, dict(donde, Cara=esc('Cara'), VN=(unreal.MaterialExpressionVertexNormalWS, {}, ''), VC=(unreal.MaterialExpressionVertexColor, {}, ''), VA=(unreal.MaterialExpressionVertexColor, {}, 'A'), TC=tex('TC'), TN=tex('TN'), TL=tex('TL')), [('Normal', F3), ('Rugoso', F1), ('Metal', F1), ('Brilla', F3), ('Ve', F1)])
         for s, p in (('return', MP.MP_BASE_COLOR), ('Normal', MP.MP_NORMAL), ('Rugoso', MP.MP_ROUGHNESS), ('Metal', MP.MP_METALLIC), ('Brilla', MP.MP_EMISSIVE_COLOR)): liga(m, c, s, p)
         if hoja:
             u = nodo(m, unreal.MaterialExpressionTextureCoordinate, -1000, 1400); ts = []
             a = propio(m, 'if (UV.x < -5 || Entera > 0.5) return 1; return UV.y > 1.0 && Dos > 0.5 ? T2.SampleLevel(T2Sampler, float2(UV.x, UV.y - 1.0), 0).r : T1.SampleLevel(T1Sampler, UV, 0).r;', {'UV': (unreal.MaterialExpressionTextureCoordinate, {}, ''), 'T1': tex('T1'), 'T2': tex('T2'), 'Dos': esc('Dos'), 'Entera': esc('Entera')}, [], F1); liga(m, a, '', MP.MP_OPACITY_MASK)
             s = propio(m, 'return saturate(C * float3(1.05, 1.15, 0.55)) * Pasa;', {'C': (unreal.MaterialExpressionConstant3Vector, {}, ''), 'Pasa': esc('Pasa', .9)}, []); ME.connect_material_expressions(c, 'return', s, 'C'); liga(m, s, '', MP.MP_SUBSURFACE_COLOR)
         hechos[n] = m
+    m = material('M_Coral', tangent_space_normal=False); c = propio(m, HLSL_CORAL, dict(donde, Bruma=vec('Bruma'), Claro=esc('Claro', 1.), TM=tex('TM'), VN=(unreal.MaterialExpressionVertexNormalWS, {}, '')), [('Normal', F3), ('Brilla', F3)])
+    for s, p in (('return', MP.MP_BASE_COLOR), ('Normal', MP.MP_NORMAL), ('Brilla', MP.MP_EMISSIVE_COLOR)): liga(m, c, s, p)
+    liga(m, nodo(m, unreal.MaterialExpressionConstant, -400, 600, r=.8), '', MP.MP_ROUGHNESS); hechos['M_Coral'] = m
     m = material('M_Agua', tangent_space_normal=False); c = propio(m, HLSL_AGUA, dict(donde, Ojo=vec('Ojo'), Hondo=vec('Hondo', (.01, .07, .1, 0)), Mar=esc('Mar', 1.), TM=tex('TM'), TO=tex('TO')), [('Normal', F3), ('Rugoso', F1)])
     for s, p in (('return', MP.MP_EMISSIVE_COLOR), ('Normal', MP.MP_NORMAL), ('Rugoso', MP.MP_ROUGHNESS)): liga(m, c, s, p)
     k = nodo(m, unreal.MaterialExpressionConstant3Vector, -400, 500); liga(m, k, '', MP.MP_BASE_COLOR); k = nodo(m, unreal.MaterialExpressionConstant, -400, 600, r=.255); liga(m, k, '', MP.MP_SPECULAR); hechos['M_Agua'] = m
-    for n, op, rug, esp, pasa in (('M_Vidrio', .0, .02, .5, (.94, .965, .96)), ('M_Velo', .42, .9, .2, (.95, .94, .92))):
+    for n, op, rug, esp, pasa in (('M_Vidrio', .0, .02, .5, (.988, .994, .992)), ('M_Velo', .42, .9, .2, (.95, .94, .92))):
         m = material(n, blend_mode=unreal.BlendMode.BLEND_TRANSLUCENT, shading_model=unreal.MaterialShadingModel.MSM_THIN_TRANSLUCENT, translucency_lighting_mode=unreal.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
         for v, p in ((op, MP.MP_OPACITY), (rug, MP.MP_ROUGHNESS), (esp, MP.MP_SPECULAR)): liga(m, nodo(m, unreal.MaterialExpressionConstant, -400, int(v * 1000), r=v), '', p)
         liga(m, nodo(m, unreal.MaterialExpressionConstant3Vector, -400, -300, constant=unreal.LinearColor(.9, .89, .86) if op else unreal.LinearColor(0, 0, 0)), '', MP.MP_BASE_COLOR)
         t = nodo(m, unreal.MaterialExpressionThinTranslucentMaterialOutput, 0, 400); q = nodo(m, unreal.MaterialExpressionConstant3Vector, -300, 400, constant=unreal.LinearColor(*pasa)); [None if ME.connect_material_expressions(q, '', t, e) else dice('VIDRIO', e) for e in ('TransmittanceColor',)]; dice(n, [str(x) for x in ME.get_material_expression_input_names(t)]); hechos[n] = m
-    m = material('M_Cielo', shading_model=unreal.MaterialShadingModel.MSM_UNLIT); c = propio(m, HLSL_CIELO, {'P': (unreal.MaterialExpressionWorldPosition, {}, ''), 'T': tex('T'), 'Giro': esc('Giro'), 'Fuerza': vec('Fuerza', (1, 1, 1, 1)), 'Arriba': vec('Arriba', (1, 1, 1, 1)), 'Viva': esc('Viva', 1.)}, []); liga(m, c, '', MP.MP_EMISSIVE_COLOR); hechos['M_Cielo'] = m
+    m = material('M_Cielo', shading_model=unreal.MaterialShadingModel.MSM_UNLIT); c = propio(m, HLSL_CIELO, {'P': (unreal.MaterialExpressionWorldPosition, {}, ''), 'T': tex('T'), 'Giro': esc('Giro'), 'Fuerza': vec('Fuerza', (1, 1, 1, 1)), 'Arriba': vec('Arriba', (1, 1, 1, 1)), 'Viva': esc('Viva', 1.)}, [])
+    v, x = (nodo(m, unreal.MaterialExpressionVectorParameter, -900, 900 + 200 * i, parameter_name=n, default_value=unreal.LinearColor(0, 0, 0, 0)) for i, n in enumerate(('Tapa', 'Tapado'))); l = nodo(m, unreal.MaterialExpressionLinearInterpolate, -200, 600); w = nodo(m, unreal.MaterialExpressionPathTracingRayTypeSwitch, 0, 300)      # lo que ve la cámara puede ser otra cosa que lo que alumbra
+    for a, s, b, e in ((c, '', l, 'A'), (v, '', l, 'B'), (x, 'R', l, 'Alpha'), (l, '', w, 'Main'), (c, '', w, 'Shadow'), (c, '', w, 'IndirectDiffuse'), (c, '', w, 'IndirectSpecular'), (c, '', w, 'IndirectVolume')):
+        if not ME.connect_material_expressions(a, s, b, e): dice('CIELO NO CONECTA', e, [str(n) for n in ME.get_material_expression_input_names(b)])
+    liga(m, w, '', MP.MP_EMISSIVE_COLOR); hechos['M_Cielo'] = m
     for m in hechos.values(): ME.recompile_material(m); EAL.save_loaded_asset(m)
 
 # ── Traer cosas ──
@@ -134,11 +145,12 @@ def orden(S, d):
         if not q: continue
         if k == 'solido': m = inst('MI_' + k, 'M_Solido', **P3)
         elif k in ('mar', 'agua'): m = inst('MI_' + k, 'M_Agua', TM=T['TM'], TO=T['TO'], Mar=1. if k == 'mar' else 0.)
-        elif k == 'pasto': m = inst('MI_' + k, 'M_Hoja', **P3, Entera=1., Pasa=1.)
+        elif k == 'pasto': m = inst('MI_' + k, 'M_Hoja', **P3, Entera=1., Pasa=1., Cara=float(S.get('cara', 0)))
+        elif k == 'coral': m = inst('MI_' + k, 'M_Coral', TM=T['TM'], Bruma=unreal.LinearColor(*S['buzo'][:4]), Claro=S['buzo'][4])
         elif k == 'vidrio': m = unreal.load_asset('/Game/Base/M_Vidrio')
         elif k == 'velo': m = unreal.load_asset('/Game/Base/M_Velo')
         else: _, a, b = k.split('_'); m = inst('MI_' + k, 'M_Hoja', **P3, T1=imagen(f'{G}/recorte_{a}'), T2=imagen(f'{G}/recorte_{a if b == "x" else b}'), Dos=0. if b == 'x' else 1.)
-        o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(q); c.set_material(0, m); o.set_actor_label(k); c.set_editor_property('cast_shadow', k not in ('mar', 'agua')); b = q.get_bounding_box(); hechas.append((k, [round(x / 100) for x in (b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z)]))
+        o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(q); c.set_material(0, m); o.set_actor_label(k); c.set_editor_property('cast_shadow', k not in ('mar', 'agua') and not (k == 'pasto' and S.get('sinsombra'))); b = q.get_bounding_box(); hechas.append((k, [round(x / 100) for x in (b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z)]))
     dice(S['id'], hechas)
     # sol o luna, en la dirección exacta de la isla
     s = S['sol']; u = AS().spawn_actor_from_class(unreal.DirectionalLight, V3()); u.set_actor_rotation(unreal.MathLibrary.make_rot_from_x(con(s['dir'], -1)), False); c = u.light_component; mx = max(max(s['color']), 1e-6); c.set_mobility(unreal.ComponentMobility.MOVABLE); c.set_intensity(mx); c.set_light_color(unreal.LinearColor(*[x / mx for x in s['color']], 1), True); c.set_editor_property('light_source_angle', .6)
@@ -149,7 +161,7 @@ def orden(S, d):
     if not EAL.does_asset_exist(r): trae([f'{B}cielos/{n}.exr'], '/Game/Base'); imagen(r, compression_settings=unreal.TextureCompressionSettings.TC_HDR, filter=unreal.TextureFilter.TF_NEAREST)
     fi = json.load(open(B + 'cielos/cielos.json'))[n]                       # la fotografía pone las nubes y los matices; el color del horizonte y de arriba es el de la isla a esa hora
     def tinte(quiere, tiene, k=1. if oscuro else .8): a, b = max(lum(quiere), 1e-5), max(lum(tiene), 1e-6); g = a / b * (4. if oscuro else 1.); return unreal.LinearColor(*[g * max(.3, min(3.2, ((q / a) / (t / b)) ** k)) for q, t in zip(quiere, tiene)], 1)
-    g = fi['medio']; o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere')); c.set_material(0, inst('MI_cielo', 'M_Cielo', T=unreal.load_asset(r), Giro=math.atan2(v[2], v[0]), Fuerza=tinte(S['horizonte'], fi['hor']), Arriba=tinte(S['cenit'], fi['cen']), Viva=1.3 if alto > .36 and not oscuro else 1.1)); o.set_actor_scale3d(V3(1.2e5, 1.2e5, 1.2e5)); c.set_editor_property('cast_shadow', False)
+    g = fi['medio']; o = AS().spawn_actor_from_class(unreal.StaticMeshActor, V3()); c = o.static_mesh_component; c.set_static_mesh(unreal.load_asset('/Engine/BasicShapes/Sphere')); c.set_material(0, inst('MI_cielo', 'M_Cielo', T=unreal.load_asset(r), Giro=math.atan2(v[2], v[0]), Fuerza=tinte(S['horizonte'], fi['hor']), Arriba=tinte(S['cenit'], fi['cen']), Viva=1.3 if alto > .36 and not oscuro else 1.1, Tapa=unreal.LinearColor(*(S['buzo'][:3] if S.get('buzo') else (0, 0, 0)), 0), Tapado=unreal.LinearColor(1. if oscuro or S.get('buzo') else 0., 0, 0, 0))); o.set_actor_scale3d(V3(1.2e5, 1.2e5, 1.2e5)); c.set_editor_property('cast_shadow', False)
     # lámparas: cada una con su cono, su color de foco cálido y la luz que deja en el piso
     nl = 0; dia = max(0., min(1., (alto - .05) / .35)) if not oscuro else 0.        # de día las lámparas de adentro apenas acompañan a la luz de la ventana
     for l in S['focos'][:700]:
