@@ -72,7 +72,7 @@ export class Buzo {
       const r = this.rescate, u = r.t = Math.min(1, r.t + dt / 1.4), f = u * u * (3 - 2 * u); x = r.x0 + (r.x - r.x0) * f; ojo = r.y0 + (r.y - r.y0) * f; z = r.z0 + (r.z - r.z0) * f; if (u >= 1) this.rescate = null;
       j.vel.set(0, 0); this.vy = 0; j.buceo = true; return this._fin(x, ojo, z, L, dt);
     }
-    const k = j.teclas, sube = k.has('Space') ? 1 : 0, baja = k.has('KeyC') ? 1 : 0, clavado = ad > 0.25 && j.incl < -0.30;
+    const sube = j.sube ? 1 : 0, baja = j.baja ? 1 : 0, clavado = ad > 0.25 && j.incl < -0.30;
     const arriba = L < 1e8 && ojo > L + SNORKEL - 0.05; if (!arriba) j.buceo = true; else if (clavado || baja) j.buceo = true;
     const motor = this.propulsor && ad > 0.1, V = motor ? VEL.propulsor : this.equipo ? VEL.aletas : VEL.mano, tope = V[corre ? 1 : 0];
     let ox, oy = 0, oz; const ci = Math.cos(j.incl), si = Math.sin(j.incl);

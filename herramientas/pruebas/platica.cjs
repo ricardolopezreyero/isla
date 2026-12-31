@@ -1,16 +1,20 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // ¿Funciona ir con alguien? Dentro del mundo: invita a caminar, mide que avancen juntos sin separarse ni atorarse, que quien
 // guía espere, «ven conmigo», que alguien te invite al pasar y que dos habitantes platiquen y se vayan juntos.
+//   Sin carpeta y sin tarjeta gráfica abre el mundo sin plantas, arte ni rocas: aquí se revisa a la gente, no el paisaje.
 //   ISLA_GPU=1 node herramientas/pruebas/platica.cjs [carpeta de fotos] [calidad]      sin carpeta no dibuja: sólo revisa lo que pasa, y es mucho más rápido
 const fs = require('fs'), path = require('path'), { abre } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero';
 (async () => {
   const [, , dir = '', calidad = 'media'] = process.argv; if (dir) fs.mkdirSync(dir, { recursive: true });
-  const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&cerebro=local&voz=navegador`, ancho: dir ? 1280 : 480, alto: dir ? 760 : 285, tope: 600000 });
+  const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&cerebro=local${dir || process.env.ISLA_GPU ? '' : '&sin=arte,rocas,arrecife,espejos,pasto,brisa,agua,fauna,sonido,vegetacion,casas'}`, ancho: dir ? 1280 : 480, alto: dir ? 760 : 285, tope: 300000, pronto: !dir });
   const foto = async n => { if (dir) fs.writeFileSync(path.join(dir, n + '.jpg'), await pagina.screenshot({ type: 'jpeg', quality: 88 })); };
-  await pagina.waitForFunction('mundo.capas.gente?.listas', null, { timeout: 120000 });        // la gente entra en segundo plano
   await pagina.evaluate(dibuja => {
     if (!dibuja) { const mira = () => mundo.camara.updateMatrixWorld(); mundo.renderer.render = mira; if (mundo.revelado) mundo.revelado.dibuja = mira; }
+  }, !!dir);
+  await pagina.waitForFunction('mundo.capas.gente?.listas && mundo.capas.charla && mundo.capas.entre_ellos', null, { timeout: 200000 });        // la gente entra en segundo plano
+  await pagina.waitForFunction('window.__completo || window.__error', null, { timeout: 300000 });        // ya sin dibujar: que bajen también los pisos de todos los edificios
+  await pagina.evaluate(() => {
     mundo.corre(false); document.querySelector('.ayuda')?.classList.add('oculto');
     window.P = { ch: mundo.capas.charla, g: mundo.capas.gente, j: mundo.jugador,
       ya: t => new Promise(r => setTimeout(r, t)),
@@ -19,7 +23,7 @@ const _RLR = 'Ricardo López Reyero';
       async di(t) { await P.ch.di(t); return document.querySelector('.ch-mensajes .ch-h:last-of-type')?.textContent; },
       botones: () => [...document.querySelectorAll('.ch-acciones button')].map(b => b.textContent),
       toca(re) { const b = [...document.querySelectorAll('.ch-acciones button, .ch-si button')].find(b => re.test(b.textContent)); b?.click(); return !!b; } };
-  }, !!dir);
+  });
   let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); };
 
   // 1 · invitar a alguien sociable a la playa y caminar con ella

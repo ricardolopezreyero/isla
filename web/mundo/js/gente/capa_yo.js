@@ -82,6 +82,8 @@ export async function monta(mundo) {
   const api = {
     get vista() { return vista; },
     get sentado() { return !!sentado; },
+    /** Dónde está sentado: { pos, rumbo (radianes), relajado } o null. Lo usan los otros visitantes para verlo ahí (social/capa_visitantes.js). */
+    get asiento() { return sentado; },
     /** Dónde estaba parado antes de sentarse (o null si no está sentado): ahí vuelve si cierra la página (nucleo/sitio.js). */
     get dePie() { return sentado?.de || null; },
     get cuerpo() { return yo.obj; },
@@ -112,8 +114,8 @@ export async function monta(mundo) {
       if (aviso && tAviso > 0) { tAviso -= dt; if (tAviso <= 0) aviso.style.opacity = 0; }
       // Sentado: el cuerpo no se mueve del asiento; cualquier tecla de caminar lo levanta
       if (sentado) {
-        const k = jugador.teclas, p = jugador.palanca;
-        if (jugador.libre || (k && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'Space'].some(c => k.has(c))) || (p && Math.hypot(p.x, p.y) > 0.35)) api.levanta();
+        const k = jugador.teclas, p = jugador.palanca, c = jugador.mando;
+        if (jugador.libre || (k && ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'Space'].some(c => k.has(c))) || (p && Math.hypot(p.x, p.y) > 0.35) || Math.hypot(c.x, c.y) > 0.35 || c.sube) api.levanta();
         else {
           jugador.pos.set(sentado.pos.x, sentado.pos.y - 0.42, sentado.pos.z);
           jugador.vel?.set(0, 0); jugador.velY = 0; jugador.enSuelo = true;

@@ -76,6 +76,13 @@ export async function apiDe(ruta, cuerpo = null, tope = 6000) {
   try { const r = await real(ruta, { signal: corte.signal, ...(cuerpo ? { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json' }, body: JSON.stringify(cuerpo) } : {}) }); return r.ok || r.status === 429 ? await r.json() : null; } catch { return null; } finally { clearTimeout(reloj); }
 }
 
+/** La plaza (los visitantes en vivo y su chat, social/linea.js): su conexión abierta y el ir y venir de fotos y audios, que ya van cifrados. */
+export const enchufa = ruta => new WebSocket(location.origin.replace(/^http/, 'ws') + ruta);
+export async function apiCruda(ruta, op = {}, tope = 45000) {
+  const corte = new AbortController(), reloj = setTimeout(() => corte.abort(), tope);
+  try { return await real(ruta, { ...op, signal: corte.signal }); } catch { throw Object.assign(new Error('red'), { motivo: 'red' }); } finally { clearTimeout(reloj); }
+}
+
 export async function imagenDe(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`${r.status} ${url}`);
   const img = new Image(), dir = URL.createObjectURL(await r.blob()); img.src = dir;

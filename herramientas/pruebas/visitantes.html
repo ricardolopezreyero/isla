@@ -1,0 +1,21 @@
+<!doctype html>
+<!-- RLR · Isla La Encantada — Ricardo López Reyero · La capa de visitantes y su chat sobre un mundo de mentiras: abre en segundos. La usa pruebas/visitantes.mjs -->
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/mundo/mundo.css">
+<script type="importmap">{ "imports": { "three": "/mundo/lib/three/build/three.module.js", "three/addons/": "/mundo/lib/three/addons/" } }</script></head>
+<body style="background:linear-gradient(#7fb4d6,#e7d3ab 60%,#caa977)"><div id="ui"></div>
+<script type="module">
+import * as THREE from 'three';
+import { monta } from '/mundo/js/social/capa_visitantes.js';
+import { Jugador } from '/mundo/js/nucleo/jugador.js';
+import { creaControl } from '/mundo/js/nucleo/control.js';
+import { cargaDatos } from '/mundo/js/nucleo/datos.js';
+import { montaUI } from '/mundo/js/interfaz/ui.js';
+const q = new URLSearchParams(location.search), camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 6000), lienzo = document.createElement('canvas'); lienzo.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; document.body.prepend(lienzo);
+await cargaDatos('/mundo/datos/');
+const jugador = new Jugador(camara, lienzo, { piso: () => 2, empuja: (x, y, z) => ({ x, z }) }); jugador.suelos.push(() => 2); jugador.pos.set(+(q.get('x') || 0), 2, +(q.get('z') || 0)); jugador.rumbo = +(q.get('rumbo') || 0) * Math.PI / 180;
+const mundo = window.mundo = { THREE, q, camara, jugador, renderer: { domElement: lienzo }, calidad: { nombre: 'media' }, reloj: { t: 0 }, interacciones: [], capas: {}, viaje: { ocupado: false }, viaja() {}, amb: { hora: 12, fijaHora(h) { this.hora = h; } } };
+const ui = q.has('conui') ? montaUI(mundo) : null; if (!ui) mundo.hoja = () => {}; const control = creaControl(mundo);
+mundo.capas.visitantes = await monta(mundo); let t = 0, antes = performance.now();
+const paso = () => { const n = performance.now(), dt = Math.min(0.1, (n - antes) / 1000); antes = n; t += dt; control.actualiza(dt); jugador.actualiza(dt); camara.updateMatrixWorld(); mundo.capas.visitantes.actualiza(dt, t); ui?.actualiza(dt); requestAnimationFrame(paso); };
+paso(); window.__listo = true;
+</script></body></html>

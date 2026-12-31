@@ -1,5 +1,5 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Capa de charla: platicar con los habitantes de la isla, por escrito o de viva voz.
+// Capa de charla: platicar con los habitantes de la isla, escribiendo o dictando.
 //  · Al acercarse a alguien aparece su nombre y «Hablar con …» (tecla E, clic o toque).
 //  · El chat muestra la plática; se contesta escribiendo o dictando (el dictado se transcribe y se envía solo).
 //  · Qué dice cada quien lo decide el algoritmo de naturalidad (naturalidad.js). Si el Worker tiene cerebro
@@ -8,19 +8,18 @@
 //  · Si se acepta una invitación a la mesa, «Ir juntos» los sienta frente a frente; al final llega la cuenta.
 //  · Si es a caminar, se van platicando por las calles (compania.js): «Espérame», «Vamos en carrito», «Quédate aquí».
 //    Se puede invitar («¿me acompañas al otro lado de la isla?»), te pueden decir que no, y también te invitan a ti.
-//  · La voz es la de ElevenLabs si el sitio la tiene, y si no la del navegador (voz.js).
+//  · Contestan por escrito: su frase sale también en una burbuja sobre su cabeza y mueven la boca lo que tardarían en decirla (dilo).
+//    (La voz con sonido se archivó en archivo/voz: gastaba crédito y hacía lento el mundo.)
 // Para probar sin teclado: mundo.capas.charla.abre(idPersona) · .di('hola') · .cierra()
 import { gesto } from './molde_gente.js';
 import * as N from './naturalidad.js';
 import { LUGARES } from '../nucleo/lugares.js';
-import { creaVoz } from './voz.js';
 import { creaCompania } from './compania.js';
 import { haz } from './gestos.js';
 import { queHacemos, contesta, pasos, ideas, deParado } from './juntos.js';
 
 const ICONO = {
   mic: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
-  voz: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="ondas" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg>',
   envia: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M12.5 6l6 6-6 6"/></svg>',
 };
 const el = (etiqueta, clase, html) => { const x = document.createElement(etiqueta); if (clase) x.className = clase; if (html != null) x.innerHTML = html; return x; };
@@ -43,20 +42,20 @@ export async function monta(mundo) {
 
   // ── Piezas en pantalla ───────────────────────────────────────────────────────────────────
   const raiz = el('div', 'charla');
-  const etiqueta = el('div', 'ch-nombre oculto'), globo = el('div', 'ch-globo oculto'), velo = el('div', 'ch-velo');
+  const etiqueta = el('div', 'ch-nombre oculto'), globo = el('div', 'ch-globo oculto'), burbuja = el('div', 'ch-globo ch-burbuja oculto'), velo = el('div', 'ch-velo');
   const panel = el('section', 'ch-panel oculto');
   panel.innerHTML = `<header><i class="ch-punto"></i><div class="ch-quien"><b></b><span></span></div>
-    <button type="button" class="ch-voz" title="Voz de quien te habla">${ICONO.voz}</button><button type="button" class="ch-cierra" title="Terminar la plática">×</button></header>
+    <button type="button" class="ch-cierra" title="Terminar la plática">×</button></header>
     <div class="ch-mensajes"></div><div class="ch-acciones"></div>
-    <form class="ch-entrada"><button type="button" class="ch-mic" title="Hablar">${ICONO.mic}</button><input type="text" maxlength="400" autocomplete="off" autocapitalize="sentences" enterkeyhint="send"><button type="submit" class="ch-envia" title="Enviar">${ICONO.envia}</button></form>`;
-  raiz.append(etiqueta, globo, panel, velo);
+    <form class="ch-entrada"><button type="button" class="ch-mic" title="Dictar">${ICONO.mic}</button><input type="text" maxlength="400" autocomplete="off" autocapitalize="sentences" enterkeyhint="send"><button type="submit" class="ch-envia" title="Enviar">${ICONO.envia}</button></form>`;
+  raiz.append(etiqueta, globo, burbuja, panel, velo);
   document.body.append(raiz);
   const $ = s => panel.querySelector(s);
-  const lista = $('.ch-mensajes'), acciones = $('.ch-acciones'), entrada = $('input'), bMic = $('.ch-mic'), bVoz = $('.ch-voz');
+  const lista = $('.ch-mensajes'), acciones = $('.ch-acciones'), entrada = $('input'), bMic = $('.ch-mic');
 
   let abierta = null;                 // { o, p, e, hist, ocupado, porVoz, cuentaVista, pagada }
   let cerca = null;                   // la persona más próxima con la que se puede hablar
-  const compania = creaCompania(mundo), voz = creaVoz(mundo), dia = Math.floor(Date.now() / 864e5);
+  const compania = creaCompania(mundo), dia = Math.floor(Date.now() / 864e5);
   const ctx = () => ({ hora: mundo.amb.hora, sitio: sitio(), dia, hayCuevas: !!mundo.capas.cuevas?.cuevas?.length, minutos: Math.round(compania.falta / 1.45 / 60) });
   function sitio() {
     const yo = jugador.mapa; let mejor = null, dm = 140;
@@ -64,13 +63,11 @@ export async function monta(mundo) {
     return mejor ? mejor.nombre.toLowerCase() : null;
   }
 
-  // ── El dictado del visitante (la voz de ellos está en voz.js) ─────────────────────────────
+  // ── El dictado del visitante ────────────────────────────────────────────────────────
   const Dictado = window.SpeechRecognition || window.webkitSpeechRecognition;
   let oyendo = null;
-  const calla = () => voz.calla();
   function escucha() {
     if (!Dictado || oyendo || !abierta) return;
-    calla();
     const r = new Dictado();
     r.lang = /^es/i.test(navigator.language || '') ? navigator.language : 'es-MX';
     r.interimResults = true; r.maxAlternatives = 1;
@@ -86,9 +83,6 @@ export async function monta(mundo) {
   function sordo() { const r = oyendo; oyendo = null; bMic.classList.remove('on'); try { r?.stop(); } catch { /* ya paró */ } }
   if (!Dictado) bMic.classList.add('oculto');
   bMic.onclick = () => (oyendo ? sordo() : escucha());
-  const pintaVoz = () => { bVoz.classList.toggle('on', voz.activa); bVoz.classList.toggle('oculto', !voz.hay); };
-  bVoz.onclick = () => { voz.cambia(); voz.despierta(); pintaVoz(); };
-  pintaVoz();
 
   // ── El cerebro remoto (opcional) ─────────────────────────────────────────────────────────
   let remoto = mundo.q.get('cerebro') === 'local' ? false : null;      // null = aún no se sabe si hay
@@ -129,7 +123,7 @@ export async function monta(mundo) {
     if (abierta) cierra();
     const p = o.persona, rec = memoria.p[p.id];
     const c = abierta = { o, p, e: N.nuevoEstado(rec ? { veces: rec, nombre: memoria.v } : null), hist: [], ocupado: false };
-    o.atento = true; voz.despierta(); quitaPropuesta(); gente.vida.atiende(o);
+    o.atento = true; quitaPropuesta(); gente.vida.atiende(o);
     panel.querySelector('.ch-punto').style.background = p.avatar?.camisa || '#d9b77a';
     panel.querySelector('.ch-quien b').textContent = `${p.nombre} ${p.apellidos.split(' ')[0]}`;
     panel.querySelector('.ch-quien span').textContent = p.rol === 'equipo' ? `${p.oficio} · equipo de la isla` : `${p.oficio} · ${p.ciudad}`;
@@ -146,8 +140,8 @@ export async function monta(mundo) {
   function cierra() {
     const c = abierta; if (!c) return;
     if (compania.paseo?.o === c.o) compania.para();
-    abierta = null; c.o.atento = false; clearTimeout(c.boca); gesto(c.o.obj, { habla: false });
-    sordo(); calla();
+    abierta = null; c.o.atento = false; clearTimeout(c.boca); gesto(c.o.obj, { habla: false }); tBurbuja = 0; burbuja.classList.add('oculto');
+    sordo();
     if (c.e.turnos > 0) { memoria.p[c.p.id] = (memoria.p[c.p.id] || 0) + 1; if (c.e.visitante) memoria.v = c.e.visitante; guarda(); }
     panel.classList.add('oculto'); entrada.blur();
   }
@@ -163,10 +157,10 @@ export async function monta(mundo) {
     const c = abierta; texto = String(texto || '').trim().slice(0, 400);
     if (!c || !texto) return;
     if (c.ocupado) {                               // está hablando o pensando: se queda apuntado y le contesta en cuanto termine
-      pinta('v', texto); voz.despierta(); const antes = c.espera;
+      pinta('v', texto); const antes = c.espera;
       return new Promise(ok => { c.espera = { texto: antes ? antes.texto + ' ' + texto : texto, porVoz, ok: () => { antes?.ok(); ok(); } }; });
     }
-    c.ocupado = true; c.porVoz = porVoz; calla(); voz.despierta();
+    c.ocupado = true; c.porVoz = porVoz;
     if (!yaPintado) pinta('v', texto); c.hist.push({ de: 'v', texto });
     const plan = (!c.e.paseo || c.e.paseo.quieto) && c.e.invitacion !== 'propuesta' && !(c.e.cuenta && c.e.cuenta !== 'cerrada') ? queHacemos(texto) : null;      // «¿bailamos?», «chócala»: se hace y ya, sin preguntarle al modelo
     if (plan) { try { await juntos(c, plan); } finally { libera(c); } return; }
@@ -190,31 +184,31 @@ export async function monta(mundo) {
     const parado = c.o.modo !== 'recostado' && (c.o.modo !== 'sentado' || t > 0);
     porHacer.length = 0;                                     // si pides otra cosa, lo que faltaba de la anterior ya no va
     for (const p of pasos(plan)) { if (!parado && /baila|estira_pierna/.test(p.n)) p.n = 'aplaude'; porHacer.push({ o: c.o, n: p.n, dura: p.dura, a: reloj + t }); t += (p.dura || 2.4) + 0.15; }
-    const cuerpo = c.o.obj; clearTimeout(c.boca); gesto(cuerpo, { habla: true, sonrisa: 0.9 }); c.boca = setTimeout(() => gesto(cuerpo, { habla: false, sonrisa: null }), Math.min(9000, 500 + texto.length * 62));
-    c.dicho = reloj; if (voz.activa) voz.locutor(c.p, { alCallar: () => { c.dicho = reloj; if (abierta === c && c.porVoz && !c.e.fin) escucha(); } }).fin(texto.replace(/♪/g, ''));
+    dilo(c, texto, 0.9);
     ofrece(c);
   }
 
   async function responde(c, d, I) {
     acciones.textContent = '';
     const b = pinta('h', '', true), t0 = performance.now();
-    let locutor = null;
-    const habla = () => (locutor ||= voz.locutor(c.p, {
-      alHablar: () => { clearTimeout(c.boca); gesto(c.o.obj, { habla: true, sonrisa: null }); c.boca = setTimeout(() => gesto(c.o.obj, { habla: false }), 14000); },
-      alCallar: () => { clearTimeout(c.boca); if (voz.activa) gesto(c.o.obj, { habla: false }); c.dicho = reloj; if (abierta === c && c.porVoz && !c.e.fin) escucha(); },
-    }));
-    let texto = FRASE_FIJA.has(d.acto) || d.acto === 'camino' ? null : await pideRemoto(c, d, parcial => { if (abierta === c) { b.classList.remove('escribe'); b.textContent = parcial; lista.scrollTop = lista.scrollHeight; habla().mas(parcial); } });
+    let texto = FRASE_FIJA.has(d.acto) || d.acto === 'camino' ? null : await pideRemoto(c, d, parcial => { if (abierta === c) { b.classList.remove('escribe'); b.textContent = parcial; lista.scrollTop = lista.scrollHeight; } });
     gente.vida.atiende(c.o);
     if (texto) c.e.seguidas = /\?\s*$/.test(texto) ? c.e.seguidas + 1 : 0;
-    else { if (locutor) { calla(); locutor = null; } texto = N.local(c.e, d, c.p, I, ctx()); const falta = N.ritmo(texto) - (performance.now() - t0); if (falta > 0) await pausa(falta); }
+    else { texto = N.local(c.e, d, c.p, I, ctx()); const falta = N.ritmo(texto) - (performance.now() - t0); if (falta > 0) await pausa(falta); }
     if (abierta !== c) { b.remove(); return; }
     b.classList.remove('escribe'); b.textContent = texto; lista.scrollTop = lista.scrollHeight; gente.vida.dice(c.o, texto);
     c.hist.push({ de: 'h', texto });
-    // La boca acompaña lo que se oye; con la voz apagada, lo que tardaría en decirlo
-    if (!voz.activa) { const cuerpo = c.o.obj; clearTimeout(c.boca); gesto(cuerpo, { habla: true, sonrisa: null }); c.boca = setTimeout(() => gesto(cuerpo, { habla: false }), Math.min(14000, 500 + texto.length * 62)); }
-    c.dicho = reloj; habla().fin(texto);
+    dilo(c, texto);
     ofrece(c);
     if (c.e.fin) setTimeout(() => { if (abierta === c) cierra(); }, 1200 + texto.length * 55);
+  }
+
+  /** Quien contesta mueve la boca lo que tardaría en decirlo y trae la frase sobre la cabeza. Si el visitante venía dictando, al terminar lo vuelve a escuchar. */
+  let tBurbuja = 0;
+  function dilo(c, texto, sonrisa = null) {
+    const cuerpo = c.o.obj, dura = Math.min(14000, 500 + texto.length * 62); clearTimeout(c.boca); gesto(cuerpo, { habla: true, sonrisa });
+    burbuja.textContent = texto; burbuja.classList.remove('oculto'); tBurbuja = dura / 1000 + 1.6; c.dicho = reloj;
+    c.boca = setTimeout(() => { gesto(cuerpo, { habla: false, sonrisa: null }); c.dicho = reloj; if (abierta === c && c.porVoz && !c.e.fin) escucha(); }, dura);
   }
 
   /** Lo que se puede hacer ahora con un toque: saludar, invitar, ir juntos, pedir o pagar la cuenta. */
@@ -302,7 +296,7 @@ export async function monta(mundo) {
   }
   /** Dejan de caminar donde estén y siguen platicando. */
   function termina(c, texto) {
-    compania.para(); c.o.atento = true; c.e.paseo = null; c.e.invitacion = null; c.e.propuso = c.e.turnos; pinta('h', texto); c.hist.push({ de: 'h', texto }); calla(); voz.locutor(c.p).fin(texto); ofrece(c);
+    compania.para(); c.o.atento = true; c.e.paseo = null; c.e.invitacion = null; c.e.propuso = c.e.turnos; pinta('h', texto); c.hist.push({ de: 'h', texto }); dilo(c, texto); ofrece(c);
   }
 
   // ── Ir juntos a la mesa (o en carrito hasta la puerta) ─────────────────────────────────────────────────────────────────
@@ -324,7 +318,7 @@ export async function monta(mundo) {
   }
   async function vamos(c) {
     if (c.ocupado) return;
-    c.ocupado = true; acciones.textContent = ''; calla();
+    c.ocupado = true; acciones.textContent = '';
     const cita = N.CITAS[c.e.lugar] || N.CITAS.restaurante, yo = mundo.capas.yo;
     velo.classList.add('on'); await pausa(420);
     yo?.levanta?.();
@@ -396,7 +390,6 @@ export async function monta(mundo) {
     const f = el('div', 'ch-si'), si = el('button', 'oro', 'Sí, vamos'), no = el('button', '', 'Ahorita no'); si.type = no.type = 'button'; f.append(si, no); globo.append(f);
     si.onclick = acepta; no.onclick = () => { const q = propuesta; quitaPropuesta(); if (q) { globo.textContent = 'No te preocupes, otro día.'; globo.classList.remove('oculto'); duenoGlobo = q.o; tGlobo = 3; } };
     gente.vida.dice(o, texto, { g: 'pase_usted' }); gesto(o.obj, { habla: true, sonrisa: 0.6 }); setTimeout(() => gesto(o.obj, { habla: false }), 3200);
-    voz.locutor(p).fin(texto);
     return true;
   }
   function acepta() { const q = propuesta; if (!q) return; propuesta = null; globo.classList.remove('invita'); globo.classList.add('oculto'); tGlobo = 0; abre(q.o, q); }
@@ -423,7 +416,7 @@ export async function monta(mundo) {
   }
 
   return {
-    llegaCon, compania, voz, sobre, propon, acepta,
+    llegaCon, compania, sobre, propon, acepta,
     get propuesta() { return propuesta; },
     get abierta() { return abierta; }, get cerca() { return cerca; }, get remoto() { return remoto; },
     abre, cierra, di: turno, vamos: () => abierta && vamos(abierta),
@@ -464,6 +457,7 @@ export async function monta(mundo) {
       }
       const quien = abierta?.o || cerca;
       etiqueta.classList.toggle('oculto', !(quien && sobre(etiqueta, quien, 0.16)));
+      if (tBurbuja > 0) { tBurbuja -= dt; if (tBurbuja <= 0 || !abierta) { tBurbuja = 0; burbuja.classList.add('oculto'); } else burbuja.style.visibility = sobre(burbuja, abierta.o, 0.42) ? '' : 'hidden'; }
       if (tGlobo > 0) { tGlobo -= dt; if (tGlobo <= 0 || !duenoGlobo.visible || abierta || !sobre(globo, duenoGlobo, quien === duenoGlobo ? 0.42 : 0.16)) { if (propuesta) quitaPropuesta(); globo.classList.add('oculto'); tGlobo = 0; } }
     },
   };

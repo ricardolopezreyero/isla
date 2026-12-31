@@ -91,10 +91,19 @@ export class Multitud {
     d.huesos.forEach((n, i) => { const b = new THREE.Bone(); b.name = n; b.position.fromArray(c.t, i * 3); b.quaternion.fromArray(c.r, i * 4); (d.padres[i] < 0 ? obj : huesos[d.padres[i]]).add(b); huesos.push(b); });
     obj.updateMatrixWorld = () => {};                         // sus huesos se calculan una vez, al posarlo (escribe), no otra vez al dibujar
     Object.assign(o, { obj, inversas, info: d, lista: huesos, fila: this.lote.addInstance(this.geo.get(o.archivo + '.1')), completo: null, ropero: {} });
-    this.lote.setVisibleAt(o.fila, false);
-    [ropa.camisa, ropa.abajo, ropa.vivo].forEach((v, k) => { if (v != null) _c.set(v).toArray(this.ropa, (o.fila * 4 + k) * 4); }); this.tRopa.needsUpdate = true;
+    this.lote.setVisibleAt(o.fila, false); this._tine(o, ropa);
     return suyos;
   }
+  _tine(o, ropa) { [ropa.camisa, ropa.abajo, ropa.vivo].forEach((v, k) => { if (v != null) _c.set(v).toArray(this.ropa, (o.fila * 4 + k) * 4); }); this.tRopa.needsUpdate = true; }
+
+  /** El mismo lugar pasa a ser de otra persona (se fue un visitante y llegó otro): sus huesos sirven, su vestuario se suelta. */
+  muda(o, ropa) {
+    if (o.completo) this._guarda(o); this.guardados?.delete(o);
+    for (const k in o.ropero) { const v = o.ropero[k]; for (const m of v.mallas) if (m.material?.userData.suya) m.material.dispose(); v.sk.dispose(); } o.ropero = {}; delete o.obj.cara; this._tine(o, ropa);
+  }
+
+  /** Ese lugar pasa de una mujer a un hombre, o al revés: sus huesos ya no sirven y se le hacen otros (`nace`) cuando toque. */
+  deja(o) { this.muda(o, {}); this.lote.deleteInstance(o.fila); o.obj.visible = false; o.mezcla?.stopAllAction(); o.obj = o.mezcla = o.lista = null; }
 
   /** Pasa la pose de este cuadro a la gráfica. */
   escribe(o) {

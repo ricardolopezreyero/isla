@@ -4,6 +4,7 @@
 import { D, altura } from '../nucleo/datos.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { pintaMapa } from './mapa.js';
+import { montaAjustes } from './ajustes_hoja.js';
 
 const FICHAS = {
   horizonte: ['Villa Horizonte', 'La villa más especial de la isla: 25 suites para 60 personas, alberca de 40 m y vista de 270° sobre la península norte.'],
@@ -121,10 +122,11 @@ export function montaUI(mundo) {
   // ── Ayuda / entrada ──────────────────────────────────────────────────────────────────────
   const ayuda = el('section', 'ayuda');
   let tuNombre = ''; try { tuNombre = (JSON.parse(localStorage.getItem('isla-charla') || '{}').v || '').split(' ')[0]; } catch { /* sin memoria */ }
-  const hola = `<h1>${tuNombre ? 'Hola, ' + tuNombre.replace(/[<>&"]/g, '') : 'Isla La Encantada'}</h1><p class="pista">A tu izquierda está el mapa gigante: toca un lugar y viajas ahí. Alguien del equipo te espera junto a ti: acércate y platica, escribiendo o hablando.</p>`;
+  const hola = `<h1>${tuNombre ? 'Hola, ' + tuNombre.replace(/[<>&"]/g, '') : 'Isla La Encantada'}</h1><p class="pista">A tu izquierda está el mapa gigante: toca un lugar y viajas ahí. Alguien del equipo te espera junto a ti: acércate y platica.</p>`;
+  const conControl = '<p class="pista">¿Tienes un control de PlayStation, Xbox o Nintendo? Conéctalo y aprieta un botón: toda la isla se puede jugar así.</p>';
   ayuda.innerHTML = tactil
-    ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien.</p><button>Empezar a caminar</button></div>`
-    : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>N</kbd> sonido · <kbd>Esc</kbd> soltar el ratón</p><button>Empezar a caminar</button></div>`;
+    ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien.</p>${conControl}<button>Empezar a caminar</button></div>`
+    : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>T</kbd> chat · <kbd>N</kbd> sonido · <kbd>O</kbd> ajustes · <kbd>Esc</kbd> soltar el ratón</p>${conControl}<button>Empezar a caminar</button></div>`;
   raiz.append(ayuda); if (mundo.comienzo?.de === 'guardado') { ayuda.classList.add('oculto'); const s = el('div', 'dicho ve sigues', 'Sigues donde te quedaste'); raiz.append(s); setTimeout(() => s.classList.remove('ve'), 5200); setTimeout(() => s.remove(), 6200); }
   const entra = () => { ayuda.classList.add('oculto'); if (!tactil) mundo.renderer.domElement.requestPointerLock?.(); };
   ayuda.querySelector('button').onclick = entra;
@@ -141,15 +143,16 @@ export function montaUI(mundo) {
   raiz.append(punto, pide);
   let actual = null, esperaI = 0;
   const _pp = new mundo.THREE.Vector3(), _pd = new mundo.THREE.Vector3();
-  const usa = () => {
+  /** Hace lo que se esté ofreciendo; dice si hubo algo que hacer (con un control, si no hay nada, ese botón salta). */
+  const usa = mundo.usa = () => {
     const yo = mundo.capas.yo;
-    if (yo?.sentado && !actual) { yo.levanta(); esperaI = 0; return; }
-    if (!actual) return;
+    if (yo?.sentado && !actual) { yo.levanta(); esperaI = 0; return true; }
+    if (!actual) { if (cercana?.accion !== 'menu' || jugador.libre) return false; abreCarta(); return true; }
     try { actual.accion(actual); } catch (err) { console.error('[interacción]', err); }
-    esperaI = 0;
+    esperaI = 0; return true;
   };
   pide.onclick = punto.onclick = e => { e.stopPropagation(); usa(); };
-  const teclea = tactil ? '' : '<kbd>E</kbd>';
+  const teclea = () => { const c = mundo.control; return c?.usado ? `<kbd>${c.letra('usar')}</kbd>` : tactil ? '' : '<kbd>E</kbd>'; };
   const lienzo = mundo.renderer.domElement, toca = (x, y) => !!(mundo.capas.botones?.toca(x, y) || mundo.capas.portales?.toca(x, y));
   lienzo.addEventListener('mousedown', e => {
     if (jugador.desvia) return;                                                                                   // trae algo en la mano y lo está girando
@@ -193,7 +196,7 @@ export function montaUI(mundo) {
     if (sentado) actual = null;
     const txt = sentado ? 'Levantarte' : mejor ? (typeof mejor.texto === 'function' ? mejor.texto(mejor) : mejor.texto) : '';
     pide.classList.toggle('oculto', !txt);
-    if (txt && pide.dataset.t !== txt) { pide.dataset.t = txt; pide.innerHTML = teclea + txt; }
+    const con = txt && teclea() + txt; if (txt && pide.dataset.t !== con) { pide.dataset.t = con; pide.innerHTML = con; }
     punto.classList.toggle('oculto', !txt || !actual?.punto);
   }
   /** El puntito dorado sigue a la cosa en la pantalla. */
@@ -221,15 +224,16 @@ export function montaUI(mundo) {
   bSonido.classList.add('on');
   const sel = el('select', 'calidad', ['alta', 'media', 'baja'].map(c => `<option value="${c}"${c === mundo.calidad.nombre ? ' selected' : ''}>Calidad ${c}</option>`).join(''));
   sel.onchange = () => { localStorage.setItem('isla-calidad', sel.value); const u = new URL(location.href); u.searchParams.delete('calidad'); location.href = u; };
-  botones.append(sel);
+  montaAjustes(mundo); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel);
+  mundo.usa.mapa = () => (mapa.classList.contains('oculto') ? abre(mapa) : cierra()); mundo.usa.vuela = () => bVuelo.click();
 
   addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (e.code === 'KeyM') mapa.classList.contains('oculto') ? abre(mapa) : cierra();
     else if (e.code === 'KeyH') hora.classList.toggle('abierta');
     else if (e.code === 'KeyF') bVuelo.click();
-    else if (e.code === 'KeyE' && (actual || mundo.capas.yo?.sentado)) usa();
-    else if (e.code === 'KeyE' && cercana?.accion === 'menu' && !jugador.libre) abreCarta();
+    else if (e.code === 'KeyE') usa();
+    else if (e.code === 'KeyO') mundo.ajustes.alterna();
     else if (e.code === 'KeyV') mundo.capas.yo?.cambiaVista?.();
     else if (e.code === 'KeyN') bSonido.click();
     else if (e.code === 'Escape') cierra();
