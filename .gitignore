@@ -16,6 +16,9 @@ archivo/unreal/**/*.sln
 archivo/unreal/**/*.xcworkspace
 archivo/unreal/**/.idea/
 
+# La versión de cada archivo: se escribe sola al publicar (herramientas/precarga.cjs huellas)
+web/mundo/datos/huellas.json
+
 # Secretos y pruebas locales
 .dev.vars
 

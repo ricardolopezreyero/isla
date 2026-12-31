@@ -26,7 +26,7 @@
 <link rel="preload" as="font" type="font/woff2" href="/letras/inter.woff2" crossorigin>
 <link rel="stylesheet" href="/letras/letras.css">
 <link rel="preload" as="image" href="img/06-panoramica-isla.webp">
-<script type="importmap">{"imports":{"three":"/mundo/lib/three/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"/mundo/lib/three/build/three.module.js","three/addons/":"/mundo/lib/three/addons/"}}</script>
 <style>
 /* RLR · paleta: noche de mar, arena, atardecer */
 :root{
@@ -68,7 +68,7 @@ img{display:block;max-width:100%}
 .vistas span{position:absolute;left:10px;bottom:10px;padding:5px 12px;border-radius:999px;background:rgba(11,26,36,.82);color:var(--arena);font:600 13px/1.2 var(--sans)}
 .rotulo{position:absolute;right:clamp(16px,4vw,48px);top:84px;padding:5px 12px;border-radius:999px;background:rgba(11,26,36,.6);color:var(--suave);font:600 13px/1.2 var(--sans)}
 body[data-paso=elige] .vistas,body[data-paso=elige] .rotulo{display:none}
-@media (max-width:900px){.portada{flex-direction:column;align-items:stretch;justify-content:flex-end}.vistas{position:relative;right:auto;bottom:auto;align-self:flex-end;margin-top:18px;width:min(58vw,300px)}}
+@media (max-width:900px){.portada{flex-direction:column;align-items:stretch;justify-content:flex-end}.vistas{position:relative;right:auto;bottom:auto;justify-self:end;margin-top:18px;width:min(58vw,300px)}}
 .estado{display:inline-flex;align-items:center;gap:10px;padding:8px 14px;border-radius:999px;
   background:rgba(11,26,36,.6);border:1px solid rgba(242,179,91,.55);font-size:14px;font-weight:600;
   letter-spacing:.04em;color:var(--arena);backdrop-filter:blur(6px)}
@@ -93,8 +93,8 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .sexo[hidden]{display:none}
 .sexo button{border:0;border-radius:999px;padding:8px 20px;font:600 14px var(--sans);color:var(--suave);background:none;cursor:pointer}
 .sexo button[aria-selected=true]{background:var(--arena);color:#1b1408}
-.cuerpos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%;max-height:min(36vh,460px);overflow:auto;padding:4px;border-radius:16px;scrollbar-width:thin}
-.cuerpos button{position:relative;aspect-ratio:2/3;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75));transition:transform .15s ease,border-color .15s ease}
+.cuerpos{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:8px;width:100%;max-height:min(36vh,460px);overflow:auto;padding:4px;border-radius:16px;scrollbar-width:thin}
+.cuerpos button{position:relative;aspect-ratio:2/3;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:radial-gradient(90% 60% at 50% 34%,#6d7a80 0%,#3d484e 55%,#1b2429 100%);transition:transform .15s ease,border-color .15s ease}
 .cuerpos button img{width:100%;height:100%;object-fit:cover;object-position:center top}
 .cuerpos button:hover{transform:translateY(-2px)}
 .cuerpos button[aria-selected=true]{border-color:var(--sol);box-shadow:0 0 0 3px rgba(242,179,91,.28)}
@@ -110,6 +110,16 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .p-listo .boton{margin:6px 0 2px}
 .p-listo .avance{display:block;margin-top:6px}
 
+/* tu avatar en grande, en 3D (estudio.js) */
+.estudio{display:none;position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--linea);background:radial-gradient(90% 60% at 50% 34%,#6d7a80 0%,#3d484e 48%,#171f24 100%);box-shadow:0 18px 50px #0008}
+.estudio canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline-offset:-4px;opacity:0;transition:opacity .5s ease}.estudio canvas:active{cursor:grabbing}.estudio.vivo canvas{opacity:1}
+.estudio img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:.55;filter:blur(5px);transition:opacity .5s ease}.estudio.vivo img,.estudio img:not([src]){opacity:0}
+.estudio p{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font:500 13px var(--sans);color:#fff;text-shadow:0 1px 6px #000;pointer-events:none}
+.estudio div{position:absolute;right:12px;top:12px;display:grid;gap:8px}.estudio div button{width:44px;height:44px;border-radius:50%;border:1px solid var(--linea);background:rgba(11,26,36,.6);color:#fff;font:500 22px/1 var(--sans);cursor:pointer}
+body[data-paso=elige] .estudio{display:block}
+body[data-paso=elige] .portada{gap:clamp(18px,3vw,48px)}
+@media (min-width:901px){body[data-paso=elige] .portada{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.estudio{height:min(78vh,820px);max-width:640px;width:100%;justify-self:end}.cuerpos{max-height:min(44vh,560px)}}
+@media (max-width:900px){.estudio{height:min(50svh,520px);order:-1;scroll-margin-top:72px}body[data-paso=elige] h1{display:none}}
 body[data-paso=elige] .lema,body[data-paso=elige] .estado{display:none}
 body[data-paso=elige] h1{margin:0 0 10px}
 body[data-paso=elige] h1 .isla{font-size:clamp(40px,7vw,84px)}
@@ -262,6 +272,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
       </div>
       <p class="entra" style="margin-top:18px"><small><a href="/habitantes/" style="color:inherit;text-underline-offset:5px">Conoce a quienes viven y trabajan en la isla</a> — acércate a cualquiera y platica, escribiendo o hablando</small></p>
     </div>
+    <div class="estudio" id="estudio"><img alt=""><p aria-live="polite">Escoge uno y míralo en grande</p><div><button type="button" data-k="0.8" aria-label="Acercar">+</button><button type="button" data-k="1.25" aria-label="Alejar">−</button></div></div>
     <button type="button" class="vistas" id="vistas" aria-label="Ver en grande cómo es la isla hoy, en 3D"><i></i><span>3D · así es hoy</span></button>
   </div>
 
@@ -402,7 +413,8 @@ aplicar();
     $("otro").hidden = !m.lista.length || m.lista.length >= 12;
   }
   const AVATAR = "https://avatar.capitaltorreon.com/isla/2/";           // todos los cuerpos los hace el Avatar y viven allá (mundo/js/gente/generador.js)
-  const MINI = id => `${AVATAR}mini/${id}.webp`;
+  const MINI = id => `/img/gente/${id}.webp`;                           // su foto de estudio (herramientas/estudio/minis.cjs); si todavía no tiene, la que trae el Avatar
+  document.addEventListener("error", e => { const i = e.target; if (i.tagName === "IMG" && /\/img\/gente\/[vh]\d+\.webp$/.test(i.src)) i.src = AVATAR + "mini/" + i.src.split("/").pop(); }, true);
 
   // Los términos y el aviso: se aceptan una vez, y otra si cambian (la versión vive en mundo/js/nucleo/acuerdo.js)
   let trato = null, palomeado = false; import("/mundo/js/nucleo/acuerdo.js").then(m => { trato = m; permiso(); });
@@ -440,18 +452,30 @@ aplicar();
     $("hola2").textContent = n ? "Te esperan en la isla, " + n : "Te esperan en la isla";
     if (paso === "listo") { $("miMini").src = MINI(elegido); pintaMios(); }
     $("suNombre").hidden = !estrena; if (estrena) $("hola").textContent = "¿Cómo se ve tu nuevo avatar?";
-    if (paso === "elige") lista(); permiso();
+    if (paso === "elige") lista(); permiso(); enGrande();
     for (const a of [$("entrar"), $("entrar2")]) a.href = sigue;
     if (dentro) { recuerdaNombre(); precarga(); }
   }
+  // El que escogiste, en grande y en 3D. Se baja sólo aquí; si el equipo no puede con él, se queda su foto
+  let estudio = null, seVe = null;
+  async function enGrande() {
+    const caja = $("estudio"), dice = caja.querySelector("p"), foto = caja.querySelector("img"), aqui = puerta.dataset.paso === "elige"; if (!aqui) { if (estudio) (await estudio)?.descansa(true); return; }
+    const id = cuerpos.some(c => c.id === elegido) ? elegido : (cuerpos.find(c => c.sexo === sexo) || {}).id; if (!id) return; if (seVe === id) { (await estudio)?.descansa(false); return; } seVe = id; caja.classList.remove("vivo"); foto.src = MINI(id); dice.textContent = "Ya viene…";
+    try {
+      const e = await (estudio ||= import("/estudio.js").then(m => m.monta(caja))); e.descansa(false); if (seVe !== id) return;
+      await e.muestra(id, { alLlegar() { caja.classList.add("vivo"); dice.textContent = elegido === id ? "Gíralo · acércate" : "Escoge uno y míralo en grande"; } });
+    } catch (err) { console.warn("[estudio]", err); if (seVe === id) { dice.textContent = ""; foto.style.cssText = "opacity:1;filter:none"; } }
+  }
+  $("estudio").addEventListener("click", async e => { const b = e.target.closest("button[data-k]"); if (b && estudio) (await estudio)?.acerca(+b.dataset.k); });
   // Mientras eliges avatar, la isla se va bajando en segundo plano (lista: herramientas/precarga.cjs)
   let bajando = false;
   async function precarga() {
     if (bajando || (navigator.connection && navigator.connection.saveData)) return; bajando = true;
     try {
-      // una lista por calidad, con la misma regla que js/nucleo/ajustes.js
-      const l = await (await fetch("/mundo/datos/precarga.json")).json(), { total, archivos } = l[localStorage.getItem("isla-calidad") || (matchMedia("(pointer: coarse)").matches ? "baja" : "alta")] || l.alta, cola = archivos.slice(); let van = 0;
-      const obrero = async () => { while (cola.length) { const [u, n] = cola.shift(); try { await (await fetch(u, { priority: "low" })).arrayBuffer(); } catch (e) {} van += n; avance(van / total); } };
+      // una lista por calidad: la que aguanta este aparato (se mide aquí, una vez al mes); lo bajado se queda guardado en él
+      const [{ eligeCalidad }, alacena] = await Promise.all([import("/mundo/js/nucleo/ajustes.js"), import("/mundo/js/nucleo/alacena.js")]);
+      const l = await (await fetch("/mundo/datos/precarga.json")).json(), { total, archivos } = l[eligeCalidad(new URLSearchParams(sigue.split("?")[1] || "")).nombre] || l.alta, cola = archivos.slice(); let van = 0;
+      const obrero = async () => { while (cola.length) { const [u, n] = cola.shift(); try { const dir = new URL(u, location.origin).href; if (!(await alacena.busca(dir))) { const r = await fetch(dir, { priority: "low" }); if (r.ok) alacena.guarda(dir, await r.blob()); } } catch (e) {} van += n; avance(van / total); } };
       await Promise.all(Array.from({ length: 6 }, obrero)); avance(1);
     } catch (e) { avance(1); }
   }
@@ -467,13 +491,13 @@ aplicar();
     document.querySelectorAll(".sexo button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sexo));
     $("cuerpos").innerHTML = cuerpos.filter(c => c.sexo === sexo).map(c =>
       `<button type="button" role="option" data-id="${c.id}" aria-selected="${c.id === elegido}" aria-label="Avatar ${c.id.slice(1)}"><img src="${MINI(c.id)}" alt="" loading="lazy" width="168" height="252"></button>`).join("");
-    boton();
+    boton(); enGrande();
   }
   function boton() {
     const ok = cuerpos.some(c => c.id === elegido && c.sexo === sexo) && (!estrena || $("suNombre").querySelector("input").value.trim().length > 1);
     $("entrar").setAttribute("aria-disabled", !ok || !puede()); $("entrar").textContent = ok ? "Entrar a la isla" : estrena && elegido ? "Ponle un nombre" : "Elige un avatar";
   }
-  $("cuerpos").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (!b) return; elegido = b.dataset.id; lista(); });
+  $("cuerpos").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (!b) return; elegido = b.dataset.id; lista(); if (innerWidth <= 900) $("estudio").scrollIntoView({ behavior: "smooth", block: "start" }); });
   $("cuerpos").addEventListener("dblclick", e => { if (e.target.closest("button[data-id]")) $("entrar").click(); });
   document.querySelector(".sexo").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; sexo = b.dataset.s; if (!cuerpos.some(c => c.id === elegido && c.sexo === sexo)) elegido = null; lista(); });
   const guarda = e => { if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); if (elegido && !puede()) document.querySelectorAll(".acepta").forEach(l => { l.classList.add("falta"); if (l.offsetParent) l.querySelector("input").focus(); }); return; } trato.acepta(); if (estrena) { pon("isla-estrena", $("suNombre").querySelector("input").value.trim()); quita("isla-usa"); } if (elegido) { pon("isla-yo", elegido); pon("isla-sexo", sexo); } recuerdaNombre(); };

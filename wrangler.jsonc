@@ -6,6 +6,7 @@
   "name": "isla",
   "main": "src/index.js",
   "compatibility_date": "2026-10-01",
+  "build": { "command": "node herramientas/precarga.cjs huellas" },      // la versión de cada archivo, para lo que se guarda en el aparato (nucleo/alacena.js)
   "assets": {
     "directory": "./web",
     "binding": "ASSETS",

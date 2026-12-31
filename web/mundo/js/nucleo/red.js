@@ -4,10 +4,12 @@
 //     o el servidor falla, se vuelve a pedir.
 //   · adelanta()   al abrir la página pide en paralelo lo que se va a usar (lista: herramientas/precarga.cjs, una por calidad), para que
 //                  ninguna parte del mundo espere a que otra termine. Lo adelantado se guarda hasta que alguien lo usa.
+//   · Lo bajado se queda en el aparato (nucleo/alacena.js): la siguiente visita lo toma de ahí.
 //   · imagenDe(url) → Image ya abierta · pixeles(url) → { w, h, d } sus píxeles
 //   · window.__latido sube con cada pedazo que llega: lo lee el vigilante de index.html, que recarga si todo se detiene.
 // Prueba: herramientas/pruebas/red.cjs (la isla abre aunque la red falle).  ?sinadelanto=1 apaga el adelanto.
 import { eligeCalidad } from './ajustes.js';
+import { busca, guarda } from './alacena.js';
 
 const CALLADA = 9000, INTENTOS = 6, A_LA_VEZ = 8, NUESTRO = /^\/mundo\/(modelos|datos|tex|lib)\//;     // ms sin que llegue nada para darla por muerta
 export const GENERADOR = 'https://avatar.capitaltorreon.com/isla/2/';                                                // las personas que hace el Avatar también bajan por aquí (gente/generador.js)
@@ -33,11 +35,17 @@ async function baja(url) {
   }
 }
 
+/** De la alacena si ya está; si no, de internet, y se guarda. */
+async function consigue(url) {
+  const ya = await busca(url); if (ya) { window.__latido++; return ya; }
+  const r = await baja(url); if (r.status === 200) guarda(url, r.cuerpo); return r;
+}
+
 /** Como fetch, pero insistente; si ya se había adelantado, entrega eso y lo suelta. */
 export async function trae(url) {
   const dir = new URL(url, document.baseURI).href; pedidos.add(dir);
   const ya = guardado.get(dir); guardado.delete(dir);
-  const { cuerpo, status } = await (ya || baja(dir));
+  const { cuerpo, status } = await (ya || consigue(dir));
   return new Response(cuerpo, { status, headers: { 'content-type': cuerpo.type } });
 }
 window.fetch = (que, op) => {
@@ -51,7 +59,7 @@ async function adelantaEstos(archivos, obreros) {
   await Promise.all(Array.from({ length: obreros }, async () => {
     for (let a; (a = cola.shift());) {
       const dir = new URL(a[0], location.origin).href; if (pedidos.has(dir)) continue;                   // alguien ya lo pidió por su cuenta
-      pedidos.add(dir); const p = baja(dir); guardado.set(dir, p); await p.catch(() => {});
+      pedidos.add(dir); const p = consigue(dir); guardado.set(dir, p); await p.catch(() => {});
     }
   }));
 }

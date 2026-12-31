@@ -6,6 +6,7 @@ import { gustos } from '../nucleo/gustos.js';
 import { ACCIONES } from '../nucleo/control.js';
 import { generadas } from '../gente/generador.js';
 import { GENERADOR } from '../nucleo/red.js';
+import { cuanto, vacia } from '../nucleo/alacena.js';
 import { escribiendo } from '../social/caja.js';
 
 const _RLR = 'Ricardo López Reyero';
@@ -70,6 +71,8 @@ export function montaAjustes(mundo) {
   function privacidad() {
     const p = mundo.capas.visitantes?.p, s = seccion('privacidad', 'Tu privacidad'), liga = (a, txt) => { const x = el('a', '', txt); x.href = a; x.target = '_blank'; x.rel = 'noopener'; return x; };
     const l = el('p', 'aj-ligas'); l.append(liga('/privacidad/', 'Aviso de privacidad'), liga('/terminos/', 'Términos y reglas')); s.append(l);
+    const g = el('div', 'aj-fila'), va = el('span', '', ''), quita = bot('Vaciar', async () => { quita.disabled = true; await vacia(); va.textContent = 'Listo: ya no hay nada de la isla guardado en este aparato.'; quita.remove(); }); g.hidden = true; g.append(va, quita); s.append(g);
+    cuanto().then(n => { if (n > 1e5) { va.textContent = `La isla guarda ${Math.max(1, Math.round(n / 1e6))} MB en este aparato para abrir más rápido.`; g.hidden = false; } });
     const r = el('p', '', '¿Alguien te molesta? Bloquéalo desde su plática. Si es grave, escríbenos: '); r.append(liga('mailto:' + CORREO, CORREO)); s.append(r); if (!p?.yo) return;
     if (!seVa) { s.append(el('p', '', 'Puedes borrar todo lo que la isla guarda de ti.')); const f = el('div', 'aj-fila'); f.append(bot('Borrar todo lo mío', () => { seVa = true; pinta(); caja.querySelector('[data-borra]')?.focus(); }, 'peligro')); s.append(f); return; }
     const o = el('form', 'aj-nombre'), n = el('input'), va = el('button', 'peligro', 'Borrar para siempre'), dice = el('span', 'aj-dice'); va.type = 'submit'; va.disabled = true; n.dataset.borra = '1'; n.autocomplete = 'off'; n.spellcheck = false; n.maxLength = 10; n.placeholder = 'BORRAR';

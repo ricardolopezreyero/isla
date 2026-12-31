@@ -8,6 +8,8 @@ import { adelantaResto, sueltaAdelanto } from './nucleo/red.js';
 import * as THREE from 'three';
 import { cargaDatos, D, altura } from './nucleo/datos.js';
 import { eligeCalidad } from './nucleo/ajustes.js';
+import { entraAlMundo, tropezo } from './nucleo/aparato.js';
+import { surte } from './nucleo/alacena.js';
 import { Montador } from './nucleo/capa.js';
 import { Ambiente } from './luz/cielo.js';
 import { Jugador } from './nucleo/jugador.js';
@@ -118,7 +120,7 @@ async function inicia() {
   });
 
   const { revelado } = mundo;
-  let ojo = 1, cuadros = 0, lento = 1 / 60, entrada = null;
+  let ojo = 1, cuadros = 0, lento = 1 / 60, cansado = 0, entrada = null;
   const reloj = new THREE.Timer();
 
   /** Un cuadro del mundo. Las pruebas lo llaman a mano (mundo.paso) para que cada captura salga idéntica. */
@@ -153,6 +155,7 @@ async function inicia() {
     if (cuadros > 120 && cuadros % 90 === 0 && !q.has('captura')) {
       const pr = renderer.getPixelRatio();
       if (lento > 1 / 27 && pr > 0.7) renderer.setPixelRatio(Math.max(0.7, pr - 0.25));
+      else if (lento > 1 / 22 && window.__completo && !document.hidden && ++cansado > 6) tropezo();      // ni así: la próxima visita, una calidad menos (nucleo/aparato.js)
       else if (lento < 1 / 50 && pr < Math.min(devicePixelRatio, calidad.dpr)) renderer.setPixelRatio(Math.min(devicePixelRatio, calidad.dpr, pr + 0.25));
     }
   };
@@ -171,12 +174,12 @@ async function inicia() {
   jugador.rumbo = rumbo; paso(0);
   abreTelon(); mundo.corre(true);
   if (tocaLlegada(q, mundo.comienzo)) entrada = mundo.entrada = llegada(mundo);
-  avance('Listo', 1); abrePantalla(q.has('captura') || (navigator.webdriver && !entrada)); window.__listo = true; adelantaResto();
+  avance('Listo', 1); abrePantalla(q.has('captura') || (navigator.webdriver && !entrada)); window.__listo = true; adelantaResto(); entraAlMundo();
 
   // Segunda tanda, ya caminando (y ya que se llegó: el vuelo va sin tropiezos): cada capa se arma escondida, compila y aparece
   if (entrada) { await entrada.termina; entrada = null; ui.ponHora?.(amb.hora); } recuerda(mundo);
   await porPartes.listo;                                    // primero lo de aquí cerca que haya quedado escondido
-  await montaCapas(montador, true); colisiones.construye(); asienta(mundo); window.__completo = true; sueltaAdelanto(); comparte(mundo);
+  await montaCapas(montador, true); colisiones.construye(); asienta(mundo); window.__completo = true; sueltaAdelanto(); comparte(mundo); if (!q.has('captura')) surte(calidad.nombre, () => lento < 1 / 28);      // lo que más se usa se va quedando en el aparato
   if (q.has('panel')) import('./desarrollo/panel.js').then(m => m.montaPanel(mundo)).catch(err => console.error('[panel]', err));
 }
 

@@ -542,11 +542,11 @@ export function materialFibra(melena, grosor) {
   m.onBeforeRender = r => { m.userData.molde.u1.y = (r.getRenderTarget() || r.domElement).height; };           // cuántos puntos mide de alto lo que se está dibujando
   return arma(m);
 }
-/** Prende el detalle de cerca en la piel, los ojos y las pestañas de una persona (una vez por molde). */
+/** Prende el detalle de cerca en la piel, los ojos y las pestañas de una persona (una vez por molde). Los mechones van aparte: hasta que ya nacieron sus cabellos (pelo_fino.js). */
 export function prendeFina(raiz) {
   const hombre = raiz.userData.molde?.ficha?.sexo === 'm';
-  const ya = new Set(); raiz.traverse(o => { const m = o.isMesh && o.material, d = m?.userData.molde; if (!d || ya.has(m) || !['piel', 'pelo'].includes(d.tipo)) return; ya.add(m); d.fina = true; m.needsUpdate = true;
-    if (d.tipo === 'pelo' && !d.hebra && d.zona) { d.u1.y = d.a1[1] = hombre ? 1 : 0; deAbajo(o.geometry); } });
+  const ya = new Set(); raiz.traverse(o => { const m = o.isMesh && o.material, d = m?.userData.molde; if (!d || ya.has(m) || d.hebra || !['piel', 'pelo'].includes(d.tipo)) return; ya.add(m); d.fina = true; m.needsUpdate = true;
+    if (d.tipo === 'pelo' && d.zona) { d.u1.y = d.a1[1] = hombre ? 1 : 0; deAbajo(o.geometry); } });
 }
 /** Señala cuáles pestañas son las de abajo (y de su zona, que en el pelo no se usa). */
 function deAbajo(g) {

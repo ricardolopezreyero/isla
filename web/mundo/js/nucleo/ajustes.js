@@ -13,6 +13,8 @@
 //                     bebidas: cuantas copias a la vez · finas: cuántos modelos completos en memoria · cerca y lejos: metros hasta donde van completas y hasta donde se ven
 //                     fino: a ti y a quien tengas enfrente (gente/pelo_fino.js) — cuantos: personas a la vez, además de ti · cabellos y tramos: los que lleva cada quien · a: metros a los que se ve
 //                     prisa: en cuántos cuadros se rehace al cambiar la hora · cima: jirones de la corona del volcán
+import { nivelDe } from './aparato.js';
+
 export const CALIDADES = {
   alta:  { nombre: 'alta',  sombras: 2048, radioSombra: 110, sombraPlantas: 2, dpr: 1.6, revelado: true,  veg: 1.00, gente: 190,
     mar: { radio: 50, coral: 2.7, detalle: 6, malla: 30, peces: 1.0, cupo: 1.0, lamina: 0.75 },
@@ -31,9 +33,9 @@ export const CALIDADES = {
     bebidas: { cuantas: 90, finas: 6, cerca: 3.2, lejos: 11 }, fino: { cuantos: 1, cabellos: 4500, tramos: 12, a: 2.6 } },
 };
 
-/** La calidad de esta visita: la que pide la dirección, la que eligió antes, o la que le toca a su equipo. */
+/** La calidad de esta visita: la que pide la dirección, la que eligió antes, o la que aguanta su equipo (se mide: nucleo/aparato.js). La portada usa esta misma. */
 export function eligeCalidad(q) {
   let suya = null; try { suya = localStorage.getItem('isla-calidad'); } catch { /* sin memoria */ }
-  const c = CALIDADES[q.get('calidad') || suya || (matchMedia('(pointer: coarse)').matches ? 'baja' : 'alta')] || CALIDADES.alta;
+  const c = CALIDADES[q.get('calidad') || suya || (navigator.webdriver && !q.has('mide') ? matchMedia('(pointer: coarse)').matches ? 'baja' : 'alta' : nivelDe())] || CALIDADES.alta;
   const n = q.get('nubes'); return n === null ? c : { ...c, nubes: n === '0' ? null : n === '1' ? CALIDADES.baja.nubes : CALIDADES.alta.nubes };   // ?nubes= para comparar cuánto cuestan
 }

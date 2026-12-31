@@ -102,7 +102,7 @@ export async function afina(raiz, { cabellos = 16000, tramos = 16, semilla = 7, 
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.4, 0), 3);
     const x = new THREE.SkinnedMesh(g, materialFibra(o.material, GROSOR * 1.3)); x.name = 'pelo_cabellos'; x.castShadow = false; x.receiveShadow = o.receiveShadow; x.frustumCulled = false;
     x.position.copy(o.position); x.quaternion.copy(o.quaternion); x.scale.copy(o.scale); x.bind(o.skeleton, o.bindMatrix); o.parent.add(x);
-    await respira(); const suave = curvas(geo, lista); for (const y of melenas) if (y.geometry === geo) y.geometry = suave; geo.dispose(); total += N;
+    await respira(); const suave = curvas(geo, lista); for (const y of melenas) if (y.geometry === geo) { y.geometry = suave; y.material.userData.molde.fina = true; y.material.needsUpdate = true; } geo.dispose(); total += N;
     if (!color) { let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < nv; i += 41) { R += tono[i * 4]; G += tono[i * 4 + 1]; B += tono[i * 4 + 2]; n++; } color = new THREE.Color(...[R, G, B].map(c => (c / n / 255) ** 2 * 0.55)); }
   }
   if (color && raiz.userData.molde?.ficha?.sexo === 'm') await casco(raiz, raices, color, respira);

@@ -1,0 +1,46 @@
+<!doctype html>
+<!-- RLR · Isla La Encantada — Ricardo López Reyero
+     Retratos de las mujeres del Avatar para el selector de la portada. Lo maneja minis.cjs. -->
+<meta charset="utf-8">
+<style>html,body{margin:0;background:transparent}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "/mundo/lib/three/build/three.module.js", "three/addons/": "/mundo/lib/three/addons/" } }</script>
+<canvas id="c" width="336" height="504"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { preparaModelo, vistePersona } from '/mundo/js/gente/molde_gente.js';
+import { cuerpoDe, generadas } from '/mundo/js/gente/generador.js';
+const _RLR = 'Ricardo López Reyero';
+const lienzo = document.getElementById('c');
+const r = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.outputColorSpace = THREE.SRGBColorSpace;
+const escena = new THREE.Scene();
+escena.add(new THREE.HemisphereLight(0xfff1e0, 0x35424a, 1.15));
+const clave = new THREE.DirectionalLight(0xffe2bd, 2.6); clave.position.set(1.6, 2.2, 2.4); escena.add(clave);
+const contra = new THREE.DirectionalLight(0x9fd6ff, 1.5); contra.position.set(-2.2, 1.8, -2.0); escena.add(contra);
+const relleno = new THREE.DirectionalLight(0xffffff, 0.5); relleno.position.set(-1.5, 0.6, 2.0); escena.add(relleno);
+const cam = new THREE.PerspectiveCamera(24, 336 / 504, 0.1, 30);
+let actual = null;
+/** Retrata un cuerpo: de la coronilla al pecho (la ropa es la misma: lo que las distingue es la cara), tres cuartos, en su pose de reposo. Devuelve un data URL webp. */
+window.quienes = async () => (await generadas()).map(f => f.id);
+window.retrata = async id => {
+  const ficha = (await generadas()).find(f => f.id === id), mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad: { nombre: 'alta' }, q: new URLSearchParams(), amb: {} };
+  if (actual) escena.remove(actual);
+  const gltf = await cuerpoDe(id); preparaModelo(gltf, ficha, { mundo });
+  actual = gltf.scene; vistePersona(actual, { ficha, nombre: ficha.uniforme ? 'Isla' : null, camisa: ficha.tintables.camisa, abajo: ficha.tintables.pantalon, mundo });
+  actual.traverse(m => { if (m.isMesh) m.frustumCulled = false; });
+  const clip = gltf.animations.find(c => c.name === 'quieto') || gltf.animations[0];
+  if (clip) { const mz = new THREE.AnimationMixer(actual); mz.clipAction(clip).play(); mz.update(0.4); }
+  actual.rotation.y = -0.38;
+  escena.add(actual); actual.updateMatrixWorld(true);
+  const caja = new THREE.Box3();
+  actual.traverse(m => { if (m.isSkinnedMesh) { m.computeBoundingBox(); caja.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
+  const alto = caja.max.y - caja.min.y, arriba = caja.max.y + alto * 0.035, abajo = caja.min.y + alto * 0.64;
+  const cy = (arriba + abajo) / 2, d = (arriba - abajo) / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  cam.position.set(0, cy + 0.05, d); cam.lookAt(0, cy, 0);
+  r.render(escena, cam);
+  await new Promise(ok => setTimeout(ok, 300));           // texturas
+  r.render(escena, cam);
+  return lienzo.toDataURL('image/webp', 0.86);
+};
+window.__lista = true;
+</script>

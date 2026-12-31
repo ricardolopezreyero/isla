@@ -238,7 +238,7 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
     /** Se queda con lo platicado en este aparato antes de iniciar sesión. */
     async adopta() { const r = await linea.pide('adopta', { invitado: llavero.invitado }); p.perfiles = r.perfiles; p.suelto = null; cambia('perfiles'); },
     /** Borra para siempre todos sus avatares y todo lo suyo. No hay regreso. */
-    async olvidame() { await linea.pide('olvida', { seguro: 'BORRAR' }); linea.cuelga(); cambia('olvidada'); },
+    async olvidame() { await linea.pide('olvida', { seguro: 'BORRAR' }); await import('../nucleo/alacena.js').then(m => m.vacia()).catch(() => {}); linea.cuelga(); cambia('olvidada'); },
     /** Guarda en el servidor la llave de este aparato, sellada con el código. */
     async respalda() { const a = llavero.actual; if (a.sellado) await linea.pide('respalda', { kid: a.kid, sellado: a.sellado }); },
     /** Con el código de otro aparato, recupera lo que se había platicado ahí. Devuelve cuántas llaves abrió. */
