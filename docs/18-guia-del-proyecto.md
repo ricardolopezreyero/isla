@@ -140,7 +140,8 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | **Agregar personas** (más cuerpos distintos, menos repetidas) | nada aquí: se hacen y se publican en avatar.capitaltorreon.com y salen solas | allá, `fabrica/web/isla_todas.sh` ([docs/14](14-habitantes-y-charla.md), sección 1) |
 | **Cuándo sale la versión completa y cuándo la ligera** | `NIVELES` en `gente/multitud.js` | `node herramientas/pruebas/gentio.cjs` |
 | Que vuelva a haber hombres | `MUJERES` en `estudio/personas.py`, ya que el Avatar tenga cuerpos de hombre | lo mismo |
-| La voz de los habitantes | `gente/voz.js` (navegador) y `src/voz.js` (ElevenLabs) | [docs/14](14-habitantes-y-charla.md), sección 4 |
+| **Las personas de verdad: cómo se ven, el chat privado, sus topes** | `social/` y `src/plaza.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 6) | `plaza.mjs`, `plaza_ataques.mjs` y `visitantes.mjs` |
+| La voz de los habitantes | se quitó; está en `archivo/voz` | [docs/14](14-habitantes-y-charla.md), sección 4 |
 | Cuerpo o cara de **una** persona | su ficha en el Avatar (`fabrica/personas/`), no aquí | allá |
 | Un sonido | `sonido/capa_sonido.js`; el ruido de fondo, `sonido/taller.js` | nada |
 
@@ -160,6 +161,8 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 **Para verlo otra vez como si fuera la primera:** `?llegada=1`. Con `?sitio=0` no recuerda ni guarda el lugar: así corren las fotos y las pruebas.
 | Botones, fichas y textos en pantalla | `interfaz/ui.js` y `web/mundo/mundo.css` |
 | Teclas | `nucleo/jugador.js` |
+| Botones de los controles (PlayStation, Xbox, Nintendo, Wii) | `ACCIONES` en `nucleo/control.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 5) |
+| La hoja de Ajustes | `interfaz/ajustes_hoja.js` (lo que se escoge se guarda con `nucleo/gustos.js`) |
 | Que pese menos o se vea mejor por equipo | una celda de `nucleo/ajustes.js` |
 | Que un edificio no haga esperar al entrar | nada: `fabrica.py` aparta sus muebles y lo de adentro (`villa.det.glb`, `villa.fino.glb`) y antes de abrir sólo se baja lo que se alcanza a ver desde donde uno aparece |
 
@@ -354,6 +357,9 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Se puede ir a pie de cualquier lugar a cualquier otro? | `paseos.cjs` (1 segundo, sin abrir el mundo) |
 | ¿Se puede recorrer a pie cada yate, de la pasarela a todos sus cuartos, sin caerse? | `yates.cjs` (uno de cada modelo; `yates.cjs yate_brisa` prueba ése) |
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
+| ¿Los visitantes se ven, platican en privado y borran? | `plaza.mjs` (sin pantalla) · `visitantes.mjs <carpeta>` (tres personas en pantalla) · `juntos.mjs <carpeta> 46 media` (la isla de verdad) |
+| ¿El chat aguanta a alguien con malas intenciones? | `plaza_ataques.mjs` (`llaves`, `trato` o `red` para uno solo) |
+| ¿Los controles hacen lo suyo? | `control.mjs` (simulados) |
 | ¿Se oye, y el primer toque no congela la imagen? | `oye.cjs` |
 | ¿Qué función detiene la imagen? | al abrir, `tirones.cjs`; al correr, `tirones_corre.cjs` (en la Mac) |
 | ¿La gente juega, platica y se mueve? | `convive.cjs` (con una carpeta, además toma fotos) |
@@ -413,6 +419,7 @@ web/mundo/js/
   suelo/ mar/ naturaleza/    terreno, caminos, playa, rocas · mar y arrecife (115 especies en mar/especies.js) · plantas, pasto, animales
   edificios/ objetos/        edificios, casas del árbol, agua y brisa · objetos chicos y arte
   gente/ sonido/ interfaz/   personas y pláticas · sonido espacial · botones y fichas
+  social/                    los visitantes de verdad y su chat privado (del lado del servidor, src/plaza.js)
   materiales/                la única biblioteca de materiales
   desarrollo/                el panel de ajustes
 web/mundo/{datos,modelos,tex}   lo que producen las herramientas. No se edita a mano.
@@ -453,4 +460,6 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | A bordo se dibujaba la isla tres veces | Los espejos se elegían sólo por distancia y se encendían los de la cubierta de abajo | `luz/capa_espejos.js`: los de otro piso no cuentan; en los yates, sólo los del cuarto. Se ve con el desglose de llamadas por capa |
 | En celular, etiquetas y placas nuevas salían en blanco | El celular pide la versión `.ktx2` de cada `impreso_*.webp` y no se había hecho | Tras una familia de objetos con hoja `impreso_` nueva: `node herramientas/materiales/ktx2.mjs` |
 | Al cambiar un tubo, la máquina quedó en un lugar y su bulto en otro | Se rehízo la azotea sin rehacer el conjunto, o al revés | `servicios.py`, `fabrica_objetos.py --familia maquinas` y `fabrica.py servicio_…`, siempre los tres |
+| Alguien salía de una plática y ahí seguía | En el servidor, una variable se llamaba igual que la función de salir y la tapó | `plaza.mjs` («ya se conocen»): no repetir nombres entre datos y funciones de una clase |
+| En las pruebas de la computadora no salía gente | El sitio del Avatar sólo le contesta a la isla publicada | `pruebas/navegador.cjs` la pide por su cuenta |
 | Un cuarto oscuro de día o brillante de noche | Modelo nuevo con luz vieja | `luz.py` después de `fabrica.py` |

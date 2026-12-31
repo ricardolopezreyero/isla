@@ -148,5 +148,6 @@ npm ci && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx wrangler depl
 | 26 oct 2026 | Logo ISLA / La Encantada · regla de 4 por habitación y 12 por villa · plan de personajes · islas por región · bitácora · modelo v4 y revisión de fallas · /proyecciones privada con login y base D1 |
 | 28 dic 2026 | Cambio de rumbo: adiós Unreal. La isla completa se rehízo como mundo caminable en el navegador, 100 % código: arquitectura por modelos, mar, vegetación, día y noche, 100 personas, mapa y carta. Publicado en /mundo |
 | 28 dic 2026 | **Estructura para dos años de ajustes:** el mundo en un solo archivo de datos, una carpeta por tema, luz de interiores horneada, modelos y texturas comprimidos, entrada sin congelones, panel de ajustes y [guía del proyecto](docs/18-guia-del-proyecto.md) |
+| 31 dic 2026 | **Se puede ir con gente de verdad:** los visitantes se ven unos a otros, platican en privado con texto, fotos y audio (hasta 50 juntos), y se juega con controles de PlayStation, Xbox, Nintendo y Wii ([20](docs/20-visitantes-chat-y-controles.md)) |
 
 <!-- RLR · Ricardo López Reyero · Torreón, Coahuila, México · rev 181218 · EYE -->
