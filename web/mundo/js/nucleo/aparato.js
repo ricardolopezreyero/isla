@@ -24,7 +24,7 @@ export function mideGrafica() {
   let mejor = 0; corre(1);                                                   // la primera vuelta es para que despierte
   for (let n = 1, t0 = performance.now(); performance.now() - t0 < 110 && n < 1024;) { const t = corre(n); if (t > 6) mejor = Math.max(mejor, n * lado * lado * 96 / 1e6 / t); if (t < 22) n *= t < 8 ? 3 : 2; }
   const x = g.getExtension('WEBGL_debug_renderer_info'), nombre = String(g.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : g.RENDERER) || ''); g.deleteProgram(p); lienzo.width = lienzo.height = 1;                        // (soltar el contexto a la fuerza deja sin gráfica al siguiente)
-  return { puntos: Math.round(mejor), nombre };
+  return { puntos: Math.round(mejor * 100) / 100, nombre };
 }
 
 /** Los milisegundos que le tomaría cada cuadro a un aparato con esos puntos y esa pantalla. */

@@ -11,7 +11,7 @@ const _RLR = 'Ricardo López Reyero';
       mundo.corre(false); const g = mundo.capas.gente, m = g.multitud, ya = t => new Promise(r => setTimeout(r, t));
       for (let i = 0; i < 100 && !m.lista; i++) await ya(100);
       const o = g.personas.filter(o => o.modo === 'pie' && o.staff === !(k % 2) && !o.horario)[k * 3], a = o.giro0 ?? o.giro, j = mundo.jugador;
-      j.libre = true; j.pos.set(o.pos.x + Math.sin(a) * metros, o.pos.y + 1.35, o.pos.z + Math.cos(a) * metros); j.rumbo = Math.atan2(o.pos.x - j.pos.x, -(o.pos.z - j.pos.z)); j.incl = -0.1; mundo.camara.fov = 48; mundo.camara.updateProjectionMatrix();
+      j.libre = true; j.pos.set(o.pos.x + Math.sin(a) * metros, o.pos.y + (metros < 1.6 ? 1.62 : 1.35), o.pos.z + Math.cos(a) * metros); j.rumbo = Math.atan2(o.pos.x - j.pos.x, -(o.pos.z - j.pos.z)); j.incl = metros < 1.6 ? 0 : -0.1; mundo.camara.fov = 48; mundo.camara.updateProjectionMatrix();
       m.de = m.de || m.nivel; m.nivel = { ...m.de, cerca: ['fina', 'completo', 'ligera'].includes(cuerpo) ? m.de.cerca : 0, pocas: cuerpo === 'ligera' ? -1 : 99, siempre: 0, fina: cuerpo === 'lejos' ? 0 : 20 }; m.finosDe ||= m.finos; m.finos = cuerpo === 'fina' ? { ...m.finosDe, cuantos: 2, a: 9 } : null; const va = { fina: '.fina', completo: '', ligera: '.ligera' }[cuerpo];
       for (let i = 0; i < (cuerpo === 'fina' ? 400 : 60); i++) { m.espera = 0; mundo.paso(1 / 60); if (i > 4 && o.completo?.cual === va) break; await ya(cuerpo === 'fina' ? 25 : 100); }
       return { png: mundo.renderer.domElement.toDataURL('image/png'), quien: o.archivo, bien: o.completo?.cual === va };

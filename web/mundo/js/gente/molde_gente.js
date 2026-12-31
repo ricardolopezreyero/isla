@@ -218,8 +218,8 @@ const LEJOS_V = /* glsl */`
 const FIBRA_V = /* glsl */`
   {
     vec3 rumbo = normalize( ( modelViewMatrix * vec4( ( skinMatrix * vec4( _hebra, 0.0 ) ).xyz, 0.0 ) ).xyz + 1e-6 ), lado = normalize( cross( rumbo, mvPosition.xyz ) );
-    float punto = - mvPosition.z * 2.0 / ( projectionMatrix[ 1 ][ 1 ] * uMolde.y ), ancho = uMolde.x * _dato.y, real = max( ancho, punto * mix( 0.95, 0.55, _dato.w * _dato.w ) );
-    if ( _tono.a > 0.35 + 0.8 * uMolde.x / max( uMolde.x, punto ) || - mvPosition.z > ${AJUSTES.pelo.suave.toFixed(1)} ) real = 0.0;      // de lejos sobran cabellos: ése se queda sin ancho, de la raíz a la punta (moverlo de lugar estiraría a los que a medias sí se ven)
+    float punto = - mvPosition.z * 2.0 / ( projectionMatrix[ 1 ][ 1 ] * uMolde.y ), ancho = uMolde.x * _dato.y, real = max( ancho, punto * mix( 1.25, 0.85, _dato.w * _dato.w ) );
+    if ( _tono.a > 0.25 + 0.8 * uMolde.x / max( uMolde.x, punto ) || - mvPosition.z > ${AJUSTES.pelo.suave.toFixed(1)} ) real = 0.0;      // de lejos sobran cabellos: ése se queda sin ancho, de la raíz a la punta (moverlo de lugar estiraría a los que a medias sí se ven)
     mvPosition.xyz += lado * ( _dato.x - 0.5 ) * real + normalize( - mvPosition.xyz ) * 0.0004;
     gl_Position = projectionMatrix * mvPosition;
   }`;
@@ -538,7 +538,7 @@ export function clonaMaterial(mat) {
 /** El material de los cabellos sueltos (pelo_fino.js), hermano del de su melena. `grosor`: metros del más ancho. */
 export function materialFibra(melena, grosor) {
   const P = AJUSTES.pelo, m = new THREE.MeshStandardMaterial({ name: 'pelo', color: melena.color, roughness: 0.7, metalness: 0, envMapIntensity: 0.25, side: THREE.DoubleSide });
-  m.userData.molde = { tipo: 'fibra', zona: false, hebra: true, a1: [grosor, 900, 0, 0], a2: [P.banda * 1.5, P.banda2 * 1.2, 0, P.traspasa] };
+  m.userData.molde = { tipo: 'fibra', zona: false, hebra: true, a1: [grosor, 900, 0, 0], a2: [P.banda * 0.85, P.banda2 * 0.8, 0, P.traspasa * 0.4] };
   m.onBeforeRender = r => { m.userData.molde.u1.y = (r.getRenderTarget() || r.domElement).height; };           // cuántos puntos mide de alto lo que se está dibujando
   return arma(m);
 }
