@@ -172,6 +172,8 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Que un mapa lleve a un lugar más | un renglón de `nucleo/lugares.js` (con `al`; si trae `secreto`, no sale en ningún mapa) |
 | Cómo se viaja de un lugar a otro | `interfaz/viaje.js` (`mundo.viaja(punto)`: siempre por ahí, nunca moviendo al jugador a mano) |
 | Volver a donde uno se quedó | `nucleo/sitio.js` (se guarda en el equipo del visitante, no en el servidor) |
+| **Una foto de la galería** (`/galeria`): cuál, desde dónde, a qué hora, su título; en las de personas, su ropa y sus rasgos | su renglón en `data/galeria.json`; luego `ISLA_GPU=1 node herramientas/estudio/galeria.cjs <id>` (con `PRUEBA=<carpeta>` sale chica, para escoger) y `node herramientas/pruebas/galeria.cjs` |
+| Cómo se ve la galería: filtros, visor, segundos por foto (`CADA`) | `web/galeria/index.html` |
 
 **Para verlo otra vez como si fuera la primera:** `?llegada=1`. Con `?sitio=0` no recuerda ni guarda el lugar: así corren las fotos y las pruebas.
 | Botones, fichas y textos en pantalla | `interfaz/ui.js` y `web/mundo/mundo.css` |

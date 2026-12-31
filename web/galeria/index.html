@@ -1,0 +1,106 @@
+<!doctype html>
+<!-- RLR · Isla La Encantada — Ricardo López Reyero · la galería: fotos de la isla, de mujeres y de hombres. Las fotos y sus textos salen de data/galeria.json (herramientas/estudio/galeria.cjs) -->
+<html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Galería · Isla La Encantada</title>
+<meta name="description" content="La isla en fotos: el volcán, la playa, las villas y la gente que la habita.">
+<meta name="author" content="Ricardo López Reyero"><meta name="theme-color" content="#0b1a24">
+<meta property="og:type" content="website"><meta property="og:url" content="https://isla.capitaltorreon.com/galeria/"><meta property="og:title" content="Galería · Isla La Encantada"><meta property="og:description" content="La isla en fotos: el volcán, la playa, las villas y la gente que la habita."><meta property="og:image" content="https://isla.capitaltorreon.com/img/og.jpg">
+<link rel="icon" href="/img/icono.svg" type="image/svg+xml"><link rel="stylesheet" href="/letras/letras.css">
+<style>
+:root{--noche:#0b1a24;--noche2:#10242f;--arena:#f4ead8;--sol:#f2b35b;--texto:#f7f3ec;--suave:#d8e4e8;--tenue:#b6c9cf;--linea:rgba(255,255,255,.16);--serif:"Cormorant Garamond",Georgia,serif;--sans:Inter,system-ui,-apple-system,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0}html{background:var(--noche);color:var(--texto);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}[hidden]{display:none!important}
+button{font:600 15px/1.2 var(--sans);color:var(--suave);background:none;border:0;cursor:pointer;min-height:44px}:focus-visible{outline:2px solid var(--sol);outline-offset:3px}
+header,main,footer{padding-inline:clamp(16px,4vw,48px)}
+header{display:flex;justify-content:space-between;align-items:center;padding-block:16px}
+.marca{display:flex;flex-direction:column;line-height:1;text-decoration:none}.marca b{font:600 22px/1 var(--sans);letter-spacing:.32em;color:var(--arena)}.marca i{font:italic 500 16px/1.1 var(--serif);color:var(--sol);margin-top:2px}
+.va{color:var(--arena);font-weight:600;font-size:15px;text-underline-offset:5px;padding:10px 0}
+h1{font:500 clamp(44px,7vw,84px)/1 var(--serif);color:var(--arena);padding:clamp(20px,5vh,56px) 0 20px}
+.mandos{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:10px 0;margin-bottom:12px;background:var(--noche)}
+.grupo{display:flex;gap:2px;padding:3px;border:1px solid var(--linea);border-radius:999px;max-width:100%;overflow-x:auto;scrollbar-width:none}
+.grupo button{padding:0 16px;border-radius:999px;white-space:nowrap}.grupo button:hover{color:#fff}.grupo button[aria-pressed=true]{background:var(--arena);color:#1b1408}.grupo small{font-weight:500;font-size:13px;margin-left:5px;opacity:.75;font-variant-numeric:tabular-nums}
+.solo{padding:0 20px;border-radius:999px;background:var(--sol);color:#1b1408;margin-left:auto}.solo:hover{background:#ffc677}
+.muro{display:flex;flex-wrap:wrap;gap:8px}.muro::after{content:"";flex:9999 1 0;height:0}
+.muro a{--a:clamp(190px,23vw,330px);position:relative;display:block;height:auto;flex:calc(var(--r)*100) 1 calc(var(--r)*var(--a));max-width:calc(var(--r)*var(--a)*1.7);aspect-ratio:var(--r);border-radius:6px;overflow:hidden;background:var(--noche2);color:#fff;text-decoration:none}
+.muro img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .7s ease}.muro a:hover img{transform:scale(1.03)}
+.muro span{position:absolute;inset:auto 0 0;padding:34px 14px 11px;font-weight:600;font-size:14.5px;line-height:1.3;background:linear-gradient(transparent,rgba(6,14,20,.82));opacity:0;transition:opacity .25s ease}.muro a:hover span,.muro a:focus-visible span{opacity:1}
+@media(hover:none){.muro span{opacity:1}}@media(max-width:560px){.muro a{--a:150px}.muro a[data-r=ancha]{flex-basis:100%;max-width:none}.solo{margin-left:0}.grupo button{padding:0 12px}#temas{width:100%}#temas button{flex:auto}#temas small{display:none}}
+.nota{color:var(--tenue);font-size:14.5px;max-width:68ch;padding:26px 0 0}
+footer{display:flex;flex-wrap:wrap;gap:8px 24px;padding-block:32px 48px;font-size:14px;color:var(--tenue)}footer a{color:var(--suave);text-underline-offset:4px;padding:6px 0}
+/* el visor: una foto en grande */
+dialog{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#050c11;color:var(--texto);overflow:hidden}dialog::backdrop{background:#050c11}
+.lienzo{position:absolute;inset:0 0 84px;touch-action:pan-y pinch-zoom}.lienzo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .45s ease;user-select:none;-webkit-user-drag:none}.lienzo img.ya{opacity:1}
+.pie{position:absolute;inset:auto 0 0;height:84px;display:flex;align-items:center;gap:6px 16px;padding:0 max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(18px,env(safe-area-inset-left))}
+.pie p{flex:1;min-width:0;line-height:1.3}.pie b{display:block;font:500 24px/1.15 var(--serif);color:var(--arena);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pie i{font-style:normal;font-size:14px;color:var(--tenue);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pie output{font-size:14px;color:var(--tenue);font-variant-numeric:tabular-nums;white-space:nowrap}
+.r{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;color:#fff;background:rgba(16,36,47,.82)}.r:hover{background:#28485a}.r svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#auto{display:flex;align-items:center;gap:9px;padding:0 18px 0 14px;height:48px;border-radius:999px;background:rgba(16,36,47,.9);color:#fff}#auto:hover{background:#28485a}#auto[aria-pressed=true]{background:var(--sol);color:#1b1408}#auto svg{width:18px;height:18px;fill:currentColor}
+.lado{position:absolute;top:calc(50% - 66px);z-index:1}#antes{left:14px}#sigue{right:14px}#cierra{position:absolute;right:14px;top:max(14px,env(safe-area-inset-top));z-index:1}
+.hilo{position:absolute;left:0;right:0;bottom:84px;height:3px;z-index:1}.hilo i{display:block;height:100%;background:var(--sol);transform:scaleX(0);transform-origin:0 50%}.corre .hilo i{animation:hilo var(--t) linear forwards}.corre.para .hilo i{animation-play-state:paused}@keyframes hilo{to{transform:scaleX(1)}}
+@media(max-width:560px){#auto span{display:none}#auto{padding:0 15px}.pie b{font-size:20px}.lado{background:rgba(16,36,47,.55)}}
+@media(prefers-reduced-motion:reduce){.lienzo img,.muro img,.muro span{transition:none}.muro a:hover img{transform:none}}
+</style></head>
+<body>
+<header><a class="marca" href="/" aria-label="Isla La Encantada, inicio"><b>ISLA</b><i>La Encantada</i></a><a class="va" href="/">Entrar a la isla</a></header>
+<main>
+  <h1>Galería</h1>
+  <div class="mandos">
+    <div class="grupo" id="temas" role="group" aria-label="Qué ver"></div>
+    <div class="grupo" id="donde" role="group" aria-label="Dónde" hidden></div>
+    <button type="button" class="solo" id="corre">Ver en automático</button>
+  </div>
+  <div class="muro" id="muro"></div>
+  <p class="nota" id="nota">Todo es digital: la isla, sus cosas y su gente. Ninguna de las personas que ves existe.</p>
+</main>
+<footer><a href="/">Inicio</a><a href="/habitantes/">Quién vive aquí</a><a href="/privacidad/">Aviso de privacidad</a><a href="/terminos/">Términos</a><span>© 2026 Ricardo López Reyero</span></footer>
+
+<dialog id="visor" aria-label="Foto en grande">
+  <div class="lienzo" id="lienzo"></div>
+  <button type="button" class="r" id="cierra" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button>
+  <button type="button" class="r lado" id="antes" aria-label="Foto anterior"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button>
+  <button type="button" class="r lado" id="sigue" aria-label="Foto siguiente"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg></button>
+  <div class="hilo"><i id="hilo"></i></div>
+  <div class="pie"><p aria-live="polite"><b id="titulo"></b><i id="dice"></i></p><output id="cual"></output><button type="button" id="auto" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><span></span></button></div>
+</dialog>
+<script type="module">
+// RLR · la galería — Ricardo López Reyero. En la dirección: ?ver=isla|mujer|hombre · &donde=isla|estudio · #<foto> la abre en grande · &auto=1 arranca sola
+const _RLR = 'Ricardo López Reyero', $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), CADA = 5000, visor = $('visor');
+const TEMAS = { todo: 'Todas', isla: 'La isla', mujer: 'Mujeres', hombre: 'Hombres' }, DONDE = { todo: 'Todas', isla: 'En la isla', estudio: 'Solos' };
+let fotos = [], van = [], i = 0, ver = Q.get('ver') in TEMAS ? Q.get('ver') : 'todo', donde = Q.get('donde') in DONDE ? Q.get('donde') : 'todo', solo = false, turno = 0;
+const pasa = (f, v, d) => (v === 'todo' || f.tema === v) && (v === 'todo' || v === 'isla' || d === 'todo' || f.donde === d), url = (f, chica) => `fotos/${f.id}${chica ? '.m' : ''}.webp`;
+
+// ── filtros y muro ──
+const botones = (caja, op, hoy, cuantas, pon) => caja.replaceChildren(...Object.entries(op).map(([k, t]) => { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', k === hoy); b.append(t); const n = document.createElement('small'); n.textContent = cuantas(k); b.append(n); b.onclick = () => { pon(k); pinta(); caja.querySelector('[aria-pressed=true]').focus(); }; return b; }));
+function pinta() {
+  if (ver === 'todo' || ver === 'isla') donde = 'todo'; van = fotos.filter(f => pasa(f, ver, donde));
+  botones($('temas'), TEMAS, ver, k => fotos.filter(f => pasa(f, k, 'todo')).length, k => { ver = k; }); $('donde').hidden = ver === 'todo' || ver === 'isla'; if (!$('donde').hidden) botones($('donde'), { ...DONDE, estudio: ver === 'mujer' ? 'Solas' : 'Solos' }, donde, k => fotos.filter(f => pasa(f, ver, k)).length, k => { donde = k; });
+  $('muro').replaceChildren(...van.map((f, n) => { const a = document.createElement('a'), m = document.createElement('img'), s = document.createElement('span'); a.href = '#' + f.id; a.style.setProperty('--r', f.w / f.h); a.dataset.r = f.tema === 'isla' ? 'ancha' : ''; m.src = url(f, true); m.alt = f.titulo + '. ' + f.dice; m.width = f.w; m.height = f.h; m.decoding = 'async'; if (n > 5) m.loading = 'lazy'; s.textContent = f.titulo; s.ariaHidden = 'true'; a.append(m, s); a.onclick = e => { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); abre(n); }; return a; }));
+  dir();
+}
+const dir = () => { const p = new URLSearchParams(); if (ver !== 'todo') p.set('ver', ver); if (donde !== 'todo') p.set('donde', donde); history.replaceState(history.state, '', location.pathname + (p.size ? '?' + p : '') + (visor.open ? '#' + van[i].id : '')); };
+
+// ── una foto en grande ──
+function abre(n, corre = false) { if (!van.length) return; if (!visor.open) { visor.showModal(); history.pushState({ visor: 1 }, ''); document.documentElement.style.overflow = 'hidden'; } muestra(n); automatico(corre); }
+function muestra(n) {
+  i = (n + van.length) % van.length; const f = van[i], yo = ++turno, viejas = [...$('lienzo').children], m = new Image(); m.alt = f.titulo + '. ' + f.dice; m.draggable = false;
+  $('titulo').textContent = f.titulo; $('dice').textContent = f.dice; $('cual').textContent = `${i + 1} de ${van.length}`; dir(); reloj(false);
+  const lista = () => { if (yo !== turno) return m.remove(); m.classList.add('ya'); for (const v of viejas) { v.classList.remove('ya'); setTimeout(() => v.remove(), 480); } reloj(solo); for (const k of [1, -1]) new Image().src = url(van[(i + k + van.length) % van.length]); };
+  $('lienzo').append(m); m.src = url(f); m.decode().then(lista, () => { m.src = url(f, true); m.decode().then(lista, lista); });
+}
+// el modo automático: cuenta desde que la foto ya se ve, y espera si te vas a otra pestaña
+const reloj = on => { visor.classList.remove('corre'); if (on) { void $('hilo').offsetWidth; visor.style.setProperty('--t', CADA + 'ms'); visor.classList.add('corre'); } };
+function automatico(on) { solo = on; $('auto').setAttribute('aria-pressed', on); $('auto').querySelector('path').setAttribute('d', on ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z'); $('auto').querySelector('span').textContent = on ? 'Pausar' : 'Automático'; $('auto').ariaLabel = on ? 'Pausar' : 'Pasar las fotos en automático'; reloj(on && !!$('lienzo').querySelector('.ya')); }
+$('hilo').onanimationend = () => { if (solo) muestra(i + 1); };
+document.addEventListener('visibilitychange', () => visor.classList.toggle('para', document.hidden));
+const cierra = () => { if (history.state?.visor) history.back(); else fuera(); }, fuera = () => { if (!visor.open) return; automatico(false); turno++; const a = $('muro').children[i]; visor.close(); $('lienzo').replaceChildren(); document.documentElement.style.overflow = ''; dir(); a?.focus({ preventScroll: true }); a?.scrollIntoView({ block: 'nearest' }); };
+addEventListener('popstate', () => { if (!history.state?.visor) fuera(); }); visor.addEventListener('cancel', e => { e.preventDefault(); cierra(); });
+$('cierra').onclick = cierra; $('antes').onclick = () => muestra(i - 1); $('sigue').onclick = () => muestra(i + 1); $('auto').onclick = () => automatico(!solo); $('corre').onclick = () => abre(0, true);
+visor.addEventListener('keydown', e => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (k) { e.preventDefault(); muestra(i + k); } else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); automatico(!solo); } });
+let x0 = null, y0 = 0; const L = $('lienzo'); L.onpointerdown = e => { x0 = e.isPrimary ? e.clientX : null; y0 = e.clientY; }; L.onpointercancel = () => { x0 = null; };
+L.onpointerup = e => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = null; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) return muestra(i + (dx < 0 ? 1 : -1)); if (Math.hypot(dx, dy) > 8) return;   // un toque: afuera de la foto cierra; sobre ella, la mitad derecha avanza y la izquierda regresa
+  const m = L.querySelector('.ya'); if (!m) return; const c = L.getBoundingClientRect(), r = m.naturalWidth / m.naturalHeight, w = Math.min(c.width, c.height * r), h = w / r; if (Math.abs(e.clientX - c.width / 2) > w / 2 || Math.abs(e.clientY - c.height / 2) > h / 2) return cierra(); muestra(i + (e.clientX > c.width / 2 ? 1 : -1)); };
+
+try { const r = await fetch('fotos.json'); if (!r.ok) throw r.status; fotos = (await r.json()).fotos; const pedida = location.hash.slice(1); pinta(); const n = van.findIndex(f => f.id === pedida); if (n >= 0 || Q.has('auto')) abre(Math.max(0, n), Q.has('auto')); }
+catch { $('nota').textContent = 'No llegaron las fotos. Revisa tu conexión y recarga la página.'; $('corre').hidden = true; }
+</script>
+</body></html>
+<!-- RLR · fin -->

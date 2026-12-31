@@ -43,6 +43,7 @@ corre "El aviso, los términos y borrar todo lo de uno" node herramientas/prueba
 corre "La puerta pide aceptar, y en Ajustes uno se puede ir" node herramientas/pruebas/puerta.mjs
 corre "Emojis, reacciones, buscar y teclear" node herramientas/pruebas/comodo.mjs
 corre "Los GIF" node herramientas/pruebas/gif.mjs
+corre "La galería: filtros, abrir, pasar y automático" node herramientas/pruebas/galeria.cjs
 corre "El código QR y la foto de la pantalla" node herramientas/pruebas/comparte.mjs
 corre "Los controles de juegos" node herramientas/pruebas/control.mjs
 corre "Dos visitantes en la isla de verdad, y luego 46" node herramientas/pruebas/juntos.mjs "$SALIDA/juntos"
