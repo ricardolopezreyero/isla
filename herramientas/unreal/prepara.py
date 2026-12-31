@@ -4,7 +4,7 @@
 import sys, json, os, re, struct, numpy as np, cv2, OpenEXR
 _RLR = "Ricardo López Reyero"
 D = sys.argv[1].rstrip('/') + '/'; O = D + 'ue/'; os.makedirs(O, exist_ok=True)
-F = json.load(open(D + 'foto.json')); W, H = F['W'], F['H']; mats = F['mats']
+F = json.load(open(D + 'foto.json')); W, H = F['W'], F['H']; mats = [dict(dict(n='', tr=False, corte=False, mapa=None, dos=None, color=None, rug=None, metal=None, op=None), **m) for m in F['mats']]
 lee = lambda n, k: np.nan_to_num(np.fromfile(D + n + '.half', np.float16).reshape(H * k, W * k, 4)[::-1], nan=0, posinf=6e4, neginf=0)
 def exr(n, a): OpenEXR.File({'compression': OpenEXR.NO_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGBA': np.ascontiguousarray(a.astype(np.float16))}).write(O + n + '.exr')
 C, N, B, L = (lee(n, 2) for n in ('color', 'relieve', 'brillo', 'luz'))
