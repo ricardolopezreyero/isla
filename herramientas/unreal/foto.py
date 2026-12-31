@@ -21,7 +21,7 @@ if (z > 0.01 && all(uv > 0.0005) && all(uv < 0.9995)) {
 }
 Normal *= Cara > 0.5 ? 1.0 : Lado; return col;'''
 HLSL_CORAL = '''
-float3 d = float3(P.x, P.z, P.y) * 0.01; float z = dot(d, Ade.xyz); float2 t = float2(dot(d, Der.xyz) / (z * Tan.x), dot(d, Arr.xyz) / (z * Tan.y)); float2 uv = float2(0.5 + 0.5 * t.x, 0.5 - 0.5 * t.y); float q = exp(-pow(Bruma.a * max(z, 0), 2)); float3 col = float3(0.3, 0.3, 0.25);
+float3 d = float3(P.x, P.z, P.y) * 0.01; float z = dot(d, Ade.xyz); float2 t = float2(dot(d, Der.xyz) / (z * Tan.x), dot(d, Arr.xyz) / (z * Tan.y)); float2 uv = float2(0.5 + 0.5 * t.x, 0.5 - 0.5 * t.y); float q = exp(-pow(Densa * max(z, 0), 2)); float3 col = float3(0.3, 0.3, 0.25);
 if (z > 0.01 && all(uv > 0.0) && all(uv < 1.0)) { uint w, h; TM.GetDimensions(w, h); col = max(TM.Load(int3(clamp(int2(uv * float2(w, h)), 0, int2(w, h) - 1), 0)).rgb - Bruma.rgb * (1 - q), 0) / max(q, 0.08) * Claro; }
 Brilla = Bruma.rgb * (1 - q); Normal = VN * Lado; return saturate(col) * q;'''
 HLSL_AGUA = '''
@@ -68,7 +68,7 @@ def materiales():
             a = propio(m, 'if (UV.x < -5 || Entera > 0.5) return 1; return UV.y > 1.0 && Dos > 0.5 ? T2.SampleLevel(T2Sampler, float2(UV.x, UV.y - 1.0), 0).r : T1.SampleLevel(T1Sampler, UV, 0).r;', {'UV': (unreal.MaterialExpressionTextureCoordinate, {}, ''), 'T1': tex('T1'), 'T2': tex('T2'), 'Dos': esc('Dos'), 'Entera': esc('Entera')}, [], F1); liga(m, a, '', MP.MP_OPACITY_MASK)
             s = propio(m, 'return saturate(C * float3(1.05, 1.15, 0.55)) * Pasa;', {'C': (unreal.MaterialExpressionConstant3Vector, {}, ''), 'Pasa': esc('Pasa', .9)}, []); ME.connect_material_expressions(c, 'return', s, 'C'); liga(m, s, '', MP.MP_SUBSURFACE_COLOR)
         hechos[n] = m
-    m = material('M_Coral', tangent_space_normal=False); c = propio(m, HLSL_CORAL, dict(donde, Bruma=vec('Bruma'), Claro=esc('Claro', 1.), TM=tex('TM'), VN=(unreal.MaterialExpressionVertexNormalWS, {}, '')), [('Normal', F3), ('Brilla', F3)])
+    m = material('M_Coral', tangent_space_normal=False); c = propio(m, HLSL_CORAL, dict(donde, Bruma=vec('Bruma'), Densa=esc('Densa'), Claro=esc('Claro', 1.), TM=tex('TM'), VN=(unreal.MaterialExpressionVertexNormalWS, {}, '')), [('Normal', F3), ('Brilla', F3)])
     for s, p in (('return', MP.MP_BASE_COLOR), ('Normal', MP.MP_NORMAL), ('Brilla', MP.MP_EMISSIVE_COLOR)): liga(m, c, s, p)
     liga(m, nodo(m, unreal.MaterialExpressionConstant, -400, 600, r=.8), '', MP.MP_ROUGHNESS); hechos['M_Coral'] = m
     m = material('M_Agua', tangent_space_normal=False); c = propio(m, HLSL_AGUA, dict(donde, Ojo=vec('Ojo'), Hondo=vec('Hondo', (.01, .07, .1, 0)), Mar=esc('Mar', 1.), TM=tex('TM'), TO=tex('TO')), [('Normal', F3), ('Rugoso', F1)])
@@ -148,7 +148,7 @@ def orden(S, d):
         if k == 'solido': m = inst('MI_' + k, 'M_Solido', **P3)
         elif k in ('mar', 'agua'): m = inst('MI_' + k, 'M_Agua', TM=T['TM'], TO=T['TO'], Mar=1. if k == 'mar' else 0.)
         elif k == 'pasto': m = inst('MI_' + k, 'M_Hoja', **P3, Entera=1., Pasa=1., Cara=1.)
-        elif k == 'coral': m = inst('MI_' + k, 'M_Coral', TM=T['TM'], Bruma=unreal.LinearColor(*S['buzo'][:4]), Claro=S['buzo'][4])
+        elif k == 'coral': m = inst('MI_' + k, 'M_Coral', TM=T['TM'], Bruma=unreal.LinearColor(*S['buzo'][:3], 0), Densa=S['buzo'][3], Claro=S['buzo'][4])
         elif k == 'vidrio': m = unreal.load_asset('/Game/Base/M_Vidrio')
         elif k == 'velo': m = unreal.load_asset('/Game/Base/M_Velo')
         else: _, a, b = k.split('_'); m = inst('MI_' + k, 'M_Hoja', **P3, T1=imagen(f'{G}/recorte_{a}'), T2=imagen(f'{G}/recorte_{a if b == "x" else b}'), Dos=0. if b == 'x' else 1., Cara=float(S.get('cara', 0)))
