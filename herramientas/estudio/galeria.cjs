@@ -89,7 +89,7 @@ async function enLaIsla(lista) {
 const FONDOS = {}, VISTA = { alto: 1.5, pitch: 0, dist: 2.3, fov: 20 };
 /** Los dos del motor de cerca. La foto es la de su modo de cámara: cientos de tomas sumadas con luz de verdad. */
 async function conElMotor(lista) {
-  const nav = await lanza();
+  const nav = await lanza(process.env.ISLA_CHROME && '--use-gl=angle --use-angle=gl-egl --ignore-gpu-blocklist --enable-gpu');      // en Linux este motor pierde la tarjeta con Vulkan; con EGL no
   for (const quien of ['mujer', 'hombre']) {
     const van = lista.filter(f => f.modelo.quien === quien); if (!van.length) continue;
     const p = await nav.newPage({ viewport: { width: 480, height: 600 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(600000); p.on('pageerror', e => console.log('error:', String(e).slice(0, 300)));
