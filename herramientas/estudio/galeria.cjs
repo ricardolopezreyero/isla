@@ -5,6 +5,7 @@
 // Cada foto se suma de muchas tomas del mismo instante, moviendo la cámara menos de un punto: las orillas y las hojas salen limpias. Con «lente» la cámara
 // también se mueve dentro del cristal (en metros) y enfoca a la persona: el fondo se desenfoca como en una cámara de verdad.
 // libre: metros a la redonda sin gente (que nadie tape la foto).
+// invita: gente que ya vive en la isla y ese día está ahí: { en: 'yate_insignia#1' | [e, n, rumbo], z: altura sobre su base, gala: 1 si los demás también van de noche, van: [[x, y, hacia dónde ve, gesto, 1 si es del equipo], …] }.
 // modelo: { quien: 'mujer' | 'hombre' (los dos del motor de cerca, avatar.capitaltorreon.com), top, color, bottom, abajo, zapatos, pelo, cara, fuerza, gira, lado: metros a la derecha de la foto, vista: { alto, pitch, dist, fov }, sol, cielo,
 // rasgos: { face, body, skin, hair, eyes, brows, beard } }: lo que lo hace otra persona, sobre los dos de base. Todas son inventadas.
 // posa con su propio motor, el que hace la piel, el pelo y la tela de cerca. En la isla, primero se toma el lugar desenfocado y TODA la luz que le llega ahí (una esfera con el cielo, el piso y los edificios,
@@ -14,7 +15,7 @@ const fs = require('fs'), path = require('path'), { abre, lanza } = require('../
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(process.env.LISTA || path.join(RAIZ, 'data/galeria.json'), 'utf8'));
 const PRUEBA = process.env.PRUEBA, FINA = !PRUEBA && process.env.FINA, K = FINA ? 1.5 : 1, DIR = PRUEBA || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
 const guarda = (n, url) => fs.writeFileSync(path.join(DIR, n), Buffer.from(url.split(',')[1], 'base64'));
-const mide = f => { const [w, h] = TAM[f.tema === 'isla' ? 'ancha' : f.donde]; return PRUEBA ? [w * 0.3 | 0, h * 0.3 | 0] : [w * K, h * K]; };
+const mide = f => { const [w, h] = TAM[f.modelo ? f.donde : 'ancha']; return PRUEBA ? [w * 0.3 | 0, h * 0.3 | 0] : [w * K, h * K]; };
 /** Deja la foto, su miniatura y, si se pidió, la 4K. */
 const entrega = (f, s) => { guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); if (FINA) fs.writeFileSync(path.join(FINA, f.id + '.4k.webp'), Buffer.from(s.fina.split(',')[1], 'base64')); };
 
@@ -30,6 +31,22 @@ function sumador(K) {
     return { fina: K > 1 && !exacta ? c.toDataURL('image/webp', 0.94) : null, grande: exacta ? c.toDataURL('image/png') : v.toDataURL('image/webp', 0.9), chica: m.toDataURL('image/webp', 0.8) };
   };
   window.halton = (i, b) => { let f = 1, r = 0; for (i++; i; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r; };
+}
+
+/** Corre dentro de la isla: junta en un lugar a gente que ya vive ahí, cada quien en lo suyo (una fiesta, un equipo de servicio). */
+async function invitados(q) {
+  const { haz, suelta } = await import('/mundo/js/gente/gestos.js'), G = mundo.capas.gente, yo = mundo.jugador.pos, rad = Math.PI / 180, fino = ['#f3f0e8', '#1c1c20', '#5a1f2b', '#f3f0e8', '#1f4a42', '#d9c7a3', '#1f2a44'], hondo = ['#1c1c20', '#26262b', '#1f2a44', '#e9e2d2']; let b, k = 0;
+  if (typeof q.en === 'string') { const [t, k] = q.en.split('#'), p = mundo.D.piezas.filter(p => p.tipo === t)[k ? k - 1 : 0]; b = [p.e, p.n, p.mira, p.h + (q.z || 0)]; } else b = [...q.en, null];
+  const s = Math.sin(b[2] * rad), c = Math.cos(b[2] * rad), van = [], arregla = o => { if (o.obj) G.multitud.deja(o); if (!o.staff) { const c = fino[k % 7]; o.persona = { ...o.persona, avatar: { ...o.persona?.avatar, camisa: c, abajo: k % 3 ? hondo[k % 4] : c } }; k++; } };
+  for (const o of window.usados || []) if (o.obj) suelta(o, true); const usados = window.usados = new Set();
+  const hay = G.personas.filter(o => (o.modo === 'pie' || o.modo === 'camina') && !o.horario && !o.anfitrion).sort((a, z) => z.pos.distanceToSquared(yo) - a.pos.distanceToSquared(yo));
+  for (const [x, y, ve, gesto, equipo] of q.van) {
+    const i = hay.findIndex(o => !!o.staff === !!equipo); if (i < 0) break; const o = hay.splice(i, 1)[0], e = b[0] + x * c + y * s, n = b[1] - x * s + y * c; usados.add(o);
+    let h = b[3] ?? mundo.altura(e, n); const P = o.pos.clone().set(e, h, -n), piso = mundo.colisiones.piso?.(e, h + 0.7, -n); if (piso != null && Math.abs(piso - h) < 1.2) P.y = piso;
+    o.pos.copy(P); arregla(o); G.encarna(o); G.mueve(o, P, b[2] + ve, 'pie'); o.asentado = true; van.push([o, gesto]);
+  }
+  if (q.gala) for (const o of G.personas) if (!usados.has(o) && !o.staff && o.obj && o.pos.distanceTo(yo) < 45) arregla(o);
+  van.forEach(([o, g], i) => { const otro = /guia/.test(g) ? van[i + 1] : /sigue/.test(g) ? van[i - 1] : van[(i + 1) % van.length]; if (g) haz(o, g, { con: otro?.[0] }); }); return van.length;
 }
 
 /** Corre dentro de la isla: la luz que llega a este punto, de todos lados (512 × 256, en RGBE) y el sol. */
@@ -51,7 +68,7 @@ async function luzDeAqui() {
 async function enLaIsla(lista) {
   const { pagina, cierra, errores, carga } = await abre({ consulta: 'calidad=alta&captura=1&gente=7', ancho: 256, alto: 144, tope: 900000 }); console.log(`la isla cargó en ${carga.toFixed(0)} s`);
   let vuelo = 0; pagina.on('request', () => vuelo++); for (const f of ['requestfinished', 'requestfailed']) pagina.on(f, () => vuelo--);
-  await pagina.evaluate(sumador, K); await pagina.evaluate(() => { mundo.corre(false); mundo.renderer.setPixelRatio(1); const R = mundo.revelado, de = R.dibuja; window.pinta = si => { R.dibuja = si ? de : () => mundo.camara.updateMatrixWorld(); }; });
+  await pagina.evaluate(sumador, K); await pagina.evaluate(() => { mundo.corre(false); mundo.renderer.setPixelRatio(1); const R = mundo.revelado, de = R.dibuja; Object.assign(mundo.capas.gente.multitud.nivel, { cerca: 40, hasta: 70, moldes: 60 }); window.pinta = si => { R.dibuja = si ? de : () => mundo.camara.updateMatrixWorld(); }; });
   for (const f of lista) {
     const t0 = Date.now(), [W, H] = mide(f);
     await pagina.evaluate(([v, W, H]) => {
@@ -66,6 +83,7 @@ async function enLaIsla(lista) {
       for (let i = 0, quieto = 0; i < 60 && quieto < 2; i++) { await pagina.evaluate(async () => { mundo.paso(0.001); await new Promise(r => setTimeout(r, 80)); }); quieto = vuelo > 0 ? 0 : quieto + 1; } } };
     await baja(4);
     await pagina.evaluate(m => { const v = mundo.raiz.getObjectByName('fauna'), c = mundo.camara.position; if (v) v.visible = false; for (const q of mundo.capas.gente.personas) if (q.pos.distanceTo(c) < m) q.pos.y = -999; }, f.libre ?? 0);
+    if (f.invita) { console.log(f.id, 'invitados:', await pagina.evaluate(invitados, f.invita)); await baja(3); }
     const luz = f.modelo && await pagina.evaluate(luzDeAqui);
     const s = await pagina.evaluate(async ([W, H, n, lente, foco, exacta]) => {
       const r = mundo.renderer, w = innerWidth, h = innerHeight, c = mundo.camara, T = mundo.THREE || await import('three'); pinta(true); c.aspect = W / H; c.updateProjectionMatrix();
