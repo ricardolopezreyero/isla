@@ -85,12 +85,15 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .sexo[hidden]{display:none}
 .sexo button{border:0;border-radius:999px;padding:8px 20px;font:600 14px var(--sans);color:var(--suave);background:none;cursor:pointer}
 .sexo button[aria-selected=true]{background:var(--arena);color:#1b1408}
-.cuerpos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%;max-height:min(50vh,460px);overflow:auto;padding:4px;border-radius:16px;scrollbar-width:thin}
+.cuerpos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%;max-height:min(40vh,460px);overflow:auto;padding:4px;border-radius:16px;scrollbar-width:thin}
 .cuerpos button{position:relative;aspect-ratio:2/3;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75));transition:transform .15s ease,border-color .15s ease}
 .cuerpos button img{width:100%;height:100%;object-fit:cover;object-position:center top}
 .cuerpos button:hover{transform:translateY(-2px)}
 .cuerpos button[aria-selected=true]{border-color:var(--sol);box-shadow:0 0 0 3px rgba(242,179,91,.28)}
-.boton[aria-disabled=true]{opacity:.55;pointer-events:none}
+.boton[aria-disabled=true]{opacity:.55}
+.adios{max-width:max-content;margin:20px 0 0;padding:12px 18px;border-radius:14px;background:rgba(11,26,36,.8);border:1px solid var(--sol);color:var(--arena)}
+.acepta{display:flex;align-items:flex-start;gap:12px;max-width:46ch;margin:8px 0;padding:12px 16px;border:1px solid var(--linea);border-radius:14px;background:rgba(11,26,36,.72);color:var(--suave);font:400 15px/1.45 var(--sans);cursor:pointer}.acepta[hidden]{display:none}
+.acepta input{flex:none;width:22px;height:22px;margin:0;accent-color:var(--sol)}.acepta a{color:var(--sol);text-underline-offset:3px}.acepta.falta{border-color:var(--sol);box-shadow:0 0 0 3px rgba(242,179,91,.28)}
 .mios{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.mios[hidden],#suNombre[hidden],#otro[hidden]{display:none}
 .mios button{display:flex;align-items:center;gap:8px;padding:4px 14px 4px 4px;border:1px solid var(--linea);border-radius:999px;background:rgba(11,26,36,.6);color:var(--arena);font:600 14px var(--sans);cursor:pointer}.mios button[aria-pressed=true]{border-color:var(--sol);box-shadow:0 0 0 1px var(--sol)}.mios img{width:36px;height:36px;border-radius:50%;object-fit:cover;object-position:50% 6%}
 #suNombre{display:grid;gap:6px;color:var(--suave);font:500 14px var(--sans)}#suNombre input{padding:11px 16px;border-radius:12px;border:1px solid var(--linea);background:rgba(11,26,36,.7);color:var(--arena);font:500 16px var(--sans)}
@@ -218,11 +221,13 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
       <h1><span class="isla">ISLA</span><span class="nombre">La Encantada</span></h1>
       <p class="lema">Una isla volcánica privada, convertida en el resort virtual donde alguien pensó en absolutamente todo.</p>
       <!-- RLR · la puerta: entrar con tu cuenta → elegir cómo te ves → aparecer en la isla -->
+      <p class="adios" id="adios" role="status" hidden>Listo: se borró todo lo tuyo. Gracias por haber venido.</p>
       <div class="puerta" id="puerta" data-paso="carga">
         <div class="p p-carga"><small>Abriendo la isla…</small></div>
         <div class="p p-entrar">
           <div id="puertaLogin" data-login-ct="ancho" data-texto="Entrar a la isla"></div>
           <small>Entra con tu cuenta · computadora o celular · sin instalar nada</small>
+          <small><a href="/privacidad/">Aviso de privacidad</a> · <a href="/terminos/">Términos y reglas</a></small>
           <button type="button" class="liga oculto" id="invitado">No carga el inicio de sesión: entrar como invitado</button>
         </div>
         <div class="p p-elige">
@@ -230,6 +235,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
           <div class="sexo" role="tablist"><button type="button" data-s="f" role="tab">Mujer</button><button type="button" data-s="m" role="tab">Hombre</button></div>
           <div class="cuerpos" id="cuerpos" role="listbox" aria-label="Avatares"></div>
           <label id="suNombre" hidden>Cómo se llama <input maxlength="20" autocomplete="off" placeholder="Su nombre"></label>
+          <label class="acepta" hidden><input type="checkbox"> <span>Tengo 18 años o más y acepto los <a href="/terminos/" target="_blank">Términos</a> y el <a href="/privacidad/" target="_blank">Aviso de privacidad</a></span></label>
           <a class="boton" id="entrar" href="/mundo/" aria-disabled="true">Elige un avatar</a>
           <small class="avance" aria-live="off"></small>
         </div>
@@ -237,6 +243,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
           <img id="miMini" alt="Tu avatar" width="96" height="144">
           <div>
             <p class="hola" id="hola2">Te esperan en la isla</p>
+            <label class="acepta" hidden><input type="checkbox"> <span>Tengo 18 años o más y acepto los <a href="/terminos/" target="_blank">Términos</a> y el <a href="/privacidad/" target="_blank">Aviso de privacidad</a></span></label>
             <a class="boton" id="entrar2" href="/mundo/">Entrar a la isla</a>
             <small class="avance" aria-live="off"></small>
             <div class="mios" role="group" aria-label="Con cuál de tus avatares entras" hidden></div>
@@ -298,6 +305,8 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
 
 <footer>
   <span>Isla La Encantada · CapitalTorreon · Torreón, Coahuila, México</span>
+  <a href="/privacidad/">Aviso de privacidad</a>
+  <a href="/terminos/">Términos y reglas</a>
   <a href="https://github.com/ricardolopezreyero/isla" target="_blank" rel="noopener">El proyecto en GitHub</a>
 </footer>
 
@@ -357,6 +366,8 @@ aplicar();
 // RLR · la puerta: sesión de la casa → avatar → isla. El avatar y el nombre de pila se guardan sólo en este navegador.
 (() => {
   const $ = id => document.getElementById(id), puerta = $("puerta");
+  // Viene de borrar todo lo suyo (mundo/js/social/capa_visitantes.js, adios): se barre lo que la isla haya apuntado al cerrarse
+  try { if (sessionStorage.getItem("isla-adios")) { sessionStorage.removeItem("isla-adios"); for (const k of Object.keys(localStorage)) if (/^isla[-.]/.test(k)) localStorage.removeItem(k); $("adios").hidden = false; } } catch (e) {}
   const lee = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const pon = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, quita = k => { try { localStorage.removeItem(k); } catch (e) {} };
   const q = new URLSearchParams(location.search);
@@ -375,6 +386,15 @@ aplicar();
   }
   const AVATAR = "https://avatar.capitaltorreon.com/isla/2/";           // todos los cuerpos los hace el Avatar y viven allá (mundo/js/gente/generador.js)
   const MINI = id => `${AVATAR}mini/${id}.webp`;
+
+  // Los términos y el aviso: se aceptan una vez, y otra si cambian (la versión vive en mundo/js/nucleo/acuerdo.js)
+  let trato = null, palomeado = false; import("/mundo/js/nucleo/acuerdo.js").then(m => { trato = m; permiso(); });
+  const puede = () => !!trato && (trato.aceptado() || palomeado);
+  function permiso() {
+    for (const l of document.querySelectorAll(".acepta")) { l.hidden = !trato || trato.aceptado(); l.querySelector("input").checked = palomeado; if (palomeado) l.classList.remove("falta"); }
+    $("entrar2").setAttribute("aria-disabled", !puede()); if (puerta.dataset.paso === "elige" && cuerpos.length) boton();
+  }
+  document.querySelectorAll(".acepta input").forEach(i => { i.onchange = () => { palomeado = i.checked; permiso(); }; });
 
   function nombre() {                                   // nombre de pila, del pase de la casa
     let n = "";
@@ -403,7 +423,7 @@ aplicar();
     $("hola2").textContent = n ? "Te esperan en la isla, " + n : "Te esperan en la isla";
     if (paso === "listo") { $("miMini").src = MINI(elegido); pintaMios(); }
     $("suNombre").hidden = !estrena; if (estrena) $("hola").textContent = "¿Cómo se ve tu nuevo avatar?";
-    if (paso === "elige") lista();
+    if (paso === "elige") lista(); permiso();
     for (const a of [$("entrar"), $("entrar2")]) a.href = sigue;
     if (dentro) { recuerdaNombre(); precarga(); }
   }
@@ -423,20 +443,23 @@ aplicar();
     for (let i = 0; !cuerpos.length && i < 3; i++) {     // las de uniforme trabajan en la isla: no se eligen
       try { cuerpos = (await (await fetch(AVATAR + "gente.json", { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => !p.uniforme).map(p => ({ id: p.id, sexo: p.sexo })); } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     }
-    if (!cuerpos.length) { elegido = /^[vh]\d+$/.test(elegido) ? elegido : "v51"; document.querySelector(".sexo").hidden = true; $("entrar").setAttribute("aria-disabled", false); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
+    if (!cuerpos.length) { elegido = /^[vh]\d+$/.test(elegido) ? elegido : "v51"; document.querySelector(".sexo").hidden = true; $("entrar").setAttribute("aria-disabled", !puede()); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
     document.querySelector(".sexo").hidden = new Set(cuerpos.map(c => c.sexo)).size < 2;                                                    // «Mujer / Hombre» sale sola en cuanto haya de los dos
     if (!cuerpos.some(c => c.sexo === sexo)) sexo = cuerpos[0].sexo; if (!cuerpos.some(c => c.id === elegido)) elegido = null;
     const el = cuerpos.find(c => c.id === elegido); if (el) sexo = el.sexo;
     document.querySelectorAll(".sexo button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sexo));
     $("cuerpos").innerHTML = cuerpos.filter(c => c.sexo === sexo).map(c =>
       `<button type="button" role="option" data-id="${c.id}" aria-selected="${c.id === elegido}" aria-label="Avatar ${c.id.slice(1)}"><img src="${MINI(c.id)}" alt="" loading="lazy" width="168" height="252"></button>`).join("");
+    boton();
+  }
+  function boton() {
     const ok = cuerpos.some(c => c.id === elegido && c.sexo === sexo) && (!estrena || $("suNombre").querySelector("input").value.trim().length > 1);
-    $("entrar").setAttribute("aria-disabled", !ok); $("entrar").textContent = ok ? "Entrar a la isla" : estrena && elegido ? "Ponle un nombre" : "Elige un avatar";
+    $("entrar").setAttribute("aria-disabled", !ok || !puede()); $("entrar").textContent = ok ? "Entrar a la isla" : estrena && elegido ? "Ponle un nombre" : "Elige un avatar";
   }
   $("cuerpos").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (!b) return; elegido = b.dataset.id; lista(); });
   $("cuerpos").addEventListener("dblclick", e => { if (e.target.closest("button[data-id]")) $("entrar").click(); });
   document.querySelector(".sexo").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; sexo = b.dataset.s; if (!cuerpos.some(c => c.id === elegido && c.sexo === sexo)) elegido = null; lista(); });
-  const guarda = () => { if (estrena) { pon("isla-estrena", $("suNombre").querySelector("input").value.trim()); quita("isla-usa"); } if (elegido) { pon("isla-yo", elegido); pon("isla-sexo", sexo); } recuerdaNombre(); };
+  const guarda = e => { if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); if (elegido && !puede()) document.querySelectorAll(".acepta").forEach(l => { l.classList.add("falta"); if (l.offsetParent) l.querySelector("input").focus(); }); return; } trato.acepta(); if (estrena) { pon("isla-estrena", $("suNombre").querySelector("input").value.trim()); quita("isla-usa"); } if (elegido) { pon("isla-yo", elegido); pon("isla-sexo", sexo); } recuerdaNombre(); };
   $("entrar").addEventListener("click", guarda); $("entrar2").addEventListener("click", guarda);
   $("cambia").onclick = () => { cambiando = true; estrena = false; pinta(); };
   $("otro").onclick = () => { cambiando = estrena = true; elegido = null; pinta(); $("suNombre").querySelector("input").focus(); };

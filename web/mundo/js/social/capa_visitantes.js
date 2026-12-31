@@ -13,6 +13,8 @@ import { abreLlavero } from './llavero.js';
 import { apiCruda, enchufa } from '../nucleo/red.js';
 import { animado } from './animados.js';
 import { gustos } from '../nucleo/gustos.js';
+import { queAcepto } from '../nucleo/acuerdo.js';
+import { misGif } from './paletas.js';
 import { gesto } from '../gente/molde_gente.js';
 import { haz } from '../gente/gestos.js';
 
@@ -51,9 +53,14 @@ export async function monta(mundo) {
 
   // ── El cerebro y la ventana ──
   let chat = null; const dentro = new Map();                                // id → { v, o, … } los que se ven
-  const p = creaPlatica({ enchufa: () => enchufa('/api/plaza'), api: apiCruda, llavero, habitante, de: () => q.get('de') || lee('isla-de') || '', avatar: miAvatar, nombre: miNombre, pase: () => lee('ct_sesion') || '', pos: () => leeMia().slice(),
-    alCambiar(que) { if (que === 'gente' || que === 'dentro') acomoda(); if (que === 'dentro') { const k = llavero.actual.kid; if (!respaldadas.has(k)) { respaldadas.add(k); p.respalda().catch(() => respaldadas.delete(k)); } if (p.yo.nombre) gustos.pon('nombre', p.yo.nombre); antes = null; tDicha = -9; } if ((que === 'muchos-avatares' || que === 'perfil') && antes) { viste(antes); antes = null; } if ((que === 'dentro' || que === 'perfiles') && p.yo) { recuerda(); mundo.ajustes?.refresca(); } if (que === 'corro') marca(); if (que === 'solicitud' && p.solicitudes.size) mundo.control?.vibra(); chat?.cambio(que); },
+  const p = creaPlatica({ enchufa: () => enchufa('/api/plaza'), api: apiCruda, llavero, habitante, de: () => q.get('de') || lee('isla-de') || '', avatar: miAvatar, nombre: miNombre, pase: () => lee('ct_sesion') || '', acepto: queAcepto, pos: () => leeMia().slice(),
+    alCambiar(que) { if (que === 'olvidada') return void adios(); if (que === 'gente' || que === 'dentro') acomoda(); if (que === 'dentro') { const k = llavero.actual.kid; if (!respaldadas.has(k)) { respaldadas.add(k); p.respalda().catch(() => respaldadas.delete(k)); } if (p.yo.nombre) gustos.pon('nombre', p.yo.nombre); antes = null; tDicha = -9; } if ((que === 'muchos-avatares' || que === 'perfil') && antes) { viste(antes); antes = null; } if ((que === 'dentro' || que === 'perfiles') && p.yo) { recuerda(); mundo.ajustes?.refresca(); } if (que === 'corro') marca(); if (que === 'solicitud' && p.solicitudes.size) mundo.control?.vibra(); chat?.cambio(que); },
     alOir(m, grupo) { if (grupo === p.ahora) habla(dentro.get(m.de), m); chat.oye(m, grupo); } });
+  /** Borró todo lo suyo (aquí o en otra ventana): se vacía también este navegador y se vuelve a la portada. La sesión de la casa no es de la isla: ésa se queda. */
+  async function adios() {
+    await Promise.allSettled([llavero.vacia(), misGif.vacia()]); 
+    try { for (const k of Object.keys(localStorage)) if (/^isla[-.]/.test(k)) pon(k, null); sessionStorage.setItem('isla-adios', '1'); } catch { /* sin memoria */ } location.replace('/');      // la portada vuelve a barrer: al cerrarse, la isla todavía apunta dónde andabas
+  }
   // ── Mis avatares: cada uno con su cuerpo, su nombre y sus pláticas ──
   let antes = null; const viste = ({ avatar, nombre }) => { deHoy = null; pon('isla-yo', avatar); if (nombre) gustos.pon('nombre', nombre); mundo.capas.yo?.viste?.(avatar).catch(err => console.error('[yo]', err)); };
   /** La puerta (la portada) no entra a la plaza: con esto sabe qué avatares hay para ofrecerlos. `de`: de qué cuenta son. */

@@ -39,6 +39,7 @@ export const TOPES = {
   bloqueos: 300, caros: 60,         // y pedidos pesados (historia, llaves…) cada 5 segundos
 };
 const HAB = /^hab-\d{8}$/, ABC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";      // los habitantes · las letras del código de invitación, sin las que se confunden
+const SE_FUE = "Alguien que ya se fue";                                    // 21 letras: nadie puede llamarse así (los nombres llegan a 20)
 const ID = /^[\w-]{12}$/, KID = /^[0-9a-f]{16}$/, B64 = /^[\w+/=-]+$/;
 
 const azar = (n) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
@@ -74,6 +75,8 @@ export class Plaza extends DurableObject {
       "perfiles (persona TEXT PRIMARY KEY, raiz TEXT NOT NULL) WITHOUT ROWID",
       "codigos (codigo TEXT PRIMARY KEY, persona TEXT UNIQUE NOT NULL, creado INTEGER NOT NULL)",
       "llegadas (persona TEXT PRIMARY KEY, de TEXT NOT NULL, cuando INTEGER NOT NULL) WITHOUT ROWID",
+      "aceptos (persona TEXT NOT NULL, version TEXT NOT NULL, cuando INTEGER NOT NULL, PRIMARY KEY (persona, version)) WITHOUT ROWID",      // qué versión de los términos y del aviso aceptó, y cuándo
+      "vetos (quien TEXT PRIMARY KEY, id TEXT NOT NULL) WITHOUT ROWID",                                                                     // borró su cuenta y alguien lo tenía bloqueado: si vuelve, el bloqueo sigue (ver olvida)
     ]) this.sql.exec("CREATE TABLE IF NOT EXISTS " + t);
     if (!this.fila("SELECT 1 FROM pragma_table_info('mensajes') WHERE name = 'mudo'")) this.sql.exec("ALTER TABLE mensajes ADD COLUMN mudo INTEGER");      // las reacciones: se guardan como mensaje, pero no cuentan como «sin leer»
     for (const i of ["miembros_sala ON miembros (sala)", "mensajes_sala ON mensajes (sala, id)", "adjuntos_mensaje ON adjuntos (mensaje)", "adjuntos_de ON adjuntos (de, creado)", "bloqueos_a ON bloqueos (a)", "mensajes_borrado ON mensajes (borrado) WHERE borrado IS NOT NULL", "perfiles_raiz ON perfiles (raiz)", "llegadas_de ON llegadas (de)"]) this.sql.exec("CREATE INDEX IF NOT EXISTS " + i);
@@ -148,7 +151,7 @@ export class Plaza extends DurableObject {
     if (!quien && !deInvitado) return "sin-sesion"; if (ws.deserializeAttachment()?.id) return "ya";
     let p = quien && this.fila("SELECT * FROM personas WHERE quien = ?", quien), nueva = false; const nuevo = /^[\w-]{12,40}$/.test(m.nuevo || "") ? m.nuevo : null;
     if (!p && deInvitado) { p = this.fila("SELECT * FROM personas WHERE quien = ?", deInvitado); if (p && quien) this.sql.exec("UPDATE personas SET quien = ? WHERE id = ?", quien, p.id); }      // entró de invitado y luego inició sesión: es la misma persona, no pierde nada
-    const alta = (q) => { const x = { id: azar(9), quien: q, nombre: this.libre(nombreBueno(m.nombre) || "Visitante"), avatar }; this.sql.exec("INSERT INTO personas (id, quien, nombre, plano, avatar, creada, vista) VALUES (?, ?, ?, ?, ?, ?, ?)", x.id, x.quien, x.nombre, plano(x.nombre), avatar, ahora, ahora); return x; };
+    const alta = (q) => { const v = this.fila("SELECT id FROM vetos WHERE quien = ?", q); if (v) this.sql.exec("DELETE FROM vetos WHERE quien = ?", q); const x = { id: v?.id || azar(9), quien: q, nombre: this.libre(nombreBueno(m.nombre) || "Visitante"), avatar }; this.sql.exec("INSERT INTO personas (id, quien, nombre, plano, avatar, creada, vista) VALUES (?, ?, ?, ?, ?, ?, ?)", x.id, x.quien, x.nombre, plano(x.nombre), avatar, ahora, ahora); return x; };
     if (!p) {
       if (m.yo) return "perfil"; if (!this.cabeHoy("alta:" + s.ip, TOPES.altasPorIp)) return "muchas-altas";
       p = alta(quien || deInvitado); nueva = true; this.invitadoPor(p, m.de);
@@ -158,6 +161,7 @@ export class Plaza extends DurableObject {
       const q = await huella(`otro|${raiz}|${nuevo}`); if (ws.deserializeAttachment()?.id) return "ya"; p = this.fila("SELECT * FROM personas WHERE quien = ?", q);
       if (!p) { if (this.suyas(raiz).length >= TOPES.avatares) return "muchos-avatares"; if (!this.cabeHoy("alta:" + s.ip, TOPES.altasPorIp)) return "muchas-altas"; p = alta(q); nueva = true; this.sql.exec("INSERT INTO perfiles (persona, raiz) VALUES (?, ?)", p.id, raiz); }
     } else if (m.yo && m.yo !== raiz) { p = ID.test(m.yo) && this.fila("SELECT * FROM personas WHERE id = (SELECT persona FROM perfiles WHERE persona = ? AND raiz = ?)", m.yo, raiz); if (!p) return "perfil"; }      // ese avatar no es de esta cuenta
+    if (/^\d{4}-\d\d-\d\d$/.test(m.acepto || "")) this.sql.exec("INSERT OR IGNORE INTO aceptos (persona, version, cuando) VALUES (?, ?, ?)", raiz, m.acepto, ahora);
     if (!nueva) this.sql.exec("UPDATE personas SET vista = ?, avatar = ? WHERE id = ?", ahora, avatar, p.id);
     const suyos = () => this.aparatos([p.id]).map((a) => a.k).sort().join(), eran = suyos(); if (!this.fila("SELECT 1 FROM llaveros WHERE persona = ? AND kid = ?", p.id, kid) && !this.cabeHoy("aparato:" + p.id, TOPES.aparatosDia)) return "muchos-aparatos";
     this.sql.exec("INSERT INTO llaveros (persona, kid, publica, creada, vista) VALUES (?, ?, ?, ?, ?) ON CONFLICT (persona, kid) DO UPDATE SET vista = excluded.vista", p.id, kid, publica, ahora, ahora); if (suyos() !== eran) this.sala.clear();      // cambió con qué aparatos lee: sus salas necesitan llave nueva
@@ -189,6 +193,30 @@ export class Plaza extends DurableObject {
     this.sala.clear(); for (const [w, o] of this.gente()) if (l.includes(o.id)) this.pon(w, o, { raiz: s.raiz }); return { perfiles: this.perfiles(s.raiz) };
   }
 
+  // ── Irse del todo ───────────────────────────────────────────────────────────────────────────────────────────
+  /** olvida { seguro: 'BORRAR' }: el derecho a que se borre todo lo suyo (web/privacidad). Se van sus avatares, llaves, contactos, fotos, audios y lo que escribió; a quienes platicaron con
+   *  él les queda la marca de «borrado», como cuando se borra uno por uno. Lo que ellos le dijeron es de ellos y se queda. Si alguien lo tenía bloqueado, queda sólo la huella de su cuenta
+   *  con un número nuevo, para que borrarse y volver a entrar no sirva de escondite. */
+  async olvida(ws, s, m) {
+    if (m.seguro !== "BORRAR") return "faltan-datos"; const l = this.suyas(s.raiz), en = this.de(l), son = new Set(l), t = Date.now(), avisos = [], suyas = [];
+    for (const [w, o] of [...this.gente()]) if (son.has(o.id)) { this.sale(w); suyas.push(w); } for (const x of l) this.recien.delete(x);
+    const quien = this.fila("SELECT quien FROM personas WHERE id = ?", s.raiz)?.quien, loVetan = this.filas(`SELECT DISTINCT quien FROM bloqueos WHERE a IN (${en}) AND quien NOT IN (${en})`, ...l, ...l).map((x) => x.quien);
+    this.ctx.storage.transactionSync(() => {
+      for (const { id, conjunto } of this.filas(`SELECT id, conjunto FROM salas WHERE id IN (SELECT sala FROM miembros WHERE persona IN (${en}))`, ...l)) {
+        const otros = conjunto.split(",").filter((x) => !son.has(x) && !HAB.test(x) && this.fila("SELECT 1 FROM personas WHERE id = ?", x));
+        if (!otros.length) { this.sql.exec("UPDATE adjuntos SET mensaje = -1 WHERE sala = ?", id); for (const q of ["mensajes", "llaves", "devueltas", "miembros"]) this.sql.exec(`DELETE FROM ${q} WHERE sala = ?`, id); this.sql.exec("DELETE FROM salas WHERE id = ?", id); continue; }
+        this.sql.exec(`UPDATE mensajes SET dato = NULL, borrado = ? WHERE sala = ? AND borrado IS NULL AND de IN (${en})`, t, id, ...l); avisos.push([otros, { t: "olvido", sala: id, de: l.filter((x) => conjunto.includes(x)), a: t }]);
+      }
+      this.sql.exec(`UPDATE adjuntos SET mensaje = -1 WHERE de IN (${en})`, ...l);
+      for (const [q, c] of [["llaves", "persona"], ["devueltas", "persona"], ["miembros", "persona"], ["llaveros", "persona"], ["sellos", "persona"], ["codigos", "persona"], ["llegadas", "persona"], ["llegadas", "de"], ["contactos", "a"], ["contactos", "b"], ["bloqueos", "quien"], ["bloqueos", "a"], ["aceptos", "persona"], ["perfiles", "persona"], ["personas", "id"]]) this.sql.exec(`DELETE FROM ${q} WHERE ${c} IN (${en})`, ...l);
+      if (loVetan.length && quien) { const id = azar(9); this.sql.exec("INSERT OR REPLACE INTO vetos (quien, id) VALUES (?, ?)", quien, id); for (const x of loVetan) this.sql.exec("INSERT OR IGNORE INTO bloqueos (quien, a) VALUES (?, ?)", x, id); }
+      this.sql.exec("DELETE FROM vetos WHERE id NOT IN (SELECT a FROM bloqueos)");
+    });
+    this.sala.clear(); for (const w of suyas) { const { ip } = w.deserializeAttachment(); w.serializeAttachment({ ip, t }); if (w !== ws) { this.manda(w, { t: "olvidada" }); w.close(1000, "olvidada"); } }
+    for (const [w, o] of this.gente()) if (o.bloqueados.includes(s.raiz)) this.pon(w, o, { bloqueados: this.raices(this.bloqueadosDe(o.raiz || o.id)) });
+    for (const [ids, a] of avisos) this.aPersonas(ids, a); if (this.fila("SELECT 1 FROM adjuntos WHERE mensaje = -1 LIMIT 1")) await this.ctx.storage.setAlarm(t + 1000); return { adios: t };
+  }
+
   // ── Invitar ─────────────────────────────────────────────────────────────────────────────────────────────────
   /** El código que va en su QR. Es al azar: de él no se saca quién es, y cada avatar tiene el suyo. */
   codigoDe(id) {
@@ -208,7 +236,7 @@ export class Plaza extends DurableObject {
     const otro = [...this.gente()].find(([w, o]) => w !== ws && (o.corro === antes.corro || o.deja === antes.corro) && this.seVen(s, o) && cerca(s.pos, o.pos) < TOPES.junto ** 2); if (!otro || this.noEntra(s, antes.corro)) return; this.manda(ws, { t: "regresa" }); this.junta(ws, s, otro[0], otro[1]);
   }
   libre(n) { const esta = (x) => this.fila("SELECT 1 FROM personas WHERE plano = ?", plano(x)); if (!esta(n)) return n; for (let i = 2; i < 40; i++) if (!esta(n.slice(0, 17) + i)) return n.slice(0, 17) + i; return n.slice(0, 14) + (1000 + Math.floor(Math.random() * 899999)); }
-  tarjetas(ids) { const r = []; for (let i = 0; i < ids.length; i += 90) { const l = ids.slice(i, i + 90); r.push(...this.filas(`SELECT id, nombre, avatar FROM personas WHERE id IN (${l.map(() => "?")})`, ...l)); } return r; }
+  tarjetas(ids) { const r = []; for (let i = 0; i < ids.length; i += 90) { const l = ids.slice(i, i + 90); r.push(...this.filas(`SELECT id, nombre, avatar FROM personas WHERE id IN (${l.map(() => "?")})`, ...l)); } const hay = new Set(r.map((x) => x.id)); for (const id of ids) if (!hay.has(id) && !HAB.test(id)) r.push({ id, nombre: SE_FUE, avatar: null }); return r; }
   misSalas(id) {
     const l = this.filas("SELECT s.id, s.conjunto, s.epoca, s.ultimo, m.leido FROM miembros m JOIN salas s ON s.id = m.sala WHERE m.persona = ? ORDER BY s.ultimo DESC LIMIT 1000", id), de = new Set();
     for (const s of l) { s.con = s.conjunto.split(","); delete s.conjunto; s.con.forEach((x) => de.add(x)); s.sin = s.ultimo > s.leido ? this.fila("SELECT count(*) AS n FROM (SELECT 1 FROM mensajes WHERE sala = ? AND id > ? AND de <> ? AND borrado IS NULL AND mudo IS NULL LIMIT 100)", s.id, s.leido, id).n : 0; }
@@ -367,7 +395,7 @@ export class Plaza extends DurableObject {
     const ya = this.fila("SELECT id, creado FROM mensajes WHERE sala = ? AND de = ? AND cid = ?", x.id, de, m.cid); if (ya) return ya;
     r.m = r.m.filter((c) => t - c < 10000); if (r.m.length >= 15) return "muy-seguido"; r.m.push(t);
     if (x.epoca !== m.epoca || !x.completa) return "epoca";
-    if (this.bloqueadoCon(s, x)) return "bloqueado";
+    if (this.bloqueadoCon(s, x)) return "bloqueado"; if (!x.con.some((y) => HAB.test(y)) && x.aparatos.every((a) => a.p === s.id)) return "se-fue";      // ya no queda nadie más: borraron su cuenta
     const adj = (Array.isArray(m.adjuntos) ? m.adjuntos : []).slice(0, 12); for (const a of adj) if (!this.fila("SELECT 1 FROM adjuntos WHERE id = ? AND sala = ? AND de = ? AND mensaje IS NULL", String(a), x.id, s.id)) return "adjunto";
     let id; this.ctx.storage.transactionSync(() => {
       id = this.fila("INSERT INTO mensajes (sala, de, epoca, cid, dato, creado, mudo) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id", x.id, de, x.epoca, m.cid, m.dato, t, m.mudo ? 1 : null).id;
@@ -422,8 +450,8 @@ export class Plaza extends DurableObject {
     return Response.json({ id });
   }
 }
-const PEDIDOS = Object.fromEntries(["hola", "nombre", "cuerpo", "respalda", "respaldos", "adopta", "pide", "responde", "sal", "bloquea", "abre", "llaves", "sella", "pidellave", "devuelve", "di", "historia", "ultimos", "lee", "borra", "escribe"].map((x) => [x, x]));
-const CAROS = new Set(["abre", "llaves", "sella", "pidellave", "devuelve", "historia", "ultimos", "bloquea", "respalda", "respaldos", "nombre", "cuerpo", "adopta"]);
+const PEDIDOS = Object.fromEntries(["hola", "nombre", "cuerpo", "respalda", "respaldos", "adopta", "olvida", "pide", "responde", "sal", "bloquea", "abre", "llaves", "sella", "pidellave", "devuelve", "di", "historia", "ultimos", "lee", "borra", "escribe"].map((x) => [x, x]));
+const CAROS = new Set(["abre", "llaves", "sella", "pidellave", "devuelve", "historia", "ultimos", "bloquea", "respalda", "respaldos", "nombre", "cuerpo", "adopta", "olvida"]);
 /** ¿De veras es una llave pública de las nuestras? Con una inventada, a los demás les tronaría el candado. */
 async function llaveBuena(t) { if (!B64.test(t) || t.length !== 88) return false; try { await crypto.subtle.importKey("raw", Uint8Array.from(atob(t), (c) => c.charCodeAt(0)), { name: "ECDH", namedCurve: "P-256" }, false, []); return true; } catch { return false; } }
 /** Lee lo que suben y se detiene en cuanto se pasa del tope: lo que digan que mide no cuenta. */

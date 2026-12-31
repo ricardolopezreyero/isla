@@ -8,10 +8,10 @@
 <link rel="icon" href="../img/icono.svg">
 <link rel="stylesheet" href="./mundo.css">
 <script>
-/* RLR · quien llega sin haber pasado por la puerta (sin avatar elegido) va primero a la portada y regresa aquí mismo */
-(() => { const q = new URLSearchParams(location.search); let yo = null; try { yo = localStorage.getItem("isla-yo"); } catch (e) {}
+/* RLR · quien llega sin haber pasado por la puerta (sin avatar elegido, o sin aceptar los términos) va primero a la portada y regresa aquí mismo */
+(() => { const q = new URLSearchParams(location.search); let yo = null, si = null; try { yo = localStorage.getItem("isla-yo"); si = localStorage.getItem("isla-acepto"); } catch (e) {}
   const robot = navigator.webdriver && !q.has("puerta");            // las herramientas de captura entran directo
-  if (!yo && !robot && !q.has("captura") && !q.has("yo")) location.replace("/?sigue=" + encodeURIComponent(location.pathname + location.search)); })();
+  if (!robot && !q.has("captura") && (!si || (!yo && !q.has("yo")))) location.replace("/?sigue=" + encodeURIComponent(location.pathname + location.search)); })();
 </script>
 <script type="importmap">
 { "imports": { "three": "./lib/three/build/three.module.js", "three/addons/": "./lib/three/addons/" } }

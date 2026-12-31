@@ -104,7 +104,21 @@ Se conecta el control, se aprieta cualquier botón y listo. Los letreros de la p
 - **Uno que el navegador no conoce** se enseña una vez en Ajustes (17 pasos) y se queda guardado en ese aparato.
 - **Todo esto está probado con controles simulados, no con uno en la mano.** El de Wii es el que más conviene probar de verdad.
 
-## 7. Cambiar cosas
+## 7. Privacidad, términos y borrarse
+
+- **Dos páginas:** [aviso de privacidad](../web/privacidad/index.html) y [términos y reglas](../web/terminos/index.html). Se enlazan en la portada y en Ajustes → Tu privacidad.
+- **La puerta pide aceptar una vez:** «Tengo 18 años o más y acepto…», sin palomear de antemano. Quien va directo a `/mundo/` sin haber aceptado, pasa primero por la portada. La plaza guarda qué versión aceptó cada quien y cuándo (tabla `aceptos`).
+- **Borrar todo lo mío** (Ajustes → Tu privacidad): se van sus avatares, llaves, contactos, fotos, audios y lo que escribió. A los demás les queda «borrado»; lo que ellos dijeron se queda. Si alguien lo tenía bloqueado, se guarda sólo la clave de su cuenta para que el bloqueo siga (tabla `vetos`). En los respaldos de Cloudflare dura hasta 30 días más.
+- **Si alguien lo pide por correo:** primero, que use ese botón. Si no puede entrar, hay que comprobar que la cuenta es suya y contestarle en 20 días hábiles a más tardar.
+
+**El aviso promete cosas; el código las tiene que cumplir.** Antes de hacer cualquiera de esto, se cambia el aviso, su fecha y `ACUERDO` en `web/mundo/js/nucleo/acuerdo.js` (así se le vuelve a preguntar a todos):
+- poner la llave de Anthropic (`ANTHROPIC_API_KEY`): lo que la gente les escriba a los habitantes pasaría por una empresa de inteligencia artificial;
+- agregar un medidor de visitas, anuncios, bitácoras (`observability`), otro proveedor o un dato nuevo;
+- usar los datos para algo más que hacer funcionar la isla.
+
+Lo redactó Claude con lo que hace el sistema y la ley de 2025; **falta que lo revise un abogado**.
+
+## 8. Cambiar cosas
 
 | Quiero… | Toco… | Corro |
 |---|---|---|
@@ -122,6 +136,8 @@ Se conecta el control, se aprieta cualquier botón y listo. Los letreros de la p
 | Cómo se ven y se mueven los demás | `web/mundo/js/social/capa_visitantes.js` | `juntos.mjs <carpeta> 46 media` |
 | Qué hace cada botón del control | `ACCIONES` en `web/mundo/js/nucleo/control.js` | `control.mjs` |
 | La hoja de Ajustes | `web/mundo/js/interfaz/ajustes_hoja.js` | `control.mjs` y `visitantes.mjs` |
+| El aviso, los términos o qué se acepta | `web/privacidad/`, `web/terminos/` y la fecha en `nucleo/acuerdo.js` | `privacidad.mjs` y `puerta.mjs <carpeta>` |
+| Qué se borra cuando alguien se va | `olvida` en `src/plaza.js`; en el navegador, `adios` en `social/capa_visitantes.js` | `privacidad.mjs` y `puerta.mjs` |
 
 **Si cambia lo que guarda `src/plaza.js` después de publicado,** los objetos ya tienen datos: se agrega la columna o tabla nueva sin borrar la anterior.
 

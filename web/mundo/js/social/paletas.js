@@ -22,7 +22,7 @@ export async function busca(txt, cuantos = 60) {
 export const misGif = (() => {
   const abre = () => new Promise((si, no) => { const p = indexedDB.open('isla-gif', 1); p.onupgradeneeded = () => p.result.createObjectStore('gif', { keyPath: 't' }); p.onsuccess = () => si(p.result); p.onerror = () => no(p.error); }), hace = (modo, f) => abre().then(b => new Promise((si, no) => { const t = b.transaction('gif', modo), r = f(t.objectStore('gif')); t.oncomplete = () => { b.close(); si(r?.result); }; t.onerror = t.onabort = () => { b.close(); no(t.error); }; }));
   return {
-    lista: () => hace('readonly', s => s.getAll()).then(l => l.reverse(), () => []), quita: t => hace('readwrite', s => s.delete(t)).catch(() => {}),
+    lista: () => hace('readonly', s => s.getAll()).then(l => l.reverse(), () => []), quita: t => hace('readwrite', s => s.delete(t)).catch(() => {}), vacia: () => hace('readwrite', s => s.clear()),
     async guarda({ bytes, w, h, mini, tipo }) { const l = await this.lista(); if (l.some(x => x.bytes.length === bytes.length && x.mini === mini)) return; for (const x of l.slice(29)) await this.quita(x.t); return hace('readwrite', s => s.put({ t: Date.now(), bytes, w, h, mini, tipo, anima: true })).catch(() => {}); },
   };
 })();

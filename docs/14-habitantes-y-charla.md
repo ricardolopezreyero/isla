@@ -61,6 +61,8 @@ Si el modelo no contesta (sin llave, tope alcanzado, falla), el mundo sigue con 
 
 **Encenderlo** (en la Mac, desde la raíz del repo; la llave se teclea ahí, nunca en un chat ni en el repo):
 
+**Antes de poner la llave, cambia el aviso de privacidad** ([docs/20](20-visitantes-chat-y-controles.md), sección 7): hoy promete que lo que se les escribe a los habitantes no va a ninguna empresa de inteligencia artificial.
+
 ```bash
 npx wrangler d1 migrations apply isla --remote     # crea la tabla de topes (una vez)
 npx wrangler secret put ANTHROPIC_API_KEY          # pega la llave de la Consola de Claude (platform.claude.com)

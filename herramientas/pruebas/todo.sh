@@ -37,6 +37,8 @@ corre "La plaza contra gente mañosa: cortes, sesiones y topes" node herramienta
 corre "El chat en pantalla, con tres personas" node herramientas/pruebas/visitantes.mjs
 corre "Varios avatares, cada uno con su historia" node herramientas/pruebas/avatares.mjs
 corre "Los avatares y lo platicado con habitantes, en pantalla" node herramientas/pruebas/misavatares.mjs
+corre "El aviso, los términos y borrar todo lo de uno" node herramientas/pruebas/privacidad.mjs
+corre "La puerta pide aceptar, y en Ajustes uno se puede ir" node herramientas/pruebas/puerta.mjs
 corre "Emojis, reacciones, buscar y teclear" node herramientas/pruebas/comodo.mjs
 corre "Los GIF" node herramientas/pruebas/gif.mjs
 corre "El código QR y la foto de la pantalla" node herramientas/pruebas/comparte.mjs

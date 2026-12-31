@@ -17,10 +17,11 @@ async function delNavegador() {
   return {
     lee: k => espera(b.transaction(CAJON).objectStore(CAJON).get(k)),
     cambia: (k, f) => new Promise((si, no) => { const t = b.transaction(CAJON, 'readwrite'), c = t.objectStore(CAJON), r = c.get(k); let v; r.onsuccess = () => { try { v = f(r.result); v === undefined ? c.delete(k) : c.put(v, k); } catch (err) { no(err); t.abort(); } }; t.oncomplete = () => si(v); t.onerror = t.onabort = () => no(t.error); }),
+    vacia: () => new Promise((si, no) => { const t = b.transaction(CAJON, 'readwrite'); t.objectStore(CAJON).clear(); t.oncomplete = si; t.onerror = t.onabort = () => no(t.error); }),
   };
 }
 /** Un almacén en memoria, para las pruebas y las ventanas privadas. */
-export function enMemoria() { const m = new Map(); return { lee: async k => m.get(k), cambia: async (k, f) => { const v = f(m.get(k)); v === undefined ? m.delete(k) : m.set(k, v); return v; } }; }
+export function enMemoria() { const m = new Map(); return { lee: async k => m.get(k), cambia: async (k, f) => { const v = f(m.get(k)); v === undefined ? m.delete(k) : m.set(k, v); return v; }, vacia: async () => m.clear() }; }
 
 export async function abreLlavero(caja = null, codigo = null) {
   let pasajero = false, d = null; try { caja ||= await delNavegador(); d = await caja.lee('yo'); } catch (err) { console.warn('[llavero] este navegador no deja guardar', err); pasajero = true; caja = enMemoria(); }
@@ -42,6 +43,8 @@ export async function abreLlavero(caja = null, codigo = null) {
     async entro(id, primero) { const n = nuevo; if (!n) return; nuevo = null; yo = primero ? null : id; await guarda(x => { if (primero) x.actual = n.llave; else anota(x, id, n.llave); x.yo = yo; delete x.nuevo; }); },
     /** No se pudo: se vuelve al de antes (o al primero). */
     descarta() { yo = nuevo?.antes || null; nuevo = null; return guarda(x => { delete x.nuevo; x.yo = yo; }); },
+    /** Borró su cuenta: aquí tampoco queda nada. */
+    vacia: () => caja.vacia(),
     /** Qué aparatos se le han visto a cada quien (para avisar si aparece uno nuevo). */
     conoce: async () => d.conoce, guardaConoce(c) { guarda(x => { x.conoce = { ...x.conoce, ...c }; }); },
     cola: id => caja.lee('cola:' + id).then(x => x || [], () => []), ponCola: (id, lista) => caja.cambia('cola:' + id, () => lista.length ? lista : undefined).catch(() => {}),

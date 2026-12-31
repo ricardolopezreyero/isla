@@ -140,7 +140,8 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | **Agregar personas** (más cuerpos distintos, menos repetidas) | nada aquí: se hacen y se publican en avatar.capitaltorreon.com y salen solas | allá, `fabrica/web/isla_todas.sh` ([docs/14](14-habitantes-y-charla.md), sección 1) |
 | **Cuándo sale la versión completa y cuándo la ligera** | `NIVELES` en `gente/multitud.js` | `node herramientas/pruebas/gentio.cjs` |
 | Que vuelva a haber hombres | `MUJERES` en `estudio/personas.py`, ya que el Avatar tenga cuerpos de hombre | lo mismo |
-| **Las personas de verdad: cómo se ven, el chat privado, sus topes** | `social/` y `src/plaza.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 7) | `plaza.mjs`, `plaza_ataques.mjs` y `visitantes.mjs` |
+| **Las personas de verdad: cómo se ven, el chat privado, sus topes** | `social/` y `src/plaza.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 8) | `plaza.mjs`, `plaza_ataques.mjs` y `visitantes.mjs` |
+| **El aviso de privacidad, los términos o lo que se acepta al entrar** | `web/privacidad/`, `web/terminos/`, la fecha en `nucleo/acuerdo.js` ([docs/20](20-visitantes-chat-y-controles.md), sección 7) | `privacidad.mjs` y `puerta.mjs <carpeta>` |
 | La voz de los habitantes | se quitó; está en `archivo/voz` | [docs/14](14-habitantes-y-charla.md), sección 4 |
 | Cuerpo o cara de **una** persona | su ficha en el Avatar (`fabrica/personas/`), no aquí | allá |
 | Un sonido | `sonido/capa_sonido.js`; el ruido de fondo, `sonido/taller.js` | nada |
@@ -361,6 +362,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Los visitantes se ven, platican en privado y borran? | `plaza.mjs` (sin pantalla) · `visitantes.mjs <carpeta>` (tres personas en pantalla) · `juntos.mjs <carpeta> 46 media` (la isla de verdad) |
 | ¿Se teclea cómodo: emojis, GIF, reacciones, responder, buscar? | `comodo.mjs <carpeta>` · `gif.mjs` |
 | ¿Cada avatar tiene su historia, también con los habitantes? | `avatares.mjs` (sin pantalla) · `misavatares.mjs <carpeta>` |
+| ¿Se pide aceptar al entrar y quien se borra se va de verdad? | `privacidad.mjs` (sin pantalla) · `puerta.mjs <carpeta>` |
 | ¿El QR se lee y la foto sale igual a la pantalla? | `comparte.mjs <carpeta>` |
 | ¿El chat aguanta a alguien con malas intenciones? | `plaza_ataques.mjs` (`llaves`, `trato` o `red` para uno solo) |
 | ¿Los controles hacen lo suyo? | `control.mjs` (simulados) |

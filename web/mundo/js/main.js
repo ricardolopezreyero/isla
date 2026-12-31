@@ -31,8 +31,10 @@ import { instalaCopas } from './luz/luminarias.js';
 import { preparaCarga, estrena, estrenaPorPartes, texturasListas, abreTelon } from './nucleo/carga.js';
 import { Horneada } from './luz/horneada.js';
 import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
+import { aceptado, queAcepto } from './nucleo/acuerdo.js';
 
 const q = new URLSearchParams(location.search), calidad = eligeCalidad(q);
+if (queAcepto() && !aceptado() && !q.has('captura')) location.replace('/?sigue=' + encodeURIComponent(location.pathname + location.search));      // cambiaron los términos o el aviso: se vuelve a preguntar en la puerta
 
 function creaRenderer(conRevelado) {
   const r = new THREE.WebGLRenderer({ canvas: document.getElementById('lienzo'), antialias: !conRevelado, powerPreference: 'high-performance', reversedDepthBuffer: true, preserveDrawingBuffer: q.has('captura') });

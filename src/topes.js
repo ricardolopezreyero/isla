@@ -18,7 +18,7 @@ export async function cabe(env, req, { clase = "", cuanto = 1, total, visitante 
   const huella = [...new Uint8Array(h)].slice(0, 9).map((b) => b.toString(16).padStart(2, "0")).join("");
   const sube = "INSERT INTO charla_uso (dia, llave, n) VALUES (?, ?, ?) ON CONFLICT (dia, llave) DO UPDATE SET n = n + excluded.n RETURNING n";
   const [a, b] = await env.DB.batch([env.DB.prepare(sube).bind(dia, clase + "todos", cuanto), env.DB.prepare(sube).bind(dia, `${clase}v:${huella}`, cuanto)]);
-  if (Math.random() < 0.01) await env.DB.prepare("DELETE FROM charla_uso WHERE dia < date('now', '-30 days')").run();
+  if (Math.random() < 0.01) await env.DB.prepare("DELETE FROM charla_uso WHERE dia < date('now', '-2 days')").run();
   return a.results[0].n <= tope(...total) && b.results[0].n <= tope(...visitante);
 }
 

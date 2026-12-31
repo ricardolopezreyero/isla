@@ -1,6 +1,6 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // La hoja de Ajustes: los controles de juegos (qué hace cada botón, enseñar uno raro, conectar el de Wii) y la plática (tu nombre, oír los audios, tu código) y tus avatares.
-//   montaAjustes(mundo) → mundo.ajustes = { abre('controles' | 'avatares' | 'platica' | 'codigo'), cierra(), alterna(), abierta }      La abre interfaz/ui.js, tecla O.
+//   montaAjustes(mundo) → mundo.ajustes = { abre('controles' | 'avatares' | 'platica' | 'privacidad' | 'codigo'), cierra(), alterna(), abierta }      La abre interfaz/ui.js, tecla O.
 // Aquí sólo se pregunta y se muestra: lo que se elige vive en nucleo/gustos.js, los botones en nucleo/control.js y la plática en social/platica.js.
 import { gustos } from '../nucleo/gustos.js';
 import { ACCIONES } from '../nucleo/control.js';
@@ -10,11 +10,12 @@ import { escribiendo } from '../social/caja.js';
 
 const _RLR = 'Ricardo López Reyero';
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt !== undefined) e.textContent = txt; return e; };
+const CORREO = 'contacto@ingenieriadigital.mx';
 const FALLO = { 'nombre-ocupado': 'Ese nombre ya lo tiene alguien. Prueba con otro.', 'nombre-malo': 'Usa de 2 a 20 letras o números.', red: 'No hay conexión. Intenta otra vez.' };
 
 export function montaAjustes(mundo) {
   const h = el('section', 'mapa ajustes oculto'), hoja = el('div', 'hoja'), cierra = el('button', 'cierra', '×'), caja = el('div', 'aj'); cierra.type = 'button'; cierra.setAttribute('aria-label', 'Cerrar Ajustes'); h.setAttribute('aria-label', 'Ajustes'); hoja.append(cierra, el('h2', '', 'Ajustes'), caja); h.append(hoja);
-  let clase = null, verCodigo = false, armario = null, donde = caja;
+  let clase = null, verCodigo = false, seVa = false, armario = null, donde = caja;
   const bot = (txt, f, c = '') => { const b = el('button', c, txt); b.type = 'button'; b.onclick = f; return b; }, seccion = (id, titulo) => { const s = el('section', 'aj-parte'); s.dataset.id = id; s.append(el('h3', '', titulo)); donde.append(s); return s; };
   const nota = (s, txt) => { const p = el('p', 'aj-nota', txt); s.append(p); return p; };
   /** Un renglón que se prende y se apaga. */
@@ -65,13 +66,25 @@ export function montaAjustes(mundo) {
     if (p.bloqueados?.length) { s.append(el('h4', '', 'Bloqueados')); for (const x of p.bloqueados) { const f = el('div', 'aj-fila'); f.append(el('span', '', x.nombre), bot('Desbloquear', () => p.bloquea(x.id, false).then(pinta).catch(() => {}))); s.append(f); } }
     nota(s, 'Al dictar, tu navegador convierte la voz en texto. Algunos, como Chrome, lo hacen en los servidores de su fabricante. Si no quieres, escribe.');
   }
+  /** Tu privacidad: las dos páginas y el borrado de todo (src/plaza.js, olvida). */
+  function privacidad() {
+    const p = mundo.capas.visitantes?.p, s = seccion('privacidad', 'Tu privacidad'), liga = (a, txt) => { const x = el('a', '', txt); x.href = a; x.target = '_blank'; x.rel = 'noopener'; return x; };
+    const l = el('p', 'aj-ligas'); l.append(liga('/privacidad/', 'Aviso de privacidad'), liga('/terminos/', 'Términos y reglas')); s.append(l);
+    const r = el('p', '', '¿Alguien te molesta? Bloquéalo desde su plática. Si es grave, escríbenos: '); r.append(liga('mailto:' + CORREO, CORREO)); s.append(r); if (!p?.yo) return;
+    if (!seVa) { s.append(el('p', '', 'Puedes borrar todo lo que la isla guarda de ti.')); const f = el('div', 'aj-fila'); f.append(bot('Borrar todo lo mío', () => { seVa = true; pinta(); caja.querySelector('[data-borra]')?.focus(); }, 'peligro')); s.append(f); return; }
+    const o = el('form', 'aj-nombre'), n = el('input'), va = el('button', 'peligro', 'Borrar para siempre'), dice = el('span', 'aj-dice'); va.type = 'submit'; va.disabled = true; n.dataset.borra = '1'; n.autocomplete = 'off'; n.spellcheck = false; n.maxLength = 10; n.placeholder = 'BORRAR';
+    s.append(el('p', 'aj-ojo', `Se ${p.perfiles.length > 1 ? `van tus ${p.perfiles.length} avatares` : 'va tu avatar'}, tus pláticas, tus fotos, tus audios y tus llaves. No hay forma de recuperarlos, ni con tu código. Lo que otros te escribieron se queda con ellos.`));
+    const t = el('label', '', 'Para confirmar, escribe BORRAR'); n.id = 'aj-borra'; t.htmlFor = n.id; n.oninput = () => { va.disabled = n.value.trim().toUpperCase() !== 'BORRAR'; };
+    o.append(t, n, va, dice); o.onsubmit = e => { e.preventDefault(); if (va.disabled) return; va.disabled = true; dice.textContent = 'Borrando…'; p.olvidame().catch(() => { va.disabled = false; dice.textContent = 'No se pudo. Revisa tu conexión e intenta otra vez.'; }); };
+    const f = el('div', 'aj-fila'); f.append(bot('Mejor no', () => { seVa = false; pinta(); })); s.append(o, f);
+  }
   const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
-  function pinta() { const y = hoja.scrollTop; caja.textContent = ''; donde = el('div'); caja.append(donde); avatares(); platica(); donde = el('div'); caja.append(donde); controles(); hoja.scrollTop = y; if (mundo.control) mundo.control.alCambiar = () => { if (api.abierta && !clase && !h.contains(document.activeElement?.closest?.('form'))) pinta(); }; }
+  function pinta() { const y = hoja.scrollTop; caja.textContent = ''; donde = el('div'); caja.append(donde); avatares(); platica(); privacidad(); donde = el('div'); caja.append(donde); controles(); hoja.scrollTop = y; if (mundo.control) mundo.control.alCambiar = () => { if (api.abierta && !clase && !h.contains(document.activeElement?.closest?.('form'))) pinta(); }; }
 
   h.addEventListener('keydown', e => { if (escribiendo(e) && e.key !== 'Escape') e.stopPropagation(); });
   const api = mundo.ajustes = {
     get abierta() { return h.isConnected && !h.classList.contains('oculto'); },
-    abre(que = '') { clase?.deja(); clase = armario = null; verCodigo = false; pinta(); mundo.hoja(h); hoja.scrollTop = 0; const a = que === 'codigo' ? caja.querySelector('[data-codigo]') : que && caja.querySelector(`[data-id=${que}]`); if (a) { a.scrollIntoView({ block: que === 'codigo' ? 'center' : 'start' }); if (que === 'codigo') a.focus(); } },
+    abre(que = '') { clase?.deja(); clase = armario = null; verCodigo = seVa = false; pinta(); mundo.hoja(h); hoja.scrollTop = 0; const a = que === 'codigo' ? caja.querySelector('[data-codigo]') : que && caja.querySelector(`[data-id=${que}]`); if (a) { a.scrollIntoView({ block: que === 'codigo' ? 'center' : 'start' }); if (que === 'codigo') a.focus(); } },
     /** Cambió algo por fuera (otro avatar, otro nombre): se vuelve a pintar, si no se está escribiendo aquí. */
     refresca() { if (api.abierta && !clase && !armario && !h.contains(document.activeElement?.closest?.('form'))) pinta(); },
     cierra() { mundo.hoja(null); }, alterna() { api.abierta ? api.cierra() : api.abre(); },

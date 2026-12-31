@@ -19,13 +19,13 @@ const HAB = /^hab-\d{8}$/, SOLO_EMOJI = /^[^\p{L}\p{N}\s<>]{1,24}$|^[\d#*]\uFE0F
 export const esHab = id => HAB.test(id), habDe = n => 'hab-' + String(n).padStart(8, '0');
 export const claveDe = con => [...new Set(con)].sort().join(',');
 
-export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () => '', pos, de = () => undefined, habitante = () => null, alCambiar = () => {}, alOir = () => {} }) {
+export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () => '', acepto = () => '', pos, de = () => undefined, habitante = () => null, alCambiar = () => {}, alOir = () => {} }) {
   const gente = new Map(), aqui = new Map(), salas = new Map(), porGrupo = new Map(), msgs = new Map(), hojas = new Map(), escriben = new Map(), solicitudes = new Map(), piden = new Map(), reac = new Map(), avisos = [];
   let hora = 0;                                                             // la última hora (del servidor) de la que se supo algo
   let yo = null, propuesto = null, corro = null, con = [], desde = Infinity, conoce = {}, listo; const ya = new Promise(r => { listo = r; });
   const cambia = que => { try { alCambiar(que); } catch (err) { console.error('[plática]', err); } };
   const anotaGente = l => { for (const g of l || []) gente.set(g.id, { ...gente.get(g.id), ...g }); };
-  const linea = creaLinea({ enchufa, api, oye, pase, alCambiar: async (si, motivo) => { if (motivo === 'perfil' || motivo === 'muchos-avatares') { propuesto = null; await llavero.descarta(); return cambia(motivo); } cambia(motivo === 'pase' ? 'vencida' : motivo ? 'cerrada' : 'red'); }, saludo: async () => ({ ...(hora ? { desde: hora } : {}), invitado: llavero.invitado, pase: pase(), nombre: propuesto?.nombre || nombre(), avatar: propuesto?.avatar || avatar(), yo: llavero.yo || undefined, nuevo: llavero.nuevo || undefined, de: de() || undefined, publica: llavero.actual.publica, pos: pos() }) });
+  const linea = creaLinea({ enchufa, api, oye, pase, alCambiar: async (si, motivo) => { if (motivo === 'perfil' || motivo === 'muchos-avatares') { propuesto = null; await llavero.descarta(); return cambia(motivo); } cambia(motivo === 'pase' ? 'vencida' : motivo ? 'cerrada' : 'red'); }, saludo: async () => ({ ...(hora ? { desde: hora } : {}), invitado: llavero.invitado, pase: pase(), acepto: acepto() || undefined, nombre: propuesto?.nombre || nombre(), avatar: propuesto?.avatar || avatar(), yo: llavero.yo || undefined, nuevo: llavero.nuevo || undefined, de: de() || undefined, publica: llavero.actual.publica, pos: pos() }) });
 
   // ── Llaves ──
   const ponSala = s => { const x = { epoca: 0, leido: 0, ultimo: 0, sin: 0, crudas: new Map(), llaves: new Map(), ...salas.get(s.id), ...s }; x.con = x.con.slice().sort(); salas.set(x.id, x); porGrupo.set(claveDe(x.con), x.id); for (const h of x.con) if (HAB.test(h)) nombraHab(h); return x; };
@@ -197,6 +197,10 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
       if (!mia && !x.mudo && s.leido < m.id && !x.borrado) { s.sin++; } else if (mia) s.leido = m.id; cambia('mensajes'); if (!mia && x.listo && !x.borrado && !x.roto) alOir(x, claveDe(s.con));
     },
     borrado(m) { hora = Math.max(hora, m.a); const s = salas.get(m.sala), x = msgs.get(m.id); if (s?.sin && m.id > s.leido && !x?.borrado) s.sin--; marcaBorrado(m.id, m.a); },
+    /** Alguien borró su cuenta: lo que dijo ya no está, aquí tampoco. */
+    olvido(m) { hora = Math.max(hora, m.a); for (const id of m.de) { if (gente.has(id)) gente.set(id, { id, nombre: 'Alguien que ya se fue', avatar: null }); aqui.delete(id); for (const q of reac.values()) q.delete(id); } const s = salas.get(m.sala); if (s?.con.every(x => x === yo.id || m.de.includes(x))) s.sin = 0; for (const x of [...msgs.values()]) if (x.sala === m.sala && m.de.includes(x.de) && !x.borrado) marcaBorrado(x.id, m.a); cambia('gente'); cambia('mensajes'); },
+    /** Borré mi cuenta desde otra ventana u otro aparato. */
+    olvidada() { linea.cuelga(); cambia('olvidada'); },
     leido(m) { const s = salas.get(m.sala); if (s) { s.leido = m.hasta; s.sin = 0; cambia('sin'); } },
     escribe(m) { if (m.si) escriben.set(m.de, { t: Date.now(), sala: m.sala }); else escriben.delete(m.de); cambia('escribe'); },
     pidellave(m) { if (!salas.has(m.sala)) return; anotaGente([m.de]); const q = piden.get(m.de.id); piden.set(m.de.id, { de: m.de, kid: m.kid, publica: m.publica, salas: new Set([...(q?.kid === m.kid ? q.salas : []), m.sala]) }); cambia('pidellave'); },      // uno por persona, no por aparato
@@ -233,6 +237,8 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
     async estrena(quien) { propuesto = quien; await llavero.estrena(); hora = 0; p.sombra = false; await linea.otra(); },
     /** Se queda con lo platicado en este aparato antes de iniciar sesión. */
     async adopta() { const r = await linea.pide('adopta', { invitado: llavero.invitado }); p.perfiles = r.perfiles; p.suelto = null; cambia('perfiles'); },
+    /** Borra para siempre todos sus avatares y todo lo suyo. No hay regreso. */
+    async olvidame() { await linea.pide('olvida', { seguro: 'BORRAR' }); linea.cuelga(); cambia('olvidada'); },
     /** Guarda en el servidor la llave de este aparato, sellada con el código. */
     async respalda() { const a = llavero.actual; if (a.sellado) await linea.pide('respalda', { kid: a.kid, sellado: a.sellado }); },
     /** Con el código de otro aparato, recupera lo que se había platicado ahí. Devuelve cuántas llaves abrió. */

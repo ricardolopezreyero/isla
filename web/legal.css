@@ -1,0 +1,13 @@
+/* RLR · Isla La Encantada — Ricardo López Reyero
+   Las dos páginas para leer: privacidad y términos. Con las letras del aparato: aquí no se le pide nada a nadie más. */
+:root{--noche:#0b1a24;--arena:#f4ead8;--sol:#f2b35b;--texto:#f7f3ec;--suave:#d8e4e8;--linea:rgba(255,255,255,.16);--serif:"Cormorant Garamond","Iowan Old Style",Palatino,Georgia,serif}
+*{box-sizing:border-box}html{background:var(--noche);color:var(--texto);font:400 17px/1.62 system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0 auto;max-width:760px;padding:28px clamp(18px,5vw,32px) 72px}
+a{color:var(--sol);text-underline-offset:3px}a:focus-visible{outline:2px solid var(--sol);outline-offset:3px;border-radius:4px}
+.marca{display:inline-flex;flex-direction:column;line-height:1;text-decoration:none}.marca b{font-size:21px;font-weight:600;letter-spacing:.32em;color:var(--arena)}.marca i{font:italic 500 17px/1.15 var(--serif)}
+h1{margin:44px 0 6px;font:500 clamp(36px,8vw,52px)/1.08 var(--serif);color:var(--arena);text-wrap:balance}h2{margin:44px 0 10px;font:500 27px/1.2 var(--serif);color:var(--arena);text-wrap:balance}
+p,ul,ol{margin:0 0 14px}ul,ol{padding-left:22px}li{margin:0 0 8px}strong{color:#fff}.fecha{color:var(--suave);font-size:15.5px}
+.corto{margin:26px 0;padding:20px 24px 10px;border:1px solid var(--linea);border-radius:16px;background:rgba(255,255,255,.05)}.corto h2{margin:0 0 10px}
+dl{margin:0 0 14px}dt{margin-top:18px;font-weight:600;color:#fff}dd{margin:2px 0 0;color:var(--suave)}
+footer{margin-top:52px;padding-top:20px;border-top:1px solid var(--linea);display:flex;flex-wrap:wrap;gap:10px 24px;font-size:15.5px}
+@media print{html{background:#fff;color:#000}h1,h2,strong,dt,dd,.fecha,.marca b,a{color:#000}.corto{border-color:#999}}
