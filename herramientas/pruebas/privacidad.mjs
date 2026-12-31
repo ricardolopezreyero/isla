@@ -20,6 +20,8 @@ dice([/domicilio en/, /datos sensibles/, /necesarios/, /Para limitar/, /derechos
 dice(portada.includes('href="/privacidad/"') && portada.includes('href="/terminos/"') && !/type="checkbox"[^>]*checked/.test(portada), 'la portada los enlaza y la casilla no viene palomeada');
 dice(![aviso, terminos].some(t => /<script|https?:\/\/fonts\./.test(t)), 'las dos páginas se leen sin programas ni terceros');
 dice(!/"observability"/.test(conf) && !/google-analytics|gtag\(|plausible|clarity\.ms|facebook\.net/.test(portada + lee('web/mundo/index.html')), 'nadie mide visitas ni guarda bitácoras, como dice el aviso');
+const cab = lee('web/_headers'), sirve = fs.readdirSync(RAIZ + 'web', { withFileTypes: true }).filter(d => d.isDirectory() && !['proyecciones', 'avatares'].includes(d.name) && fs.existsSync(`${RAIZ}web/${d.name}/index.html`)).map(d => `/${d.name}/`), libre = ['/', ...sirve].filter(r => !new RegExp(`^${r}\\n  Cache-Control: [^\\n]*no-transform`, 'm').test(cab));
+dice(!libre.length && /script-src 'none'/.test(lee('web/404.html')), 'a ninguna página le puede meter Cloudflare su medidor de visitas' + (libre.length ? ': falta ' + libre : ''));
 
 // ── El servidor ──
 const { jwks, pase } = await firma(), { base, TMP, prende, apaga, limpia } = await servidor(jwks), { llavero, persona, enMemoria } = visitantes(base);

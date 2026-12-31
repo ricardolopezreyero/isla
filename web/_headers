@@ -10,3 +10,16 @@
   Cache-Control: public, max-age=86400
 /mundo/lib/*
   Cache-Control: public, max-age=86400
+# Que Cloudflare no les meta su medidor de visitas (static.cloudflareinsights.com): el aviso de privacidad promete que no hay. Una página nueva se agrega aquí; lo vigila pruebas/privacidad.mjs
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/mundo/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/privacidad/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/terminos/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/habitantes/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/catalogo/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
