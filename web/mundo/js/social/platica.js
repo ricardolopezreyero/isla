@@ -126,6 +126,8 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
   function anota(hab, suyo, texto, firma) {
     texto = String(texto || '').trim().slice(0, 2000); if (!texto || !HAB.test(hab)) return null; const x = { hab, suyo, texto, firma, creado: Date.now() }; if (!yo) { if (previas.length < 200) previas.push(x); return null; } return deLaFila(x); }
   function deLaFila({ hab, suyo, texto, firma, creado }) { const p = nace({ grupo: claveDe([yo.id, hab]), texto, creado, ...(suyo ? { como: hab, firma } : {}) }), de = yo; nombraHab(hab, firma); pendientes.push(p); apunta(); fila = fila.then(() => yo === de || yo?.id === de.id ? sale(p) : null, () => {}); return p; }
+  /** Uno por uno y con calma: quien escribe muy de prisa no ve errores, sólo tardan un poquito más en salir, y en su orden. */
+  let tras = Promise.resolve(); const di = m => { const r = tras.then(() => calma('di', m)); tras = r.catch(() => {}); return r; };
   async function sale(p) {
     if (p.enCurso) return null; const era = yo.id; p.enCurso = true; p.saliendo = true; p.fallo = null; cambia('mensajes');
     try {
@@ -136,7 +138,7 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
         if (yo.id !== era) return null;                                      // cambió de avatar a medio camino: queda apuntado y sale cuando vuelva a ser él
         const dato = await K.cifra(s.llaves.get(s.epoca), { t: p.texto, ...(f.length ? { f } : {}), ...(a ? { a } : {}), ...(p.animado ? { s: p.animado } : {}), ...(p.cita ? { c: p.cita } : {}), ...(p.reaccion ? { r: p.reaccion } : {}), ...(p.firma ? { h: p.firma } : {}) }, K.amarreMensaje(s.con, s.epoca, p.de, p.cid));
         try {
-          const r = await (HAB.test(p.como || s.con.find(x => HAB.test(x)) || '') ? calma : linea.pide)('di', { sala: s.id, epoca: s.epoca, cid: p.cid, dato, ...(p.como ? { como: p.como } : {}), ...(p.mudo ? { mudo: true } : {}), adjuntos: [...f, ...(a ? [a] : [])].map(x => x.id) });
+          const r = await di({ sala: s.id, epoca: s.epoca, cid: p.cid, dato, ...(p.como ? { como: p.como } : {}), ...(p.mudo ? { mudo: true } : {}), adjuntos: [...f, ...(a ? [a] : [])].map(x => x.id) });
           const donde = pendientes.indexOf(p); if (donde >= 0) pendientes.splice(donde, 1); apunta(); if (yo.id !== era) return null; s.ultimo = s.leido = Math.max(s.ultimo, r.id); if (desde === Infinity && corro && !p.mudo && !s.con.some(x => HAB.test(x))) desde = r.id;
           const m = Object.assign(p, { id: r.id, creado: r.creado, sala: s.id, epoca: s.epoca, saliendo: false, local: false }); if (!msgs.get(r.id)?.borrado) msgs.set(r.id, m); cambia('mensajes'); return m;
         } catch (err) { if (err.motivo !== 'epoca' || i > 2) throw err; }
@@ -216,7 +218,7 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
     entra: () => linea.conecta(), cuelga: () => linea.cuelga(),
     /** Todas las pláticas, la más reciente primero: { grupo, con, sin, ultimo } */
     lista: () => [...salas.values()].filter(s => s.ultimo).sort((a, b) => b.ultimo - a.ultimo).map(s => ({ grupo: claveDe(s.con), con: s.con.filter(x => x !== yo.id).map(x => gente.get(x) || { id: x, nombre: '…' }), sin: s.sin, ultimo: s.ultimo, msg: ultimoDe(s) })),
-    sin: () => [...salas.values()].reduce((n, s) => n + s.sin, 0), hoja, antes, renglones, manda, anota, reacciona, reacciones, asoma, trae, mensaje: id => msgs.get(id) || null, nombraHab, reintenta: sale, quitaPendiente, borra, pieza, lee, devuelve,
+    sin: () => [...salas.values()].reduce((n, s) => n + s.sin, 0), hoja, antes, renglones, salasDe, manda, anota, reacciona, reacciones, asoma, trae, mensaje: id => msgs.get(id) || null, nombraHab, reintenta: sale, quitaPendiente, borra, pieza, lee, devuelve,
     cerradas: grupo => salasDe(grupo).filter(s => s.cerrada),
     pideLlave: grupo => Promise.all(salasDe(grupo).filter(s => s.cerrada).map(s => linea.pide('pidellave', { sala: s.id }))),
     pide: a => linea.pide('pide', { a }), responde: (de, si) => { solicitudes.delete(de); cambia('solicitud'); return linea.pide('responde', { de, si }); }, sal: () => linea.pide('sal'),

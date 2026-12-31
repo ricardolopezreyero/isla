@@ -7,6 +7,7 @@
 // Adentro se apaga lo de arriba (selva, edificios, mar): no se ve desde ahí y así todo el equipo es para la roca.
 // Nada se enseña sin que la gráfica ya lo haya dibujado una vez en un blanco de 4 pixeles (calienta()): se hace al acercarse a una estación.
 //   ?buceo=1  empieza con el equipo puesto     Prueba: node herramientas/pruebas/buceo.cjs
+import { escribiendo } from '../social/caja.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { altura } from '../nucleo/datos.js';
@@ -90,7 +91,7 @@ export async function monta(mundo) {
   }
   function prendeLuz() { if (!buzo.equipo) return; lampara = !lampara; suena('buceo_broche', cam.position, { vol: 0.3 }); pinta(); }
   function pinta() { if (!visor) return; visor.caja.classList.toggle('oculto', !buzo.equipo && !dentro); bLuz.classList.toggle('oculto', !buzo.equipo); bLuz.classList.toggle('on', lampara); bSale.classList.toggle('oculto', !dentro); }
-  window.addEventListener('keydown', e => { if (e.code === 'KeyL' && !e.repeat && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'SELECT') prendeLuz(); });
+  window.addEventListener('keydown', e => { if (e.code === 'KeyL' && !e.repeat && !escribiendo(e)) prendeLuz(); });
   /** Salida segura: la imagen se va a negro un momento y uno queda de pie en la última estación donde tomó equipo. */
   function vuelve() {
     const s = ultima, ir = () => { const p = enTarima(s, -0.6, 0.6, 0.2); buzo.rescate = null; Object.assign(jugador, { nadando: false, buceo: false, caraDentro: false, nado: 0, _sale: null, velY: 0, libre: false }); jugador.ojos = 1.68; jugador.vel.set(0, 0); jugador.pos.copy(p); jugador.rumbo = THREE.MathUtils.degToRad(s.mira); jugador.incl = -0.05; buzo.enPaso = false; buzo.bien.hay = false; jugador._camara(); };

@@ -2,6 +2,7 @@
 // La carta de bebidas: se lee por grupos, se filtra por lo que va con la hora y al tocar un renglón se pide. Sin precios: aquí todo es cortesía.
 // Los nombres y las descripciones salen de data/bebidas.json. La abre capa_bebidas.js (tecla B, el botón o la carta que está en la barra).
 //   const carta = creaCartaBebidas(mundo, lista, { pide(sitio, id), zonaDe(sitio), hora() })      carta.abre(sitio)
+import { escribiendo } from '../social/caja.js';
 import { VASOS } from '../objetos/bebidas_vasos.js';
 
 const ZONAS = { bar: 'En la barra', playa: 'En la playa', alberca: 'Junto a la alberca', restaurante: 'En tu mesa', villa: 'En tu villa', yate: 'A bordo', cuarto: 'En tu habitación', spa: 'En el spa' };
@@ -34,7 +35,7 @@ export function creaCartaBebidas(mundo, lista, { pide, zonaDe, hora }) {
   nav.onclick = e => { const g = e.target.dataset.g; if (g) platos.children[g].scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   platos.onclick = e => { const b = e.target.closest('.trago'); if (b && pide(para, b.dataset.id)) mundo.hoja(null); };
   boton.onclick = e => { e.stopPropagation(); boton.blur(); api.abre(junto); }; ui.append(boton);
-  const tecla = e => { if (e.code !== 'KeyB' || e.target.tagName === 'INPUT') return; if (!hoja.classList.contains('oculto')) mundo.hoja(null); else if (junto) api.abre(junto); };
+  const tecla = e => { if (e.code !== 'KeyB' || escribiendo(e)) return; if (!hoja.classList.contains('oculto')) mundo.hoja(null); else if (junto) api.abre(junto); };
   window.addEventListener('keydown', tecla);
   let junto = null, visto = false;
   const api = {

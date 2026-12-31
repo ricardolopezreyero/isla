@@ -14,6 +14,7 @@
 //
 // De paseo con alguien: jugador.guia = { x, z, vel, rumbo } lo lleva solo hacia ese punto (lo mueve gente/compania.js).
 // Si toca una tecla o la palanca manda él, y a los dos segundos de soltarla el paseo lo retoma.
+import { escribiendo } from '../social/caja.js';
 import * as THREE from 'three';
 import { alturaXZ } from './datos.js';
 
@@ -87,7 +88,7 @@ export class Jugador {
 
   _eventos() {
     const d = this.dom;
-    addEventListener('keydown', e => { if (/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return; this.teclas.add(e.code); if (e.code === 'Space') e.preventDefault(); });
+    addEventListener('keydown', e => { if (escribiendo(e)) return; this.teclas.add(e.code); if (e.code === 'Space') e.preventDefault(); });
     addEventListener('keyup', e => this.teclas.delete(e.code));
     addEventListener('blur', () => this.teclas.clear());
     d.addEventListener('click', () => { if (!this.tactil && document.pointerLockElement !== d) d.requestPointerLock?.(); });

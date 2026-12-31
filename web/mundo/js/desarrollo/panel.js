@@ -1,6 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Panel de ajustes en vivo (?panel=1). Sólo para trabajar: se descarga únicamente cuando se pide. Aquí se busca el valor que
 // se ve bien; «Copiar ajustes» deja en el portapapeles lo que cambió, para pasarlo al archivo que le toca (lo dice cada grupo).
+import { escribiendo } from '../social/caja.js';
 import GUI from 'three/addons/libs/lil-gui.module.min.js';
 import { material } from '../materiales/materiales.js';
 import { HORNO } from '../luz/horneada.js';
@@ -69,6 +70,6 @@ export function montaPanel(mundo) {
     ajustes() { copia(JSON.stringify(cambios, null, 1)); },
   };
   donde.add(o, 'posicion').name('Copiar posición (para data/mundo.json)'); donde.add(o, 'vista').name('Copiar esta vista (&cam=…)'); gui.add(o, 'ajustes').name('Copiar ajustes');
-  addEventListener('keydown', e => { if (e.code === 'KeyP' && e.target.tagName !== 'INPUT') gui.domElement.style.display = gui.domElement.style.display === 'none' ? '' : 'none'; });
+  addEventListener('keydown', e => { if (e.code === 'KeyP' && !escribiendo(e)) gui.domElement.style.display = gui.domElement.style.display === 'none' ? '' : 'none'; });
   mundo.panel = gui;
 }

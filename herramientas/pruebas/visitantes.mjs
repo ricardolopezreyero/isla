@@ -2,27 +2,10 @@
 // El chat como lo usa la gente: tres navegadores distintos contra el servidor local. Aceptar, escribir, mandar fotos y voz, que un tercero no lea lo de antes,
 // borrar, volver otro día, y que en computadora y en celular todo quepa. El mundo es de mentiras (visitantes.html): lo que se prueba aquí es la ventana.
 //   node herramientas/pruebas/visitantes.mjs [carpeta de fotos]          (≈ 1 min)
-import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { firma, servidor } from './_pase.mjs';
-const _RLR = 'Ricardo López Reyero', dir = process.argv[2] || '', { jwks } = await firma(), S = await servidor(jwks), base = S.base.replace('127.0.0.1', 'localhost'), AQUI = new URL('.', import.meta.url).pathname;
-let pw; const pide = createRequire(import.meta.url); try { pw = pide('playwright'); } catch { pw = pide('playwright-core'); } if (dir) fs.mkdirSync(dir, { recursive: true });
-let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); }, errores = [];
-const nav = await pw.chromium.launch({ ...(process.env.ISLA_GPU ? { channel: 'chrome' } : {}), args: ['--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
-async function persona(nombre, avatar, consulta, movil = false) {
-  const ctx = await nav.newContext({ viewport: movil ? { width: 390, height: 780 } : { width: 1200, height: 760 }, isMobile: movil, hasTouch: movil, permissions: ['microphone'], locale: 'es-MX' });
-  await ctx.route('**/prueba-visitantes.html*', r => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(AQUI + 'visitantes.html') }));
-  await ctx.addInitScript(([n, a]) => { localStorage.setItem('isla-charla', JSON.stringify({ v: n })); localStorage.setItem('isla-yo', a); delete window.SpeechRecognition; class D { start() { this.t = setTimeout(() => this.onresult?.({ results: [Object.assign([{ transcript: 'nos vemos en el muelle' }], { isFinal: true })] }), 500); } stop() { clearTimeout(this.t); setTimeout(() => this.onend?.(), 30); } abort() { clearTimeout(this.t); } } window.webkitSpeechRecognition = D; }, [nombre, avatar]);
-  const p = await ctx.newPage(); p.setDefaultTimeout(9000); p.nombre = nombre; p.on('pageerror', e => errores.push(nombre + ': ' + e)); p.on('console', m => { if (process.env.VERBOSO) console.log('  ·', nombre, m.type(), m.text().slice(0, 300)); if (m.type() === 'error' && !/avatar\.capital|ERR_|favicon|WebSocket/.test(m.text())) errores.push(nombre + ': ' + m.text()); });
-  p.entra = async () => { await p.goto(`${base}/mundo/prueba-visitantes.html?plaza=1&${consulta}`); await p.addStyleTag({ content: '.ayuda { display: none !important; }' }); await p.waitForFunction('window.__listo && mundo.capas.visitantes.p.viva', null, { timeout: 20000 }); }; await p.entra(); p.ctx = ctx; return p;
-}
-const foto = async (p, n) => { if (dir) { await p.waitForTimeout(250); await p.screenshot({ path: path.join(dir, n + '.png') }); } }, globos = p => p.locator('.pl-globo > p').allTextContents(), escribe = async (p, t) => { await p.locator('.pl-barra textarea').fill(t); await p.keyboard.press('Enter'); };
-const llega = (p, t) => p.locator('.pl-globo > p', { hasText: t }).first().waitFor({ timeout: 6000 }).then(() => true, () => false), cabe = p => p.evaluate(() => { const m = []; for (const e of document.querySelectorAll('.platica button, .platica textarea, .pl-globo, .pl-aviso')) { const r = e.getBoundingClientRect(); if (r.width && !e.closest('.pl-cuerpo, .pl-letreros') && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1)) m.push(e.className || e.title); } return m; });
-/** Una foto de verdad, grande y con mucho detalle. */
-const imagen = p => p.evaluate(async () => { const c = document.createElement('canvas'); c.width = 3000; c.height = 2000; const g = c.getContext('2d'), d = g.createLinearGradient(0, 0, 0, 2000); d.addColorStop(0, '#ff9e5e'); d.addColorStop(0.5, '#ffd9a0'); d.addColorStop(0.52, '#1c6f86'); d.addColorStop(1, '#0b3a4a'); g.fillStyle = d; g.fillRect(0, 0, 3000, 2000); g.fillStyle = '#fff3c9'; g.beginPath(); g.arc(1500, 880, 190, 0, 7); g.fill(); for (let i = 0; i < 20000; i++) { g.fillStyle = `hsla(${190 + Math.random() * 30},60%,${30 + Math.random() * 50}%,.35)`; g.fillRect(Math.random() * 3000, 1040 + Math.random() * 960, 30, 3); } const b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95)), u = new Uint8Array(await b.arrayBuffer()); let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); });
+import { escena } from './_visita.mjs';
+const _RLR = 'Ricardo López Reyero', dir = process.argv[2] || '', { S, nav, dice, persona, foto, globos, escribe, llega, cabe, imagen, acaba } = await escena(dir);
 try {
-  await S.prende();
   const ana = await persona('Ana', 'v56', 'z=0&conui=1'), beto = await persona('Beto', 'v512', 'z=-2.4&rumbo=180', true);
   dice(await ana.locator('.pl-boton').isVisible() && !(await ana.locator('.pl-panel').isVisible()), 'el chat empieza minimizado, abajo a la izquierda');
   await ana.waitForFunction('mundo.capas.visitantes.vecino'); dice(await ana.evaluate('mundo.interacciones.at(-1).texto()') === 'Platicar con Beto', 'enfrente de Beto, Ana puede tocar «Platicar con Beto»'); await foto(ana, '01_beto_enfrente');
@@ -31,7 +14,7 @@ try {
   await escribe(ana, 'hola Beto <b>¿ya viste</b> el atardecer?'); dice(await llega(beto, 'hola Beto <b>¿ya viste</b> el atardecer?'), 'lo que escribe Ana le llega a Beto (y tal cual: nada se vuelve código)');
   dice(await beto.locator('.pl-m .pl-cara').first().evaluate(e => e.style.backgroundImage.includes('mini/v56')) && /Ana/.test(await beto.locator('.pl-m').first().textContent()), 'cada mensaje sale con su cara y su nombre');
   dice(await beto.locator('.pl-burbuja').first().textContent().then(t => t.includes('atardecer')), 'y en una burbuja sobre la cabeza de Ana');
-  await beto.locator('.pl-barra textarea').pressSequentially('ya voy', { delay: 40 }); dice(await ana.locator('.pl-m.teclea').waitFor({ timeout: 4000 }).then(() => true, () => false), 'a Ana le avisa que Beto está escribiendo'); await foto(ana, '03_escribiendo'); await beto.keyboard.press('Enter'); await llega(ana, 'ya voy');
+  await beto.locator('.pl-barra .pl-caja').pressSequentially('ya voy', { delay: 40 }); dice(await ana.locator('.pl-m.teclea').waitFor({ timeout: 4000 }).then(() => true, () => false), 'a Ana le avisa que Beto está escribiendo'); await foto(ana, '03_escribiendo'); await beto.keyboard.press('Enter'); await llega(ana, 'ya voy');
 
   // ── Fotos ──
   const u = Buffer.from(await imagen(ana), 'base64'), F = n => ({ name: n + '.jpg', mimeType: 'image/jpeg', buffer: u }); await ana.locator('.pl-barra input[type=file]').setInputFiles([F('a'), F('b'), F('c')]); await ana.locator('.pl-escogidas img').nth(2).waitFor(); await foto(ana, '04_fotos_por_mandar'); await escribe(ana, 'mira qué colores');
@@ -44,7 +27,7 @@ try {
 
   // ── Llega Caro ──
   const caro = await persona('Caro', 'v520', 'z=-1.2&x=2.2&rumbo=270'); await caro.waitForFunction('mundo.capas.visitantes.vecino'); const pregunta = await caro.evaluate('mundo.interacciones.at(-1).texto()'); dice(/^Pedir unirte a la plática de (Ana y Beto|Beto y Ana)$/.test(pregunta), `Caro llega y puede «${pregunta}»`);
-  await caro.evaluate('mundo.interacciones.at(-1).accion()'); await ana.locator('.pl-barra textarea').fill('no le cuentes a Caro lo de la sorpresa'); await beto.locator('.pl-aviso button.oro').tap(); await caro.locator('.pl-barra').waitFor(); await ana.locator('.pl-franja').waitFor(); await foto(ana, '10a_a_medias');
+  await caro.evaluate('mundo.interacciones.at(-1).accion()'); await ana.locator('.pl-barra .pl-caja').fill('no le cuentes a Caro lo de la sorpresa'); await beto.locator('.pl-aviso button.oro').tap(); await caro.locator('.pl-barra').waitFor(); await ana.locator('.pl-franja').waitFor(); await foto(ana, '10a_a_medias');
   dice(/Caro se unió. Lo que escribas aquí lo lee sólo Beto/.test(await ana.locator('.pl-franja').textContent()), 'Ana estaba escribiendo cuando entró Caro: se le avisa que eso es sólo para Beto'); await ana.keyboard.press('Enter'); await caro.waitForTimeout(700); dice(!(await caro.content()).includes('sorpresa') && await beto.evaluate('[...mundo.capas.visitantes.p.salas.values()].some(s => s.con.length === 2 && s.sin === 1)'), 'le da Enter: le llega a Beto y no a Caro'); await ana.locator('.pl-franja button').click(); await caro.waitForTimeout(300); dice(!(await globos(caro)).length && !(await caro.locator('.pl-fotos').count()), 'Caro entra y no ve nada de lo que se dijo antes'); dice(!(await globos(ana)).length, 'con Caro ahí, tampoco se le ve en la pantalla de Ana'); await foto(caro, '10_caro_entra');
   await escribe(caro, 'qué bonita isla'); await llega(ana, 'qué bonita isla'); await escribe(ana, 'bienvenida, Caro'); await llega(caro, 'bienvenida, Caro'); await llega(beto, 'bienvenida, Caro'); await foto(ana, '11_los_tres');
   // ── Se va ──
@@ -64,5 +47,5 @@ try {
   await ana2.evaluate(() => { window.__g = { id: 'DualSense (Vendor: 054c)', mapping: 'standard', index: 0, connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) }; navigator.getGamepads = () => [__g]; mundo.control.oido = true; }); await ana2.waitForFunction('mundo.control.hay'); await ana2.waitForTimeout(150); const son = await beto.locator('.pl-audio').count(); await ana2.evaluate(() => { __g.buttons[2] = { pressed: true, value: 1 }; }); await ana2.waitForTimeout(1500); await foto(ana2, '19_habla_con_control'); await ana2.evaluate(() => { __g.buttons[2] = { pressed: false, value: 0 }; }); dice(await beto.waitForFunction(n => document.querySelectorAll('.pl-audio').length > n, son).then(() => true, () => false), 'con el control: mantiene □, habla, suelta, y a Beto le llega');
   // ── Sin red ──
   await ana.evaluate('mundo.capas.visitantes.p.linea.cuelga()'); await escribe(ana, 'sin red'); dice(await ana.locator('.pl-globo.fallo').waitFor({ timeout: 5000 }).then(() => true, () => false), 'sin internet, lo que escribe se queda ahí con «Reintentar»'); await foto(ana, '17_sin_red');
-} catch (err) { mal++; console.error('✗', String(err.stack).slice(0, 900)); if (dir) for (const c of nav.contexts()) for (const p of c.pages()) await p.screenshot({ path: path.join(dir, 'fallo_' + p.nombre + '.png') }).catch(() => {}); } finally { await nav.close(); await S.apaga(); S.limpia(); }
-dice(!errores.length, 'sin errores en la página' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 6).join(' | ') : '')); process.exit(mal ? 1 : 0);
+  await acaba();
+} catch (err) { await acaba(err); }

@@ -1,6 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Interfaz del recorrido: marca y lugar actual, mapa con teletransporte, hora del día, calidad, vuelo,
 // tarjetas de los lugares y el menú del restaurante. Todo vive aquí: el mundo no sabe nada de botones.
+import { escribiendo } from '../social/caja.js';
 import { D, altura } from '../nucleo/datos.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { pintaMapa } from './mapa.js';
@@ -228,7 +229,7 @@ export function montaUI(mundo) {
   mundo.usa.mapa = () => (mapa.classList.contains('oculto') ? abre(mapa) : cierra()); mundo.usa.vuela = () => bVuelo.click();
 
   addEventListener('keydown', e => {
-    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (escribiendo(e)) return;
     if (e.code === 'KeyM') mapa.classList.contains('oculto') ? abre(mapa) : cierra();
     else if (e.code === 'KeyH') hora.classList.toggle('abierta');
     else if (e.code === 'KeyF') bVuelo.click();

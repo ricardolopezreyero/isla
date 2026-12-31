@@ -7,10 +7,11 @@
 //   mundo.capas.visitantes = { p (el cerebro), chat, llavero, vecino, pide(id), entra() }
 // ?plaza=0 no se conecta. Las capturas y las pruebas sin botones tampoco (a menos que traigan ?plaza=1).
 import * as THREE from 'three';
-import { creaPlatica } from './platica.js';
+import { creaPlatica, esHab } from './platica.js';
 import { cara, creaChat, nombres, porque } from './chat.js';
 import { abreLlavero } from './llavero.js';
 import { apiCruda, enchufa } from '../nucleo/red.js';
+import { animado } from './animados.js';
 import { gustos } from '../nucleo/gustos.js';
 import { gesto } from '../gente/molde_gente.js';
 import { haz } from '../gente/gestos.js';
@@ -25,6 +26,9 @@ export async function monta(mundo) {
   const miNombre = () => { const g = gustos.lee('nombre', ''); if (g) return g; try { return (JSON.parse(lee('isla-charla') || '{}').v || '').split(' ')[0] || 'Visitante'; } catch { return 'Visitante'; } };
   const miAvatar = () => q.get('yo') || lee('isla-yo') || 'v51';
   const llavero = await abreLlavero(), gente = () => mundo.capas.gente;
+  /** Un habitante de la isla como si fuera uno más de la plática: su nombre, su oficio y la cara que trae hoy. */
+  const habitante = id => { const n = +id.slice(4), h = gente()?.censo?.get(n); return h ? { nombre: `${h.nombre} ${h.apellidos.split(' ')[0]}`, oficio: h.oficio, avatar: gente().porId.get(n)?.archivo || '' } : null; };
+  gente()?.alCenso?.(() => { for (const s of p.salas.values()) for (const h of s.con) if (esHab(h)) p.nombraHab(h); chat?.pinta(); });
 
   // ── Dónde estoy yo ──
   const mia = [0, 0, 0, 0, 0, 0], dicha = [0, 0, 0, 0, 0, -1]; let tDicha = -9, respaldado = false;
@@ -47,7 +51,7 @@ export async function monta(mundo) {
 
   // ── El cerebro y la ventana ──
   let chat = null; const dentro = new Map();                                // id → { v, o, … } los que se ven
-  const p = creaPlatica({ enchufa: () => enchufa('/api/plaza'), api: apiCruda, llavero, avatar: miAvatar, nombre: miNombre, pase: () => lee('ct_sesion') || '', pos: () => leeMia().slice(),
+  const p = creaPlatica({ enchufa: () => enchufa('/api/plaza'), api: apiCruda, llavero, habitante, de: () => lee('isla-de') || '', avatar: miAvatar, nombre: miNombre, pase: () => lee('ct_sesion') || '', pos: () => leeMia().slice(),
     alCambiar(que) { if (que === 'gente' || que === 'dentro') acomoda(); if (que === 'dentro' && !respaldado) { respaldado = true; p.respalda().catch(() => { respaldado = false; }); } if (que === 'corro') marca(); if (que === 'solicitud' && p.solicitudes.size) mundo.control?.vibra(); chat?.cambio(que); },
     alOir(m, grupo) { if (grupo === p.ahora) habla(dentro.get(m.de), m); chat.oye(m, grupo); } });
   const pide = id => p.pide(id).then(r => { if (r.estado === 'pedido') chat.dice(`Le preguntamos a ${p.gente.get(id)?.nombre}. Si dice que sí, se abre la plática.`, p.gente.get(id)); }).catch(err => chat.dice(porque(err)));
@@ -72,8 +76,8 @@ export async function monta(mundo) {
   /** Con quién se platica: voltean a verte (si son pocos, de cuerpo entero). */
   function marca() { const pocos = p.con.length <= 3; for (const [id, x] of dentro) if (x.o) { const mio = p.con.includes(id); x.o.mira = mio; x.o.atento = mio && pocos; } }
   function habla(x, m) {
-    if (!x) return; const txt = m.texto || (m.audio ? 'Te mandó un audio' : m.fotos?.length > 1 ? `Te mandó ${m.fotos.length} fotos` : 'Te mandó una foto'), s = m.audio && gustos.lee('oye', true) ? Math.min(60, m.audio.dura || 2) : Math.min(14, 0.6 + txt.length * 0.062);
-    x.b.textContent = txt; x.b.classList.remove('oculto'); x.boca = m.texto || m.audio ? s : 0; x.muestra = Math.max(4, s + 2.2);
+    if (!x || (m.reaccion && !m.reaccion.e)) return; const txt = m.reaccion?.e || m.texto || (m.audio ? 'Te mandó un audio' : m.fotos?.length === 1 && m.fotos[0].anima ? 'Te mandó un GIF' : m.fotos?.length > 1 ? `Te mandó ${m.fotos.length} fotos` : 'Te mandó una foto'), s = m.audio && gustos.lee('oye', true) ? Math.min(60, m.audio.dura || 2) : Math.min(14, 0.6 + txt.length * 0.062);
+    const an = m.animado && animado(m.animado), solo = an || m.reaccion; x.b.textContent = an ? '' : txt; if (an) x.b.append(an); x.b.classList.toggle('grande', !!solo); x.b.classList.remove('oculto'); x.boca = !solo && (m.texto || m.audio) ? s : 0; x.muestra = Math.max(4, s + 2.2);
     if (x.o?.obj && x.o.modo === 'acompana' && !x.o.anda && x.d < 20) haz(x.o, /jaja|jeje/i.test(txt) ? 'rie' : /^\W*(hola|adi[oó]s|buen[oa]s)/i.test(txt) ? 'saluda' : MANOS[turno++ % MANOS.length]);
   }
 

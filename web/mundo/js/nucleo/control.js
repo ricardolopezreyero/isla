@@ -75,7 +75,7 @@ export function creaControl(mundo) {
   function pica() {
     if (!marcado || !visible(marcado) || !menu.contains(marcado)) return mueve(0, 1);
     if (marcado.tagName === 'SELECT') { marcado.selectedIndex = (marcado.selectedIndex + 1) % marcado.options.length; marcado.dispatchEvent(new Event('change', { bubbles: true })); return; }
-    if (marcado.tagName === 'TEXTAREA') { di(`Mantén ${letra('habla')} y habla: se escribe solo`); return; } marcado.click(); tMenu = 0;
+    if (marcado.isContentEditable) { di(`Mantén ${letra('habla')} y habla: se escribe solo`); return; } marcado.click(); tMenu = 0;
   }
   function regresa() {
     const chat = mundo.capas.visitantes?.chat; if (hablando) { hablando = false; chat?.habla(false, true); return; }

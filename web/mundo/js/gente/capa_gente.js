@@ -380,7 +380,7 @@ export async function monta(mundo) {
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
       const [todos, censo] = await Promise.all([comun(), fetch('./datos/personas.json').then(x => x.json()), generadas().then(l => multitud.carga(l))]);
-      info = todos; if (!multitud.fichas?.size) return;
+      info = todos; for (const x of censo.personas) enCenso.set(x.id, x); for (const f of esperanCenso.splice(0)) f(); if (!multitud.fichas?.size) return;
       reparte(censo.personas); repartidas(personas, [...multitud.fichas.values()]);
       await multitud.abre();
     } catch (err) { console.error('[gente]', err); }
@@ -417,7 +417,13 @@ export async function monta(mundo) {
     porId.clear();
     for (const o of personas) if (o.persona) porId.set(o.persona.id, o);
   }
-  const porId = new Map();
+  const porId = new Map(), enCenso = new Map(), esperanCenso = [];       // porId: quién anda hoy · enCenso: los 1,450
+  /** Que ande hoy por la isla alguien en particular (con quien ya se ha platicado): toma el lugar de quien esté más lejos y sin cuerpo todavía. */
+  function trae(id) {
+    if (porId.has(id)) return porId.get(id); const h = enCenso.get(id); if (!h || !multitud.lista) return null; const eq = h.rol === 'equipo', yo = mundo.jugador.pos; let m = null, d = 0;
+    for (const o of personas) { if (o.obj || o.modo !== 'pie' || !!o.staff !== eq || o.anfitrion) continue; const x = o.pos.distanceToSquared(yo); if (x > d) { d = x; m = o; } } if (!m) return null;
+    if (m.persona) porId.delete(m.persona.id); m.persona = h; porId.set(id, m); return m;
+  }
 
   /** Cada persona toma cuerpo cuando el visitante se acerca (así caben cientos). */
   function encarna(o) {
@@ -458,7 +464,7 @@ export async function monta(mundo) {
 
   return {
     vida, util, juegos, movimiento: mueve,
-    personas, visitas, asientos, fuentes, fiestas, porId, encarna, puestos, multitud, rutas,
+    personas, visitas, asientos, fuentes, fiestas, porId, trae, censo: enCenso, alCenso(f) { enCenso.size ? f() : esperanCenso.push(f); }, encarna, puestos, multitud, rutas,
     /** Le da cuerpo a un visitante de verdad: `archivo` = su avatar (v56). Devuelve null si la gente aún no llega o ya no caben. Quien lo pide escribe en él modo, pos, giro, anda y vel. */
     visita(archivo) {
       const o = multitud.lista && visitas.find(v => v.libre); if (!o) return null; const f = multitud.fichas.get(archivo), id = f && !f.uniforme ? archivo : multitud.fichas.keys().next().value;      // el uniforme es sólo de quien trabaja aquí
