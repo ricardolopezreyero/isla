@@ -85,7 +85,11 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .sexo button{border:0;border-radius:999px;padding:8px 20px;font:600 14px var(--sans);color:var(--suave);background:none;cursor:pointer}
 .sexo button[aria-selected=true]{background:var(--arena);color:#1b1408}
 .cuerpos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%;max-height:min(36vh,460px);overflow:auto;padding:4px;border-radius:16px;scrollbar-width:thin}
-.cuerpos button{position:relative;aspect-ratio:2/3;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75));transition:transform .15s ease,border-color .15s ease}
+.senas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+.senas[hidden]{display:none}
+.senas button{padding:7px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.senas button[aria-pressed=true]{background:var(--sol);border-color:var(--sol);color:#10202b}
+.cuerpos button{position:relative;content-visibility:auto;contain-intrinsic-size:92px 138px;aspect-ratio:2/3;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75));transition:transform .15s ease,border-color .15s ease}
 .cuerpos button img{width:100%;height:100%;object-fit:cover;object-position:center top}
 .cuerpos button:hover{transform:translateY(-2px)}
 .cuerpos button[aria-selected=true]{border-color:var(--sol);box-shadow:0 0 0 3px rgba(242,179,91,.28)}
@@ -232,6 +236,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
         <div class="p p-elige">
           <p class="hola" id="hola">Elige cómo te ves en la isla</p>
           <div class="sexo" role="tablist"><button type="button" data-s="f" role="tab">Mujer</button><button type="button" data-s="m" role="tab">Hombre</button></div>
+          <div class="senas" id="senas" role="group" aria-label="Filtrar por cabello" hidden></div>
           <div class="cuerpos" id="cuerpos" role="listbox" aria-label="Avatares"></div>
           <label id="suNombre" hidden>Cómo se llama <input maxlength="20" autocomplete="off" placeholder="Su nombre"></label>
           <label class="acepta" hidden><input type="checkbox"> <span>Tengo 18 años o más y acepto los <a href="/terminos/" target="_blank">Términos</a> y el <a href="/privacidad/" target="_blank">Aviso de privacidad</a><small>Ricardo López Reyero (Ingeniería Digital), con domicilio en Pedro Camino 242-1, Ampliación Los Ángeles, 27100 Torreón, Coahuila, usa tu cuenta, tu avatar y tus pláticas (cifradas) sólo para que la isla funcione y sea segura. No pide datos sensibles ni los vende. En Ajustes puedes bloquear a alguien o borrar todo lo tuyo.</small></span></label>
@@ -438,17 +443,28 @@ aplicar();
     } catch (e) { avance(1); }
   }
   function avance(x) { document.querySelectorAll(".avance").forEach(a => { a.textContent = x >= 1 ? "La isla está lista" : "Preparando la isla… " + Math.floor(x * 100) + " %"; }); }
+  // El orden es siempre el mismo, pero revuelto: así no salen juntas las que se hicieron el mismo día
+  const revuelve = id => { let h = 2166136261; for (const c of id + "isla") h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; return Math.imul(h, 0x5bd1e995) >>> 0; };
+  const FILTROS = [["", "Todo"], ["negro", "Negro"], ["castaño", "Castaño"], ["rubio", "Rubio"], ["rojo", "Rojo"], ["mechas", "Mechas"], ["corto", "Corto"], ["medio", "Medio"], ["largo", "Largo"], ["recogido", "Recogido"]];
+  let filtro = "", puesta = null;
+  const pasa = (c, f) => !f || c.cabello === f || c.largo === f;
   async function lista() {
     for (let i = 0; !cuerpos.length && i < 3; i++) {     // las de uniforme trabajan en la isla: no se eligen
-      try { cuerpos = (await (await fetch(AVATAR + "gente.json", { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => !p.uniforme).map(p => ({ id: p.id, sexo: p.sexo })); } catch (e) { await new Promise(r => setTimeout(r, 900)); }
+      try { cuerpos = (await (await fetch(AVATAR + "gente.json", { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => !p.uniforme).map(p => ({ id: p.id, sexo: p.sexo, cabello: p.cabello, largo: p.largo, turno: revuelve(p.id) })).sort((a, b) => a.turno - b.turno); } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     }
     if (!cuerpos.length) { elegido = /^[vh]\d+$/.test(elegido) ? elegido : "v51"; document.querySelector(".sexo").hidden = true; $("entrar").setAttribute("aria-disabled", !puede()); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
     document.querySelector(".sexo").hidden = new Set(cuerpos.map(c => c.sexo)).size < 2;                                                    // «Mujer / Hombre» sale sola en cuanto haya de los dos
     if (!cuerpos.some(c => c.sexo === sexo)) sexo = cuerpos[0].sexo; if (!cuerpos.some(c => c.id === elegido)) elegido = null;
     const el = cuerpos.find(c => c.id === elegido); if (el) sexo = el.sexo;
     document.querySelectorAll(".sexo button").forEach(b => b.setAttribute("aria-selected", b.dataset.s === sexo));
-    $("cuerpos").innerHTML = cuerpos.filter(c => c.sexo === sexo).map(c =>
-      `<button type="button" role="option" data-id="${c.id}" aria-selected="${c.id === elegido}" aria-label="Avatar ${c.id.slice(1)}"><img src="${MINI(c.id)}" alt="" loading="lazy" width="168" height="252"></button>`).join("");
+    const suyos = cuerpos.filter(c => c.sexo === sexo), hay = FILTROS.filter(([f]) => suyos.some(c => pasa(c, f))); if (!hay.some(([f]) => f === filtro)) filtro = "";
+    if (puesta !== sexo + filtro) {                                                                                                         // son cientos: sólo se arma otra vez cuando cambia lo que se enseña
+      puesta = sexo + filtro; $("senas").hidden = hay.length < 3;
+      $("senas").innerHTML = hay.map(([f, t]) => `<button type="button" data-f="${f}" aria-pressed="${f === filtro}">${t}</button>`).join("");
+      $("cuerpos").innerHTML = suyos.filter(c => pasa(c, filtro)).map(c =>
+        `<button type="button" role="option" data-id="${c.id}" aria-label="Avatar ${c.id.slice(1)}${c.cabello ? `, cabello ${c.cabello}, ${c.largo}` : ""}"><img src="${MINI(c.id)}" alt="" loading="lazy" decoding="async" width="168" height="252"></button>`).join(""); $("cuerpos").scrollTop = 0;
+    }
+    for (const b of $("cuerpos").children) b.setAttribute("aria-selected", b.dataset.id === elegido);
     boton();
   }
   function boton() {
@@ -457,6 +473,7 @@ aplicar();
   }
   $("cuerpos").addEventListener("click", e => { const b = e.target.closest("button[data-id]"); if (!b) return; elegido = b.dataset.id; lista(); });
   $("cuerpos").addEventListener("dblclick", e => { if (e.target.closest("button[data-id]")) $("entrar").click(); });
+  $("senas").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; filtro = b.dataset.f; lista(); });
   document.querySelector(".sexo").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; sexo = b.dataset.s; if (!cuerpos.some(c => c.id === elegido && c.sexo === sexo)) elegido = null; lista(); });
   const guarda = e => { if (e.currentTarget.getAttribute("aria-disabled") === "true") { e.preventDefault(); if (elegido && !puede()) document.querySelectorAll(".acepta").forEach(l => { l.classList.add("falta"); if (l.offsetParent) l.querySelector("input").focus(); }); return; } trato.acepta(); if (estrena) { pon("isla-estrena", $("suNombre").querySelector("input").value.trim()); quita("isla-usa"); } if (elegido) { pon("isla-yo", elegido); pon("isla-sexo", sexo); } recuerdaNombre(); };
   $("entrar").addEventListener("click", guarda); $("entrar2").addEventListener("click", guarda);

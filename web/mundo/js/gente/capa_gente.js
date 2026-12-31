@@ -466,7 +466,8 @@ export async function monta(mundo) {
     personas, visitas, asientos, fuentes, fiestas, porId, trae, censo: enCenso, alCenso(f) { enCenso.size ? f() : esperanCenso.push(f); }, encarna, puestos, multitud, rutas,
     /** Le da cuerpo a un visitante de verdad: `archivo` = su avatar (v56). Devuelve null si la gente aún no llega o ya no caben. Quien lo pide escribe en él modo, pos, giro, anda y vel. */
     visita(archivo) {
-      const o = multitud.lista && visitas.find(v => v.libre); if (!o) return null; const f = multitud.fichas.get(archivo), id = f && !f.uniforme ? archivo : multitud.fichas.keys().next().value;      // el uniforme es sólo de quien trabaja aquí
+      const o = multitud.lista && visitas.find(v => v.libre); if (!o) return null; if (archivo && multitud.invitada(archivo) === null) return null;                                             // su figura viene en camino: quien pide vuelve a preguntar
+      const f = multitud.fichas.get(archivo), id = f && !f.uniforme ? archivo : multitud.fichas.keys().next().value;      // el uniforme es sólo de quien trabaja aquí
       o.libre = false; o.modo = 'acompana'; o.anda = o.mira = o.atento = false; o.vel = 0; if (o.archivo !== id) { if (o.obj && multitud.fichas.get(o.archivo).sexo !== multitud.fichas.get(id).sexo) multitud.deja(o); o.archivo = id; if (o.obj) { const t = multitud.fichas.get(id).tintables; o.viste = { camisa: t.camisa, abajo: t.pantalon, vivo: null, nombre: null }; multitud.muda(o, o.viste); } } return o;
     },
     despide(o) { o.libre = true; o.pos.y = -9999; },

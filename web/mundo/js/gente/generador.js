@@ -6,12 +6,14 @@
 //   cuerpo.glb · uniforme.glb · cuerpo_h.glb      el cuerpo vestido, igual para todas (y para todos): se baja y se guarda UNA vez
 //   v56.glb           su cabeza y su pelo · mini/v56.webp  su foto
 //   ….ligera.glb      lo mismo con la quinta parte de triángulos: los mismos huesos y los mismos 52 gestos (la usa multitud.js cuando hay mucha gente)
-//   lejos.0.glb…      las figuras de lejos, de 20 en 20
-// Alguien nuevo aparece aquí sola en cuanto se publica allá: no hay que tocar la isla; entre más haya, menos se repiten (repartidas()).
+//   lejos.0.glb…      las figuras de lejos, de 20 en 20: en los primeros paquetes va el equipo con algunas visitas; en los demás, sólo visitas
+// Alguien nuevo aparece aquí sola en cuanto se publica allá: no hay que tocar la isla. Como hay cientos, cada día salen a caminar unas distintas (paquetesDeHoy);
+// las demás siguen en el catálogo, y si alguien entra con una de ellas, su figura se baja en ese momento (figura).
 // Los archivos los hace fabrica/web/isla.py en el repositorio «avatar».
 import * as THREE from 'three';
 import { GENERADOR, trae } from '../nucleo/red.js';
 import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
+import { sorteo } from '../nucleo/sorteo.js';
 
 const _RLR = 'Ricardo López Reyero', INTENTOS = 3;
 let lista = null; const prendas = new Map(), listos = new Map();
@@ -69,13 +71,20 @@ export function suelta(raiz) {
   });
 }
 
-/** Las figuras de lejos: `cuantos` paquetes de 20 (la mitad de visita, la mitad del equipo). Devuelve sus mallas por nombre: «v56.0» de cerca, «v56.1» de lejos. */
-export async function deLejos(cuantos) {
-  const hay = Math.max(0, ...(await generadas()).map(f => f.lejos + 1)), geos = new Map();
-  for (const g of await Promise.all(Array.from({ length: Math.min(hay, cuantos) }, (_, k) => cargaGLB(`${GENERADOR}lejos.${k}.glb`).catch(e => { console.warn('[generador] lejos', k, e.message); return null; }))))
-    g?.scene.traverse(o => { if (o.isMesh) geos.set(o.name.replace(/[._]?(\d)$/, '.$1'), o.geometry); });
-  return geos;
+/** Qué paquetes tocan hoy: `equipo` de los que traen gente que trabaja aquí y `visitas` de los otros. Es el mismo sorteo para todos los que entran ese día. */
+export function paquetesDeHoy(fichas, { equipo, visitas }, dia = Math.floor(Date.now() / 864e5)) {
+  const con = new Set(fichas.filter(f => f.uniforme).map(f => f.lejos)), sin = new Set(fichas.map(f => f.lejos).filter(k => !con.has(k))), r = sorteo(dia);
+  const saca = (de, n, clave) => [...de].map(k => [r.en(clave, k)(), k]).sort((a, b) => a[0] - b[0]).slice(0, n).map(x => x[1]);
+  return [...saca(con, equipo, 'equipo'), ...saca(sin, visitas, 'visitas')];
 }
+const paquetes = new Map();
+const paquete = k => { if (!paquetes.has(k)) paquetes.set(k, cargaGLB(`${GENERADOR}lejos.${k}.glb`).then(g => { const geos = new Map(); g.scene.traverse(o => { if (o.isMesh) geos.set(o.name.replace(/[._]?(\d)$/, '.$1'), o.geometry); }); return geos; }).catch(e => { paquetes.delete(k); console.warn('[generador] lejos', k, e.message); return new Map(); })); return paquetes.get(k); };
+
+/** Las figuras de lejos de los paquetes de hoy. Devuelve sus mallas por nombre: «v56.0» de cerca, «v56.1» de lejos. */
+export async function deLejos(cuantos) { return new Map((await Promise.all(paquetesDeHoy(await generadas(), cuantos).map(paquete))).flatMap(g => [...g])); }
+
+/** La figura de lejos de una que hoy no salió: { ficha, geos } o null. */
+export async function figura(id) { const ficha = (await generadas()).find(f => f.id === id), g = ficha && await paquete(ficha.lejos); return g?.has(id + '.1') ? { ficha, geos: [[id + '.0', g.get(id + '.0')], [id + '.1', g.get(id + '.1')]] } : null; }
 
 /**
  * A cada persona, su cuerpo. Se repiten (hay más gente que cuerpos), pero siempre en otra zona: a cada quien le toca, de los de su sexo y su rol, el que
