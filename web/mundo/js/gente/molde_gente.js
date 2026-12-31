@@ -219,9 +219,9 @@ const FIBRA_V = /* glsl */`
   {
     vec3 rumbo = normalize( ( modelViewMatrix * vec4( ( skinMatrix * vec4( _hebra, 0.0 ) ).xyz, 0.0 ) ).xyz + 1e-6 ), lado = normalize( cross( rumbo, mvPosition.xyz ) );
     float punto = - mvPosition.z * 2.0 / ( projectionMatrix[ 1 ][ 1 ] * uMolde.y ), ancho = uMolde.x * _dato.y, real = max( ancho, punto * mix( 0.95, 0.55, _dato.w * _dato.w ) );
+    if ( _tono.a > 0.35 + 0.8 * uMolde.x / max( uMolde.x, punto ) || - mvPosition.z > ${AJUSTES.pelo.suave.toFixed(1)} ) real = 0.0;      // de lejos sobran cabellos: ése se queda sin ancho, de la raíz a la punta (moverlo de lugar estiraría a los que a medias sí se ven)
     mvPosition.xyz += lado * ( _dato.x - 0.5 ) * real + normalize( - mvPosition.xyz ) * 0.0004;
     gl_Position = projectionMatrix * mvPosition;
-    if ( _tono.a > 0.35 + 1.1 * ancho / real || - mvPosition.z > ${AJUSTES.pelo.suave.toFixed(1)} ) gl_Position = vec4( 0.0, 0.0, 2.0, 1.0 );
   }`;
 
 const CABECERA_F = /* glsl */`

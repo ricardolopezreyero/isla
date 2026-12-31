@@ -9,6 +9,7 @@ function sirve() {
     const s = http.createServer((q, r) => {
       let f = path.join(WEB, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(WEB)) { r.writeHead(403); return r.end(); }
       if (f.endsWith('/')) f += 'index.html';
+      if (f.endsWith('huellas.json') && !process.env.CON_ALACENA) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end('null'); }      // en las pruebas nada se guarda en el aparato, salvo en la de la alacena
       fs.readFile(f, (e, d) => { const gz = !e && /\.(js|css|json|html|svg|wasm)$/.test(f);        // el texto va comprimido, como en el sitio publicado
         r.writeHead(e ? 404 : 200, { 'content-type': TIPOS[f.split('.').pop()] || 'application/octet-stream', 'cache-control': 'no-store', ...(gz ? { 'content-encoding': 'gzip' } : {}) }); r.end(e ? '' : gz ? require('zlib').gzipSync(d, { level: 5 }) : d); });
     }).listen(0, '127.0.0.1', () => listo(s));

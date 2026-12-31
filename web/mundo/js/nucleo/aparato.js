@@ -7,8 +7,8 @@
 // Con ?calidad=, con la calidad elegida a mano o en las pruebas automáticas no se mide: manda lo que se pidió (nucleo/ajustes.js).
 // Se revisa con:   ISLA_GPU=1 node herramientas/pruebas/aparato.cjs
 const _RLR = 'Ricardo López Reyero', CLAVE = 'isla-aparato', DIAS = 30, NIVELES = ['baja', 'media', 'alta'];
-// Lo medido en la MacBook Air de Ricardo (M4), a 1280 × 720: sus puntos y los milisegundos que le toma cada cuadro en la vista más pesada. Lo demás es regla de tres.
-export const REFERENCIA = { puntos: 1, pixeles: 1280 * 720, ms: { alta: 1, media: 1, baja: 1 } };
+// Lo medido en la MacBook Air de Ricardo (M5) el 31 de diciembre de 2026, a 1280 × 720: sus puntos y los milisegundos que le toma cada cuadro en la vista más pesada. Lo demás es regla de tres.
+export const REFERENCIA = { puntos: 57, pixeles: 1280 * 720, ms: { alta: 15.6, media: 8.2, baja: 5 } };
 const HOLGURA = 26, NITIDEZ = { alta: 1.6, media: 1.3, baja: 1 };        // ms por cuadro que se aceptan · tope de nitidez de cada calidad (dpr en ajustes.js)
 
 const TAREA = `#version 300 es
