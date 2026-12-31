@@ -85,9 +85,9 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .sexo button{border:0;border-radius:999px;padding:8px 20px;font:600 14px var(--sans);color:var(--suave);background:none;cursor:pointer}
 .sexo button[aria-selected=true]{background:var(--arena);color:#1b1408}
 .cuerpos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;width:100%;max-height:min(36vh,460px);overflow:auto;padding:4px;border-radius:16px;scrollbar-width:thin}
-.senas{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
+.senas{display:flex;gap:6px;width:100%;contain:inline-size;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .senas[hidden]{display:none}
-.senas button{padding:7px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.senas button{flex:none;padding:5px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.22);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
 .senas button[aria-pressed=true]{background:var(--sol);border-color:var(--sol);color:#10202b}
 .cuerpos button{position:relative;content-visibility:auto;contain-intrinsic-size:92px 138px;aspect-ratio:2/3;border-radius:12px;border:2px solid transparent;padding:0;overflow:hidden;cursor:pointer;background:linear-gradient(180deg,rgba(51,181,196,.18),rgba(11,26,36,.75));transition:transform .15s ease,border-color .15s ease}
 .cuerpos button img{width:100%;height:100%;object-fit:cover;object-position:center top}
