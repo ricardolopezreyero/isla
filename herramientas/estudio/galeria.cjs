@@ -3,6 +3,7 @@
 //   ISLA_GPU=1 node herramientas/estudio/galeria.cjs [id,id…|falta]        PRUEBA=<carpeta>: chicas y rápidas, para escoger el ángulo (no toca web/) · LISTA=<otra lista.json>
 // Cada foto se suma de muchas tomas del mismo instante, moviendo la cámara menos de un punto: las orillas y las hojas salen limpias. Con «lente» la cámara
 // también se mueve dentro del cristal (en metros) y enfoca a la persona: el fondo se desenfoca como en una cámara de verdad.
+// libre: metros a la redonda sin gente (que nadie tape la foto).
 // Las vistas se escriben igual que en herramientas/pruebas/album.cjs. persona: { avatar, d: metros a la cámara, lado, giro: grados (0 = te ve), postura, camisa, abajo, ojo: metros del piso a la cámara (1.5), baja: grados que mira hacia abajo, relleno: cuánta luz le rebota (como la pantalla blanca del fotógrafo) }
 const fs = require('fs'), path = require('path'), { abre, sirve, lanza, delAvatar } = require('../pruebas/navegador.cjs');
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(process.env.LISTA || path.join(RAIZ, 'data/galeria.json'), 'utf8'));
@@ -40,11 +41,12 @@ async function enLaIsla(lista) {
       await pagina.evaluate(async () => { for (let i = 0; i < 8; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, 20)); } });
       for (let i = 0, quieto = 0; i < 60 && quieto < 2; i++) { await pagina.evaluate(async () => { mundo.paso(0.001); await new Promise(r => setTimeout(r, 80)); }); quieto = vuelo > 0 ? 0 : quieto + 1; } } };
     await baja(4);
+    await pagina.evaluate(m => { const v = mundo.raiz.getObjectByName('fauna'), c = mundo.camara.position; if (v) v.visible = false; for (const q of mundo.capas.gente.personas) if (q.pos.distanceTo(c) < m) q.pos.y = -999; }, f.libre ?? 0);
     if (f.avatar) quien = await pagina.evaluate(async ([id, p]) => {
       const g = mundo.capas.gente, m = g.multitud, cam = mundo.camara.position, r = mundo.jugador.rumbo, ya = t => new Promise(r => setTimeout(r, t)), { haz } = await import('/mundo/js/gente/gestos.js');
       let o = null; for (let i = 0; i < 100 && !o; i++) { o = g.visita(id); if (!o) await ya(100); } if (!o || o.archivo !== id) return 'no llegó ' + id;
-      const x = cam.x + Math.sin(r) * p.d + Math.cos(r) * (p.lado || 0), z = cam.z - Math.cos(r) * p.d + Math.sin(r) * (p.lado || 0), y = p.y ?? Math.max(mundo.colisiones.piso(x, cam.y - 0.9, z) ?? -99, mundo.altura(x, -z)), j = mundo.jugador, vuela = mundo.raiz.getObjectByName('fauna');
-      j.libre = true; j.pos.set(cam.x, y + (p.ojo ?? 1.5), cam.z); j.incl = -(p.baja ?? 3) * Math.PI / 180; if (vuela) vuela.visible = false;
+      const x = cam.x + Math.sin(r) * p.d + Math.cos(r) * (p.lado || 0), z = cam.z - Math.cos(r) * p.d + Math.sin(r) * (p.lado || 0), y = p.y ?? Math.max(mundo.colisiones.piso(x, cam.y - 0.9, z) ?? -99, mundo.altura(x, -z)), j = mundo.jugador;
+      j.libre = true; j.pos.set(cam.x, y + (p.ojo ?? 1.5), cam.z); j.incl = -(p.baja ?? 3) * Math.PI / 180;
       o.pos.set(x, y, z); o.giro = o.giro0 = Math.atan2(cam.x - x, cam.z - z) + (p.giro || 0) * Math.PI / 180; g.encarna(o); window.modelo = o;
       for (const q of [...g.personas]) if (q !== o && Math.hypot(q.pos.x - x, q.pos.z - z) < (p.libre ?? 2.2)) q.pos.y = -999;      // nadie encima de quien posa
       const t = m.fichas.get(id).tintables; o.viste = { camisa: p.camisa || t.camisa, abajo: p.abajo || t.pantalon, vivo: null, nombre: null }; m.muda(o, o.viste); o.atento = o.mira = !p.giro;
@@ -63,7 +65,7 @@ async function enLaIsla(lista) {
         c.setViewOffset(W, H, halton(k, 2) - 0.5 - lx / alto * H, halton(k, 3) - 0.5 + ly / alto * H, W, H); c.updateMatrixWorld(true);          // enfocado a `foco` metros
         R.dibuja(luz, c, mundo.amb, t, 0);
       });
-      c.clearViewOffset(); c.position.copy(p0); c.quaternion.copy(q0); r.setSize(w, h, false); if (window.modelo) { mundo.capas.gente.despide(window.modelo); window.modelo = null; const v = mundo.raiz.getObjectByName('fauna'); if (v) v.visible = true; } return s;
+      c.clearViewOffset(); c.position.copy(p0); c.quaternion.copy(q0); r.setSize(w, h, false); if (window.modelo) { mundo.capas.gente.despide(window.modelo); window.modelo = null; } return s;
     }, [W, H, f.tomas || (PRUEBA ? (f.lente ? 24 : 6) : f.lente ? 96 : 24), f.lente || 0, f.persona?.d || 10]);
     guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id, quien || '', ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   }
