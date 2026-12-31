@@ -9,6 +9,8 @@ lum = lambda c: c @ np.array([.2126, .7152, .0722], np.float32)
 z = np.nan_to_num(np.fromfile(D + 'brillo.half', np.float16).reshape(F['H'] * 2, F['W'] * 2, 4)[::-1][..., 2].astype(np.float32)); z = cv2.resize(z, (W, H), interpolation=cv2.INTER_AREA); g = np.nan_to_num(np.fromfile(D + 'guia.half', np.float16).reshape(F['H'], F['W'], 4)[::-1][..., :3].astype(np.float32), posinf=100)
 b = F['bruma']
 if b['color'] and b['dens']: d = np.where(z > 4, 2 ** (z - 12), 0); a = a + (np.array(b['color'], np.float32) - a) * (1 - np.exp(-(b['dens'] * d) ** 2))[..., None]
+fu = D + 'fuego.half'
+if os.path.exists(fu): a = a + np.clip(cv2.resize(np.nan_to_num(np.fromfile(fu, np.float16).reshape(F['H'], F['W'], 4)[::-1][..., :3].astype(np.float32), posinf=30), (W, H), interpolation=cv2.INTER_AREA), 0, 30)
 p = lambda im: np.exp(np.log(np.clip(cv2.resize(lum(im), (240, 135), interpolation=cv2.INTER_AREA), 2e-4, 4)).mean())
 def foto_metro(im, e):                                                     # el mismo fotómetro de la isla (revelado.js): cuánto abre la cámara sola
     q = cv2.resize(im, (12, 9), interpolation=cv2.INTER_AREA); j, i = np.mgrid[0:9, 0:12]; x, y = (i + .5) / 12, 1 - (j + .5) / 9; w = 1.25 - np.hypot((x - .5) * 1.2, y - .42); m = (np.log2(np.clip(lum(q) * e, .004, 1.6)) * w).sum() / w.sum(); return np.clip((.40 / 2 ** m) ** .72, .8, R.get('abre', 3.2))

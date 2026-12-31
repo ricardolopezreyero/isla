@@ -61,8 +61,8 @@ def materiales():
         for s, p in (('return', MP.MP_BASE_COLOR), ('Normal', MP.MP_NORMAL), ('Rugoso', MP.MP_ROUGHNESS), ('Metal', MP.MP_METALLIC), ('Brilla', MP.MP_EMISSIVE_COLOR)): liga(m, c, s, p)
         if hoja:
             u = nodo(m, unreal.MaterialExpressionTextureCoordinate, -1000, 1400); ts = []
-            a = propio(m, 'if (UV.x < -5) return 1; return UV.y > 1.0 && Dos > 0.5 ? T2.SampleLevel(T2Sampler, float2(UV.x, UV.y - 1.0), 0).r : T1.SampleLevel(T1Sampler, UV, 0).r;', {'UV': (unreal.MaterialExpressionTextureCoordinate, {}, ''), 'T1': tex('T1'), 'T2': tex('T2'), 'Dos': esc('Dos')}, [], F1); liga(m, a, '', MP.MP_OPACITY_MASK)
-            s = propio(m, 'return saturate(C * float3(1.05, 1.15, 0.55)) * Pasa;', {'C': (unreal.MaterialExpressionConstant3Vector, {}, ''), 'Pasa': esc('Pasa', .55)}, []); ME.connect_material_expressions(c, 'return', s, 'C'); liga(m, s, '', MP.MP_SUBSURFACE_COLOR)
+            a = propio(m, 'if (UV.x < -5 || Entera > 0.5) return 1; return UV.y > 1.0 && Dos > 0.5 ? T2.SampleLevel(T2Sampler, float2(UV.x, UV.y - 1.0), 0).r : T1.SampleLevel(T1Sampler, UV, 0).r;', {'UV': (unreal.MaterialExpressionTextureCoordinate, {}, ''), 'T1': tex('T1'), 'T2': tex('T2'), 'Dos': esc('Dos'), 'Entera': esc('Entera')}, [], F1); liga(m, a, '', MP.MP_OPACITY_MASK)
+            s = propio(m, 'return saturate(C * float3(1.05, 1.15, 0.55)) * Pasa;', {'C': (unreal.MaterialExpressionConstant3Vector, {}, ''), 'Pasa': esc('Pasa', .9)}, []); ME.connect_material_expressions(c, 'return', s, 'C'); liga(m, s, '', MP.MP_SUBSURFACE_COLOR)
         hechos[n] = m
     m = material('M_Agua', tangent_space_normal=False); c = propio(m, HLSL_AGUA, dict(donde, Ojo=vec('Ojo'), Hondo=vec('Hondo', (.01, .07, .1, 0)), Mar=esc('Mar', 1.), TM=tex('TM'), TO=tex('TO')), [('Normal', F3), ('Rugoso', F1)])
     for s, p in (('return', MP.MP_EMISSIVE_COLOR), ('Normal', MP.MP_NORMAL), ('Rugoso', MP.MP_ROUGHNESS)): liga(m, c, s, p)
@@ -130,10 +130,11 @@ def orden(S, d):
         ME.update_material_instance(m); return m
     P3 = {k: T[k] for k in ('TC', 'TN', 'TL')}
     for k in S['clases']:
-        q = malla(f(k + '.glb'), f'{G}/{k}')
+        q = malla(f(k + '.glb'), f'{G}/m_{k}')
         if not q: continue
         if k == 'solido': m = inst('MI_' + k, 'M_Solido', **P3)
         elif k in ('mar', 'agua'): m = inst('MI_' + k, 'M_Agua', TM=T['TM'], TO=T['TO'], Mar=1. if k == 'mar' else 0.)
+        elif k == 'pasto': m = inst('MI_' + k, 'M_Hoja', **P3, Entera=1., Pasa=1.)
         elif k == 'vidrio': m = unreal.load_asset('/Game/Base/M_Vidrio')
         elif k == 'velo': m = unreal.load_asset('/Game/Base/M_Velo')
         else: _, a, b = k.split('_'); m = inst('MI_' + k, 'M_Hoja', **P3, T1=imagen(f'{G}/recorte_{a}'), T2=imagen(f'{G}/recorte_{a if b == "x" else b}'), Dos=0. if b == 'x' else 1.)

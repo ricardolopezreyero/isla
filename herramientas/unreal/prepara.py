@@ -10,7 +10,7 @@ def exr(n, a): OpenEXR.File({'compression': OpenEXR.NO_COMPRESSION, 'type': Open
 C, N, B, L = (lee(n, 2) for n in ('color', 'relieve', 'brillo', 'luz'))
 zlog = B[..., 2].copy(); met = B[..., 1].copy(); N[..., 3] = B[..., 0]; C[..., 3] = met; L[..., 3] = zlog; exr('color', C); exr('relieve', N); exr('luz', L); exr('mar', lee('mar', 1)); exr('olas', lee('olas', 1))
 
-VID = re.compile(r'^(vidrio(_corre|_baranda|_interior|_color)?|cristal|bebidas_claro|utileria_vidrio|canto_vidrio)$')
+VID = re.compile(r'^(vidrio(_corre|_baranda|_interior|_color)?|cristal|bebidas_claro|utileria_vidrio)$')
 def clase(i, n):
     m = mats[i]; k = m['n']
     if n == 'Mar': return 'mar'
@@ -19,6 +19,7 @@ def clase(i, n):
     if VID.match(k): return 'vidrio'
     if re.match(r'^(halo_|sombra_suave|luz_degradada)', k) or (k == 'contacto' and m['tr']): return None
     if re.match(r'^(velo|gasa)', k): return 'velo'
+    if re.search(r'pasto|hierba|zacate', n, re.I) and 'terreno' not in n: return 'pasto'
     if m['corte'] and m['mapa'] is not None: return f"hoja_{m['mapa']}_{m['dos'] if m['dos'] is not None else 'x'}"
     return 'velo' if m['tr'] and (m['op'] or 1) < 0.75 else 'solido'
 
@@ -34,7 +35,7 @@ M = np.memmap(D + 'mallas.bin', np.uint8, 'r'); o = 0; clases = {}; cosas = []; 
 for it in F['lista']:
     nv, ni = it['nv'], it['ni']; ini = o; o += nv * 32 + ni * 4; k = clase(it['m'], it['n'])
     if k is None: fuera[mats[it['m']]['n'] or it['n'] or mats[it['m']]['t']] = ni // 3; continue
-    P = np.frombuffer(M[ini:ini + nv * 12], np.float32).reshape(-1, 3); cosas.append((it, k, ini, medio(P) if k == 'solido' or k[:4] == 'hoja' else None))
+    P = np.frombuffer(M[ini:ini + nv * 12], np.float32).reshape(-1, 3); cosas.append((it, k, ini, medio(P) if k in ('solido', 'pasto') or k[:4] == 'hoja' else None))
 por = {}
 for it, k, _, m in cosas:
     if m: por.setdefault(it['m'], []).append(m)
@@ -59,4 +60,4 @@ for k, c in clases.items():
     with open(O + k + '.glb', 'wb') as f: f.write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + int(off[-1])) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', int(off[-1]), 0x004E4942)); [f.write(x) for x in p]
 for i, (w, h) in enumerate(F['recortes']): a = np.fromfile(D + f'recorte_{i}.rgba', np.uint8).reshape(h, w, 4)[..., 3]; cv2.imwrite(O + f'recorte_{i}.png', np.dstack([a, a, a]))
 S = {k: F[k] for k in ('id', 'W', 'H', 'fov', 'aspecto', 'der', 'arr', 'ade', 'pos', 'hora', 'noche', 'luces', 'sol', 'horizonte', 'cenit', 'hemi', 'focos')}; S.update(clases=total, tan=[float(tx), float(ty)])
-json.dump(S, open(O + 'casi.json', 'w')); print(F['id'], total, 'fuera:', fuera, 'focos', len(F['focos']))
+json.dump(S, open(O + 'casi.json', 'w')); print(F['id'], sorted({(it['n'], mats[it['m']]['n']) for it, k, _, _ in cosas if not mats[it['m']]['n']}), total, 'fuera:', fuera, 'focos', len(F['focos']))
