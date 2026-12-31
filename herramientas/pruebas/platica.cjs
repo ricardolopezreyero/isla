@@ -1,12 +1,13 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // ¿Funciona ir con alguien? Dentro del mundo: invita a caminar, mide que avancen juntos sin separarse ni atorarse, que quien
 // guía espere, «ven conmigo», que alguien te invite al pasar y que dos habitantes platiquen y se vayan juntos.
+//   Sin carpeta y sin tarjeta gráfica abre el mundo sin plantas, arte ni rocas: aquí se revisa a la gente, no el paisaje.
 //   ISLA_GPU=1 node herramientas/pruebas/platica.cjs [carpeta de fotos] [calidad]      sin carpeta no dibuja: sólo revisa lo que pasa, y es mucho más rápido
 const fs = require('fs'), path = require('path'), { abre } = require('./navegador.cjs');
 const _RLR = 'Ricardo López Reyero';
 (async () => {
   const [, , dir = '', calidad = 'media'] = process.argv; if (dir) fs.mkdirSync(dir, { recursive: true });
-  const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&cerebro=local`, ancho: dir ? 1280 : 480, alto: dir ? 760 : 285, tope: 600000 });
+  const { pagina, cierra, errores } = await abre({ consulta: `calidad=${calidad}&captura=1&cerebro=local${dir || process.env.ISLA_GPU ? '' : '&sin=arte,cuevas,rocas,arrecife,espejos,pasto,brisa,agua,lejos,fauna,sonido,vegetacion'}`, ancho: dir ? 1280 : 480, alto: dir ? 760 : 285, tope: 600000 });
   const foto = async n => { if (dir) fs.writeFileSync(path.join(dir, n + '.jpg'), await pagina.screenshot({ type: 'jpeg', quality: 88 })); };
   await pagina.waitForFunction('mundo.capas.gente?.listas', null, { timeout: 120000 });        // la gente entra en segundo plano
   await pagina.evaluate(dibuja => {

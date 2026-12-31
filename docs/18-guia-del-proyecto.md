@@ -394,7 +394,7 @@ El celular se **emula** en la computadora: sirve para comparar, no sustituye a u
 
 1. `ISLA_GPU=1 bash herramientas/pruebas/todo.sh` sin fallas y fotos revisadas a la altura de los ojos, de día y de noche.
 2. Si agregaste cosas al mundo: `ISLA_GPU=1 node herramientas/censo.cjs` (los números de la portada salen de ahí, nunca se escriben a mano) y, si cambió la forma de la isla, `node herramientas/maqueta.cjs` (la isla en 3D de la portada).
-   Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada).
+   Si cambiaron capas, modelos o texturas: `ISLA_GPU=1 node herramientas/precarga.cjs` (lista de lo que se baja durante la portada). Si sólo cambió código: `node herramientas/precarga.cjs repasa` (1 segundo).
 3. Guardar en Git y subir.
 4. Desde la computadora de Ricardo, en una copia limpia de lo subido:
 
