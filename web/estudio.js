@@ -2,7 +2,7 @@
 // El estudio de fotos de la portada: al escoger un avatar se ve en grande, vivo (respira, parpadea y te mira), con luz de estudio y con la mejor calidad que hay:
 // el pelo cabello por cabello y la piel y los ojos de cerca (mundo/js/gente/pelo_fino.js). Se gira con el dedo, el ratón o las flechas; se acerca con dos dedos, la rueda o + y −.
 //   const e = await monta(contenedor); await e.muestra('v56'); e.descansa(true)       descansa: deja de dibujar mientras no se ve
-//   e.retrata('v56', { ancho, alto }) → la foto para el selector (la usa herramientas/estudio/minis.cjs) · e.posa('v56', { giro, alto, sube, fondo }) → las de la galería (herramientas/estudio/galeria.cjs)
+//   e.retrata('v56', { ancho, alto }) → la foto para el selector (la usa herramientas/estudio/minis.cjs)
 // Se baja hasta que alguien está por escoger su avatar. Lo que baja se queda en el aparato (mundo/js/nucleo/alacena.js) y sirve igual al entrar a la isla.
 import * as THREE from 'three';
 import { afina } from '/mundo/js/gente/pelo_fino.js';
@@ -78,13 +78,6 @@ export async function monta(caja) {
     duerme = true; anda(); caja.style.width = ancho + 'px'; caja.style.height = px + 'px'; r.setPixelRatio(2); mide(); await muestra(id, { fino: PELO.alta }); giro = vaGiro = -0.36; alto = vaAlto = 0.54; sube = vaSube = 0; tocado = 1;
     pinta(0); await new Promise(ok => setTimeout(ok, 250)); for (let i = 0; i < 3; i++) pinta(0.016); const f = document.createElement('canvas'); f.width = ancho; f.height = px; const g = f.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(lienzo, 0, 0, ancho, px); return f.toDataURL('image/webp', calidadFoto);
   }
-  /** Una foto de estudio para la galería: `encuadre` = metros de alto que se ven, `fondo` = [centro, orilla]. `suma` junta muchas tomas (galeria.cjs). */
-  async function posa(id, { giro: g = -0.4, encuadre = 0.6, sube: s = 0, fondo = ['#8a9296', '#23282b'], cara = { sonrisa: 0.4 }, ancho, alto: px, tomas, suma }) {
-    duerme = true; anda(); caja.style.width = ancho + 'px'; caja.style.height = px + 'px'; r.setPixelRatio(1); mide(); await muestra(id, { fino: { cabellos: 34000, tramos: 20 } }); giro = vaGiro = g; alto = vaAlto = encuadre; sube = vaSube = s; tocado = 1;
-    const f = document.createElement('canvas'); f.width = 512; f.height = Math.round(512 * px / ancho); const c = f.getContext('2d'), d = c.createRadialGradient(256, f.height * 0.42, 20, 256, f.height * 0.5, f.height * 0.72); d.addColorStop(0, fondo[0]); d.addColorStop(1, fondo[1]); c.fillStyle = d; c.fillRect(0, 0, 512, f.height);
-    const t = new THREE.CanvasTexture(f); t.colorSpace = THREE.SRGBColorSpace; escena.background = t; for (let i = 0; i < 4; i++) pinta(0.016); yo.obj.traverse(m => { for (const k in cara) if (m.morphTargetDictionary?.[k] != null) m.morphTargetInfluences[m.morphTargetDictionary[k]] = cara[k]; });
-    await new Promise(ok => setTimeout(ok, 300)); const foto = await suma(lienzo, ancho, px, tomas, k => { cam.setViewOffset(ancho, px, halton(k, 2) - 0.5, halton(k, 3) - 0.5, ancho, px); r.render(escena, cam); }); cam.clearViewOffset(); return foto;
-  }
   mide();
-  return { muestra, retrata, posa, acerca, descansa(si) { duerme = si; anda(); }, get quien() { return yo?.id || null; }, get cabellos() { let n = 0; yo?.obj.traverse(m => { if (m.name === 'pelo_cabellos') n++; }); return n; }, suelta() { turno++; duerme = true; anda(); if (yo) { escena.remove(yo.obj); suelta(yo.obj); yo = null; } } };
+  return { muestra, retrata, acerca, descansa(si) { duerme = si; anda(); }, get quien() { return yo?.id || null; }, get cabellos() { let n = 0; yo?.obj.traverse(m => { if (m.name === 'pelo_cabellos') n++; }); return n; }, suelta() { turno++; duerme = true; anda(); if (yo) { escena.remove(yo.obj); suelta(yo.obj); yo = null; } } };
 }

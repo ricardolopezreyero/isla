@@ -8,8 +8,8 @@
 // rasgos: { face, body, skin, hair, eyes, brows, beard } }: lo que lo hace otra persona, sobre los dos de base. Todas son inventadas.
 // posa con su propio motor, el que hace la piel, el pelo y la tela de cerca. En la isla, primero se toma el lugar desenfocado y TODA la luz que le llega ahí (una esfera con el cielo, el piso y los edificios,
 // más el sol en su lugar), y con esa misma luz se le retrata: por eso se ve parada ahí.
-// Las vistas se escriben igual que en herramientas/pruebas/album.cjs. persona: { avatar, d: metros a la cámara, lado, giro: grados (0 = te ve), postura, camisa, abajo, ojo: metros del piso a la cámara (1.5), baja: grados que mira hacia abajo, relleno: cuánta luz le rebota (como la pantalla blanca del fotógrafo) }
-const fs = require('fs'), path = require('path'), { abre, sirve, lanza, delAvatar } = require('../pruebas/navegador.cjs');
+// Las vistas se escriben igual que en herramientas/pruebas/album.cjs.
+const fs = require('fs'), path = require('path'), { abre, lanza } = require('../pruebas/navegador.cjs');
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(process.env.LISTA || path.join(RAIZ, 'data/galeria.json'), 'utf8'));
 const PRUEBA = process.env.PRUEBA, DIR = PRUEBA || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
 const guarda = (n, url) => fs.writeFileSync(path.join(DIR, n), Buffer.from(url.split(',')[1], 'base64'));
@@ -49,7 +49,7 @@ async function enLaIsla(lista) {
   let vuelo = 0; pagina.on('request', () => vuelo++); for (const f of ['requestfinished', 'requestfailed']) pagina.on(f, () => vuelo--);
   await pagina.evaluate(sumador); await pagina.evaluate(() => { mundo.corre(false); mundo.renderer.setPixelRatio(1); const R = mundo.revelado, de = R.dibuja; window.pinta = si => { R.dibuja = si ? de : () => mundo.camara.updateMatrixWorld(); }; });
   for (const f of lista) {
-    const t0 = Date.now(), [W, H] = mide(f); let quien = null;
+    const t0 = Date.now(), [W, H] = mide(f);
     await pagina.evaluate(([v, W, H]) => {
       const j = mundo.jugador, rad = Math.PI / 180, lente = (r, i, f, hora) => { mundo.amb.fijaHora(hora); j.rumbo = r; j.incl = i * rad; mundo.camara.fov = f; mundo.camara.aspect = W / H; mundo.camara.updateProjectionMatrix(); };
       if (v[0] === 'pie') { const [, e, n, h, r, i, f, hora] = v; j.libre = false; j.pos.set(e, h ?? mundo.altura(e, n), -n); return lente(r * rad, i, f, hora); }
@@ -62,18 +62,6 @@ async function enLaIsla(lista) {
       for (let i = 0, quieto = 0; i < 60 && quieto < 2; i++) { await pagina.evaluate(async () => { mundo.paso(0.001); await new Promise(r => setTimeout(r, 80)); }); quieto = vuelo > 0 ? 0 : quieto + 1; } } };
     await baja(4);
     await pagina.evaluate(m => { const v = mundo.raiz.getObjectByName('fauna'), c = mundo.camara.position; if (v) v.visible = false; for (const q of mundo.capas.gente.personas) if (q.pos.distanceTo(c) < m) q.pos.y = -999; }, f.libre ?? 0);
-    if (f.avatar) quien = await pagina.evaluate(async ([id, p]) => {
-      const g = mundo.capas.gente, m = g.multitud, cam = mundo.camara.position, r = mundo.jugador.rumbo, ya = t => new Promise(r => setTimeout(r, t)), { haz } = await import('/mundo/js/gente/gestos.js');
-      let o = null; for (let i = 0; i < 100 && !o; i++) { o = g.visita(id); if (!o) await ya(100); } if (!o || o.archivo !== id) return 'no llegó ' + id;
-      const x = cam.x + Math.sin(r) * p.d + Math.cos(r) * (p.lado || 0), z = cam.z - Math.cos(r) * p.d + Math.sin(r) * (p.lado || 0), y = p.y ?? Math.max(mundo.colisiones.piso(x, cam.y - 0.9, z) ?? -99, mundo.altura(x, -z)), j = mundo.jugador;
-      j.libre = true; j.pos.set(cam.x, y + (p.ojo ?? 1.5), cam.z); j.incl = -(p.baja ?? 3) * Math.PI / 180;
-      o.pos.set(x, y, z); o.giro = o.giro0 = Math.atan2(cam.x - x, cam.z - z) + (p.giro || 0) * Math.PI / 180; g.encarna(o); window.modelo = o;
-      for (const q of [...g.personas]) if (q !== o && Math.hypot(q.pos.x - x, q.pos.z - z) < (p.libre ?? 2.2)) q.pos.y = -999;      // nadie encima de quien posa
-      const t = m.fichas.get(id).tintables; o.viste = { camisa: p.camisa || t.camisa, abajo: p.abajo || t.pantalon, vivo: null, nombre: null }; m.muda(o, o.viste); o.atento = o.mira = !p.giro;
-      m.finosDe ||= m.finos; m.finos = { ...m.finosDe, cuantos: 1, a: 12, cabellos: 26000 }; if (p.postura) haz(o, p.postura, { dura: 1e6 });
-      for (let i = 0; i < 700; i++) { m.espera = 0; mundo.paso(1 / 60); if (i > 60 && o.completo?.cual === '.fina') { o.obj.traverse(q => { if (q.isMesh) q.material.envMapIntensity = (q.material.envMapIntensity ?? 1) * (p.relleno ?? 1); }); return 'fina'; } await ya(20); } return 'sin pelo fino: ' + o.completo?.cual;
-    }, [f.avatar, f.persona]);
-    if (f.avatar) await baja(1);
     const luz = f.modelo && await pagina.evaluate(luzDeAqui);
     const s = await pagina.evaluate(async ([W, H, n, lente, foco, exacta]) => {
       const r = mundo.renderer, w = innerWidth, h = innerHeight, c = mundo.camara, T = mundo.THREE || await import('three'); pinta(true); c.aspect = W / H; c.updateProjectionMatrix();
@@ -86,10 +74,10 @@ async function enLaIsla(lista) {
         c.setViewOffset(W, H, halton(k, 2) - 0.5 - lx / alto * H, halton(k, 3) - 0.5 + ly / alto * H, W, H); c.updateMatrixWorld(true);          // enfocado a `foco` metros
         R.dibuja(luz, c, mundo.amb, t, 0);
       }, exacta);
-      c.clearViewOffset(); c.position.copy(p0); c.quaternion.copy(q0); r.setSize(w, h, false); if (window.modelo) { mundo.capas.gente.despide(window.modelo); window.modelo = null; } return s;
-    }, [W, H, f.tomas || (PRUEBA ? (f.lente ? 60 : 6) : f.lente ? 240 : 24), f.lente || 0, f.persona?.d || f.modelo?.vista?.dist || 10, !!f.modelo]);
+      c.clearViewOffset(); c.position.copy(p0); c.quaternion.copy(q0); r.setSize(w, h, false); return s;
+    }, [W, H, f.tomas || (PRUEBA ? (f.lente ? 60 : 6) : f.lente ? 240 : 24), f.lente || 0, f.modelo?.vista?.dist || 10, !!f.modelo]);
     if (f.modelo) { FONDOS[f.id] = { ...luz, foto: s.grande }; console.log(f.id, 'el lugar y su luz', ((Date.now() - t0) / 1000).toFixed(0) + ' s'); continue; }
-    guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id, quien || '', ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+    guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   }
   await cierra(); console.log(errores.length ? errores.slice(0, 5) : 'sin errores');
 }
@@ -125,12 +113,12 @@ async function conElMotor(lista) {
           const I = P.envIntensity = suma / (W * H) / (a / w) * (m.cielo ?? 1); for (let i = 0; i < F.length; i++) F[i] /= I;
           const t = { tex: gl.createTexture(), target: gl.TEXTURE_2D, w: W, h: H }; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, W, H, 0, gl.RGBA, gl.FLOAT, F); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR); for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE);
           E.room.draw = () => { E.room.out = [t, E.black]; }; P.backdrop = 'room';
-          const S = fondo.sol, k = S.color, l = k[0] * 0.2126 + k[1] * 0.7152 + k[2] * 0.0722, h = S.rumbo - E.env.yaw; Object.assign(P.key, { on: (m.sol ?? 1) > 0, yaw: 180 - h / rad, pitch: S.alto / rad, power: l * I / (m.cielo ?? 1) * (m.sol ?? 1), size: 5, warm: Math.max(-1, Math.min(2, (1 - k[2] / l) / 0.42)) }); window.dijo = { I, power: P.key.power, yaw: P.key.yaw, alto: P.key.pitch };
+          const S = fondo.sol, k = S.color, l = k[0] * 0.2126 + k[1] * 0.7152 + k[2] * 0.0722, h = S.rumbo - E.env.yaw; Object.assign(P.key, { on: m.sol !== 0, yaw: 180 - h / rad, pitch: S.alto / rad, power: l * I / (m.cielo ?? 1) * (m.sol ?? 0.65), size: 6, warm: Math.max(-1, Math.min(2, (1 - k[2] / l) / 0.42)) }); window.dijo = { I, power: P.key.power, yaw: P.key.yaw, alto: P.key.pitch };
         } else {
           await E.env.set('softbox'); P.backdrop = 'color'; P.backdropColor = m.fondo || [0.05, 0.055, 0.065]; const L = m.luz || [0.5, [-34, 30, 1.75, 20, 0.1], [160, 28, 1.5, 9, 0]], pon = (o, v) => Object.assign(o, { on: true, yaw: v[0], pitch: v[1], power: v[2], size: v[3], warm: v[4] }); P.envIntensity = L[0]; pon(P.key, L[1]); pon(P.rim, L[2]);
         }
-        E.eyePos = null; await E.settled(20000); E.eyePos = null; for (let i = 0; i < 90; i++) E.step(1 / 30);
-        const r = await E.renderPhoto({ width: W, height: H, samples: n }), c = document.createElement('canvas'); c.width = r.width; c.height = r.height; c.getContext('2d').putImageData(new ImageData(r.data, r.width, r.height), 0, 0); return suma(c, W, H, 1, () => {});
+        E.eyePos = null; await E.settled(20000); E.eyePos = null; for (let i = 0; i < 90; i++) E.step(1 / 30); E.acting.pause(true, 'galeria');   // quieta y con los ojos abiertos
+        const r = await E.renderPhoto({ width: W, height: H, samples: n }), c = document.createElement('canvas'); c.width = r.width; c.height = r.height; c.getContext('2d').putImageData(new ImageData(r.data, r.width, r.height), 0, 0); E.acting.pause(false, 'galeria'); return suma(c, W, H, 1, () => {});
       }, [f.modelo, { ...VISTA, ...f.modelo.vista }, W, H, FONDOS[f.id], PRUEBA ? 64 : 384]);
       guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id, ((Date.now() - t0) / 1000).toFixed(0) + ' s', JSON.stringify(await p.evaluate(() => window.dijo || '')));
     }
@@ -139,16 +127,8 @@ async function conElMotor(lista) {
   await nav.close();
 }
 
-async function enElEstudio(lista) {
-  const srv = await sirve(), nav = await lanza(), p = await nav.newPage({ viewport: { width: 800, height: 1000 }, deviceScaleFactor: 1 }); p.setDefaultTimeout(120000); p.on('pageerror', e => console.log('error:', String(e).slice(0, 300)));
-  await delAvatar(p); await p.route('**/minis.html', r => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(__dirname, 'minis.html')) }));
-  await p.goto(`http://127.0.0.1:${srv.address().port}/minis.html`); await p.waitForFunction('window.__lista', null, { timeout: 60000 }); await p.evaluate(sumador);
-  for (const f of lista) { const [W, H] = mide(f), s = await p.evaluate(async ([id, op, W, H, n]) => estudio.posa(id, { ...op, ancho: W, alto: H, tomas: n, suma }), [f.avatar, f.toma, W, H, PRUEBA ? 4 : 24]); guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id); }
-  await nav.close(); srv.close();
-}
-
 (async () => {
   fs.mkdirSync(DIR, { recursive: true }); const cual = process.argv[2], hay = f => fs.existsSync(path.join(DIR, f.id + '.webp')), van = D.fotos.filter(f => cual === 'falta' ? !hay(f) : !cual || cual.split(',').some(x => f.id.startsWith(x)));
-  const isla = van.filter(f => f.donde !== 'estudio'), solos = van.filter(f => f.donde === 'estudio' && !f.modelo), motor = van.filter(f => f.modelo); if (solos.length) await enElEstudio(solos); if (isla.length) await enLaIsla(isla); if (motor.length) await conElMotor(motor);
+  const isla = van.filter(f => f.donde !== 'estudio'), motor = van.filter(f => f.modelo); if (isla.length) await enLaIsla(isla); if (motor.length) await conElMotor(motor);
   if (!PRUEBA) fs.writeFileSync(path.join(RAIZ, 'web/galeria/fotos.json'), JSON.stringify({ RLR: _RLR, fotos: D.fotos.filter(hay).map(f => ({ id: f.id, tema: f.tema, donde: f.donde || 'isla', titulo: f.titulo, dice: f.dice, w: mide(f)[0], h: mide(f)[1] })) }, null, 1) + '\n');
 })().catch(e => { console.error(String(e.stack || e).slice(0, 700)); process.exit(1); });
