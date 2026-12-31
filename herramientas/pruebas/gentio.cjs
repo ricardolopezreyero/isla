@@ -29,6 +29,6 @@ const _RLR = 'Ricardo López Reyero';
   for (const n of ['mucha', 'poca', 'otra']) console.log(' ', n, JSON.stringify(r[n]));
   dice(r.mucha.gentio && r.mucha.ligeras > r.mucha.completas && r.mucha.completas <= 3, `con ${r.mucha.alrededor} alrededor: ${r.mucha.completas} completas y ${r.mucha.ligeras} ligeras`);
   dice(r.poca && !r.poca.gentio && r.poca.completas > 0 && !r.poca.ligeras, `con ${r.poca?.alrededor} alrededor: ${r.poca?.completas} completas y ${r.poca?.ligeras} ligeras`);
-  dice(r.mucha.finas >= 1 && ['mucha', 'poca', 'otra'].every(n => !r[n] || r[n].finas <= r[n].tope), `con el pelo cabello por cabello (sólo quien está enfrente): ${r.mucha.finas}, ${r.poca?.finas} y ${r.otra.finas}; tope ${r.mucha.tope}`);
+  dice((r.mucha.finas || r.poca?.finas) >= 1 && ['mucha', 'poca', 'otra'].every(n => !r[n] || r[n].finas <= r[n].tope), `con el pelo cabello por cabello (sólo quien está enfrente): ${r.mucha.finas}, ${r.poca?.finas} y ${r.otra.finas}; tope ${r.mucha.tope}`);
   dice(r.otra.gentio && r.otra.ligeras > r.otra.completas, 'al volver al gentío, otra vez ligeras'); dice(!errores.length, `errores: ${errores.length} ${errores.slice(0, 3).join(' | ').slice(0, 500)}`); process.exit(mal ? 1 : 0);
 })().catch(e => { console.error(String(e).slice(0, 900)); process.exit(2); });

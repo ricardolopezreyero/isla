@@ -14,18 +14,19 @@ import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
 import { dotaFino, esFino } from './fino.js';
 import { afina } from './pelo_fino.js';
 import { respira } from '../nucleo/carga.js';
-import { FINA, LIGERA, clips, comun, cuerpoDe, deLejos, suelta } from './generador.js';
+import { FINA, LIGERA, clips, comun, cuerpoDe, deLejos, figura, suelta } from './generador.js';
 import { adelantaDetalle, preparaModelo, vistePersona } from './molde_gente.js';
 
 // cerca: cuántos cuerpos con piel y tela a la vez · hasta: a cuántos metros · fina: hasta dónde usa la figura buena de lejos · moldes: cuántos guarda
 // pocas: hasta cuántas personas alrededor cuentan como «poca gente» (ahí todas salen completas) · dosPasos: metros a los que sale completa aunque haya gentío
-// siempre: cuántas completas a lo más en el gentío · paquetes: cuántos de 20 figuras distintas baja (99 = todos: con menos, a un visitante cuyo avatar no viniera se le vería con el cuerpo de otra persona)
+// siempre: cuántas completas a lo más en el gentío · paquetes: cuántos de 20 figuras distintas baja (con gente del equipo y de puras visitas; cada día tocan otros)
 const NIVELES = {
-  alta:  { cerca: 14, hasta: 26, fina: 46, moldes: 26, pocas: 6, dosPasos: 3.2, siempre: 2, paquetes: 99 },
-  media: { cerca: 12, hasta: 20, fina: 36, moldes: 18, pocas: 3, dosPasos: 2.6, siempre: 1, paquetes: 99 },
-  baja:  { cerca: 6,  hasta: 13, fina: 20, moldes: 9,  pocas: 1, dosPasos: 2.0, siempre: 1, paquetes: 99 },
+  alta:  { cerca: 14, hasta: 26, fina: 46, moldes: 26, pocas: 6, dosPasos: 3.2, siempre: 2, paquetes: { equipo: 6, visitas: 6 } },
+  media: { cerca: 12, hasta: 20, fina: 36, moldes: 18, pocas: 3, dosPasos: 2.6, siempre: 1, paquetes: { equipo: 2, visitas: 2 } },
+  baja:  { cerca: 6,  hasta: 13, fina: 20, moldes: 9,  pocas: 1, dosPasos: 2.0, siempre: 1, paquetes: { equipo: 1, visitas: 1 } },
 };
 const APRISA = 2.6;                      // metros por segundo: de ahí para arriba uno va corriendo
+const INVITADAS = 12;                    // lugar para las figuras de quien entra con un cuerpo que hoy no salió a caminar
 const HUESOS = 22, ANCHO = HUESOS * 3;  // cada hueso ocupa tres renglones de matriz (tres puntos de la textura)
 const _m = new THREE.Matrix4(), _c = new THREE.Color(), _t = new THREE.Vector3();
 const refresca = THREE.Object3D.prototype.updateMatrixWorld;
@@ -47,20 +48,34 @@ export class Multitud {
     for (const s of new Set([...this.fichas.values()].map(f => f.sexo))) {
       const [d, cs] = await Promise.all([comun(s), clips(s)]); this.tipos[s] = { d, clips: cs, inversas: Array.from({ length: HUESOS }, (_, i) => new THREE.Matrix4().fromArray(d.cuerpo.inv, i * 16)) };
     }
-    let nv = 0, nk = 0; for (const g of geos.values()) { nv += g.attributes.position.count; nk += g.index.count; }
+    let nv = 0, nk = 0, mv = 0, mk = 0; for (const g of geos.values()) { nv += g.attributes.position.count; nk += g.index.count; mv = Math.max(mv, g.attributes.position.count); mk = Math.max(mk, g.index.count); }
+    this.mv = Math.ceil(mv * 1.15); this.mk = Math.ceil(mk * 1.15); nv += this.mv * INVITADAS * 2; nk += this.mk * INVITADAS * 2;
     this.huesos = new Float32Array(ANCHO * this.cupo * 4); this.tHuesos = new THREE.DataTexture(this.huesos, ANCHO, this.cupo, THREE.RGBAFormat, THREE.FloatType);
     this.ropa = new Float32Array(4 * this.cupo * 4).fill(1); this.tRopa = new THREE.DataTexture(this.ropa, 4, this.cupo, THREE.RGBAFormat, THREE.FloatType);
     this.tHuesos.needsUpdate = this.tRopa.needsUpdate = true;
     const lote = this.lote = new THREE.BatchedMesh(this.cupo, nv, nk, this._material());
     lote.customDepthMaterial = this._material(true);
     Object.assign(lote, { name: 'multitud', frustumCulled: false, sortObjects: false, castShadow: true, receiveShadow: true });
-    this.geo = new Map();
-    for (const [nombre, g] of geos) {
-      const p = new THREE.BufferGeometry();
-      for (const [a, de] of [['position', 'position'], ['normal', 'normal'], ['tinte', 'color'], ['hueso', 'skinIndex'], ['peso', 'skinWeight']]) p.setAttribute(a, g.attributes[de]);
-      p.setIndex(g.index); p.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35);
-      this.geo.set(nombre, lote.addGeometry(p));
-    }
+    this.geo = new Map(); this.vienen = new Map(); this.negadas = new Set();
+    for (const [nombre, g] of geos) this.geo.set(nombre, lote.addGeometry(this._figura(g)));
+  }
+  /** La geometría como la lee el material de la multitud. */
+  _figura(g) {
+    const p = new THREE.BufferGeometry();
+    for (const [a, de] of [['position', 'position'], ['normal', 'normal'], ['tinte', 'color'], ['hueso', 'skinIndex'], ['peso', 'skinWeight']]) p.setAttribute(a, g.attributes[de]);
+    p.setIndex(g.index); p.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); return p;
+  }
+
+  /** ¿Ya está la figura de ese cuerpo? true sí · null viene en camino (se acaba de pedir) · false no se pudo: que use otra. */
+  invitada(id) { if (this.fichas.has(id)) return true; if (this.negadas.has(id)) return false; this.invita(id).then(si => { if (!si) this.negadas.add(id); }); return null; }
+  /** Suma a la multitud una figura que hoy no salió (la eligió un visitante). Se baja una vez; caben INVITADAS. Devuelve si ya se puede usar. */
+  async invita(id) {
+    if (!this.vienen.has(id)) this.vienen.set(id, (async () => {
+      const x = this.invitadas >= INVITADAS ? null : await figura(id); if (!x || !this.tipos[x.ficha.sexo]) return false;
+      if (x.geos.some(([, g]) => g.attributes.position.count > this.mv || g.index.count > this.mk)) return false;
+      this.invitadas = (this.invitadas || 0) + 1; for (const [nombre, g] of x.geos) this.geo.set(nombre, this.lote.addGeometry(this._figura(g), this.mv, this.mk)); this.fichas.set(id, x.ficha); return true;
+    })().catch(e => { console.warn('[multitud] invitada', id, e.message); return false; }));
+    return this.vienen.get(id);
   }
   /** Ya con la gente repartida: se prepara el lote y se enseña (el mundo ya está abierto: primero se prepara, luego se enseña). */
   async abre() { await this.mundo.estrena(this.lote); this.grupo.add(this.lote); this.lista = true; }
