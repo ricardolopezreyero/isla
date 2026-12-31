@@ -4,7 +4,8 @@
 // Cada foto se suma de muchas tomas del mismo instante, moviendo la cámara menos de un punto: las orillas y las hojas salen limpias. Con «lente» la cámara
 // también se mueve dentro del cristal (en metros) y enfoca a la persona: el fondo se desenfoca como en una cámara de verdad.
 // libre: metros a la redonda sin gente (que nadie tape la foto).
-// modelo: { quien: 'mujer' | 'hombre' (los dos del motor de cerca, avatar.capitaltorreon.com), top, color, bottom, abajo, zapatos, pelo, cara, fuerza, gira, vista: { t, pitch, dist, fov }, sol, cielo }:
+// modelo: { quien: 'mujer' | 'hombre' (los dos del motor de cerca, avatar.capitaltorreon.com), top, color, bottom, abajo, zapatos, pelo, cara, fuerza, gira, lado: metros a la derecha de la foto, vista: { alto, pitch, dist, fov }, sol, cielo,
+// rasgos: { face, body, skin, hair, eyes, brows, beard } }: lo que lo hace otra persona, sobre los dos de base. Todas son inventadas.
 // posa con su propio motor, el que hace la piel, el pelo y la tela de cerca. En la isla, primero se toma el lugar desenfocado y TODA la luz que le llega ahí (una esfera con el cielo, el piso y los edificios,
 // más el sol en su lugar), y con esa misma luz se le retrata: por eso se ve parada ahí.
 // Las vistas se escriben igual que en herramientas/pruebas/album.cjs. persona: { avatar, d: metros a la cámara, lado, giro: grados (0 = te ve), postura, camisa, abajo, ojo: metros del piso a la cámara (1.5), baja: grados que mira hacia abajo, relleno: cuánta luz le rebota (como la pantalla blanca del fotógrafo) }
@@ -86,14 +87,14 @@ async function enLaIsla(lista) {
         R.dibuja(luz, c, mundo.amb, t, 0);
       }, exacta);
       c.clearViewOffset(); c.position.copy(p0); c.quaternion.copy(q0); r.setSize(w, h, false); if (window.modelo) { mundo.capas.gente.despide(window.modelo); window.modelo = null; } return s;
-    }, [W, H, f.tomas || (PRUEBA ? (f.lente ? 24 : 6) : f.lente ? 96 : 24), f.lente || 0, f.persona?.d || f.modelo?.vista?.dist || 10, !!f.modelo]);
+    }, [W, H, f.tomas || (PRUEBA ? (f.lente ? 60 : 6) : f.lente ? 240 : 24), f.lente || 0, f.persona?.d || f.modelo?.vista?.dist || 10, !!f.modelo]);
     if (f.modelo) { FONDOS[f.id] = { ...luz, foto: s.grande }; console.log(f.id, 'el lugar y su luz', ((Date.now() - t0) / 1000).toFixed(0) + ' s'); continue; }
     guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id, quien || '', ((Date.now() - t0) / 1000).toFixed(0) + ' s');
   }
   await cierra(); console.log(errores.length ? errores.slice(0, 5) : 'sin errores');
 }
 
-const FONDOS = {}, VISTA = { t: [0, 1.5, 0.02], pitch: 0, dist: 2.1, fov: 24 };
+const FONDOS = {}, VISTA = { alto: 1.5, pitch: 0, dist: 2.3, fov: 20 };
 /** Los dos del motor de cerca. La foto es la de su modo de cámara: cientos de tomas sumadas con luz de verdad. */
 async function conElMotor(lista) {
   const nav = await lanza();
@@ -103,12 +104,15 @@ async function conElMotor(lista) {
     await p.goto(`https://avatar.capitaltorreon.com/${quien}/?vista=medio&luz=estudio`); await p.waitForFunction('window.LISTO', null, { timeout: 120000 }); await p.evaluate(sumador);
     for (const f of van) {
       const t0 = Date.now(), [W, H] = mide(f), s = await p.evaluate(async ([m, V, W, H, fondo, n]) => {
-        const { E } = YO, P = E.params, rad = Math.PI / 180, Q = JSON.parse(document.querySelector('#quien').textContent); window.PAUSA = true; const gira = m.gira ?? 18;
-        Object.assign(P.clothes, { top: m.top, topColor: m.color, bottom: m.bottom || 'jeans', bottomColor: m.abajo || '#1b2233', shoes: m.zapatos || 'sneakers' }); if (m.pelo) Object.assign(P.hair, Q.pelo[m.pelo][1]);
+        const { E } = YO, P = E.params, rad = Math.PI / 180, Q = JSON.parse(document.querySelector('#quien').textContent); window.PAUSA = true; const gira = m.gira ?? 18, base = window.base ||= structuredClone({ ...P, face: E.human.sliders.face, body: E.human.sliders.body }), G = m.rasgos || {};
+        for (const k of ['skin', 'hair', 'eyes', 'brows', 'beard', 'lashes']) Object.assign(P[k], structuredClone(base[k]), k === 'hair' && m.pelo ? Q.pelo[m.pelo][1] : {}, G[k]);
+        for (const k in base.face) E.human.setFace(k, base.face[k] + (G.face?.[k] || 0)); for (const k in base.body) E.human.setBody(k, base.body[k] + (G.body?.[k] || 0));
+        Object.assign(P.clothes, { top: m.top, topColor: m.color, bottom: m.bottom || 'jeans', bottomColor: m.abajo || '#1b2233', shoes: m.zapatos || 'sneakers' });
         P.acting.feeling = m.cara || 'Smile'; P.acting.strength = m.fuerza ?? 0.45; Object.assign(P, { grain: 0.012, vignette: 0, bloom: 0, aperture: m.apertura || 4, hairSamples: 8, exposure: m.expo || 1, warmth: m.calor || 0 });
-        Object.assign(E.camera, { target: V.t, yaw: gira, pitch: V.pitch, dist: V.dist, fov: V.fov }); P.key.on = P.rim.on = false; E.env.yaw = 0;
+        Object.assign(E.camera, { target: [-Math.cos(gira * rad) * (m.lado || 0), V.alto, Math.sin(gira * rad) * (m.lado || 0)], yaw: gira, pitch: V.pitch, dist: V.dist, fov: V.fov }); P.key.on = P.rim.on = false; E.env.yaw = 0;
         if (fondo) {
           const gl = E.gl, b = atob(fondo.luz), bytes = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) bytes[i] = b.charCodeAt(i);
+          for (let i = 0; i < bytes.length; i += 4) { const g = bytes[i] * 0.2126 + bytes[i + 1] * 0.7152 + bytes[i + 2] * 0.0722; for (let k = 0; k < 3; k++) bytes[i + k] = g + (bytes[i + k] - g) * (m.tinte ?? 0.5); }   // el fotógrafo balancea el blanco: ni azul de cielo ni verde de selva en la piel
           const cero = Array.from({ length: 9 }, () => [0, 0, 0]); E.env.cur = await E.env._load({ id: 'isla', bytes: bytes.buffer, sh: cero, lights: [], behind: 0.5, level: 1 }); E.env.version++; E.env.floor = async () => null; E.env.yaw = gira * rad + fondo.rumbo;
           // la foto del lugar, de regreso a luz: al revelarse junto con la persona queda igual que estaba
           const im = await createImageBitmap(await (await fetch(fondo.foto)).blob()), c = new OffscreenCanvas(W, H), g = c.getContext('2d'); g.drawImage(im, 0, 0, W, H); const d = g.getImageData(0, 0, W, H).data, F = new Float32Array(W * H * 4), y = [0, 0, 0]; let suma = 0;
@@ -125,7 +129,7 @@ async function conElMotor(lista) {
         } else {
           await E.env.set('softbox'); P.backdrop = 'color'; P.backdropColor = m.fondo || [0.05, 0.055, 0.065]; const L = m.luz || [0.5, [-34, 30, 1.75, 20, 0.1], [160, 28, 1.5, 9, 0]], pon = (o, v) => Object.assign(o, { on: true, yaw: v[0], pitch: v[1], power: v[2], size: v[3], warm: v[4] }); P.envIntensity = L[0]; pon(P.key, L[1]); pon(P.rim, L[2]);
         }
-        await E.settled(20000); for (let i = 0; i < 90; i++) E.step(1 / 30);
+        E.eyePos = null; await E.settled(20000); E.eyePos = null; for (let i = 0; i < 90; i++) E.step(1 / 30);
         const r = await E.renderPhoto({ width: W, height: H, samples: n }), c = document.createElement('canvas'); c.width = r.width; c.height = r.height; c.getContext('2d').putImageData(new ImageData(r.data, r.width, r.height), 0, 0); return suma(c, W, H, 1, () => {});
       }, [f.modelo, { ...VISTA, ...f.modelo.vista }, W, H, FONDOS[f.id], PRUEBA ? 64 : 384]);
       guarda(f.id + '.webp', s.grande); if (!PRUEBA) guarda(f.id + '.m.webp', s.chica); console.log(f.id, ((Date.now() - t0) / 1000).toFixed(0) + ' s', JSON.stringify(await p.evaluate(() => window.dijo || '')));
