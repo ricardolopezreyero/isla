@@ -14,7 +14,7 @@
 // Las vistas se escriben igual que en herramientas/pruebas/album.cjs.
 const fs = require('fs'), path = require('path'), { abre, lanza } = require('../pruebas/navegador.cjs');
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(process.env.LISTA || path.join(RAIZ, 'data/galeria.json'), 'utf8'));
-const UNREAL = process.env.UNREAL && require('../unreal/exporta.js'), PRUEBA = process.env.PRUEBA, FINA = !PRUEBA && process.env.FINA, K = FINA ? 1.5 : 1, DIR = PRUEBA || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
+const UNREAL = process.env.UNREAL && require('../unreal/exporta.cjs'), PRUEBA = process.env.PRUEBA, FINA = !PRUEBA && process.env.FINA, K = FINA || UNREAL ? 1.5 : 1, DIR = PRUEBA || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
 const guarda = (n, url) => fs.writeFileSync(path.join(DIR, n), Buffer.from(url.split(',')[1], 'base64'));
 const mide = f => { const [w, h] = TAM[f.modelo ? f.donde : 'ancha']; return PRUEBA ? [w * 0.3 | 0, h * 0.3 | 0] : [w * K, h * K]; };
 /** Deja la foto, su miniatura y, si se pidió, la 4K. */
