@@ -19,11 +19,11 @@ import { adelantaDetalle, preparaModelo, vistePersona } from './molde_gente.js';
 
 // cerca: cuántos cuerpos con piel y tela a la vez · hasta: a cuántos metros · fina: hasta dónde usa la figura buena de lejos · moldes: cuántos guarda
 // pocas: hasta cuántas personas alrededor cuentan como «poca gente» (ahí todas salen completas) · dosPasos: metros a los que sale completa aunque haya gentío
-// siempre: cuántas completas a lo más en el gentío · paquetes: cuántos de 20 figuras distintas baja
+// siempre: cuántas completas a lo más en el gentío · paquetes: cuántos de 20 figuras distintas baja (99 = todos: con menos, a un visitante cuyo avatar no viniera se le vería con el cuerpo de otra persona)
 const NIVELES = {
   alta:  { cerca: 14, hasta: 26, fina: 46, moldes: 26, pocas: 6, dosPasos: 3.2, siempre: 2, paquetes: 99 },
-  media: { cerca: 12, hasta: 20, fina: 36, moldes: 18, pocas: 3, dosPasos: 2.6, siempre: 1, paquetes: 4 },
-  baja:  { cerca: 6,  hasta: 13, fina: 20, moldes: 9,  pocas: 1, dosPasos: 2.0, siempre: 1, paquetes: 2 },
+  media: { cerca: 12, hasta: 20, fina: 36, moldes: 18, pocas: 3, dosPasos: 2.6, siempre: 1, paquetes: 99 },
+  baja:  { cerca: 6,  hasta: 13, fina: 20, moldes: 9,  pocas: 1, dosPasos: 2.0, siempre: 1, paquetes: 99 },
 };
 const APRISA = 2.6;                      // metros por segundo: de ahí para arriba uno va corriendo
 const HUESOS = 22, ANCHO = HUESOS * 3;  // cada hueso ocupa tres renglones de matriz (tres puntos de la textura)
