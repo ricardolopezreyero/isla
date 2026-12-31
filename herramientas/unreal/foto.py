@@ -32,9 +32,13 @@ def nodo(m, cl, x, y, **p):
     e = ME.create_material_expression(m, cl, x, y)
     for k, v in p.items(): e.set_editor_property(k, v)
     return e
+def hecho(cl, **p):
+    o = cl()
+    for k, v in p.items(): o.set_editor_property(k, v)
+    return o
 def propio(m, codigo, entra, sale, tipo=unreal.CustomMaterialOutputType.CMOT_FLOAT3):
     c = nodo(m, unreal.MaterialExpressionCustom, -400, 0, code=codigo, output_type=tipo)
-    c.set_editor_property('inputs', [unreal.CustomInput(input_name=n) for n in entra]); c.set_editor_property('additional_outputs', [unreal.CustomOutput(output_name=n, output_type=t) for n, t in sale])
+    c.set_editor_property('inputs', [hecho(unreal.CustomInput, input_name=n) for n in entra]); c.set_editor_property('additional_outputs', [hecho(unreal.CustomOutput, output_name=n, output_type=t) for n, t in sale])
     for i, (n, (cl, p, s)) in enumerate(entra.items()):
         e = nodo(m, cl, -1000, i * 180 - 700, **p)
         if not ME.connect_material_expressions(e, s, c, n): dice('NO CONECTA', m.get_name(), n)
@@ -81,25 +85,30 @@ def imagen(r, **p):
     if not t: dice('FALTA', r); return None
     for k, v in dict(srgb=False, mip_gen_settings=unreal.TextureMipGenSettings.TMGS_NO_MIPMAPS, never_stream=True, power_of_two_mode=unreal.TexturePowerOfTwoSetting.NONE, **p).items(): t.set_editor_property(k, v)
     return t
-def malla(f, a):
+TUBO = []
+def tubo():
     ip = unreal.InterchangeGenericAssetsPipeline(); q = ip.get_editor_property('common_meshes_properties')
     for o, k, v in ((q, 'recompute_normals', False), (q, 'recompute_tangents', False), (ip.get_editor_property('mesh_pipeline'), 'build_nanite', False), (ip.get_editor_property('mesh_pipeline'), 'collision', False), (ip.get_editor_property('mesh_pipeline'), 'generate_lightmap_u_vs', False), (ip.get_editor_property('material_pipeline'), 'import_materials', False)):
         try: o.set_editor_property(k, v)
         except Exception as e: dice('pipeline', k, str(e)[:120])
-    im = unreal.InterchangeManager.get_interchange_manager_scripted(); p = unreal.ImportAssetParameters(); p.is_automated = True; p.replace_existing = True
+    TUBO.append(ip)
+def malla(f, a):
+    if not TUBO: tubo()
+    ip = TUBO[0]; im = unreal.InterchangeManager.get_interchange_manager_scripted(); p = unreal.ImportAssetParameters(); p.is_automated = True; p.replace_existing = True
     try: p.override_pipelines = [unreal.SoftObjectPath(ip.get_path_name())]
     except Exception as e: dice('override', str(e)[:200])
     im.import_asset(a, im.create_source_data(f), p)
     for x in EAL.list_assets(a, recursive=True):
         o = unreal.load_asset(x.split('.')[0])
         if isinstance(o, unreal.StaticMesh): return o
-    dice('no llegó la malla', f, EAL.list_assets(a, recursive=True))
+    trae([f], a); L = [o for o in (unreal.load_asset(x.split('.')[0]) for x in EAL.list_assets(a, recursive=True)) if isinstance(o, unreal.StaticMesh)]; dice('por el camino largo', f.split('/')[-1], len(L)); return L[0] if L else None
 
 # ── El lugar: una sola vez ──
 AS = lambda: unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 def lugar():
     if not EAL.does_asset_exist('/Game/Base/negro'): trae([B + 'cielos/negro.exr'], '/Game/Base'); imagen('/Game/Base/negro')
-    materiales(); E = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem); E.new_level(MAPA) if not EAL.does_asset_exist(MAPA) else E.load_level(MAPA)
+    materiales(); E = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem); ok = E.load_level(MAPA) if EAL.does_asset_exist(MAPA) else E.new_level(MAPA)
+    if not ok: dice('el nivel no quedó con nombre', unreal.EditorLoadingAndSavingUtils.save_map(unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(), MAPA))
     for a in AS().get_all_level_actors(): AS().destroy_actor(a)
     pp = AS().spawn_actor_from_class(unreal.PostProcessVolume, V3()); pp.set_editor_property('unbound', True); s = pp.get_editor_property('settings')
     for k, v in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_bias=0., auto_exposure_apply_physical_camera_exposure=False, bloom_intensity=0., vignette_intensity=0., motion_blur_amount=0., path_tracing_max_bounces=14, path_tracing_max_path_intensity=60., path_tracing_enable_denoiser=True).items():
@@ -108,7 +117,7 @@ def lugar():
     pp.set_editor_property('settings', s)
 def orden(S, d):
     """Todo lo de una foto: mallas, imágenes, sol, cielo, lámparas, cámara."""
-    i = S['id'].replace('-', '_'); G = f'/Game/Foto/{i}'; f = lambda x: f'{d}/{x}'; trae([f(x) for x in ('color.exr', 'relieve.exr', 'luz.exr', 'mar.exr', 'olas.exr')] + sorted(glob.glob(f('recorte_*.png'))), G)
+    i = S['id'].replace('-', '_'); G = f'/Game/Foto/{i}_{int(time.time()) % 100000}'; f = lambda x: f'{d}/{x}'; trae([f(x) for x in ('color.exr', 'relieve.exr', 'luz.exr', 'mar.exr', 'olas.exr')] + sorted(glob.glob(f('recorte_*.png'))), G)
     H = dict(compression_settings=unreal.TextureCompressionSettings.TC_HDR, filter=unreal.TextureFilter.TF_NEAREST); T = {k: imagen(f'{G}/{n}', **H) for k, n in dict(TC='color', TN='relieve', TL='luz', TM='mar', TO='olas').items()}
     for a in AS().get_all_level_actors():
         if not isinstance(a, unreal.PostProcessVolume): AS().destroy_actor(a)
@@ -162,7 +171,7 @@ E = {'va': None, 'listo': False}
 def tic(dt):
     try:
         if E['va'] or E.get('para'): return
-        if not E['listo']: E['listo'] = True; manda('r.PathTracing.Denoiser 1'); lugar(); dice('listo para retratar')
+        if not E['listo']: E['para'] = True; manda('r.PathTracing.Denoiser 1'); lugar(); E['para'] = False; E['listo'] = True; dice('listo para retratar')
         L = sorted(glob.glob(B + 'vistas/*/ue/listo.json'), key=os.path.getmtime)
         if not L: return
         d = os.path.dirname(L[0]); S = json.load(open(L[0])); os.rename(L[0], d + '/va.json'); E['va'] = S['id']; E['t'] = time.time()
