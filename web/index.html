@@ -395,7 +395,7 @@ aplicar();
   }
   function pinta() {
     const dentro = invitado || !!(window.LoginCT && LoginCT.quien && LoginCT.quien());
-    const paso = !dentro ? "entrar" : /^v\d+$/.test(elegido) && !cambiando ? "listo" : "elige";
+    const paso = !dentro ? "entrar" : /^[vh]\d+$/.test(elegido) && !cambiando ? "listo" : "elige";
     puerta.dataset.paso = paso;
     document.body.dataset.paso = paso;
     const n = dentro ? nombre() : "";
@@ -423,7 +423,7 @@ aplicar();
     for (let i = 0; !cuerpos.length && i < 3; i++) {     // las de uniforme trabajan en la isla: no se eligen
       try { cuerpos = (await (await fetch(AVATAR + "gente.json", { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => !p.uniforme).map(p => ({ id: p.id, sexo: p.sexo })); } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     }
-    if (!cuerpos.length) { elegido = /^v\d+$/.test(elegido) ? elegido : "v51"; document.querySelector(".sexo").hidden = true; $("entrar").setAttribute("aria-disabled", false); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
+    if (!cuerpos.length) { elegido = /^[vh]\d+$/.test(elegido) ? elegido : "v51"; document.querySelector(".sexo").hidden = true; $("entrar").setAttribute("aria-disabled", false); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
     document.querySelector(".sexo").hidden = new Set(cuerpos.map(c => c.sexo)).size < 2;                                                    // «Mujer / Hombre» sale sola en cuanto haya de los dos
     if (!cuerpos.some(c => c.sexo === sexo)) sexo = cuerpos[0].sexo; if (!cuerpos.some(c => c.id === elegido)) elegido = null;
     const el = cuerpos.find(c => c.id === elegido); if (el) sexo = el.sexo;

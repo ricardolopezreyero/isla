@@ -151,7 +151,7 @@ export async function monta(mundo) {
     const p = o.persona, h0 = plaza(), rec = memoria.p[p.id] || (h0?.yo && h0.lista().some(x => x.con.some(g => g.id === habDe(p.id))) ? 1 : 0), miNombre = memoria.v || (rec && !/^Visitante/.test(h0?.yo?.nombre || 'Visitante') ? h0.yo.nombre : null);          // en otro aparato no hay memoria de aquí, pero la historia sí llega
     const c = abierta = { o, p, e: N.nuevoEstado(rec ? { veces: rec, nombre: miNombre } : null), hist: [], ocupado: false, deHoy: new Set(), arriba: el('div', 'ch-antes') };
     o.atento = true; quitaPropuesta(); gente.vida.atiende(o);
-    { const foto = /^v\d{1,4}$/.test(o.archivo || '') ? cara({ avatar: o.archivo }) : el('i'); foto.classList.add('ch-punto'); if (!o.archivo) foto.style.background = p.avatar?.camisa || '#d9b77a'; panel.querySelector('.ch-punto').replaceWith(foto); }
+    { const foto = /^[vh]\d{1,4}$/.test(o.archivo || '') ? cara({ avatar: o.archivo }) : el('i'); foto.classList.add('ch-punto'); if (!o.archivo) foto.style.background = p.avatar?.camisa || '#d9b77a'; panel.querySelector('.ch-punto').replaceWith(foto); }
     panel.querySelector('.ch-quien b').textContent = `${p.nombre} ${p.apellidos.split(' ')[0]}`;
     panel.querySelector('.ch-quien span').textContent = p.rol === 'equipo' ? `${p.oficio} · equipo de la isla` : `${p.oficio} · ${p.ciudad}`;
     lista.textContent = ''; lista.append(c.arriba); entrada.value = ''; entrada.etiqueta = pista(); abrePaletas(false); historia(c).catch(err => console.error('[charla] historia', err));

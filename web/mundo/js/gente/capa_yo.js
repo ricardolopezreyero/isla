@@ -41,7 +41,7 @@ export async function monta(mundo) {
     });
     obj.rotation.order = 'YXZ';
     obj.name = 'Yo';
-    const n = { huesos: huesosDe(obj), fino: null, mezcla: new THREE.AnimationMixer(obj), caminar: null, quieto: null }; { const c = await comun(); n.huesos.apoyo = c.apoyo; yo.velocidad = c.velocidad; }
+    const n = { huesos: huesosDe(obj), fino: null, mezcla: new THREE.AnimationMixer(obj), caminar: null, quieto: null }; { const c = await comun(ficha.sexo); n.huesos.apoyo = c.apoyo; yo.velocidad = c.velocidad; }
     obj.traverse(m => { if (m.isSkinnedMesh && !n.fino && esFino(m.skeleton)) n.fino = dotaFino(m.skeleton); });
     const clip = k => gltf.animations.find(c => c.name === k) || gltf.animations[0];
     if (gltf.animations.length) {

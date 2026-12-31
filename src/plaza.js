@@ -139,7 +139,7 @@ export class Plaza extends DurableObject {
    *  otro avatar (el número lo pone el aparato: si se cae la red y lo repite, no salen dos) · de: el código de quien lo invitó · desde: la última hora de la que esta página supo algo; se le dice qué se borró mientras no estaba */
   async hola(ws, s, m) {
     if (s.id) return "ya"; const ahora = Date.now();
-    const publica = String(m.publica || ""), avatar = /^v\d{1,4}$/.test(m.avatar) ? m.avatar : "v51", pos = posBuena(m.pos);
+    const publica = String(m.publica || ""), avatar = /^[vh]\d{1,4}$/.test(m.avatar) ? m.avatar : "v51", pos = posBuena(m.pos);
     if (!pos || !(await llaveBuena(publica))) return "faltan-datos";
     const kid = (await huella(publica)).slice(0, 16);
     let quien = null, deInvitado = null;
@@ -221,7 +221,7 @@ export class Plaza extends DurableObject {
   }
   /** cuerpo { avatar }: el mismo avatar, con otra apariencia. */
   cuerpo(ws, s, m) {
-    if (!/^v\d{1,4}$/.test(m.avatar || "")) return "faltan-datos"; this.sql.exec("UPDATE personas SET avatar = ? WHERE id = ?", m.avatar, s.id);
+    if (!/^[vh]\d{1,4}$/.test(m.avatar || "")) return "faltan-datos"; this.sql.exec("UPDATE personas SET avatar = ? WHERE id = ?", m.avatar, s.id);
     for (const [w, o] of this.gente()) if (o.id === s.id) this.pon(w, o, { avatar: m.avatar }); s.avatar = m.avatar; this.seSabe(s); return { avatar: m.avatar };
   }
   /** Su nombre y su apariencia de ahora, para quienes lo tienen cerca o platican con él. */

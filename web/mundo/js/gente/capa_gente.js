@@ -17,7 +17,7 @@ import { azarDe } from '../naturaleza/flora.js';
 import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.js';
 import { LUGARES } from '../nucleo/lugares.js';
 import { mueveFino } from './fino.js';
-import { comun, generadas, repartidas } from './generador.js';
+import { generadas, repartidas } from './generador.js';
 import { huesosDe, altoPelvis, posaSentado, posaRecostado, posaNado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
 import { dotaGestos, aplicaGestos, haz, suelta } from './gestos.js';
 import { Utileria } from './utileria.js';
@@ -376,11 +376,10 @@ export async function monta(mundo) {
   // sienta. Dónde están y qué hacen lo dice su dueño, desde su casa.
   const visitas = Array.from({ length: VISITAS }, (_, i) => alguien('acompana', personas.length + i, { visitante: true, libre: true, quieto: false, anda: false, vel: 0 })), todos = [...personas, ...visitas]; for (const o of visitas) o.pos.y = -9999;
   const multitud = new Multitud(mundo, grupo, todos.length);
-  let info = null;
   (async () => {                                                      // en segundo plano: el mundo no espera a la gente
     try {
-      const [todos, censo] = await Promise.all([comun(), fetch('./datos/personas.json').then(x => x.json()), generadas().then(l => multitud.carga(l))]);
-      info = todos; for (const x of censo.personas) enCenso.set(x.id, x); for (const f of esperanCenso.splice(0)) f(); if (!multitud.fichas?.size) return;
+      const [censo] = await Promise.all([fetch('./datos/personas.json').then(x => x.json()), generadas().then(l => multitud.carga(l))]);
+      for (const x of censo.personas) enCenso.set(x.id, x); for (const f of esperanCenso.splice(0)) f(); if (!multitud.fichas?.size) return;
       reparte(censo.personas); repartidas(personas, [...multitud.fichas.values()]);
       await multitud.abre();
     } catch (err) { console.error('[gente]', err); }
@@ -444,7 +443,7 @@ export async function monta(mundo) {
     obj.rotation.order = 'YXZ';
     obj.visible = false;
     o.mezcla = new THREE.AnimationMixer(obj);
-    o.huesos = huesosDe(obj); o.huesos.apoyo = info.apoyo;
+    o.huesos = huesosDe(obj); o.huesos.apoyo = o.info.apoyo;
     o.pelvis = altoPelvis(obj, o.huesos);
     o.mezcla.clipAction(clips.quieto).play(); o.mezcla.update(0); obj.updateWorldMatrix(true, true); dotaGestos(o);       // parado y tranquilo: así se le miden las manos
     o.car = caracterDe(o.persona, o.k);
@@ -452,10 +451,10 @@ export async function monta(mundo) {
     const acc = o.mezcla.clipAction(clip);
     acc.play();
     acc.time = rr() * clip.duration;
-    o.clips = clips; o.velClip = info.velocidad;
+    o.clips = clips; o.velClip = o.info.velocidad;
     if (anda) { const q = o.modo === 'pie' || o.visitante ? 1 : 0; o.accAnda = acc; o.accQuieto = o.mezcla.clipAction(clips.quieto); o.accQuieto.play(); o.accQuieto.time = rr() * clips.quieto.duration; o.accQuieto.setEffectiveWeight(q); acc.setEffectiveWeight(1 - q); o.parado = q; }
     o.ritmo = o.modo === 'camina' ? o.vel : 0.8 + rr() * 0.4;
-    o.rapidez = o.modo === 'camina' ? o.vel * info.velocidad : 0;
+    o.rapidez = o.modo === 'camina' ? o.vel * o.info.velocidad : 0;
     o.limpia = new Float32Array(o.lista.length * 4 + 3); o.sucia = false; o.ve = o.vm = 0; o.debe = 0;
     o.giro0 = o.giro;
     obj.rotation.y = o.giro;
@@ -468,7 +467,7 @@ export async function monta(mundo) {
     /** Le da cuerpo a un visitante de verdad: `archivo` = su avatar (v56). Devuelve null si la gente aún no llega o ya no caben. Quien lo pide escribe en él modo, pos, giro, anda y vel. */
     visita(archivo) {
       const o = multitud.lista && visitas.find(v => v.libre); if (!o) return null; const f = multitud.fichas.get(archivo), id = f && !f.uniforme ? archivo : multitud.fichas.keys().next().value;      // el uniforme es sólo de quien trabaja aquí
-      o.libre = false; o.modo = 'acompana'; o.anda = o.mira = o.atento = false; o.vel = 0; if (o.archivo !== id) { o.archivo = id; if (o.obj) { const t = multitud.fichas.get(id).tintables; o.viste = { camisa: t.camisa, abajo: t.pantalon, vivo: null, nombre: null }; multitud.muda(o, o.viste); } } return o;
+      o.libre = false; o.modo = 'acompana'; o.anda = o.mira = o.atento = false; o.vel = 0; if (o.archivo !== id) { if (o.obj && multitud.fichas.get(o.archivo).sexo !== multitud.fichas.get(id).sexo) multitud.deja(o); o.archivo = id; if (o.obj) { const t = multitud.fichas.get(id).tintables; o.viste = { camisa: t.camisa, abajo: t.pantalon, vivo: null, nombre: null }; multitud.muda(o, o.viste); } } return o;
     },
     despide(o) { o.libre = true; o.pos.y = -9999; },
     /** Alguien que estaba quieto se va caminando por una calle: entra a ella poco a poco desde donde está. */
