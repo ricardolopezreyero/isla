@@ -46,7 +46,7 @@ function antes() {
 /** Ya con la vista puesta. `sube(nombre, bytes)` manda un archivo a la carpeta de la foto. */
 async function exporta(id, W, H, puerto) {
   const T = await import('three'), r = mundo.renderer, gl = r.getContext(), c = mundo.camara, raiz = mundo.raiz, PROG = window.__prog;
-  const sube = async (n, d) => { const x = await fetch(`http://127.0.0.1:${puerto}/${id}/${n}`, { method: 'POST', body: d }); if (!x.ok) throw Error('no subió ' + n); };
+  const sube = async (n, d, sigue = 0) => { const x = await fetch(`http://127.0.0.1:${puerto}/${id}/${n}?${sigue ? 1 : 0}`, { method: 'POST', body: d }); if (!x.ok) throw Error('no subió ' + n); };
   const pon = v => { const a = gl.getParameter(gl.CURRENT_PROGRAM); for (const [p, q] of PROG) if (q.gl === gl && gl.isProgram(p) && gl.getProgramParameter(p, gl.LINK_STATUS)) { const u = q.u ??= gl.getUniformLocation(p, 'uPlano'); if (u) { gl.useProgram(p); gl.uniform1f(u, v); } } gl.useProgram(a); };
   c.updateMatrixWorld(true); const auto = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false;
   const mats = [], nMat = new Map(), fotos = new Map();
@@ -81,14 +81,14 @@ async function exporta(id, W, H, puerto) {
   const quietas = []; raiz.traverse(o => { if (o.frustumCulled) { o.frustumCulled = false; quietas.push(o); } });
   P00 = abierta.projectionMatrix.elements[0]; P11 = abierta.projectionMatrix.elements[5]; r.render(raiz, abierta);
   quietas.forEach(o => { o.frustumCulled = true; }); delete gl.drawElements; delete gl.drawElementsInstanced; delete gl.drawArrays; delete gl.drawArraysInstanced; if (ext) { ext.multiDrawElementsWEBGL = mde; ext.multiDrawArraysWEBGL = mda; } r.renderBufferDirect = directo; gl.deleteBuffer(buf); chico.dispose();
-  const total = partes.reduce((s, x) => s + x.byteLength, 0); await sube('mallas.bin', new Blob(partes)); partes.length = 0;
+  const total = partes.reduce((s, x) => s + x.byteLength, 0); let va = 0; while (partes.length) { let b = 0, k = 0; while (k < partes.length && (k === 0 || b < 3e7)) b += partes[k++].byteLength; await sube('mallas.bin', new Blob(partes.splice(0, k)), va++); }
 
   // ── Los planos sin luz. Lo transparente (vidrio, agua, velos) y el cielo no salen: Unreal los hace aparte
   const quita = m => m.type === 'ShaderMaterial' || m.type === 'RawShaderMaterial' || m.isShaderMaterial || /^(vidrio(?!_oscuro|_yate)|cristal|agua_|velo|gasa|halo_|sombra_suave|bebidas_claro|utileria_vidrio|luz_degradada)/.test(m.name || ''), fuera = [];
   raiz.traverse(o => { for (const m of [o.material].flat()) if (m && m.visible && quita(m)) { m.visible = false; fuera.push(m); } });
   const fondo = raiz.background, esc = mundo.escena || raiz, bruma = raiz.fog; raiz.background = null; const cc = new T.Color(), ca = r.getClearAlpha(); r.getClearColor(cc); r.setClearColor(0, 0);
   const rt = new T.WebGLRenderTarget(W * 2, H * 2, { type: T.HalfFloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter });
-  const lee = async (n, t) => { const x = new Uint16Array(t.width * t.height * 4); r.readRenderTargetPixels(t, 0, 0, t.width, t.height, x); await sube(n, x); };
+  const lee = async (n, t) => { const F = 240, x = lee.x?.length === t.width * F * 4 ? lee.x : lee.x = new Uint16Array(t.width * F * 4); for (let y = 0; y < t.height; y += F) { r.readRenderTargetPixels(t, 0, y, t.width, F, x); await sube(n, x, y); } };      // por franjas: entera no cabe en el navegador
   for (const [k, n] of [[1, 'color'], [2, 'relieve'], [3, 'brillo'], [4, 'luz']]) { pon(k); r.setRenderTarget(rt); r.clear(); r.render(raiz, c); await lee(n + '.half', rt); }
   fuera.forEach(m => { m.visible = true; }); rt.dispose(); raiz.background = fondo; r.setClearColor(cc, ca);
   // ── El mar sin reflejo, y la vista completa como guía (con su luz, sin revelar)

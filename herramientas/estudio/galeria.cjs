@@ -67,7 +67,7 @@ async function luzDeAqui() {
 }
 
 /** Recibe lo que manda la página y lo deja en UNREAL/<foto>/ */
-const recibe = () => new Promise(si => { const s = require('http').createServer((q, r) => { const f = path.join(process.env.UNREAL, decodeURIComponent(q.url)); fs.mkdirSync(path.dirname(f), { recursive: true }); q.pipe(fs.createWriteStream(f)).on('finish', () => { r.writeHead(200, { 'access-control-allow-origin': '*' }); r.end(); }); }).listen(0, '127.0.0.1', () => si(s)); });
+const recibe = () => new Promise(si => { const s = require('http').createServer((q, r) => { const [u, sigue] = decodeURIComponent(q.url).split('?'), f = path.join(process.env.UNREAL, u); fs.mkdirSync(path.dirname(f), { recursive: true }); q.pipe(fs.createWriteStream(f, { flags: sigue === '1' ? 'a' : 'w' })).on('finish', () => { r.writeHead(200, { 'access-control-allow-origin': '*' }); r.end(); }); }).listen(0, '127.0.0.1', () => si(s)); });
 
 async function enLaIsla(lista) {
   const buzon = UNREAL && await recibe();
