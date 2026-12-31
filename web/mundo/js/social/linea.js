@@ -1,8 +1,10 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // La línea con la plaza (src/plaza.js): un WebSocket que se vuelve a conectar solo. Sin pantalla ni mundo.
 //   const l = creaLinea({ enchufa, saludo, oye })   l.pide('di', {…}) → respuesta (truena con su motivo) · l.avisa([...]) sin esperar respuesta
-//   l.viva · l.sube(sala, bytes) → id · l.baja(sala, id) → bytes · l.cuelga()
+//   l.viva · l.sube(sala, bytes) → id · l.baja(sala, id) → bytes · l.otra() vuelve a saludar (con otro avatar) · l.cuelga()
 const _RLR = 'Ricardo López Reyero';
+/** Ese avatar no es de esta cuenta, o ya no caben más: se entra con el de siempre. */
+const DE_AVATAR = new Set(['perfil', 'muchos-avatares']);
 /** Motivos por los que no tiene caso insistir. */
 const NI_MODO = new Set(['cerrada', 'muchas-altas', 'muchos-aparatos', 'faltan-datos']);
 
@@ -23,7 +25,7 @@ export function creaLinea({ enchufa, api, saludo, oye, pase = () => '', alCambia
       mio.onopen = async () => {
         const con = pase();
         try { const r = await pide('hola', await saludo()); if (ws !== mio) return; ficha = r.ficha; vuelta = 0; l.viva = true; oye({ ...r, t: 'dentro' }); alCambiar(true); }
-        catch (err) { if (NI_MODO.has(err.motivo)) { fin = true; console.warn('[plaza] hoy no se entra:', err.motivo); alCambiar(false, err.motivo); } else if (err.motivo === 'pase') { vencido = con; alCambiar(false, 'pase'); } mio.close(); if (ws === mio) caida(); }
+        catch (err) { if (NI_MODO.has(err.motivo)) { fin = true; console.warn('[plaza] hoy no se entra:', err.motivo); alCambiar(false, err.motivo); } else if (err.motivo === 'pase') { vencido = con; alCambiar(false, 'pase'); } else if (DE_AVATAR.has(err.motivo)) await alCambiar(false, err.motivo); mio.close(); if (ws === mio) caida(); }
       };
       clearInterval(latido); latido = setInterval(() => { if (Date.now() - oido > 65000) { mio.close(); if (ws === mio) caida(); } else if (mio.readyState === 1) mio.send('ping'); }, 25000);
       latido.unref?.();
@@ -31,6 +33,7 @@ export function creaLinea({ enchufa, api, saludo, oye, pase = () => '', alCambia
     pide: (t, m) => pide(t, m), avisa(m) { if (l.viva && ws?.readyState === 1) ws.send(JSON.stringify(m)); },
     async sube(sala, bytes) { const r = await api(`/api/plaza/adjunto?sala=${sala}`, { method: 'POST', headers: { 'x-ficha': ficha }, body: bytes }); const j = await r.json(); if (j.mal) throw Object.assign(new Error(j.mal), { motivo: j.mal }); return j.id; },
     async baja(sala, id) { const r = await api(`/api/plaza/adjunto?sala=${sala}&id=${id}`, { headers: { 'x-ficha': ficha } }); if (!r.ok) throw Object.assign(new Error('adjunto'), { motivo: r.status === 404 ? 'no-existe' : 'red' }); return new Uint8Array(await r.arrayBuffer()); },
+    otra() { const era = ws; if (era) { caida(); era.close(); } vuelta = 0; vencido = null; return l.conecta(); },
     cuelga() { fin = true; clearTimeout(reloj); clearInterval(latido); ws?.close(); },
   };
   function pide(t, m = {}) {

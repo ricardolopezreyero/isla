@@ -9,6 +9,7 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import * as K from '../../web/mundo/js/social/cifrado.js';
+import { abreLlavero, enMemoria } from '../../web/mundo/js/social/llavero.js';
 import { creaPlatica } from '../../web/mundo/js/social/platica.js';
 const _RLR = 'Ricardo López Reyero', b = x => Buffer.from(x).toString('base64url');
 export async function firma() {
@@ -18,11 +19,11 @@ export async function firma() {
 }
 export async function servidor(jwks) {
   const RAIZ = new URL('../../', import.meta.url).pathname, TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'plaza-')), ya = ms => new Promise(r => setTimeout(r, ms)); let w = null;
-  const puerto = await new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); }), base = `http://127.0.0.1:${puerto}`;
+  const libre = () => new Promise(r => { const s = net.createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => r(p)); }); }), puerto = await libre(), inspecciona = await libre(), base = `http://127.0.0.1:${puerto}`;
   return {
     base, TMP, limpia: () => fs.rmSync(TMP, { recursive: true, force: true }),
     async prende() {
-      w = spawn('npx', ['--yes', process.env.WRANGLER || 'wrangler', 'dev', '--port', puerto, '--ip', '127.0.0.1', '--persist-to', TMP, '--var', 'JWKS_PRUEBA:' + JSON.stringify(jwks), '--show-interactive-dev-session=false'], { cwd: RAIZ, detached: true, env: { ...process.env, NO_PROXY: '127.0.0.1,localhost', CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_CF_FETCH_ENABLED: 'false' } });
+      w = spawn('npx', ['--yes', process.env.WRANGLER || 'wrangler', 'dev', '--port', puerto, '--inspector-port', inspecciona, '--ip', '127.0.0.1', '--persist-to', TMP, '--var', 'JWKS_PRUEBA:' + JSON.stringify(jwks), '--show-interactive-dev-session=false'], { cwd: RAIZ, detached: true, env: { ...process.env, NO_PROXY: '127.0.0.1,localhost', CI: '1', WRANGLER_SEND_METRICS: 'false', CLOUDFLARE_CF_FETCH_ENABLED: 'false' } });
       const dicho = []; for (const s of [w.stdout, w.stderr]) s.on('data', d => { dicho.push(String(d)); if (process.env.VERBOSO) process.stdout.write(d); });
       for (let i = 0; i < 240; i++) { try { if ((await fetch(base + '/robots.txt')).ok) return; } catch { /* aún no */ } await ya(250); } console.log(dicho.join('')); throw new Error('no arrancó wrangler');
     },
@@ -30,18 +31,15 @@ export async function servidor(jwks) {
   };
 }
 export function visitantes(base) {
-  /** Un llavero como el de la página, pero en memoria. */
-  async function llavero(codigo = K.codigoNuevo()) {
-    const a = await K.estrena(); a.sellado = await K.sella(a.cruda, codigo, a.kid); delete a.cruda; let c = {};
-    return { invitado: K.azar(32), codigo, actual: a, privadas: new Map([[a.kid, a.privada]]), async agrega(k, u, p) { this.privadas.set(k, p); }, conoce: async () => c, guardaConoce(x) { c = x; } };
-  }
+  /** El mismo llavero de la página, pero en memoria. Con la misma `caja` es como volver a abrir la página en ese aparato. */
+  const llavero = async (codigo, caja = enMemoria()) => { const l = await abreLlavero(caja, codigo); return Object.defineProperty(l, 'invitado', { value: l.invitado, writable: true }); };
   let nip = 0;
   const enchufe = (ip = `10.1.${nip >> 8}.${nip++ & 255}`, origen = base.replace('127.0.0.1', 'localhost')) => new WebSocket(base.replace('http', 'ws') + '/api/plaza', { headers: { origin: origen, 'cf-connecting-ip': ip } });
-  async function persona(nombre, x, { l, conPase, origen = base.replace('127.0.0.1', 'localhost'), espera = true, avatar = 'v60' } = {}) {
+  async function persona(nombre, x, { l, conPase, origen = base.replace('127.0.0.1', 'localhost'), espera = true, avatar = 'v60', de, habitante } = {}) {
     l ||= await llavero(); const oidos = [], ip = `10.0.${nip >> 8}.${nip++ & 255}`, donde = Array.isArray(x) ? x : [x, 2, 0, 0, 0, 0];
-    const p = creaPlatica({ enchufa: () => enchufe(ip, origen), api: (r, o = {}) => fetch(base + r, { ...o, ...(o.body instanceof ReadableStream ? { duplex: 'half' } : {}), headers: { ...o.headers, origin: origen } }), llavero: l, nombre: () => nombre, avatar: () => avatar, pase: () => (typeof conPase === 'function' ? conPase() : conPase) || '', pos: () => donde, alOir: (m, g) => oidos.push([m.texto, g]) });
+    const p = creaPlatica({ enchufa: () => enchufe(ip, origen), api: (r, o = {}) => fetch(base + r, { ...o, ...(o.body instanceof ReadableStream ? { duplex: 'half' } : {}), headers: { ...o.headers, origin: origen } }), llavero: l, nombre: () => nombre, de: () => de, habitante, avatar: () => avatar, pase: () => (typeof conPase === 'function' ? conPase() : conPase) || '', pos: () => donde, alOir: (m, g) => oidos.push([m.texto, g]) });
     if (process.env.VERBOSO) { const d = p.linea.pide; p.linea.pide = (t, m) => d(t, m).catch(e => { console.log('  ·', nombre, t, e.motivo); throw e; }); }
     p.l = l; p.donde = donde; p.oidos = oidos; p.va = nx => { donde[0] = nx; p.mueve(donde); }; p.entra(); if (espera) { await Promise.race([p.ya, new Promise(r => setTimeout(r, 8000))]); await p.respalda(); } return p;
   }
-  return { llavero, persona, enchufe };
+  return { llavero, persona, enchufe, enMemoria };
 }

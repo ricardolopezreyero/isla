@@ -10,6 +10,11 @@
 // Cada sala tiene épocas: cuando alguien del grupo estrena aparato se hace una llave nueva para lo que sigue, y lo anterior sólo se le
 // devuelve si otro que sí lo tiene dice que sí (devuelve).
 //
+// Un AVATAR es una `persona`: tiene su nombre, sus pláticas y sus llaves. Una misma cuenta (o un mismo aparato, si es invitado) puede tener varios: el primero es
+// la `raiz` y los demás cuelgan de ella en `perfiles`. Que dos avatares son de la misma cuenta sólo lo sabe su dueño: a los demás nunca se les dice.
+// Lo que se platica con un HABITANTE de la isla (o con el personal) también es una sala: {Ana, hab-00000123}, con el mismo candado. El habitante no tiene
+// aparato: lo que contesta lo escribe el de Ana en su nombre (di … como), y sólo ahí.
+//
 // Lo que el servidor cuida: nadie abre sala con alguien que no aceptó platicar, sólo el autor borra, y nada se borra solo.
 // Pedido:    { t: 'di', n: 7, … }   →   respuesta: { t: 'r', n: 7, … }  o  { t: 'r', n: 7, mal: 'motivo' }.   Los avisos llegan sin `n`.
 // Prueba: herramientas/pruebas/plaza.mjs (varias personas de mentiras contra un wrangler local).
@@ -27,11 +32,13 @@ export const TOPES = {
   corro: 50, conexiones: 400, porIp: 60, altasPorIp: 120,      // por red: en una fiesta, todos entran por el mismo wifi
   saluda: 10000,         // lo que tiene una conexión para decir quién es, en milésimas
   dato: 24000,           // letras que puede medir un mensaje cifrado
-  adjunto: 700 * 1024, adjuntosDia: 150, baul: 4000 * MB, porPersona: 150 * MB, porIpDia: 150 * MB,
+  adjunto: 1900 * 1024, adjuntosDia: 150, baul: 4000 * MB, porPersona: 150 * MB, porIpDia: 150 * MB,
   aparatos: 4, aparatoVive: 60 * DIA, aparatosDia: 12,
   salasDia: 200, rotasDia: 12,      // grupos nuevos por persona, y veces que alguien puede decir «mi llave de este grupo no abre»
+  avatares: 12,                     // por cuenta
   bloqueos: 300, caros: 60,         // y pedidos pesados (historia, llaves…) cada 5 segundos
 };
+const HAB = /^hab-\d{8}$/, ABC = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";      // los habitantes · las letras del código de invitación, sin las que se confunden
 const ID = /^[\w-]{12}$/, KID = /^[0-9a-f]{16}$/, B64 = /^[\w+/=-]+$/;
 
 const azar = (n) => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(n)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
@@ -64,8 +71,12 @@ export class Plaza extends DurableObject {
       "adjuntos (id TEXT PRIMARY KEY, sala TEXT NOT NULL, de TEXT NOT NULL, bytes INTEGER NOT NULL, mensaje INTEGER, creado INTEGER NOT NULL)",
       "gasto (dia TEXT NOT NULL, que TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (dia, que)) WITHOUT ROWID",
       "sales (dia TEXT PRIMARY KEY, sal TEXT NOT NULL) WITHOUT ROWID",
+      "perfiles (persona TEXT PRIMARY KEY, raiz TEXT NOT NULL) WITHOUT ROWID",
+      "codigos (codigo TEXT PRIMARY KEY, persona TEXT UNIQUE NOT NULL, creado INTEGER NOT NULL)",
+      "llegadas (persona TEXT PRIMARY KEY, de TEXT NOT NULL, cuando INTEGER NOT NULL) WITHOUT ROWID",
     ]) this.sql.exec("CREATE TABLE IF NOT EXISTS " + t);
-    for (const i of ["miembros_sala ON miembros (sala)", "mensajes_sala ON mensajes (sala, id)", "adjuntos_mensaje ON adjuntos (mensaje)", "adjuntos_de ON adjuntos (de, creado)", "bloqueos_a ON bloqueos (a)", "mensajes_borrado ON mensajes (borrado) WHERE borrado IS NOT NULL"]) this.sql.exec("CREATE INDEX IF NOT EXISTS " + i);
+    if (!this.fila("SELECT 1 FROM pragma_table_info('mensajes') WHERE name = 'mudo'")) this.sql.exec("ALTER TABLE mensajes ADD COLUMN mudo INTEGER");      // las reacciones: se guardan como mensaje, pero no cuentan como «sin leer»
+    for (const i of ["miembros_sala ON miembros (sala)", "mensajes_sala ON mensajes (sala, id)", "adjuntos_mensaje ON adjuntos (mensaje)", "adjuntos_de ON adjuntos (de, creado)", "bloqueos_a ON bloqueos (a)", "mensajes_borrado ON mensajes (borrado) WHERE borrado IS NOT NULL", "perfiles_raiz ON perfiles (raiz)", "llegadas_de ON llegadas (de)"]) this.sql.exec("CREATE INDEX IF NOT EXISTS " + i);
   }
 
   filas(q, ...v) { return this.sql.exec(q, ...v).toArray(); }
@@ -79,7 +90,7 @@ export class Plaza extends DurableObject {
   }
 
   // ── Conexiones ──────────────────────────────────────────────────────────────────────────────────────────────
-  // Cada conexión trae pegado (y sobrevive a que el objeto se duerma): { ip, id, nombre, avatar, kid, ficha, pos, corro, pide, sombra, bloqueados }
+  // Cada conexión trae pegado (y sobrevive a que el objeto se duerma): { ip, id, raiz, nombre, avatar, kid, ficha, pos, corro, pide, sombra, bloqueados }   (bloqueados: la raíz de cada quien, para que cambiar de avatar no sirva de escondite)
   async fetch(req) {
     const url = new URL(req.url);
     if (url.pathname === "/api/plaza/adjunto") return this.adjunto(req, url);
@@ -96,7 +107,7 @@ export class Plaza extends DurableObject {
   manda(ws, m) { try { ws.send(typeof m === "string" ? m : JSON.stringify(m)); } catch { /* ya se fue */ } }
   /** Con `de`: es cosa de esa persona, y a quien la bloqueó (o a quien ella bloqueó) no le llega. */
   aPersonas(ids, m, menos, de = null) { const son = new Set(ids), txt = JSON.stringify(m); for (const [ws, s] of this.gente()) if (son.has(s.id) && ws !== menos && !(de && this.peleados(de, s))) this.manda(ws, txt); }
-  peleados(a, b) { return a.bloqueados.includes(b.id) || b.bloqueados.includes(a.id); }
+  peleados(a, b) { return a.bloqueados.includes(b.raiz || b.id) || b.bloqueados.includes(a.raiz || a.id); }
   seVen(a, b) { return a.id !== b.id && !a.sombra && !b.sombra && !this.peleados(a, b); }
   /** ¿Puede entrar `s` a ese corro? 'lleno', 'ahorita-no' (alguien de ahí y él están bloqueados) o '' si sí. */
   noEntra(s, corro) { const l = this.delCorro(corro); return l.length >= TOPES.corro ? "lleno" : l.some(([, o]) => o.id !== s.id && this.peleados(s, o)) ? "ahorita-no" : ""; }
@@ -124,7 +135,8 @@ export class Plaza extends DurableObject {
   }
 
   // ── Entrar ──────────────────────────────────────────────────────────────────────────────────────────────────
-  /** hola { pase?, invitado?, nombre?, avatar, publica, pos, desde? }      desde: la última hora de la que esta página supo algo; se le dice qué se borró mientras no estaba */
+  /** hola { pase?, invitado?, nombre?, avatar, publica, pos, yo?, nuevo?, de?, desde? }      yo: con cuál de sus avatares entra (si no dice, con el primero) · nuevo: estrena
+   *  otro avatar (el número lo pone el aparato: si se cae la red y lo repite, no salen dos) · de: el código de quien lo invitó · desde: la última hora de la que esta página supo algo; se le dice qué se borró mientras no estaba */
   async hola(ws, s, m) {
     if (s.id) return "ya"; const ahora = Date.now();
     const publica = String(m.publica || ""), avatar = /^v\d{1,4}$/.test(m.avatar) ? m.avatar : "v51", pos = posBuena(m.pos);
@@ -134,25 +146,62 @@ export class Plaza extends DurableObject {
     if (/^[\w-]{40,60}$/.test(m.invitado || "")) deInvitado = await huella("invitado|" + m.invitado);
     if (m.pase) { let c; try { c = await verificarPase(m.pase, ["isla.capitaltorreon.com", "localhost"], this.env.JWKS_PRUEBA, true); } catch { return "luego"; } if (!c?.sub) return "pase"; quien = await huella("casa|" + c.sub); }
     if (!quien && !deInvitado) return "sin-sesion"; if (ws.deserializeAttachment()?.id) return "ya";
-    let p = quien && this.fila("SELECT * FROM personas WHERE quien = ?", quien);
+    let p = quien && this.fila("SELECT * FROM personas WHERE quien = ?", quien), nueva = false; const nuevo = /^[\w-]{12,40}$/.test(m.nuevo || "") ? m.nuevo : null;
     if (!p && deInvitado) { p = this.fila("SELECT * FROM personas WHERE quien = ?", deInvitado); if (p && quien) this.sql.exec("UPDATE personas SET quien = ? WHERE id = ?", quien, p.id); }      // entró de invitado y luego inició sesión: es la misma persona, no pierde nada
+    const alta = (q) => { const x = { id: azar(9), quien: q, nombre: this.libre(nombreBueno(m.nombre) || "Visitante"), avatar }; this.sql.exec("INSERT INTO personas (id, quien, nombre, plano, avatar, creada, vista) VALUES (?, ?, ?, ?, ?, ?, ?)", x.id, x.quien, x.nombre, plano(x.nombre), avatar, ahora, ahora); return x; };
     if (!p) {
-      if (!this.cabeHoy("alta:" + s.ip, TOPES.altasPorIp)) return "muchas-altas";
-      p = { id: azar(9), quien: quien || deInvitado, nombre: this.libre(nombreBueno(m.nombre) || "Visitante"), avatar };
-      this.sql.exec("INSERT INTO personas (id, quien, nombre, plano, avatar, creada, vista) VALUES (?, ?, ?, ?, ?, ?, ?)", p.id, p.quien, p.nombre, plano(p.nombre), avatar, ahora, ahora);
-    } else this.sql.exec("UPDATE personas SET vista = ?, avatar = ? WHERE id = ?", ahora, avatar, p.id);
+      if (m.yo) return "perfil"; if (!this.cabeHoy("alta:" + s.ip, TOPES.altasPorIp)) return "muchas-altas";
+      p = alta(quien || deInvitado); nueva = true; this.invitadoPor(p, m.de);
+    }
+    const raiz = p.id;
+    if (nuevo && !nueva) {
+      const q = await huella(`otro|${raiz}|${nuevo}`); if (ws.deserializeAttachment()?.id) return "ya"; p = this.fila("SELECT * FROM personas WHERE quien = ?", q);
+      if (!p) { if (this.suyas(raiz).length >= TOPES.avatares) return "muchos-avatares"; if (!this.cabeHoy("alta:" + s.ip, TOPES.altasPorIp)) return "muchas-altas"; p = alta(q); nueva = true; this.sql.exec("INSERT INTO perfiles (persona, raiz) VALUES (?, ?)", p.id, raiz); }
+    } else if (m.yo && m.yo !== raiz) { p = ID.test(m.yo) && this.fila("SELECT * FROM personas WHERE id = (SELECT persona FROM perfiles WHERE persona = ? AND raiz = ?)", m.yo, raiz); if (!p) return "perfil"; }      // ese avatar no es de esta cuenta
+    if (!nueva) this.sql.exec("UPDATE personas SET vista = ?, avatar = ? WHERE id = ?", ahora, avatar, p.id);
     const suyos = () => this.aparatos([p.id]).map((a) => a.k).sort().join(), eran = suyos(); if (!this.fila("SELECT 1 FROM llaveros WHERE persona = ? AND kid = ?", p.id, kid) && !this.cabeHoy("aparato:" + p.id, TOPES.aparatosDia)) return "muchos-aparatos";
     this.sql.exec("INSERT INTO llaveros (persona, kid, publica, creada, vista) VALUES (?, ?, ?, ?, ?) ON CONFLICT (persona, kid) DO UPDATE SET vista = excluded.vista", p.id, kid, publica, ahora, ahora); if (suyos() !== eran) this.sala.clear();      // cambió con qué aparatos lee: sus salas necesitan llave nueva
     for (const [w, o] of this.gente()) if (o.id === p.id && !o.sombra) {                                                             // la misma persona en otra ventana: ésta la releva en el mundo, la otra conserva el chat
       for (const [v, q] of this.gente()) if (this.seVen(o, q)) this.manda(v, { t: "sale", id: o.id }); if (o.corro) this.recien.set(p.id, { corro: o.corro, t: ahora });
       if (o.corro) this.dejaCorro(w, o, true); this.pon(w, o, { sombra: true }); this.manda(w, { t: "sombra" });
     }
-    const bloqueados = this.filas("SELECT a FROM bloqueos WHERE quien = ?", p.id).map((x) => x.a).slice(0, 300);
-    this.pon(ws, s, { id: p.id, nombre: p.nombre, avatar, kid, ficha: azar(24), pos, corro: null, pide: null, sombra: false, bloqueados });
+    this.pon(ws, s, { id: p.id, raiz, nombre: p.nombre, avatar, kid, ficha: azar(24), pos, corro: null, pide: null, sombra: false, bloqueados: this.raices(this.bloqueadosDe(raiz)) });
     const aqui = []; for (const [w, o] of this.gente()) if (w !== ws && this.seVen(s, o) && cerca(pos, o.pos) < TOPES.vista ** 2) { aqui.push(this.tarjeta(o)); this.manda(w, { t: "llega", ...this.tarjeta(s) }); }
-    return { yo: { id: p.id, nombre: p.nombre, avatar, kid }, ficha: s.ficha, aqui, corro: s.corro, bloqueados: this.tarjetas(bloqueados), salas: this.misSalas(p.id), hora: ahora,
+    return { yo: { id: p.id, nombre: p.nombre, avatar, kid }, ficha: s.ficha, aqui, corro: s.corro, bloqueados: this.tarjetas(this.bloqueadosDe(raiz)), salas: this.misSalas(p.id), hora: ahora, perfiles: this.perfiles(raiz), codigo: this.codigoDe(p.id), llegaron: this.llegaron(raiz), suelto: quien && deInvitado ? this.suelto(deInvitado, raiz) : null,
       borrados: Number.isInteger(m.desde) ? this.filas("SELECT id, borrado FROM mensajes WHERE borrado > ? AND sala IN (SELECT sala FROM miembros WHERE persona = ?) ORDER BY borrado DESC LIMIT 1000", m.desde - 5000, p.id) : [] };
   }
+
+  // ── Los avatares de una cuenta ──────────────────────────────────────────────────────────────────────────────
+  raizDe(id) { return this.fila("SELECT raiz FROM perfiles WHERE persona = ?", id)?.raiz || id; }
+  raices(ids) { return [...new Set(ids.map((x) => this.raizDe(x)))]; }
+  suyas(raiz) { return [raiz, ...this.filas("SELECT persona FROM perfiles WHERE raiz = ?", raiz).map((x) => x.persona)]; }
+  de(l) { return l.map(() => "?").join(); }
+  /** Sólo para su dueño: todos sus avatares, con cuántas pláticas tienen algo sin leer. */
+  perfiles(raiz) { const l = this.suyas(raiz); return this.filas(`SELECT id, nombre, avatar, creada, vista FROM personas WHERE id IN (${this.de(l)}) ORDER BY creada`, ...l).map((x) => ({ ...x, primero: x.id === raiz, sin: this.fila("SELECT count(*) AS n FROM miembros m JOIN salas s ON s.id = m.sala WHERE m.persona = ?1 AND s.ultimo > m.leido AND EXISTS (SELECT 1 FROM mensajes x WHERE x.sala = s.id AND x.id > m.leido AND x.de <> ?1 AND x.borrado IS NULL AND x.mudo IS NULL)", x.id).n, platicas: this.fila("SELECT count(*) AS n FROM miembros m JOIN salas s ON s.id = m.sala WHERE m.persona = ? AND s.ultimo > 0", x.id).n })); }
+  bloqueadosDe(raiz) { const l = this.suyas(raiz); return this.filas(`SELECT DISTINCT a FROM bloqueos WHERE quien IN (${this.de(l)}) LIMIT ${TOPES.bloqueos}`, ...l).map((x) => x.a); }
+  /** Lo que se platicó en este aparato antes de iniciar sesión con una cuenta que ya existía. No se junta solo (podría ser de otra persona de la casa): se le ofrece. */
+  suelto(deInvitado, raiz) { const g = this.fila("SELECT id, nombre, avatar FROM personas WHERE quien = ?", deInvitado); return g && g.id !== raiz && this.fila("SELECT 1 FROM miembros m JOIN salas s ON s.id = m.sala WHERE m.persona = ? AND s.ultimo > 0 LIMIT 1", g.id) ? { nombre: g.nombre, avatar: g.avatar } : null; }
+  /** adopta { invitado }: «sí era yo»: ese avatar de invitado, con todas sus pláticas, pasa a esta cuenta. */
+  async adopta(ws, s, m) {
+    if (!/^[\w-]{40,60}$/.test(m.invitado || "")) return "faltan-datos"; const g = this.fila("SELECT id FROM personas WHERE quien = ?", await huella("invitado|" + m.invitado)); if (!g || g.id === s.raiz) return "no-existe";
+    const l = this.suyas(g.id); if (l.length + this.suyas(s.raiz).length > TOPES.avatares * 2) return "muchos-avatares";
+    this.ctx.storage.transactionSync(() => { this.sql.exec("UPDATE personas SET quien = ? WHERE id = ?", "suyo|" + g.id, g.id); this.sql.exec("UPDATE perfiles SET raiz = ? WHERE raiz = ?", s.raiz, g.id); this.sql.exec("INSERT INTO perfiles (persona, raiz) VALUES (?, ?)", g.id, s.raiz); });
+    this.sala.clear(); for (const [w, o] of this.gente()) if (l.includes(o.id)) this.pon(w, o, { raiz: s.raiz }); return { perfiles: this.perfiles(s.raiz) };
+  }
+
+  // ── Invitar ─────────────────────────────────────────────────────────────────────────────────────────────────
+  /** El código que va en su QR. Es al azar: de él no se saca quién es, y cada avatar tiene el suyo. */
+  codigoDe(id) {
+    const ya = this.fila("SELECT codigo FROM codigos WHERE persona = ?", id); if (ya) return ya.codigo;
+    for (;;) { const x = [...crypto.getRandomValues(new Uint8Array(7))].map((b) => ABC[b % 32]).join(""); if (this.fila("SELECT 1 FROM codigos WHERE codigo = ?", x)) continue; this.sql.exec("INSERT INTO codigos (codigo, persona, creado) VALUES (?, ?, ?)", x, id, Date.now()); return x; }
+  }
+  /** Alguien nuevo llegó con el código de otra persona: se cuenta una sola vez y, si ella anda por aquí, se le avisa. */
+  invitadoPor(p, de) {
+    const f = /^[2-9A-Z]{7}$/.test(de || "") && this.fila("SELECT persona FROM codigos WHERE codigo = ?", de); if (!f) return;
+    this.sql.exec("INSERT OR IGNORE INTO llegadas (persona, de, cuando) VALUES (?, ?, ?)", p.id, f.persona, Date.now()); this.aPersonas(this.suyas(this.raizDe(f.persona)), { t: "llegaron", nombre: p.nombre, avatar: p.avatar, n: this.llegaron(this.raizDe(f.persona)) });
+  }
+  llegaron(raiz) { const l = this.suyas(raiz); return this.fila(`SELECT count(*) AS n FROM llegadas WHERE de IN (${this.de(l)})`, ...l).n; }
+
   /** Se le cayó la red un momento: vuelve a donde estaba platicando, si siguen ahí. */
   vuelve(ws) {
     const s = ws.deserializeAttachment(), antes = this.recien.get(s?.id); this.recien.delete(s?.id); if (!antes || Date.now() - antes.t > 45000) return;
@@ -161,8 +210,8 @@ export class Plaza extends DurableObject {
   libre(n) { const esta = (x) => this.fila("SELECT 1 FROM personas WHERE plano = ?", plano(x)); if (!esta(n)) return n; for (let i = 2; i < 40; i++) if (!esta(n.slice(0, 17) + i)) return n.slice(0, 17) + i; return n.slice(0, 14) + (1000 + Math.floor(Math.random() * 899999)); }
   tarjetas(ids) { const r = []; for (let i = 0; i < ids.length; i += 90) { const l = ids.slice(i, i + 90); r.push(...this.filas(`SELECT id, nombre, avatar FROM personas WHERE id IN (${l.map(() => "?")})`, ...l)); } return r; }
   misSalas(id) {
-    const l = this.filas("SELECT s.id, s.conjunto, s.epoca, s.ultimo, m.leido FROM miembros m JOIN salas s ON s.id = m.sala WHERE m.persona = ? ORDER BY s.ultimo DESC LIMIT 300", id), de = new Set();
-    for (const s of l) { s.con = s.conjunto.split(","); delete s.conjunto; s.con.forEach((x) => de.add(x)); s.sin = s.ultimo > s.leido ? this.fila("SELECT count(*) AS n FROM (SELECT 1 FROM mensajes WHERE sala = ? AND id > ? AND de <> ? AND borrado IS NULL LIMIT 100)", s.id, s.leido, id).n : 0; }
+    const l = this.filas("SELECT s.id, s.conjunto, s.epoca, s.ultimo, m.leido FROM miembros m JOIN salas s ON s.id = m.sala WHERE m.persona = ? ORDER BY s.ultimo DESC LIMIT 1000", id), de = new Set();
+    for (const s of l) { s.con = s.conjunto.split(","); delete s.conjunto; s.con.forEach((x) => de.add(x)); s.sin = s.ultimo > s.leido ? this.fila("SELECT count(*) AS n FROM (SELECT 1 FROM mensajes WHERE sala = ? AND id > ? AND de <> ? AND borrado IS NULL AND mudo IS NULL LIMIT 100)", s.id, s.leido, id).n : 0; }
     return { lista: l, gente: this.tarjetas([...de]) };
   }
   nombre(ws, s, m) {
@@ -174,10 +223,11 @@ export class Plaza extends DurableObject {
   /** respalda { kid, sellado }: la llave privada de uno de sus aparatos, sellada con el código de ÉSTE, que sólo tiene su dueño. El servidor no la puede abrir.
    *  Así el código de cualquiera de sus aparatos abre también lo que ese aparato ya había recuperado de los otros. */
   respalda(ws, s, m) {
-    if (!KID.test(m.kid) || !B64.test(m.sellado || "") || m.sellado.length > 2000) return "faltan-datos"; const a = this.fila("SELECT publica FROM llaveros WHERE persona = ? AND kid = ?", s.id, m.kid); if (!a) return "no-existe";
-    this.sql.exec("INSERT INTO sellos (persona, kid, con, publica, sellado, creado) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (persona, kid, con) DO UPDATE SET sellado = excluded.sellado, creado = excluded.creado", s.id, m.kid, s.kid, a.publica, m.sellado, Date.now()); return {};
+    if (!KID.test(m.kid) || !B64.test(m.sellado || "") || m.sellado.length > 2000) return "faltan-datos"; const l = this.suyas(s.raiz), a = this.fila(`SELECT persona, publica FROM llaveros WHERE kid = ? AND persona IN (${this.de(l)})`, m.kid, ...l); if (!a) return "no-existe";
+    this.sql.exec("INSERT INTO sellos (persona, kid, con, publica, sellado, creado) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (persona, kid, con) DO UPDATE SET sellado = excluded.sellado, creado = excluded.creado", a.persona, m.kid, s.kid, a.publica, m.sellado, Date.now()); return {};
   }
-  respaldos(ws, s) { return { lista: this.filas("SELECT kid, publica, sellado FROM sellos WHERE persona = ? ORDER BY creado DESC LIMIT 300", s.id) }; }
+  /** Los de todos sus avatares: un solo código los abre. */
+  respaldos(ws, s) { const l = this.suyas(s.raiz); return { lista: this.filas(`SELECT kid, publica, sellado FROM sellos WHERE persona IN (${this.de(l)}) ORDER BY creado DESC LIMIT 600`, ...l) }; }
 
   // ── Moverse ─────────────────────────────────────────────────────────────────────────────────────────────────
   /** ['p', x, y, z, giro, velocidad, modo]: se pasa tal cual a quien lo alcanza a ver. Sin relojes ni listas: así el objeto se puede dormir. */
@@ -243,12 +293,12 @@ export class Plaza extends DurableObject {
   }
   sal(ws, s) { this.dejaCorro(ws, s); return {}; }
   bloquea(ws, s, m) {
-    if (!ID.test(m.a) || m.a === s.id) return "faltan-datos"; const x = this.presente(m.a);
-    if (m.si === false) this.sql.exec("DELETE FROM bloqueos WHERE quien = ? AND a = ?", s.id, m.a);
+    if (!ID.test(m.a) || HAB.test(m.a)) return "faltan-datos"; const mias = this.suyas(s.raiz), suyas = this.suyas(this.raizDe(m.a)); if (mias.includes(m.a)) return "faltan-datos"; const x = this.presente(m.a);
+    if (m.si === false) this.sql.exec(`DELETE FROM bloqueos WHERE quien IN (${this.de(mias)}) AND a IN (${this.de(suyas)})`, ...mias, ...suyas);
     else { if (!this.fila("SELECT 1 FROM personas WHERE id = ?", m.a)) return "no-existe"; if (s.bloqueados.length >= TOPES.bloqueos) return "muchos"; this.sql.exec("INSERT OR IGNORE INTO bloqueos (quien, a) VALUES (?, ?)", s.id, m.a); if (s.corro && x && x[1].corro === s.corro) this.dejaCorro(ws, s); if (x) { this.manda(x[0], { t: "sale", id: s.id }); this.manda(ws, { t: "sale", id: m.a }); } }
-    const bloqueados = this.filas("SELECT a FROM bloqueos WHERE quien = ?", s.id).map((f) => f.a); for (const [w, o] of this.gente()) if (o.id === s.id) this.pon(w, o, { bloqueados }); s.bloqueados = bloqueados;
+    const son = this.bloqueadosDe(s.raiz), bloqueados = this.raices(son); for (const [w, o] of this.gente()) if ((o.raiz || o.id) === s.raiz) this.pon(w, o, { bloqueados }); s.bloqueados = bloqueados;
     if (m.si === false && x && this.seVen(s, x[1]) && cerca(s.pos, x[1].pos) < TOPES.vista ** 2) { this.manda(x[0], { t: "llega", ...this.tarjeta(s) }); this.manda(ws, { t: "llega", ...this.tarjeta(x[1]) }); }
-    return { bloqueados: this.tarjetas(bloqueados) };
+    return { bloqueados: this.tarjetas(son) };
   }
 
   // ── Las salas y sus llaves ──────────────────────────────────────────────────────────────────────────────────
@@ -261,10 +311,10 @@ export class Plaza extends DurableObject {
   deSala(id) {
     let x = this.sala.get(id); if (x) return x; const f = ID.test(id) && this.fila("SELECT * FROM salas WHERE id = ?", id); if (!f) return null;
     const con = f.conjunto.split(","), tiene = new Set(this.filas("SELECT persona || kid AS x FROM llaves WHERE sala = ? AND epoca = ?", id, f.epoca).map((l) => l.x)), aparatos = this.aparatos(con);
-    x = { id, con, de: new Set(con), epoca: f.epoca, aparatos, completa: aparatos.every((a) => tiene.has(a.p + a.k)) }; if (this.sala.size > 400) this.sala.clear(); this.sala.set(id, x); return x;
+    x = { id, con, de: new Set(con), epoca: f.epoca, aparatos, raices: null, completa: aparatos.every((a) => tiene.has(a.p + a.k)) }; if (this.sala.size > 400) this.sala.clear(); this.sala.set(id, x); return x;
   }
-  conjunto(s, con) { const l = [...new Set([s.id, ...(Array.isArray(con) ? con : [])])].sort(); return l.length > 1 && l.length <= TOPES.corro && l.every((x) => ID.test(x)) ? l : null; }
-  puedeAbrir(s, l) { const c = new Set(this.delCorro(s.corro).map(([, o]) => o.id)); return l.every((x) => c.has(x)); }                // sólo se estrena sala con quienes están ahora mismo platicando con uno
+  conjunto(s, con) { const l = [...new Set([s.id, ...(Array.isArray(con) ? con : [])])].sort(); return l.length > 1 && l.length <= TOPES.corro && l.every((x) => ID.test(x)) && (l.length === 2 || !l.some((x) => HAB.test(x))) ? l : null; }      // con un habitante se platica de uno en uno
+  puedeAbrir(s, l) { if (l.some((x) => HAB.test(x))) return true; const c = new Set(this.delCorro(s.corro).map(([, o]) => o.id)); return l.every((x) => c.has(x)); }                // sólo se estrena sala con quienes están ahora mismo platicando con uno
   /** abre { con }: la sala de ese grupo exacto. Si falta la llave de alguien, dice de quiénes para que el aparato la haga (sella). */
   abre(ws, s, m) {
     const l = this.conjunto(s, m.con); if (!l) return "faltan-datos"; const f = this.fila("SELECT id FROM salas WHERE conjunto = ?", l.join(","));
@@ -303,34 +353,37 @@ export class Plaza extends DurableObject {
   }
 
   // ── Los mensajes ────────────────────────────────────────────────────────────────────────────────────────────
-  /** di { sala, epoca, cid, dato, adjuntos }: `cid` lo pone el aparato; si se cae la red y lo manda dos veces, queda uno. */
+  /** di { sala, epoca, cid, dato, adjuntos, como?, mudo? }: como: lo dijo el habitante con el que se platica · mudo: es una reacción, no cuenta como sin leer · `cid` lo pone el aparato; si se cae la red y lo manda dos veces, queda uno. */
   di(ws, s, m, r) {
     const x = this.deSala(m.sala); if (!x?.de.has(s.id)) return "no-existe"; const t = Date.now();
     if (!/^[\w-]{8,24}$/.test(m.cid || "") || !B64.test(m.dato || "")) return "faltan-datos"; if (m.dato.length > TOPES.dato) return "muy-largo";
-    const ya = this.fila("SELECT id, creado FROM mensajes WHERE sala = ? AND de = ? AND cid = ?", x.id, s.id, m.cid); if (ya) return ya;
+    const de = m.como && HAB.test(m.como) && x.de.has(m.como) ? m.como : s.id; if (m.como && de !== m.como) return "faltan-datos";
+    const ya = this.fila("SELECT id, creado FROM mensajes WHERE sala = ? AND de = ? AND cid = ?", x.id, de, m.cid); if (ya) return ya;
     r.m = r.m.filter((c) => t - c < 10000); if (r.m.length >= 15) return "muy-seguido"; r.m.push(t);
     if (x.epoca !== m.epoca || !x.completa) return "epoca";
     if (this.bloqueadoCon(s, x)) return "bloqueado";
     const adj = (Array.isArray(m.adjuntos) ? m.adjuntos : []).slice(0, 12); for (const a of adj) if (!this.fila("SELECT 1 FROM adjuntos WHERE id = ? AND sala = ? AND de = ? AND mensaje IS NULL", String(a), x.id, s.id)) return "adjunto";
     let id; this.ctx.storage.transactionSync(() => {
-      id = this.fila("INSERT INTO mensajes (sala, de, epoca, cid, dato, creado) VALUES (?, ?, ?, ?, ?, ?) RETURNING id", x.id, s.id, x.epoca, m.cid, m.dato, t).id;
+      id = this.fila("INSERT INTO mensajes (sala, de, epoca, cid, dato, creado, mudo) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id", x.id, de, x.epoca, m.cid, m.dato, t, m.mudo ? 1 : null).id;
       this.sql.exec("UPDATE salas SET ultimo = ? WHERE id = ?", id, x.id); this.sql.exec("UPDATE miembros SET leido = ? WHERE sala = ? AND persona = ?", id, x.id, s.id);
       for (const a of adj) this.sql.exec("UPDATE adjuntos SET mensaje = ? WHERE id = ?", id, a);
     });
-    this.aPersonas(x.con, { t: "msg", id, sala: x.id, de: s.id, epoca: x.epoca, cid: m.cid, dato: m.dato, creado: t }, ws); return { id, creado: t };
+    this.aPersonas(x.con, { t: "msg", id, sala: x.id, de, epoca: x.epoca, cid: m.cid, dato: m.dato, creado: t, mudo: m.mudo ? 1 : null }, ws); return { id, creado: t };
   }
   /** ¿Alguien de esa sala y él están bloqueados? Entonces ahí ya no escribe: donde están los dos, no se hablan. */
-  bloqueadoCon(s, x) { return s.bloqueados.some((b) => x.de.has(b)) || this.filas("SELECT quien FROM bloqueos WHERE a = ?", s.id).some((b) => x.de.has(b.quien)); }
+  bloqueadoCon(s, x) { x.raices ||= new Set(this.raices(x.con)); if (s.bloqueados.some((b) => x.raices.has(b))) return true; const l = this.suyas(s.raiz); return this.filas(`SELECT quien FROM bloqueos WHERE a IN (${this.de(l)})`, ...l).some((b) => x.raices.has(this.raizDe(b.quien))); }
   /** historia { salas, antes?, n }: lo último de una o varias salas, revuelto por orden de llegada. */
   historia(ws, s, m) {
     const n = Math.min(60, Math.max(1, m.cuantos | 0 || 40)), antes = Number.isInteger(m.antes) ? m.antes : Number.MAX_SAFE_INTEGER, l = [];
-    for (const id of new Set((Array.isArray(m.salas) ? m.salas : []).slice(0, 40))) { const x = this.deSala(id); if (x?.de.has(s.id)) l.push(...this.filas("SELECT id, sala, de, epoca, cid, dato, creado, borrado FROM mensajes WHERE sala = ? AND id < ? ORDER BY id DESC LIMIT ?", id, antes, n)); }
+    for (const id of new Set((Array.isArray(m.salas) ? m.salas : []).slice(0, 40))) { const x = this.deSala(id); if (x?.de.has(s.id)) l.push(...this.filas("SELECT id, sala, de, epoca, cid, dato, creado, borrado, mudo FROM mensajes WHERE sala = ? AND id < ? ORDER BY id DESC LIMIT ?", id, antes, n)); }
     l.sort((a, b) => b.id - a.id); return { lista: l.slice(0, n).reverse(), mas: l.length >= n };
   }
+  /** ultimos { salas }: lo último que se dijo en cada una, para la lista de pláticas. */
+  ultimos(ws, s, m) { const l = []; for (const id of new Set((Array.isArray(m.salas) ? m.salas : []).slice(0, 60))) { const x = this.deSala(id), f = x?.de.has(s.id) && this.fila("SELECT id, sala, de, epoca, cid, dato, creado, borrado, mudo FROM mensajes WHERE sala = ? AND mudo IS NULL ORDER BY id DESC LIMIT 1", id); if (f) l.push(f); } return { lista: l }; }
   lee(ws, s, m) { const x = this.deSala(m.sala); if (!x?.de.has(s.id) || !Number.isInteger(m.hasta)) return "no-existe"; this.sql.exec("UPDATE miembros SET leido = max(leido, min(?, (SELECT ultimo FROM salas WHERE id = ?))) WHERE sala = ? AND persona = ?", m.hasta, x.id, x.id, s.id); this.aPersonas([s.id], { t: "leido", sala: x.id, hasta: m.hasta }, ws); return {}; }
-  /** Sólo el autor. El contenido y sus adjuntos se van de verdad; queda la marca con la hora. */
+  /** Sólo el autor (y lo que contestó un habitante, la persona con quien platicó). El contenido y sus adjuntos se van de verdad; queda la marca con la hora. */
   async borra(ws, s, m) {
-    const f = Number.isInteger(m.id) && this.fila("SELECT sala, de, borrado FROM mensajes WHERE id = ?", m.id); if (!f || f.de !== s.id) return "no-existe"; if (f.borrado) return { borrado: f.borrado };
+    const f = Number.isInteger(m.id) && this.fila("SELECT sala, de, borrado FROM mensajes WHERE id = ?", m.id); if (!f || (f.de !== s.id && !(HAB.test(f.de) && this.deSala(f.sala)?.de.has(s.id)))) return "no-existe"; if (f.borrado) return { borrado: f.borrado };
     const t = Date.now(), adj = this.filas("SELECT id FROM adjuntos WHERE mensaje = ?", m.id).map((a) => a.id);
     this.ctx.storage.transactionSync(() => { this.sql.exec("UPDATE mensajes SET dato = NULL, borrado = ? WHERE id = ?", t, m.id); this.sql.exec("UPDATE adjuntos SET mensaje = -1 WHERE mensaje = ?", m.id); });
     this.aPersonas(this.deSala(f.sala).con, { t: "borrado", id: m.id, sala: f.sala, a: t }, ws); if (adj.length) { await this.ctx.storage.setAlarm(t + 60000); await this.tira(f.sala, adj).catch((e) => console.error("[plaza] adjuntos por borrar", e)); } return { borrado: t };
@@ -354,16 +407,17 @@ export class Plaza extends DurableObject {
     }
     if (req.method !== "POST") return no("no-existe", 405); if (+req.headers.get("content-length") > TOPES.adjunto) return no("muy-grande", 413);
     if (this.bloqueadoCon(s, x)) return no("bloqueado", 403); const dato = await juntaCuerpo(req.body, TOPES.adjunto); if (!dato) return no("muy-grande", 413); const t = Date.now();
-    if (this.fila("SELECT count(*) AS n FROM adjuntos WHERE de = ? AND creado > ?", s.id, t - DIA).n >= TOPES.adjuntosDia) return no("tope-del-dia", 429);
-    if ((this.fila("SELECT sum(bytes) AS n FROM adjuntos WHERE de = ?", s.id).n || 0) + dato.byteLength > TOPES.porPersona) return no("tu-espacio", 429); if (!this.cabeHoy("bytes:" + s.ip, TOPES.porIpDia, dato.byteLength)) return no("tope-del-dia", 429);
+    const l = this.suyas(s.raiz), son = this.de(l);
+    if (this.fila(`SELECT count(*) AS n FROM adjuntos WHERE de IN (${son}) AND creado > ?`, ...l, t - DIA).n >= TOPES.adjuntosDia) return no("tope-del-dia", 429);
+    if ((this.fila(`SELECT sum(bytes) AS n FROM adjuntos WHERE de IN (${son})`, ...l).n || 0) + dato.byteLength > TOPES.porPersona) return no("tu-espacio", 429); if (!this.cabeHoy("bytes:" + s.ip, TOPES.porIpDia, dato.byteLength)) return no("tope-del-dia", 429);
     if (this.fila("SELECT max(rowid) AS n FROM adjuntos").n * TOPES.adjunto > TOPES.baul && (this.fila("SELECT sum(bytes) AS n FROM adjuntos").n || 0) + dato.byteLength > TOPES.baul) return no("lleno", 507);
     const id = azar(12); this.sql.exec("INSERT INTO adjuntos (id, sala, de, bytes, creado) VALUES (?, ?, ?, ?, ?)", id, x.id, s.id, dato.byteLength, t); if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(t + DIA);
     try { await baul.guarda(id, dato); } catch (err) { this.sql.exec("DELETE FROM adjuntos WHERE id = ?", id); console.error("[baul]", err); return no("lleno", 507); }
     return Response.json({ id });
   }
 }
-const PEDIDOS = Object.fromEntries(["hola", "nombre", "respalda", "respaldos", "pide", "responde", "sal", "bloquea", "abre", "llaves", "sella", "pidellave", "devuelve", "di", "historia", "lee", "borra", "escribe"].map((x) => [x, x]));
-const CAROS = new Set(["abre", "llaves", "sella", "pidellave", "devuelve", "historia", "bloquea", "respalda", "respaldos", "nombre"]);
+const PEDIDOS = Object.fromEntries(["hola", "nombre", "respalda", "respaldos", "adopta", "pide", "responde", "sal", "bloquea", "abre", "llaves", "sella", "pidellave", "devuelve", "di", "historia", "ultimos", "lee", "borra", "escribe"].map((x) => [x, x]));
+const CAROS = new Set(["abre", "llaves", "sella", "pidellave", "devuelve", "historia", "ultimos", "bloquea", "respalda", "respaldos", "nombre", "adopta"]);
 /** ¿De veras es una llave pública de las nuestras? Con una inventada, a los demás les tronaría el candado. */
 async function llaveBuena(t) { if (!B64.test(t) || t.length !== 88) return false; try { await crypto.subtle.importKey("raw", Uint8Array.from(atob(t), (c) => c.charCodeAt(0)), { name: "ECDH", namedCurve: "P-256" }, false, []); return true; } catch { return false; } }
 /** Lee lo que suben y se detiene en cuanto se pasa del tope: lo que digan que mide no cuenta. */
