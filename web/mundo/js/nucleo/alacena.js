@@ -11,22 +11,29 @@
 const _RLR = 'Ricardo López Reyero', NOMBRE = 'isla-alacena', TOPE = 100e6, DIA = 864e5, CUENTA = '/mundo/alacena.json';
 const base = new URL('../../', import.meta.url), deAqui = u => u.origin === location.origin, espera = ms => new Promise(r => setTimeout(r, ms));
 const real = window.fetch.bind(window), cola = new Map();
-let caja = null, huellas = null, cuenta = {}, tope = 0, escribiendo = false, permiso = false, apunta = 0;
+let caja = null, huellas = null, cuenta = {}, tope = 0, escribiendo = false, cerrada = false, permiso = false, apunta = 0;
 
 const hoy = () => Math.floor(Date.now() / DIA), llave = u => u.pathname + '?h=' + (deAqui(u) ? huellas[decodeURIComponent(u.pathname)] : 'avatar');
-/** Se abre una sola vez. La primera visita no espera a nada: no hay qué buscar. */
-const abierta = (async () => {
+/** Primero la caja, que está en el aparato y abre al instante; luego la lista de huellas, que viene de internet y puede tardar o no llegar. */
+const local = (async () => {
   try {
     if (!('caches' in window) || !isSecureContext || new URLSearchParams(location.search).has('sinalacena')) return false;
-    const [h, c, sitio] = await Promise.all([real(new URL('datos/huellas.json', base), { cache: 'no-cache' }).then(r => r.ok ? r.json() : null), caches.open(NOMBRE), navigator.storage?.estimate?.().catch(() => null)]); if (!h) return false;
-    huellas = h; caja = c; cuenta = await (await c.match(CUENTA))?.json().catch(() => null) || {};
-    const usado = Object.values(cuenta).reduce((s, x) => s + x[0], 0); tope = Math.min(TOPE, sitio?.quota ? usado + Math.max(0, sitio.quota - sitio.usage) * 0.2 : TOPE / 2); return true;
+    caja = await caches.open(NOMBRE); cuenta = await (await caja.match(CUENTA))?.json().catch(() => null) || {}; return true;
   } catch { return false; }
 })();
+const lista = async () => { for (let v = 1; v < 4; v++) try { const r = await real(new URL('datos/huellas.json', base), { cache: 'no-cache', signal: AbortSignal.timeout(3000 * v) }); return r.ok ? await r.json() : null; } catch { await espera(500); } return null; };
+const abierta = (async () => {
+  try {
+    const l = lista(); if (!(await local) || !(huellas = await l)) return false; const sitio = await navigator.storage?.estimate?.().catch(() => null);
+    tope = cerrada ? 0 : Math.min(TOPE, sitio?.quota ? total() + Math.max(0, sitio.quota - sitio.usage) * 0.2 : TOPE / 2); return true;
+  } catch { return false; }
+})();
+const pronto = Promise.race([abierta, espera(3000).then(() => false)]);          // para abrir no se espera más que esto: si la lista no llegó, se baja todo como siempre
 abierta.then(si => { if (si) espera(4000).then(barre); });
 
 export async function busca(url) {
-  if (!(await abierta)) return null; const u = new URL(url); if (deAqui(u) && !huellas[decodeURIComponent(u.pathname)] || /gente\.json$/.test(u.pathname)) return null;
+  if (!(await local) || !Object.keys(cuenta).length || !(await pronto)) return null; const u = new URL(url);      // la primera visita no espera a nada: no hay qué buscar
+  if (deAqui(u) && !huellas[decodeURIComponent(u.pathname)] || /gente\.json$/.test(u.pathname)) return null;
   const k = llave(u), x = cuenta[k]; if (!x) return null;
   try {
     const r = await caja.match(k); if (!r) { delete cuenta[k]; return null; } const cuerpo = await r.blob(); if (cuerpo.size !== x[0]) { delete cuenta[k]; caja.delete(k); return null; }
@@ -37,7 +44,7 @@ export async function busca(url) {
 
 /** Aparta un archivo recién bajado. `otraVez`: aunque ya esté (llegó una versión más nueva). */
 export async function guarda(url, cuerpo, otraVez = false) {
-  if (!(await abierta) || !cuerpo?.size) return; const u = new URL(url); if (deAqui(u) && !huellas[decodeURIComponent(u.pathname)] || /gente\.json$/.test(u.pathname)) return;
+  if (!(await abierta) || cerrada || !cuerpo?.size) return; const u = new URL(url); if (deAqui(u) && !huellas[decodeURIComponent(u.pathname)] || /gente\.json$/.test(u.pathname)) return;
   const k = llave(u); if (cuenta[k] && !otraVez) return; cola.set(k, cuerpo); escribe();
 }
 async function escribe() {
@@ -46,7 +53,7 @@ async function escribe() {
     while (cola.size) {
       await tranquilo(); const [k, cuerpo] = cola.entries().next().value; cola.delete(k);
       if (!hazLugar(cuerpo.size - (cuenta[k]?.[0] || 0))) continue;
-      await caja.put(k, new Response(cuerpo, { headers: { 'content-type': cuerpo.type } })); cuenta[k] = [cuerpo.size, hoy(), hoy()]; anota(); await espera(30);
+      await caja.put(k, new Response(cuerpo, { headers: { 'content-type': cuerpo.type } })); if (cerrada) break; cuenta[k] = [cuerpo.size, hoy(), hoy()]; anota(); await espera(30);
       if (!permiso) { permiso = true; if (!/firefox/i.test(navigator.userAgent)) navigator.storage?.persist?.().catch(() => {}); }             // que el navegador no la tire cuando le falte espacio (en Firefox no: ahí sale una pregunta)
     }
   } catch { tope = 0; cola.clear(); /* ya no cupo: con lo que hay */ } finally { escribiendo = false; }
@@ -63,7 +70,7 @@ function hazLugar(falta) {
 async function barre() {
   try { const vale = new Set(Object.entries(huellas).map(([u, h]) => u + '?h=' + h)); for (const r of await caja.keys()) { const u = new URL(r.url), k = u.pathname + u.search; if (u.pathname === CUENTA) continue; if (!cuenta[k] || !k.endsWith('=avatar') && !vale.has(decodeURIComponent(u.pathname) + u.search)) { delete cuenta[k]; await caja.delete(r); } } anota(); } catch { /* otro día */ }
 }
-function anota() { if (!apunta) apunta = setTimeout(() => { apunta = 0; caja.put(CUENTA, new Response(JSON.stringify(cuenta))).catch(() => {}); }, 1200); }
+function anota() { if (!apunta && !cerrada) apunta = setTimeout(() => { apunta = 0; caja.put(CUENTA, new Response(JSON.stringify(cuenta))).catch(() => {}); }, 1200); }
 
 const barata = () => { const c = navigator.connection; return !c || !c.saveData && c.type !== 'cellular' && (!c.effectiveType || c.effectiveType === '4g'); };
 /** Baja, suave y de uno en uno, lo que más se usa. `fluida()`: ¿la imagen va bien? */
@@ -73,7 +80,7 @@ export async function surte(calidad, fluida = () => true) {
     for (const [ruta] of l[calidad] || l.alta) {
       const u = new URL(ruta, location.origin); if (!huellas[decodeURIComponent(u.pathname)] || cuenta[llave(u)] || cola.has(llave(u))) continue;
       while (document.hidden || !fluida() || cola.size > 3) await espera(2500);
-      if (!barata() || total() > tope * 0.97) return;
+      if (cerrada || !barata() || total() > tope * 0.97) return;
       const x = await real(u, { priority: 'low' }); if (x.ok) await guarda(u.href, await x.blob()); await espera(160);
     }
   } catch { /* sin red: mañana sigue */ }
@@ -81,4 +88,4 @@ export async function surte(calidad, fluida = () => true) {
 
 /** Bytes guardados. `vacia` la deja en cero y ya no guarda nada hasta la próxima visita. */
 export const cuanto = async () => await abierta ? total() : 0;
-export async function vacia() { tope = 0; cola.clear(); cuenta = {}; clearTimeout(apunta); apunta = 0; if ('caches' in window) await caches.delete(NOMBRE); if (caja) caja = await caches.open(NOMBRE); }
+export async function vacia() { cerrada = true; tope = 0; cola.clear(); cuenta = {}; clearTimeout(apunta); apunta = 0; if ('caches' in window) await caches.delete(NOMBRE); }
