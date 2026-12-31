@@ -114,10 +114,10 @@ Se conecta el control, se aprieta cualquier botón y listo. Los letreros de la p
 
 **El aviso promete cosas; el código las tiene que cumplir.** Antes de hacer cualquiera de esto, se cambia el aviso, su fecha y `ACUERDO` en `web/mundo/js/nucleo/acuerdo.js` (así se le vuelve a preguntar a todos):
 - poner la llave de Anthropic (`ANTHROPIC_API_KEY`): lo que la gente les escriba a los habitantes pasaría por una empresa de inteligencia artificial;
-- agregar un medidor de visitas, anuncios, bitácoras (`observability`), otro proveedor o un dato nuevo;
+- agregar otro medidor de visitas (hoy: Google Tag Manager y Google Analytics de CapitalTorreon, desde el 31 de diciembre de 2026), anuncios, bitácoras (`observability`), otro proveedor o un dato nuevo;
 - usar los datos para algo más que hacer funcionar la isla.
 
-Lo redactó Claude con lo que hace el sistema y se cotejó con el [texto oficial de la ley](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf) (última reforma del 14 de noviembre de 2025; artículos 7, 15, 16, 19, 24, 28, 31 a 36 y 40). Las letras se sirven desde `web/letras/` para que Google no reciba la dirección de nadie: no volver a enlazar fonts.googleapis.com. Cloudflare mete por su cuenta un medidor de visitas en las páginas del dominio; en la isla lo impide `no-transform` en `web/_headers` (una página nueva se agrega ahí). **falta que lo revise un abogado**.
+Lo redactó Claude con lo que hace el sistema y se cotejó con el [texto oficial de la ley](https://www.diputados.gob.mx/LeyesBiblio/pdf/LFPDPPP.pdf) (última reforma del 14 de noviembre de 2025; artículos 7, 15, 16, 19, 24, 28, 31 a 36 y 40). Las letras se sirven desde `web/letras/`: no volver a enlazar fonts.googleapis.com. La medición la pone Cloudflare en todas las páginas del dominio (Google tag gateway, contenedor GTM-TW3DSCTN): no hay que agregar nada en una página nueva, y `no-transform` en `web/_headers` la apagaría. **falta que lo revise un abogado**.
 
 ## 8. Cambiar cosas
 
