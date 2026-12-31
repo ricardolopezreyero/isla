@@ -403,6 +403,7 @@ npm ci && env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID npx wrangler depl
 ```
 
 5. Abrir [el sitio](https://isla.capitaltorreon.com/mundo/) y medirlo: `ISLA_URL=https://isla.capitaltorreon.com node herramientas/pruebas/mide.cjs alta`.
+   Y que el chat sirva allá: `ISLA_GPU=1 node herramientas/pruebas/en_vivo.mjs`.
 6. Si vale la pena recordarlo: `python3 herramientas/bitacora.py foto.png "Qué se ve" --frente arquitectura`.
 
 Los navegadores guardan modelos y datos 10 minutos, y texturas y bibliotecas un día. Si un cambio de textura «no se ve», es eso.
