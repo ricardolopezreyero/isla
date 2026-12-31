@@ -1,5 +1,6 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Lo que comparten las pruebas del chat con navegadores de verdad: prender el servidor local, abrir a varias personas (cada una en su navegador, en computadora o celular) y ayudas para escribir y tomar fotos.
+//   ISLA_NAVEGADOR=webkit (el motor de Safari) o firefox corre la misma prueba en ése; sin decir nada, Chrome
 //   const E = await escena(carpetaDeFotos); const ana = await E.persona('Ana', 'v56', 'z=0'); … ; await E.acaba();       (el mundo es de mentiras: visitantes.html)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,9 +11,9 @@ export async function escena(dir = '') {
 const _RLR = 'Ricardo López Reyero', { jwks } = await firma(), S = await servidor(jwks), base = S.base.replace('127.0.0.1', 'localhost'), AQUI = new URL('.', import.meta.url).pathname;
 let pw; const pide = createRequire(import.meta.url); try { pw = pide('playwright'); } catch { pw = pide('playwright-core'); } if (dir) fs.mkdirSync(dir, { recursive: true });
 let mal = 0; const dice = (ok, t) => { if (!ok) mal++; console.log(ok ? '✓' : '✗', t); }, errores = [];
-const nav = await pw.chromium.launch({ ...(process.env.ISLA_GPU ? { channel: 'chrome' } : {}), args: ['--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
+const cual = process.env.ISLA_NAVEGADOR || 'chromium', cr = cual === 'chromium'; const nav = await pw[cual].launch(!cr ? (cual === 'firefox' ? { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true, 'dom.events.asyncClipboard.readText': true } } : {}) : { ...(process.env.ISLA_GPU ? { channel: 'chrome' } : {}), args: ['--disable-features=LocalNetworkAccessChecks,LocalNetworkAccessChecksWebSockets', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 async function persona(nombre, avatar, consulta, movil = false) {
-  const ctx = await nav.newContext({ viewport: movil ? { width: 390, height: 780 } : { width: 1200, height: 760 }, isMobile: movil, hasTouch: movil, permissions: ['microphone'], locale: 'es-MX' });
+  const ctx = await nav.newContext({ viewport: movil ? { width: 390, height: 780 } : { width: 1200, height: 760 }, ...(cual === 'firefox' ? {} : { isMobile: movil }), hasTouch: movil, ...(cr ? { permissions: ['microphone'] } : {}), locale: 'es-MX' });
   await ctx.route('**/prueba-visitantes.html*', r => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(AQUI + 'visitantes.html') }));
   await ctx.route(/isla\/2\/(gente\.json|mini\/)/, async r => { const x = await r.fetch().catch(() => null); if (!x) return r.abort(); r.fulfill({ response: x, headers: { ...x.headers(), 'access-control-allow-origin': '*' } }); });      // el Avatar sólo le contesta a la isla de verdad, no a localhost
   await ctx.addInitScript(([n, a]) => { localStorage.setItem('isla-charla', JSON.stringify({ v: n })); localStorage.setItem('isla-yo', a); delete window.SpeechRecognition; class D { start() { this.t = setTimeout(() => this.onresult?.({ results: [Object.assign([{ transcript: 'nos vemos en el muelle' }], { isFinal: true })] }), 500); } stop() { clearTimeout(this.t); setTimeout(() => this.onend?.(), 30); } abort() { clearTimeout(this.t); } } window.webkitSpeechRecognition = D; }, [nombre, avatar]);
@@ -27,5 +28,5 @@ const imagen = p => p.evaluate(async () => { const c = document.createElement('c
     if (err) { mal++; console.error('✗', String(err.stack).slice(0, 900)); if (dir) for (const c of nav.contexts()) for (const p of c.pages()) await p.screenshot({ path: path.join(dir, 'fallo_' + p.nombre + '.png') }).catch(() => {}); }
     await nav.close(); await S.apaga(); S.limpia(); dice(!errores.length, 'sin errores en la página' + (errores.length ? ': ' + [...new Set(errores)].slice(0, 6).join(' | ') : '')); process.exit(mal ? 1 : 0);
   };
-  await S.prende(); return { S, nav, dice, persona, foto, globos, escribe, llega, cabe, imagen, errores, acaba };
+  await S.prende(); return { cual, S, nav, dice, persona, foto, globos, escribe, llega, cabe, imagen, errores, acaba };
 }
