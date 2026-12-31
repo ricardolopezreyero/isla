@@ -1,7 +1,7 @@
 # RLR · Isla La Encantada — Ricardo López Reyero
 # Dentro de Unreal: arma el lugar que dejó prepara.py, le pone sol, cielo y lámparas de verdad y lo retrata con trazado de rayos completo.
 # Se carga una vez (el vigía) y se queda atendiendo: toma cada <vistas>/<foto>/ue/listo.json que aparezca y deja <sale>/<foto>.exr. Apunta todo en ue.log.
-import unreal, os, json, glob, math, time, traceback
+import unreal, os, json, glob, math, time, traceback, hashlib
 _RLR = "Ricardo López Reyero"
 B = os.environ['ISLA_UE'] + '/'; EAL, ME, V3 = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary, unreal.Vector
 AT = unreal.AssetToolsHelpers.get_asset_tools(); MAPA = '/Game/Foto/Lugar'
@@ -118,8 +118,10 @@ def malla(f, a):
 AS = lambda: unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 def lugar():
     if not EAL.does_asset_exist('/Game/Base/negro'): trae([B + 'cielos/negro.exr'], '/Game/Base'); imagen('/Game/Base/negro')
-    materiales(); w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()      # el nivel vacío con que abre se guarda con su nombre: cargar otro desde aquí tumba el editor
+    w = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()      # el nivel vacío con que abre se guarda con su nombre: cargar otro desde aquí tumba el editor
     for a in AS().get_all_level_actors(): AS().destroy_actor(a)
+    receta = open(B + 'isla2/herramientas/unreal/foto.py').read(); receta = hashlib.md5(receta[receta.index('# ── Los materiales'):receta.index('# ── Traer cosas')].encode()).hexdigest(); sello = B + 'proyecto/materiales.md5'      # armarlos tarda minutos: sólo si cambió su receta, y con el lugar ya vacío
+    if not os.path.exists(sello) or open(sello).read() != receta: materiales(); open(sello, 'w').write(receta)
     pp = AS().spawn_actor_from_class(unreal.PostProcessVolume, V3()); pp.set_editor_property('unbound', True); s = pp.get_editor_property('settings')
     for k, v in dict(auto_exposure_method=unreal.AutoExposureMethod.AEM_MANUAL, auto_exposure_bias=0., auto_exposure_apply_physical_camera_exposure=False, bloom_intensity=0., vignette_intensity=0., motion_blur_amount=0., path_tracing_max_bounces=14, path_tracing_max_path_intensity=60., path_tracing_enable_denoiser=True).items():
         try: s.set_editor_property(k, v); s.set_editor_property('override_' + k, True)
