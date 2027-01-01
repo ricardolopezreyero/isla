@@ -74,7 +74,7 @@ async function exporta(id, W, H, puerto) {
     lista.push({ m: deMat(mat), n: obj.name || obj.parent?.name || '', nv: N, ni: w, uv: ou >= 0, nor: on >= 0 }); partes.push(pos, nor, uv, w < idx.length ? idx.subarray(0, w) : idx);
   };
   const dai = gl.drawArraysInstanced, mda = ext?.multiDrawArraysWEBGL, de = gl.drawElements, dei = gl.drawElementsInstanced, da = gl.drawArrays, mde = ext?.multiDrawElementsWEBGL, B = t => (t === gl.UNSIGNED_INT ? 4 : t === gl.UNSIGNED_SHORT ? 2 : 1);
-  r.renderBufferDirect = (cam, esc, geo, mat, obj, grp) => { toca = { geo, mat, obj, grp }; directo.call(r, cam, esc, geo, mat, obj, grp); toca = null; };
+  r.renderBufferDirect = (cam, esc, geo, mat, obj, grp) => { toca = cam === abierta ? { geo, mat, obj, grp } : null; /* lo que pinta un espejo no cuenta: saldría al revés */ directo.call(r, cam, esc, geo, mat, obj, grp); toca = null; };
   gl.drawElements = (m, n, t, o) => cap(m, [[o / B(t), n]], 1); gl.drawElementsInstanced = (m, n, t, o, k) => cap(m, [[o / B(t), n]], k); gl.drawArrays = (m, a, n) => cap(m, [[a, n]], 1); gl.drawArraysInstanced = (m, a, n, k) => cap(m, [[a, n]], k);
   if (ext) { ext.multiDrawElementsWEBGL = (m, C, co, t, O, oo, k) => cap(m, Array.from({ length: k }, (_, i) => [O[oo + i] / B(t), C[co + i]]), 1, true); ext.multiDrawArraysWEBGL = (m, F, fo, C, co, k) => cap(m, Array.from({ length: k }, (_, i) => [F[fo + i], C[co + i]]), 1, true); }
   r.setRenderTarget(chico); r.render(raiz, c); /* arma lo que falte */ vistos.clear(); lista.length = partes.length = 0;

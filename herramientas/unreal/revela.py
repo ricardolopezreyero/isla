@@ -15,8 +15,9 @@ if F['pos'][1] < 0 and b['dens'] and b['dens'] > .01:                        # b
     for o in (np.array(b['color'], np.float32), a[H // 20, W // 20].copy(), a[H // 20, -W // 20].copy()): w = w * np.clip((np.abs(a - o).max(2) / max(o.max(), 1e-3) - .04) / .08, 0, 1)
     w = cv2.GaussianBlur(w.astype(np.float32), (0, 0), 2)[..., None]; a = a * (G.mean() / max(a.mean(), 1e-4)) ** .5; a = a * w + G * (1 - w)
 fu = D + 'fuego.half'
-if os.path.exists(fu): a = a + np.clip(cv2.resize(np.nan_to_num(np.fromfile(fu, np.float16).reshape(F['H'], F['W'], 4)[::-1][..., :3].astype(np.float32), posinf=30), (W, H), interpolation=cv2.INTER_AREA), 0, 30)
-tono = lambda im: np.exp(np.log(np.clip(cv2.resize(im, (120, 68), interpolation=cv2.INTER_AREA), 1e-3, 3)).reshape(-1, 3).mean(0)); q = tono(g) / tono(a); q = (q / lum(q)) ** .55; a = a * np.clip(q, .6, 1.6).astype(np.float32)   # el mismo ambiente de color que la foto de la isla
+if os.path.exists(fu):                                                     # las flamas, sólo donde de verdad brillan en la foto de la isla (de día casi no se ven)
+    f = np.clip(np.nan_to_num(np.fromfile(fu, np.float16).reshape(F['H'], F['W'], 4)[::-1][..., :3].astype(np.float32), posinf=30), 0, 30); f *= np.clip((lum(f) / np.maximum(lum(g), 1e-3) - .45) / .25, 0, 1)[..., None]; a = a + cv2.resize(f, (W, H), interpolation=cv2.INTER_AREA)
+tono = lambda im: np.exp(np.log(np.clip(cv2.resize(im, (120, 68), interpolation=cv2.INTER_AREA), 1e-3, 3)).reshape(-1, 3).mean(0)); q = tono(g) / tono(a); q = (q / lum(q)) ** .4; a = a * np.clip(q, .82, 1.22).astype(np.float32)   # el mismo ambiente de color que la foto de la isla
 p = lambda im: np.exp(np.log(np.clip(cv2.resize(lum(im), (240, 135), interpolation=cv2.INTER_AREA), 2e-4, 4)).mean())
 def foto_metro(im, e):                                                     # el mismo fotómetro de la isla (revelado.js): cuánto abre la cámara sola
     q = cv2.resize(im, (12, 9), interpolation=cv2.INTER_AREA); j, i = np.mgrid[0:9, 0:12]; x, y = (i + .5) / 12, 1 - (j + .5) / 9; w = 1.25 - np.hypot((x - .5) * 1.2, y - .42); m = (np.log2(np.clip(lum(q) * e, .004, 1.6)) * w).sum() / w.sum(); return np.clip((.40 / 2 ** m) ** .72, .8, R.get('abre', 3.2))
