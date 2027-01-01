@@ -1,8 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Las fotos de la galería (/galeria): lee data/galeria.json y deja cada foto en web/galeria/fotos/<id>.webp, la chica en <id>.m.webp y la lista en web/galeria/fotos.json
 //   ISLA_GPU=1 node herramientas/estudio/galeria.cjs [id,id…|falta|lista]        PRUEBA=<carpeta>: chicas y rápidas, para escoger el ángulo (no toca web/) · LISTA=<otra lista.json>
-//   UNREAL=<carpeta>: en vez de tomar la foto, deja ahí todo lo que Unreal necesita para retratar ese mismo instante (herramientas/unreal/)
-//   «lista» no toma nada: rehace fotos.json con lo que haya (la versión de Unreal de cada foto es <id>.u.webp y <id>.u.m.webp)
+//   «lista» no toma nada: rehace fotos.json con lo que haya
 //   FINA=<carpeta>: la mitad más grandes por lado (4K) y con más tomas; ahí queda <id>.4k.webp, y en web/ la de siempre, reducida de ésa
 // Cada foto se suma de muchas tomas del mismo instante, moviendo la cámara menos de un punto: las orillas y las hojas salen limpias. Con «lente» la cámara
 // también se mueve dentro del cristal (en metros) y enfoca a la persona: el fondo se desenfoca como en una cámara de verdad.
@@ -15,7 +14,7 @@
 // Las vistas se escriben igual que en herramientas/pruebas/album.cjs.
 const fs = require('fs'), path = require('path'), { abre, lanza, delAvatar } = require('../pruebas/navegador.cjs');
 const _RLR = 'Ricardo López Reyero', RAIZ = path.resolve(__dirname, '../..'), D = JSON.parse(fs.readFileSync(process.env.LISTA || path.join(RAIZ, 'data/galeria.json'), 'utf8'));
-const UNREAL = process.env.UNREAL && require('../unreal/exporta.cjs'), PRUEBA = process.env.PRUEBA, FINA = !PRUEBA && process.env.FINA, K = FINA || UNREAL ? 1.5 : 1, DIR = PRUEBA || process.env.SALE || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
+const PRUEBA = process.env.PRUEBA, FINA = !PRUEBA && process.env.FINA, K = FINA ? 1.5 : 1, DIR = PRUEBA || process.env.SALE || path.join(RAIZ, 'web/galeria/fotos'), TAM = { ancha: [2560, 1440], isla: [2400, 1600], estudio: [1600, 2000] };
 const guarda = (n, url) => fs.writeFileSync(path.join(DIR, n), Buffer.from(url.split(',')[1], 'base64'));
 const mide = f => { const [w, h] = TAM[f.modelo ? f.donde : 'ancha']; return PRUEBA ? [w * 0.3 | 0, h * 0.3 | 0] : [w * K, h * K]; };
 /** Deja la foto, su miniatura y, si se pidió, la 4K. */
@@ -67,12 +66,9 @@ async function luzDeAqui() {
   return { luz: btoa(b), rumbo: mundo.jugador.rumbo, sol: { rumbo: Math.atan2(s.x, -s.z), alto: Math.asin(s.y), color: S.color.toArray().map(x => x * S.intensity) } };
 }
 
-/** Recibe lo que manda la página y lo deja en UNREAL/<foto>/ */
-const recibe = () => new Promise(si => { const s = require('http').createServer((q, r) => { const [u, sigue] = decodeURIComponent(q.url).split('?'), f = path.join(process.env.UNREAL, u); fs.mkdirSync(path.dirname(f), { recursive: true }); q.pipe(fs.createWriteStream(f, { flags: sigue === '1' ? 'a' : 'w' })).on('finish', () => { r.writeHead(200, { 'access-control-allow-origin': '*' }); r.end(); }); }).listen(0, '127.0.0.1', () => si(s)); });
 
 async function enLaIsla(lista) {
-  const buzon = UNREAL && await recibe();
-  const { pagina, cierra, errores, carga } = await abre({ consulta: 'calidad=alta&captura=1&gente=7', ancho: 256, alto: 144, tope: 900000, antes: UNREAL && (p => p.addInitScript(UNREAL.antes)) }); console.log(`la isla cargó en ${carga.toFixed(0)} s`);
+  const { pagina, cierra, errores, carga } = await abre({ consulta: 'calidad=alta&captura=1&gente=7', ancho: 256, alto: 144, tope: 900000 }); console.log(`la isla cargó en ${carga.toFixed(0)} s`);
   let vuelo = 0; pagina.on('request', () => vuelo++); for (const f of ['requestfinished', 'requestfailed']) pagina.on(f, () => vuelo--);
   await pagina.evaluate(sumador, K); await pagina.evaluate(() => { mundo.corre(false); mundo.renderer.setPixelRatio(1); const R = mundo.revelado, de = R.dibuja; Object.assign(mundo.capas.gente.multitud.nivel, { cerca: 40, hasta: 70, moldes: 60 }); window.pinta = si => { R.dibuja = si ? de : () => mundo.camara.updateMatrixWorld(); }; });
   for (const f of lista) {
@@ -90,14 +86,7 @@ async function enLaIsla(lista) {
     await baja(4);
     await pagina.evaluate(m => { const v = mundo.raiz.getObjectByName('fauna'), c = mundo.camara.position; if (v) v.visible = false; for (const q of mundo.capas.gente.personas) if (q.pos.distanceTo(c) < m) q.pos.y = -999; }, f.libre ?? 0);
     if (f.invita) { console.log(f.id, 'invitados:', await pagina.evaluate(invitados, f.invita)); await baja(3); console.log('  se ven', await pagina.evaluate(() => [...window.usados].filter(o => o.visible && o.obj).length), await pagina.evaluate(() => JSON.stringify([...window.usados].filter(o => !o.visible).slice(0, 2).map(o => [o.k, o.modo, !!o.obj, o.libre, o.hasta, o.d2, o.silla, o.horario, o.pos.toArray().map(Math.round)])))); }
-    if (UNREAL) {
-      await pagina.evaluate(async () => { pinta(true); for (let i = 0; i < 30; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, 25)); } });
-      await pagina.context().unrouteAll({ behavior: 'wait' });      // son cientos de megas: que no pasen por el intermediario de las pruebas
-      await pagina.evaluate(async ([W, H]) => { mundo.renderer.setSize(W, H, false); mundo.camara.aspect = W / H; mundo.camara.updateProjectionMatrix(); for (let i = 0; i < 2; i++) { mundo.paso(1 / 30); await new Promise(r => setTimeout(r, 0)); } }, [W, H]);      // las estrellas y los destellos se miden en puntos de pantalla: a tamaño de verdad
-      console.log(f.id, await pagina.evaluate(`(${UNREAL.exporta})(${JSON.stringify(f.id)}, ${W}, ${H}, ${buzon.address().port})`), ((Date.now() - t0) / 1000).toFixed(0) + ' s'); await delAvatar(pagina.context()); await pagina.evaluate(() => mundo.renderer.setSize(256, 144, false)); continue; }
     const luz = f.modelo && await pagina.evaluate(luzDeAqui);
-    const deU = f.modelo && process.env.FONDO && path.join(process.env.FONDO, f.id + '.4k.webp');      // el lugar retratado en Unreal detrás de la persona
-    if (deU && fs.existsSync(deU)) { FONDOS[f.id] = { ...luz, foto: 'data:image/webp;base64,' + fs.readFileSync(deU).toString('base64') }; continue; }
     const s = await pagina.evaluate(async ([W, H, n, lente, foco, exacta]) => {
       const r = mundo.renderer, w = innerWidth, h = innerHeight, c = mundo.camara, T = mundo.THREE || await import('three'); pinta(true); c.aspect = W / H; c.updateProjectionMatrix();
       for (let i = 0; i < 30; i++) { mundo.paso(1 / 20); await new Promise(r => setTimeout(r, 25)); }
@@ -164,6 +153,6 @@ async function conElMotor(lista) {
 
 (async () => {
   fs.mkdirSync(DIR, { recursive: true }); if (FINA) fs.mkdirSync(FINA, { recursive: true }); const cual = process.argv[2], hay = f => fs.existsSync(path.join(DIR, f.id + '.webp')), van = D.fotos.filter(f => cual === 'falta' ? !hay(f) : !cual || cual.split(',').some(x => f.id.startsWith(x)));
-  const isla = van.filter(f => f.donde !== 'estudio'), motor = van.filter(f => f.modelo); if (isla.length) await enLaIsla(isla); if (UNREAL) return; if (motor.length) await conElMotor(motor);
-  if (!PRUEBA && !process.env.SALE) fs.writeFileSync(path.join(RAIZ, 'web/galeria/fotos.json'), JSON.stringify({ RLR: _RLR, fotos: D.fotos.filter(hay).map(f => ({ id: f.id, tema: f.tema, donde: f.donde || 'isla', titulo: f.titulo, dice: f.dice, w: mide(f)[0] / K, h: mide(f)[1] / K, ...(fs.existsSync(path.join(DIR, f.id + '.u.webp')) && { unreal: 1 }) })) }, null, 1) + '\n');
+  const isla = van.filter(f => f.donde !== 'estudio'), motor = van.filter(f => f.modelo); if (isla.length) await enLaIsla(isla); if (motor.length) await conElMotor(motor);
+  if (!PRUEBA && !process.env.SALE) fs.writeFileSync(path.join(RAIZ, 'web/galeria/fotos.json'), JSON.stringify({ RLR: _RLR, fotos: D.fotos.filter(hay).map(f => ({ id: f.id, tema: f.tema, donde: f.donde || 'isla', titulo: f.titulo, dice: f.dice, w: mide(f)[0] / K, h: mide(f)[1] / K })) }, null, 1) + '\n');
 })().catch(e => { console.error(String(e.stack || e).slice(0, 700)); process.exit(1); });
