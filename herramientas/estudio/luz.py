@@ -23,10 +23,11 @@ CAJAS = {
     "lobby": [-32.2, 32.2, -16.4, 17.4, -0.3, 9.4, 0.5], "spa": [-22.1, 22.1, -15.0, 14.1, -0.3, 6.6, 0.5], "suite": None, "tienda": None, "club_playa": None, "cabina_spa": None, "club_nautico": None,
     "villa": None, "villa_b": None, "villa_c": None, "ala": None,
     "yate": [-4.3, 4.3, -16.7, 13.5, 0.4, 10.6, 0.4], "yate_b": [-4.3, 4.3, -16.7, 13.5, 0.4, 10.6, 0.4], "yate_c": [-4.3, 4.3, -16.7, 13.5, 0.4, 10.6, 0.4], "yate_insignia": [-5.6, 5.6, -24.7, 19.7, 0.5, 11.3, 0.45],
+    "tienda_moda": [-10.3, 10.3, -7.8, 10.6, 3.0, 19.9, 0.5],
     "restaurante": [-25, 25, -23, 3, 2.0, 9.0, 0.5], "horizonte": [-47.7, 47.7, -34.8, 1.5, 0.3, 13.6, 0.6],
 }
-# A bordo la luz nunca se apaga del todo: bajo cubierta no hay ventanas. {tipo: nivel mínimo de sus lámparas, a cualquier hora}. Con el apagador sí se puede.
-MINIMO = {"yate": 0.55, "yate_b": 0.55, "yate_c": 0.55, "yate_insignia": 0.55}
+# A bordo (y en la tienda, que tiene un piso bajo el nivel del muelle) la luz nunca se apaga del todo: ahí no hay ventanas. {tipo: nivel mínimo de sus lámparas, a cualquier hora}. Con el apagador sí se puede.
+MINIMO = {"tienda_moda": 0.60, "yate": 0.55, "yate_b": 0.55, "yate_c": 0.55, "yate_insignia": 0.55}
 # Cuánta luz devuelve cada material (0 negro, 1 blanco). Se busca por el principio del nombre.
 CLARO = {"estuco": .74, "interior": .74, "plafon": .80, "blanco": .80, "ceramica": .75, "marmol_verde": .15, "marmol": .72, "sabana": .8, "tela_blanca": .78, "lino": .7, "cortina": .65, "persiana": .6, "casco_azul": .05, "casco_grafito": .06, "casco_perla": .55, "casco": .82, "moqueta": .42, "pantalla_lino": .7,
          "travertino": .60, "caliza": .60, "zellige": .6, "azulejo": .55, "piedra_oscura": .12, "piedra_volcanica": .12, "piedra_muro": .38, "laja": .35, "mosaico": .4,

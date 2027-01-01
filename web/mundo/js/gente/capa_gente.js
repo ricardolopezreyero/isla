@@ -31,7 +31,7 @@ const VER_QUIETO = 95;                // quien está sentado o de pie se dibuja 
 const VER_ADENTRO = 26, VER_YATE = 60;  // en los yates: quien está tras el cristal ahumado sólo se dibuja desde a bordo; la tripulación de cubierta, desde el muelle
 const GESTOS2 = 45 * 45;              // (m²) hasta aquí se mueven las manos; más lejos sólo quedan las posturas de cuerpo entero
 // Qué tan concurrido está cada lugar (probabilidad de que un grupo de asientos esté ocupado)
-const GANAS = { restaurante: 0.8, club_playa: 0.8, alberca: 0.5, lobby: 0.55, horizonte: 0.4, spa: 0.3, club_nautico: 0.45, suite: 0.3, tienda: 0.3, mirador: 0.6,
+const GANAS = { restaurante: 0.8, club_playa: 0.8, alberca: 0.5, lobby: 0.55, horizonte: 0.4, spa: 0.3, club_nautico: 0.45, suite: 0.3, tienda: 0.3, tienda_moda: 0.25, mirador: 0.6,
   yate: 0.10, yate_b: 0.10, yate_c: 0.10, yate_insignia: 0.22,
   villa: 0.05, villa_b: 0.05, villa_c: 0.05, ala: 0.03, vegetacion: 0.4, playa: 0.3, rocas: 0.25, cuevas: 0.12 };
 const VISITAS = 60;                   // cuántos visitantes de verdad caben a la vista (los 50 de una plática y los que pasen)
@@ -102,7 +102,7 @@ export async function monta(mundo) {
     a.ocupado = true;
     const o = nueva(RECOSTADOS.has(a.tipo) ? 'recostado' : 'sentado');
     o.pos.copy(a.pos); mira(o, a.rumbo);
-    o.staff = false; o.lugar = a.lugar; o.adentro = !!a.zona && a.zona !== 'club'; if (/^yate/.test(a.lugar)) o.hasta = o.adentro ? VER_ADENTRO : VER_YATE;
+    o.staff = false; o.lugar = a.lugar; o.adentro = !!a.zona && a.zona !== 'club'; if (/^yate/.test(a.lugar)) o.hasta = o.adentro ? VER_ADENTRO : VER_YATE; else if (a.lugar === 'tienda_moda') o.hasta = VER_ADENTRO;      // cuatro pisos: de un piso no se ve a la gente de otro
     if (o.modo === 'sentado') { if (!juntos.has(a.mesa)) juntos.set(a.mesa, []); juntos.get(a.mesa).push(o); }
   }
   // Las fogatas de la arena se llenan al anochecer: sillones y pufs con gente platicando; de día sus lugares están libres
@@ -221,6 +221,8 @@ export async function monta(mundo) {
       enPieza(p, 19.9, -11.9, 180, 'mantenimiento', /técnico/, 0.3); enPieza(p, 4.6, -6.6, 180, 'mantenimiento', /técnico/, 0.3); enPieza(p, -9.4, -8.6, 180, 'mantenimiento', /técnico/, 0.3);
     }
   }
+  // Quien atiende en la tienda de ropa: uno tras el mostrador de cada piso y otro entre los percheros (ancla «vendedor», tienda_moda.py)
+  for (const a of await anclasMundo('vendedor')) puesto(a.pos.x, -a.pos.z, a.pos.y, a.rumbo, 'recepcion', /recepcionista(?! del spa)|concierge|anfitri(?!.*restaurante)/, { fijo: true, hasta: VER_ADENTRO, vende: a.piso });
   // La tripulación de los yates: cada modelo dice dónde trabaja cada quien y qué hace ahí (ancla «puesto», yates.py)
   for (const a of await anclasMundo('puesto')) if (a.clave || !baja) puesto(a.pos.x, -a.pos.z, a.pos.y, a.rumbo, 'yates', new RegExp('^' + a.oficio), { fijo: true, tarea: tareaDe(a), hasta: /^(club)?$/.test(cuartoDe(a)) ? VER_YATE : VER_ADENTRO });
   // meseros entre las mesas: en el pasillo que queda entre dos mesas vecinas

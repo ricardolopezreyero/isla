@@ -18,7 +18,7 @@ const di = (si, que) => { if (!si) mal.push(que); };
 
   // El mapa gigante
   const m = await p.evaluate(() => { const P = mundo.capas.portales, C = P.casillas; return { portales: P.portales.length, lugares: P.lugares.length, letreros: C.length, secretos: P.lugares.filter(l => l.l.secreto).length, encimados: C.some((a, i) => C.some((b, j) => j > i && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h)) }; });
-  di(m.portales === 5, `hay ${m.portales} mapas gigantes y deben ser 5`); di(m.letreros === m.lugares, `${m.lugares - m.letreros} lugares sin letrero`); di(!m.encimados, 'hay letreros encimados'); di(!m.secretos, 'el mapa enseña un lugar secreto');
+  di(m.portales === 6, `hay ${m.portales} mapas gigantes y deben ser 6`); di(m.letreros === m.lugares, `${m.lugares - m.letreros} lugares sin letrero`); di(!m.encimados, 'hay letreros encimados'); di(!m.secretos, 'el mapa enseña un lugar secreto');
   for (let k = 0; k < m.portales; k++) {                                     // frente a cada mapa: se le apunta a cada lugar y lo reconoce; y se cabe de pie para verlo
     const r = await p.evaluate(k => {
       const { portales, lugares, mira } = mundo.capas.portales, { o, a } = portales[k], V = mundo.THREE.Vector3, j = mundo.jugador, no = []; mundo.corre(false); mundo.ciego = true; j.libre = false;

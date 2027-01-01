@@ -95,7 +95,7 @@ export async function montaPiezas(mundo, cuales, { reloj = false, servicios = fa
 
   const sembrados = [];
   for (const [modelo, ms] of porModelo) {
-    try { sembrados.push(await siembra(mundo, modelo, ms, { entra, resto, ...(/^yate/.test(modelo) ? { radioDet: 70, radioFino: 6, porCaja: true } : { radioDet: modelo.startsWith('servicio_') ? 90 : ms.length > 10 ? 170 : 320 }) })); }
+    try { sembrados.push(await siembra(mundo, modelo, ms, { entra, resto, ...(/^yate/.test(modelo) ? { radioDet: 70, radioFino: 6, porCaja: true } : modelo === 'tienda_moda' ? { radioDet: 90, radioFino: 9, porCaja: true, asoma: 4, margen: 0 } : { radioDet: modelo.startsWith('servicio_') ? 90 : ms.length > 10 ? 170 : 320 }) })); }
     catch (err) { console.error(`[edificios] ${modelo}`, err); }
   }
 

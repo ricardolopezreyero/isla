@@ -94,10 +94,12 @@ def muelle_llegada():
         N = 14; L = [_pol(s * (F0 + (F1 - F0) * k / N), r1 - 0.02) for k in range(N + 1)]
         for p, q in zip(L, L[1:]): _cristal(B, (*p, z - 0.40, z + 0.62), (*q, z - 0.40, z + 0.62))
         _cristal(B, (s * 3.30, 11.50, z + 0.02, z + 0.95), (*L[0], z - 0.05, z + 0.62)); _cristal(B, (*L[-1], z - 0.05, z + 0.62), (*_pol(s * (F1 + 1), R - 0.12), z + 0.02, z + 1.02))
-    for k in range(22):
-        a, b = F1 + 1 + (358 - 2 * F1) * k / 22, F1 + 1 + (358 - 2 * F1) * (k + 1) / 22; p, q = _pol(a, R - 0.12), _pol(b, R - 0.12)
+    V0, V1 = 108.75, 123.25                                                     # el vano por donde sale el puente a la tienda (tienda_moda.py: 3 m a 116°)
+    for a, b in [(F1 + 1, V0)] + [(V1 + (359 - F1 - V1) * k / 19, V1 + (359 - F1 - V1) * (k + 1) / 19) for k in range(19)]:
+        p, q = _pol(a, R - 0.12), _pol(b, R - 0.12)
         B.quad((*p, z + 0.02), (*q, z + 0.02), (*q, z + 1.02), (*p, z + 1.02), "vidrio_baranda"); B.quad((*q, z + 0.02), (*p, z + 0.02), (*p, z + 1.02), (*q, z + 1.02), "vidrio_baranda")
-    _viga(B, R - 0.12, 0.07, z + 1.02, z + 1.07, F1 + 1, 359 - F1, "teca")
+    for a, b in ((F1 + 1, V0), (V1, 359 - F1)): _viga(B, R - 0.12, 0.07, z + 1.02, z + 1.07, a, b, "teca")
+    for a in (V0, V1): B.cilindro(*_pol(a, R - 0.12), z, z + 1.02, 0.022, "bronce_oscuro", seg=8)
     # ── Pérgola curva: nueve columnas, dos anillos, viguetas al centro y buganvilia que cuelga ──
     A0, A1, zp = 128.0, 232.0, z + 3.25
     for k in range(9):
@@ -123,7 +125,7 @@ def muelle_llegada():
         x, y = _pol(a, 9.15); K.daybed(D, x, y, z, rz=-G(a) + K.PI, largo=2.1, acento="tela_turquesa" if a < 180 else "tela_coral", vestir="A" if a < 180 else "B")
     x, y = _pol(86, 6.3); K.sala_exterior(D, x, y, z, rz=G(-28) + K.PI * 0, tela="tela_blanca", largo=2.4); K.brasero(D, *_pol(47, 7.55), z, r=0.42)
     # ── Verde y fuego ──
-    for a, rr, q, h in ((112, 8.2, "B", 1.9), (118, 11.2, "A", 1.5), (242, 11.2, "D", 1.5), (248, 8.2, "B", 1.9)):
+    for a, rr, q, h in ((104, 8.0, "A", 1.4), (136, 11.2, "B", 1.9), (242, 11.2, "D", 1.5), (248, 8.2, "B", 1.9)):
         K.maceta(D, *_pol(a, rr), z, r=0.34, alto=0.62, planta=q, h=h, mat="barro")
     for s in (-1, 1):
         K.antorcha(D, s * 3.35, 11.05, z, var="A"); K.linterna(D, s * 2.55, -6.9, z, alto=0.5)
