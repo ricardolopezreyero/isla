@@ -25,6 +25,8 @@ try {
   };
   const ana = await de('Ana', false); await ana.evaluate(() => mundo.contrata.abre('villa_12')); await ana.locator('.contrata button.pr-va').click(); await ana.locator('.pr-recibo').waitFor();
   await de('Beto', true);
+  const av = P.articulos.find(a => a.cat === 'avatares').id, H = ana.locator('.contrata'); await ana.evaluate(() => mundo.contrata.abre('avatares')); await H.locator('.pr-cosa').first().waitFor(); await foto(ana, 'compu_8_avatares'); await H.locator(`.pr-cosa[data-id=${av}]`).click(); await H.locator('button.pr-va').click(); await H.locator('.pr-recibo').waitFor(); await foto(ana, 'compu_9_avatar'); dice(/Ya es tuyo/.test(await H.innerText()), 'se compra un avatar y queda a tu nombre');
+  await H.getByRole('button', { name: 'Verme así' }).click(); await ana.waitForFunction(v => mundo.capas.visitantes.p.yo.avatar === v, av.slice(3)); dice(true, '«Verme así» te cambia el cuerpo');
   // Sin conexión: la comida se apunta y llega después; la villa pide conexión
   await ana.evaluate(() => { Object.defineProperty(mundo.capas.visitantes.p.linea, 'viva', { get: () => false, set() {} }); }); await ana.evaluate(() => mundo.contrata.abre('c_flan')); await ana.locator('.contrata button.pr-va').click(); await ana.locator('.pr-recibo').waitFor(); dice(/al volver la conexión/.test(await ana.locator('.contrata').innerText()) && await ana.evaluate(() => mundo.contrata.cuenta.pendientes.length) === 1, 'sin conexión, el flan se apunta en el aparato');
   await ana.evaluate(() => mundo.contrata.abre('villa_33')); await ana.locator('.contrata button.pr-va').click(); await ana.locator('.contrata .pr-estado', { hasText: 'No hay conexión' }).waitFor(); dice(true, 'y la villa avisa que hace falta internet');

@@ -1,7 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Contratar: la hoja con todo lo que hay en la isla, su foto y su precio; la ficha de cada cosa; y el recibo. Botón «Contratar», tecla X.
 //   mundo.contrata = montaContrata(mundo, { ponHora })      lo monta interfaz/ui.js
-//     abre('hospedaje' | 'viajes' | 'experiencias' | 'alimentos' | 'spa')   el catálogo en esa parte          abre('villa_12')   directo a su ficha
+//     abre('hospedaje' | 'viajes' | 'experiencias' | 'alimentos' | 'spa' | 'avatares')   el catálogo en esa parte          abre('villa_12')   directo a su ficha
 //     pide('b_mojito')    lo contrata de una vez, sin hoja (el «otro igual» de la mesa)                          letrero('b_mojito')  ' · $12, hoy gratis', para los avisos del mundo
 //     cuenta              mi historial (nucleo/precios.js); se pinta en Ajustes → Facturación (facturacion.js)
 // Precios, descuento y textos: data/precios.json. Con 100 % de descuento nadie paga y aquí no se escribe ninguna tarjeta.
@@ -18,7 +18,7 @@ const cierra = t => t.replace(/\.?$/, '.');      // «…7:23 a. m.» ya trae su
 const plano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const FALLO = { red: 'No hay conexión. Para apartar este lugar hace falta internet: intenta otra vez en un momento.', ocupado: 'Alguien lo acaba de tomar. Escoge otro.', 'ya-es-tuyo': 'Ya lo tienes a tu nombre.', 'muchos-lugares': 'Ya tienes dos al mismo tiempo. Desocupa uno en Ajustes → Facturación, o espera a que termine.', precio: 'El precio cambió mientras lo veías. Ya está el nuevo: revísalo y vuelve a tocar Contratar.', 'muchas-compras': 'Por hoy ya contrataste muchísimo. Mañana seguimos.', 'muy-seguido': 'Van muy rápido tus pedidos. Espera un segundo y vuelve a tocar.', 'sin-cobro': 'Todavía no se puede pagar.' };
 /** La foto de una cosa, con su hueco ya medido para que la lista no brinque. */
-export function foto(a, grande = false) { const i = el('img'); i.width = 480; i.height = 360; i.alt = ''; i.decoding = 'async'; if (!grande) i.loading = 'lazy'; const sin = () => { i.onerror = null; i.className = 'sin'; i.src = NADA; }; i.onerror = sin; if (a?.foto) i.src = a.foto; else sin(); return i; }
+export function foto(a, grande = false) { const i = el('img'); i.width = 480; i.height = 360; i.alt = ''; i.decoding = 'async'; if (!grande) i.loading = 'lazy'; if (a?.cat === 'avatares') i.classList.add('de-pie'); const sin = () => { i.onerror = null; i.className = 'sin'; i.src = NADA; }; i.onerror = sin; if (a?.foto) i.src = a.foto; else sin(); return i; }
 /** «$49 · hoy $0»: el precio de siempre tachado y lo que se paga hoy. */
 export function precio(a, c) { const e = el('span', 'pr-precio'), hoy = hoyCuesta(a, c); if (!a.mxn) { e.append(el('b', '', 'Siempre gratis')); return e; } if (hoy < a.mxn) e.append(el('s', '', pesos(a.mxn)), ' ', el('b', '', hoy ? 'Hoy ' + pesos(hoy) : 'Hoy gratis')); else e.append(el('b', '', pesos(a.mxn))); return e; }
 
@@ -38,7 +38,7 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
     if (a.lugar) return LUGARES.find(l => l.id === a.lugar)?.punto(); if (a.en) { const l = D.piezas.filter(p => p.tipo === a.en); return lugarDe(l[Math.floor(Date.now() / 1000) % l.length]); } const p = D.piezas.find(y => y.id === a.id); return p && lugarDe(p);
   }
   async function lleva(a) {
-    mundo.hoja(null); const p = punto(a); if (!p) return; if (a.hora !== undefined) ponHora(a.hora); await mundo.viaja(p);
+    mundo.hoja(null); if (a.cat === 'avatares') { await mundo.capas.visitantes?.avatares.cambia(a.id.slice(3)).catch(err => console.warn('[contratar] el avatar se cambia al volver la conexión', err.motivo || err)); return; } const p = punto(a); if (!p) return; if (a.hora !== undefined) ponHora(a.hora); await mundo.viaja(p);
     if (a.vuela) { mundo.usa.vuela?.(); mundo.jugador.pos.y += a.vuela; }
   }
   /** La comida y la bebida llegan a la mesa que tengas junto. Si no hay, se guardan y te las llevan en cuanto te acerques a una. */
@@ -58,10 +58,10 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
   async function catalogoDe() {
     donde = null; titulo.textContent = 'Contratar'; caja.textContent = ''; if (!C) { caja.append(el('p', 'pr-nota', 'Abriendo la lista…')); try { C = await catalogo(); } catch { caja.textContent = ''; caja.append(el('p', 'pr-nota', 'La lista no se pudo abrir. Revisa tu conexión.'), bot('Intentar otra vez', catalogoDe)); return; } if (donde) return; caja.textContent = ''; }
     const aviso = el('p', 'pr-apertura'); if (C.descuento.por === 100) aviso.append(el('b', '', `${C.descuento.texto}: 100 % de descuento en todo.`), ' Ves lo que cuesta cada cosa y hoy no pagas nada. No te pedimos tarjeta.');
-    const cats = el('nav', 'pr-cats'), q = el('input', 'pr-busca'), grupos = el('nav', 'pr-grupos'), lista = el('div', 'pr-lista'); q.type = 'search'; q.placeholder = 'Buscar: villa 12, mojito, buceo…'; q.setAttribute('aria-label', 'Buscar en la lista'); q.value = busca;
+    const cats = el('nav', 'pr-cats'), q = el('input', 'pr-busca'), grupos = el('nav', 'pr-grupos'), lista = el('div', 'pr-lista'); q.type = 'search'; q.placeholder = 'Buscar: villa 12, mojito, avatar…'; q.setAttribute('aria-label', 'Buscar en la lista'); q.value = busca;
     for (const [id, n] of C.categorias) { const b = bot(n, () => { cat = id; grupo = ''; busca = q.value = ''; llena(); hoja.scrollTop = 0; }); b.dataset.cat = id; cats.append(b); } caja.append(aviso, cats, q, grupos, lista); let tomados = new Map(), vez = 0;
     function llena() {
-      const mia = ++vez, b = plano(busca.trim()), todo = C.articulos.filter(a => b ? plano(`${a.nombre} ${a.grupo} ${a.texto}`).includes(b) : a.cat === cat), son = [...new Set(todo.map(a => a.grupo))]; for (const y of cats.children) y.setAttribute('aria-pressed', String(!b && y.dataset.cat === cat)); if (!son.includes(grupo)) grupo = '';
+      const mia = ++vez, b = plano(busca.trim()), todo = C.articulos.filter(a => b ? plano(`${a.nombre} ${a.grupo} ${a.texto} ${a.unico ? 'avatar' : ''}`).includes(b) : a.cat === cat), son = [...new Set(todo.map(a => a.grupo))]; for (const y of cats.children) y.setAttribute('aria-pressed', String(!b && y.dataset.cat === cat)); if (!son.includes(grupo)) grupo = '';
       grupos.replaceChildren(...(son.length > 1 ? son : []).map(g => { const y = bot(g, () => { grupo = grupo === g ? '' : g; llena(); }); y.setAttribute('aria-pressed', String(grupo === g)); return y; })); lista.textContent = '';
       for (const g of grupo ? [grupo] : son) { const r = el('div', 'pr-rejilla'); for (const a of todo) if (a.grupo === g) r.append(tarjeta(a, tomados)); lista.append(el('h3', '', g), r); } if (!todo.length) lista.append(el('p', 'pr-nota', 'No encontramos nada con esas palabras.')); return mia;
     }
@@ -88,10 +88,10 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
   }
 
   // ── El recibo ──
-  const IR = { hospedaje: 'Ir ahí', viajes: 'Ir al yate', experiencias: 'Empezar', spa: 'Ir a mi cabina' };
+  const IR = { hospedaje: 'Ir ahí', viajes: 'Ir al yate', experiencias: 'Empezar', spa: 'Ir a mi cabina', avatares: 'Verme así' };
   function recibo(a, c) {
     donde = 'recibo'; caja.textContent = ''; titulo.textContent = 'Listo'; const d = el('div', 'pr-ficha pr-recibo'), t = el('div', 'pr-datos'), l = el('dl', 'pr-cuentas'), f = el('div', 'pr-fila'), comida = a.cat === 'alimentos', vino = comida && entrega(a);
-    t.append(el('p', 'pr-bien', a.nombre), el('p', 'pr-texto', comida ? (vino ? 'Ya te lo están preparando. En un momento llega a tu mesa.' : 'Te lo guardamos. Acércate a cualquier mesa o barra de la isla y te lo llevan.') : c.hasta ? cierra(`Es tuyo hasta el ${cuando(c.hasta)}`) : 'Cuando quieras, te llevamos.'));
+    t.append(el('p', 'pr-bien', a.nombre), el('p', 'pr-texto', comida ? (vino ? 'Ya te lo están preparando. En un momento llega a tu mesa.' : 'Te lo guardamos. Acércate a cualquier mesa o barra de la isla y te lo llevan.') : a.unico ? 'Ya es tuyo. Póntelo cuando quieras.' : c.hasta ? cierra(`Es tuyo hasta el ${cuando(c.hasta)}`) : 'Cuando quieras, te llevamos.'));
     renglon(l, 'Día', fecha(c.cuando)); renglon(l, 'Hora', hora(c.cuando)); renglon(l, 'Precio', c.lista ? pesos(c.lista) + ' MXN' : 'Siempre gratis'); if (c.descuento) renglon(l, `Descuento de ${C.descuento.texto.toLowerCase()}`, '−' + pesos(c.descuento), 'menos'); renglon(l, 'Pagaste', pesos(c.pagado), 'total'); renglon(l, 'Folio', c.folio || 'Se apunta al volver la conexión', 'chico'); t.append(l);
     if (!comida) f.append(bot(IR[a.cat], () => lleva(a), 'oro')); else if (!vino) f.append(bot('Ir al restaurante', () => { mundo.hoja(null); mundo.viaja(LUGARES.find(y => y.id === 'restaurante').punto()); }, 'oro')); f.append(bot('Seguir en la isla', () => mundo.hoja(null), comida && vino ? 'oro' : ''), bot('Ver mi facturación', () => mundo.ajustes.abre('facturacion')), bot('Contratar algo más', catalogoDe)); t.append(f);
     d.append(foto(a, true), t); caja.append(d); hoja.scrollTop = 0; f.firstChild.focus({ preventScroll: true });
@@ -103,7 +103,7 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
   h.addEventListener('keydown', e => { if (escribiendo(e) && e.key !== 'Escape') e.stopPropagation(); });
   const api = {
     hoja: h, cuenta, avisa, alCambiar: null, get abierta() { return h.isConnected && !h.classList.contains('oculto'); }, get porServir() { return porServir.length; },
-    abre(que = '') { mundo.hoja(h); if (/^(hospedaje|viajes|experiencias|alimentos|spa)$/.test(que)) { cat = que; grupo = busca = ''; baja = 0; return catalogoDe(); } return que ? ficha(que) : catalogoDe(); },
+    abre(que = '') { mundo.hoja(h); if (/^(hospedaje|viajes|experiencias|alimentos|spa|avatares)$/.test(que)) { cat = que; grupo = busca = ''; baja = 0; return catalogoDe(); } return que ? ficha(que) : catalogoDe(); },
     alterna() { api.abierta ? mundo.hoja(null) : api.abre(); },
     /** En cuanto llega la lista: f(¿hoy todo es gratis?). */
     alListo(f) { abre1.then(c => { if (c) f(c.descuento.por === 100); }); },
