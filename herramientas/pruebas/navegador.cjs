@@ -15,11 +15,11 @@ function sirve() {
     }).listen(0, '127.0.0.1', () => listo(s));
   });
 }
-/** Un navegador listo: con ISLA_GPU=1, Chrome con la gráfica del equipo. */
+/** Un navegador listo: con ISLA_GPU=1, Chrome con la gráfica del equipo (en Linux, por Vulkan; ISLA_ANGLE para otra vía). */
 function lanza(chrome = process.env.ISLA_CHROME) {
   let pw; try { pw = require('playwright'); } catch { pw = require('playwright-core'); }
   if (chrome) return pw.chromium.launch({ channel: 'chrome', args: chrome.split(' ') });       // en una computadora Linux con tarjeta: las opciones que la prenden
-  return pw.chromium.launch(process.env.ISLA_GPU ? { channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info'] } : { args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  return pw.chromium.launch(process.env.ISLA_GPU ? { channel: 'chrome', args: [`--use-angle=${process.env.ISLA_ANGLE || (process.platform === 'darwin' ? 'metal' : 'vulkan')}`, ...(process.platform === 'linux' ? ['--enable-features=Vulkan', '--ignore-gpu-blocklist'] : []), '--enable-gpu', '--disable-gpu-vsync', '--disable-frame-rate-limit', '--enable-precise-memory-info'] } : { args: ['--use-angle=swiftshader', '--use-gl=angle', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 }
 /** El sitio del Avatar sólo le contesta a la isla publicada; en local se le pide desde aquí, para que en las pruebas también haya gente. AVATAR_DIR=<carpeta>: las personas que hace el Avatar se leen de esa carpeta en vez del sitio publicado (así se prueban antes de publicarlas); AVATAR_DIR=caido: como si no contestara. */
 async function delAvatar(p) {
