@@ -137,6 +137,16 @@ th{font-size:12.5px;color:var(--tenue);font-weight:600}
 
   <!-- RLR · tablero -->
   <section id="tablero" class="oculto">
+    <!-- RLR · cuentas de la isla: lo que la gente contrata, del libro (src/cuentas.js) -->
+    <div class="panel" id="cuentas" style="margin-bottom:22px">
+      <h2>Cuentas de la isla</h2>
+      <p class="nota" style="margin:0 0 12px" id="cuentasNota">Abriendo el libro…</p>
+      <div class="chips" id="cuentasDias" role="group" aria-label="Periodo"><button class="chip" type="button" data-d="1">Hoy</button><button class="chip" type="button" data-d="7">7 días</button><button class="chip" type="button" data-d="30" aria-pressed="true">30 días</button><button class="chip" type="button" data-d="365">Un año</button></div>
+      <div class="kpis" id="cuentasKpis"></div>
+      <div class="tabla"><table id="cuentasCats"></table></div>
+      <h3>Lo más contratado</h3><div class="tabla"><table id="cuentasTop"></table></div>
+      <h3>Día por día</h3><div class="tabla"><table id="cuentasDia"></table></div>
+    </div>
     <div class="chips" id="chips" role="group" aria-label="Escenario"></div>
     <p class="nota" id="nota"></p>
 
@@ -246,6 +256,25 @@ function puerta(modo) {
   $("puertaTexto").textContent = modo === "privada" ? "Tu cuenta no tiene acceso a las proyecciones." : modo === "cargando" ? "" : "Entra con tu cuenta de la casa.";
 }
 
+// RLR · el libro de la isla. Son números de verdad, no proyecciones: cuántas cosas se contrataron, cuánto valen y cuánto se cobró
+const pesos = (n) => "$" + fNum(n);
+async function cuentas(dias = 30) {
+  const r = await api("cuentas", { dias });
+  if (!r.ok) { $("cuentasNota").textContent = "El libro no se pudo abrir. Vuelve a cargar la página."; return; }
+  const ventas = r.renglones.filter((x) => x.cat !== "gente"), gente = (q, l = r.renglones) => l.filter((x) => x.cat === "gente" && x.articulo === q).reduce((t, x) => t + x.n, 0);
+  const suma = (l, k) => l.reduce((t, x) => t + x[k], 0), nombre = (id) => (r.categorias.find((c) => c[0] === id) || [id, id])[1];
+  const junta = (k) => [...ventas.reduce((m, x) => { const y = m.get(x[k]) || { que: x[k], nombre: x.nombre, n: 0, lista: 0, descuento: 0, pagado: 0 }; for (const c of ["n", "lista", "descuento", "pagado"]) y[c] += x[c]; return m.set(x[k], y); }, new Map()).values()];
+  $("cuentasNota").textContent = `Del ${r.desde} al ${r.hoy}. Hoy el descuento es de ${r.descuento.por} %${r.cobro ? "" : " y nadie paga"}. «Valor» es lo que costaría sin descuento, en pesos con IVA.`;
+  const lista = suma(ventas, "lista"), n = suma(ventas, "n"), nuevas = gente("nuevas");
+  $("cuentasKpis").innerHTML = [["Valor de lo contratado", pesos(lista), "US" + pesos(lista / r.usd) + " aprox."], ["Descuento", pesos(suma(ventas, "descuento")), ""], ["Cobrado", pesos(suma(ventas, "pagado")), ""], ["Cosas contratadas", fNum(n), ventas.length ? pesos(lista / n) + " en promedio" : ""], ["Personas nuevas", fNum(nuevas), fNum(gente("visitas")) + " visitas (una por persona al día)"], ["Ahora mismo", fNum(r.ahora.dentro), fNum(r.ahora.tomados) + " lugares apartados"]].map(([a, b, c]) => `<div class="kpi"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join("");
+  const cab = (a) => `<tr><th>${a}</th><th>Cuántas</th><th>Valor</th><th>Descuento</th><th>Cobrado</th></tr>`, ren = (a, x) => `<tr><td>${esc(a)}</td><td>${fNum(x.n)}</td><td>${pesos(x.lista)}</td><td>${pesos(x.descuento)}</td><td>${pesos(x.pagado)}</td></tr>`, nada = '<tr><td colspan="5">Todavía nada en estos días.</td></tr>';
+  const cats = junta("cat"), dia = junta("dia").sort((a, b) => (a.que < b.que ? 1 : -1));
+  $("cuentasCats").innerHTML = cab("Categoría") + (r.categorias.map(([id]) => cats.find((c) => c.que === id)).filter(Boolean).map((x) => ren(nombre(x.que), x)).join("") || nada);
+  $("cuentasTop").innerHTML = cab("Artículo") + (junta("articulo").sort((a, b) => b.lista - a.lista || b.n - a.n).slice(0, 20).map((x) => ren(x.nombre, x)).join("") || nada);
+  $("cuentasDia").innerHTML = cab("Día") + (dia.map((x) => ren(x.que, x)).join("") || nada);
+}
+$("cuentasDias").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; for (const x of $("cuentasDias").children) x.setAttribute("aria-pressed", String(x === b)); cuentas(+b.dataset.d); };
+
 async function abrir() {
   if (!window.LoginCT?.quien()) return puerta("entrar");
   puerta("cargando");
@@ -254,7 +283,7 @@ async function abrir() {
   if (!r.ok) return puerta("entrar");
   guardados = r.escenarios; pintarBitacora(r.bitacora);
   $("puerta").classList.add("oculto"); $("tablero").classList.remove("oculto");
-  pintarTodo();
+  pintarTodo(); cuentas();
 }
 
 // ── tablero

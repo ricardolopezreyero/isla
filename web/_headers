@@ -10,6 +10,8 @@
   Cache-Control: public, max-age=86400
 /mundo/lib/*
   Cache-Control: public, max-age=86400
+/mundo/fotos/*
+  Cache-Control: public, max-age=86400
 /galeria/fotos/*
   Cache-Control: public, max-age=3600, must-revalidate
 # Las páginas llevan la medición de CapitalTorreon (Google Tag Manager), que Cloudflare pone en todo el dominio: no agregarles no-transform.

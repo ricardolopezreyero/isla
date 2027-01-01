@@ -1,20 +1,21 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Interfaz del recorrido: marca y lugar actual, mapa con teletransporte, hora del día, calidad, vuelo,
-// tarjetas de los lugares y el menú del restaurante. Todo vive aquí: el mundo no sabe nada de botones.
+// tarjetas de los lugares (con su precio, si se contratan) y las hojas de Contratar y de Ajustes. Todo vive aquí: el mundo no sabe nada de botones.
 import { escribiendo } from '../social/caja.js';
 import { D, altura } from '../nucleo/datos.js';
-import { LUGARES } from '../nucleo/lugares.js';
+import { LUGARES, lugarDe } from '../nucleo/lugares.js';
 import { pintaMapa } from './mapa.js';
 import { montaAjustes } from './ajustes_hoja.js';
 import { montaComparte } from './comparte.js';
+import { montaContrata } from './contrata.js';
 
 const FICHAS = {
   horizonte: ['Villa Horizonte', 'La villa más especial de la isla: 25 suites para 60 personas, alberca de 40 m y vista de 270° sobre la península norte.'],
-  restaurante: ['Restaurante principal', 'Salón de doble altura y tres terrazas en abanico, de frente al atardecer. 100 platillos de autor.', 'menu'],
+  restaurante: ['Restaurante principal', 'Salón de doble altura y tres terrazas en abanico, de frente al atardecer. Cocina mexicana, peruana, americana e internacional.', 'alimentos', 'Ver la carta'],
   suite: ['Suite Retorno 100', '100 m² con terraza, alberca de inmersión y baño de mármol. Está abierta: pasa y recórrela.'],
   alberca: ['Alberca principal', '48 × 20 m con bar dentro del agua, asoleadero y jacuzzi, entre el lobby y la playa.'],
   lobby: ['Lobby', 'Gran palapa abierta con espejo de agua: la llegada a La Encantada.'],
-  spa: ['Spa', 'Patio de agua, sala de relajación y 8 cabinas privadas entre jardines.'],
+  spa: ['Spa', 'Patio de agua, sala de relajación y 8 cabinas privadas entre jardines.', 'spa', 'Ver los masajes'],
   club_playa: ['Club de playa', 'Bar de palapa sobre la arena de la bahía sur.'],
   muelle_llegada: ['Muelle de Bienvenida', 'Desde aquí se ve toda la isla: el volcán, los yates y las villas. El mapa gigante te lleva a donde quieras.'],
   portal: ['Mapa gigante', 'Toca un lugar del mapa y viajas ahí. Hay cinco en la isla.'],
@@ -105,30 +106,15 @@ export function montaUI(mundo) {
   };
   function ir(p) { bVuelo.classList.remove('on'); cierra(); mundo.viaja(p); }
 
-  // ── Menú del restaurante ─────────────────────────────────────────────────────────────────
-  const carta = el('section', 'mapa carta oculto');
-  carta.innerHTML = `<div class="hoja"><button class="cierra">×</button><h2>La carta</h2><p>Restaurante principal · La Encantada</p><div class="platos"></div></div>`;
-  raiz.append(carta);
-  let cartaLista = false;
-  async function abreCarta() {
-    if (!cartaLista) {
-      cartaLista = true;
-      try {
-        const m = await fetch('./datos/menu.json').then(r => r.json());
-        carta.querySelector('.platos').innerHTML = m.secciones.map(s => `<h3>${s.titulo}</h3>` + s.platos.map(p => `<article><b>${p.nombre}</b><span>${p.descripcion}</span></article>`).join('')).join('');
-      } catch { carta.querySelector('.platos').textContent = 'La carta no está disponible en este momento.'; }
-    }
-    abre(carta);
-  }
-
   // ── Ayuda / entrada ──────────────────────────────────────────────────────────────────────
   const ayuda = el('section', 'ayuda');
   let tuNombre = ''; try { tuNombre = (JSON.parse(localStorage.getItem('isla-charla') || '{}').v || '').split(' ')[0]; } catch { /* sin memoria */ }
   const hola = `<h1>${tuNombre ? 'Hola, ' + tuNombre.replace(/[<>&"]/g, '') : 'Isla La Encantada'}</h1><p class="pista">A tu izquierda está el mapa gigante: toca un lugar y viajas ahí. Alguien del equipo te espera junto a ti: acércate y platica.</p>`;
+  const gratis = '<p class="pista gratis" hidden><b>Entrar es gratis.</b> Y por apertura, todo lo de adentro también: villas, yates, comida y experiencias con 100 % de descuento.</p>';
   const conControl = '<p class="pista">¿Tienes un control de PlayStation, Xbox o Nintendo? Conéctalo y aprieta un botón: toda la isla se puede jugar así.</p>';
   ayuda.innerHTML = tactil
-    ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien.</p>${conControl}<button>Empezar a caminar</button></div>`
-    : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>T</kbd> chat · <kbd>N</kbd> sonido · <kbd>O</kbd> ajustes · <kbd>Esc</kbd> soltar el ratón</p>${conControl}<button>Empezar a caminar</button></div>`;
+    ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien.</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`
+    : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>T</kbd> chat · <kbd>X</kbd> contratar · <kbd>N</kbd> sonido · <kbd>O</kbd> ajustes · <kbd>Esc</kbd> soltar el ratón</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`;
   raiz.append(ayuda); if (mundo.comienzo?.de === 'guardado') { ayuda.classList.add('oculto'); const s = el('div', 'dicho ve sigues', 'Sigues donde te quedaste'); raiz.append(s); setTimeout(() => s.classList.remove('ve'), 5200); setTimeout(() => s.remove(), 6200); }
   const entra = () => { ayuda.classList.add('oculto'); if (!tactil) mundo.renderer.domElement.requestPointerLock?.(); };
   ayuda.querySelector('button').onclick = entra;
@@ -136,7 +122,7 @@ export function montaUI(mundo) {
   // ── Tarjeta del lugar cercano ────────────────────────────────────────────────────────────
   const tarjeta = el('aside', 'tarjeta oculto');
   raiz.append(tarjeta);
-  let cercana = null;
+  let cercana = null; const pies = new Map(D.piezas.filter(p => p.tipo.startsWith('yate')).map(p => [p, lugarDe(p)]));      // los yates se anuncian también desde el pie de su pasarela: si no, gana el de junto
 
   // ── Interacciones: sentarse, apagadores, abrir un cajón… lo que cada capa registre en mundo.interacciones ──
   // Las de `punto: true` son cosas chicas (capa_usos.js): se eligen con la mirada y llevan un puntito dorado encima, que en el celular también se toca.
@@ -149,7 +135,7 @@ export function montaUI(mundo) {
   const usa = mundo.usa = () => {
     const yo = mundo.capas.yo;
     if (yo?.sentado && !actual) { yo.levanta(); esperaI = 0; return true; }
-    if (!actual) { if (cercana?.accion !== 'menu' || jugador.libre) return false; abreCarta(); return true; }
+    if (!actual) { if (!cercana?.accion || jugador.libre) return false; mundo.contrata.abre(cercana.accion); return true; }
     try { actual.accion(actual); } catch (err) { console.error('[interacción]', err); }
     esperaI = 0; return true;
   };
@@ -209,7 +195,7 @@ export function montaUI(mundo) {
   }
 
   // ── Abrir / cerrar hojas ─────────────────────────────────────────────────────────────────
-  const hojas = [mapa, carta];
+  const hojas = [mapa];
   function abre(h) { creaMapas(); if (!h.contains(document.activeElement)) document.activeElement?.blur?.(); hojas.forEach(x => x.classList.toggle('oculto', x !== h)); document.exitPointerLock?.(); }
   function cierra() { hojas.forEach(x => x.classList.add('oculto')); }
   const conCierre = h => { h.querySelector('.cierra').onclick = cierra; h.onclick = e => { if (e.target === h) cierra(); }; };
@@ -218,6 +204,7 @@ export function montaUI(mundo) {
   mundo.hoja = h => { if (!h) return cierra(); if (!hojas.includes(h)) { hojas.push(h); conCierre(h); } if (!h.isConnected) raiz.append(h); abre(h); };
 
   boton('Mapa', 'M', () => mapa.classList.contains('oculto') ? abre(mapa) : cierra());
+  boton('Contratar', 'X', () => mundo.contrata.alterna()).classList.add('oro');
   boton('Hora', 'H', () => hora.classList.toggle('abierta'));
   const bVuelo = boton('Volar', 'F', () => { jugador.libre = !jugador.libre; bVuelo.classList.toggle('on', jugador.libre); if (jugador.libre) jugador.pos.y += 1.7; });
   boton('Vista', 'V', () => mundo.capas.yo?.cambiaVista?.());
@@ -226,6 +213,7 @@ export function montaUI(mundo) {
   bSonido.classList.add('on');
   const sel = el('select', 'calidad', ['alta', 'media', 'baja'].map(c => `<option value="${c}"${c === mundo.calidad.nombre ? ' selected' : ''}>Calidad ${c}</option>`).join(''));
   sel.onchange = () => { localStorage.setItem('isla-calidad', sel.value); const u = new URL(location.href); u.searchParams.delete('calidad'); location.href = u; };
+  mundo.contrata = montaContrata(mundo, { ponHora }); mundo.contrata.alListo(gratis => { ayuda.querySelector('.gratis').hidden = !gratis; cercana = null; });      // y la tarjeta de donde está parado, ya con precio
   montaAjustes(mundo); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel); const compartir = montaComparte(mundo, raiz);
   mundo.usa.mapa = () => (mapa.classList.contains('oculto') ? abre(mapa) : cierra()); mundo.usa.vuela = () => bVuelo.click();
 
@@ -255,6 +243,7 @@ export function montaUI(mundo) {
       siguePunto();
       espera -= dt;
       if (espera > 0) return;
+      mundo.contrata.actualiza(0.25 - espera);
       espera = 0.25;
       const yo = jugador.mapa;
       // Lugar más cercano con ficha
@@ -262,7 +251,7 @@ export function montaUI(mundo) {
       const bajo = mundo.capas.buceo?.dentro;                          // nada de lo de arriba se anuncia aquí abajo
       if (!bajo) for (const p of D.piezas) {
         const R = RADIO[p.tipo]; if (!R) continue;
-        const d = Math.hypot(p.e - yo.e, p.n - yo.n) / R;
+        const pie = pies.get(p), d = Math.min(Math.hypot(p.e - yo.e, p.n - yo.n) / R, pie ? Math.hypot(pie.e - yo.e, pie.n - yo.n) / 12 : 9);
         if (d < 1 && d < dm) { dm = d; mejor = p; }
       }
       if (!bajo) for (const capa of Object.values(mundo.capas)) for (const f of capa?.fichas || []) {      // las que aporta cada capa: { e, n, radio, nombre, texto }
@@ -271,10 +260,10 @@ export function montaUI(mundo) {
       }
       if (mejor !== cercana?.pieza) {
         if (mejor) {
-          const [titulo, texto, accion] = mejor.texto ? [mejor.nombre, mejor.texto] : FICHAS[mejor.tipo];
+          const a = mundo.contrata.de(mejor.id), [titulo, texto, accion = a?.id, pide = 'Contratar'] = mejor.texto ? [mejor.nombre, mejor.texto] : FICHAS[mejor.tipo];
           cercana = { pieza: mejor, accion };
-          tarjeta.innerHTML = `<h3>${titulo || mejor.nombre || ''}</h3><p>${texto}</p>${accion === 'menu' ? `<button>Ver la carta${tactil ? '' : ' <kbd>E</kbd>'}</button>` : ''}`;
-          const b = tarjeta.querySelector('button'); if (b) b.onclick = abreCarta;
+          tarjeta.innerHTML = `<h3>${titulo || mejor.nombre || ''}</h3><p>${texto}</p>${accion ? `<button>${pide}${tactil ? '' : ' <kbd>E</kbd>'}</button>` : ''}`;
+          const b = tarjeta.querySelector('button'); if (b) b.onclick = () => mundo.contrata.abre(accion); if (a) { const p = mundo.contrata.precio(a); p.append(' ', a.unidad); b.before(p); mundo.contrata.cuenta.tomados().then(t => { const o = t.get(a.id); if (cercana?.pieza === mejor && o && (o.mio || o.n >= a.cupo)) { p.textContent = o.mio ? `Es tuyo hasta el ${mundo.contrata.cuando(o.mio)}` : `Ocupado hasta el ${mundo.contrata.cuando(o.hasta)}`; b.firstChild.data = o.mio ? 'Ver' : 'Ver precio'; } }); }
           lugar.textContent = titulo || mejor.nombre || '';
         } else { cercana = null; lugar.textContent = yo.h > 150 ? 'Volcán' : ''; }
         tarjeta.classList.toggle('oculto', !mejor);

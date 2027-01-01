@@ -1,8 +1,10 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// La carta de bebidas: se lee por grupos, se filtra por lo que va con la hora y al tocar un renglón se pide. Sin precios: aquí todo es cortesía.
+// La carta de bebidas: se lee por grupos, se filtra por lo que va con la hora y al tocar un renglón se abre su ficha con foto y precio (contrata.js) y se pide.
 // Los nombres y las descripciones salen de data/bebidas.json. La abre capa_bebidas.js (tecla B, el botón o la carta que está en la barra).
 //   const carta = creaCartaBebidas(mundo, lista, { pide(sitio, id), zonaDe(sitio), hora() })      carta.abre(sitio)
 import { escribiendo } from '../social/caja.js';
+import { catalogo } from '../nucleo/precios.js';
+import { precio } from './contrata.js';
 import { VASOS } from '../objetos/bebidas_vasos.js';
 
 const ZONAS = { bar: 'En la barra', playa: 'En la playa', alberca: 'Junto a la alberca', restaurante: 'En tu mesa', villa: 'En tu villa', yate: 'A bordo', cuarto: 'En tu habitación', spa: 'En el spa' };
@@ -27,13 +29,15 @@ export function creaCartaBebidas(mundo, lista, { pide, zonaDe, hora }) {
   function arma() {
     lista_ = true; const grupos = []; for (const b of lista) { let g = grupos.find(x => x.nombre === b.grupo); if (!g) grupos.push(g = { nombre: b.grupo, l: [] }); g.l.push(b); }
     nav.innerHTML = grupos.map((g, i) => `<button data-g="${i}">${g.nombre}</button>`).join('');
-    platos.innerHTML = grupos.map((g, i) => `<section data-g="${i}"><h3>${g.nombre}</h3>${g.l.map(b => `<button class="trago" data-id="${b.id}" data-horas="${b.horas}" data-t="${limpia(`${b.nombre} ${b.texto} ${b.grupo}`)}">${dibujo(b)}<span><b>${b.nombre}</b>${b.texto}${b.sin_alcohol ? ' <em>Sin alcohol</em>' : ''}</span></button>`).join('')}</section>`).join('');
+    platos.innerHTML = grupos.map((g, i) => `<section data-g="${i}"><h3>${g.nombre}</h3>${g.l.map(b => `<button class="trago" data-id="${b.id}" data-horas="${b.horas}" data-t="${limpia(`${b.nombre} ${b.texto} ${b.grupo}`)}">${dibujo(b)}<span><b>${b.nombre}</b>${b.texto}${b.sin_alcohol ? ' <em>Sin alcohol</em>' : ''}</span><i class="pr-va"></i></button>`).join('')}</section>`).join('');
   }
+  /** El precio de cada una, en cuanto está la lista. */
+  const precios = () => catalogo().then(c => { for (const b of platos.querySelectorAll('.trago')) { const a = c.de.get('b_' + b.dataset.id); if (a) b.querySelector('.pr-va').replaceChildren(precio(a, c)); } }).catch(() => {});
   const pinta = () => { for (const s of platos.children) { let n = 0; for (const b of s.querySelectorAll('.trago')) { const si = (!filtro || b.dataset.t.includes(filtro)) && (!ahora || b.dataset.horas.includes(ahora)); b.hidden = !si; n += si; } s.hidden = !n; } };
   busca.oninput = () => { filtro = limpia(busca.value.trim()); pinta(); };
   va.onclick = () => { ahora = ahora ? '' : hora(); va.setAttribute('aria-pressed', !!ahora); pinta(); };
   nav.onclick = e => { const g = e.target.dataset.g; if (g) platos.children[g].scrollIntoView({ block: 'start', behavior: 'smooth' }); };
-  platos.onclick = e => { const b = e.target.closest('.trago'); if (b && pide(para, b.dataset.id)) mundo.hoja(null); };
+  platos.onclick = e => { const b = e.target.closest('.trago'); if (!b) return; if (mundo.contrata) mundo.contrata.abre('b_' + b.dataset.id); else if (pide(para, b.dataset.id)) mundo.hoja(null); };
   boton.onclick = e => { e.stopPropagation(); boton.blur(); api.abre(junto); }; ui.append(boton);
   const tecla = e => { if (e.code !== 'KeyB' || escribiendo(e)) return; if (!hoja.classList.contains('oculto')) mundo.hoja(null); else if (junto) api.abre(junto); };
   window.addEventListener('keydown', tecla);
@@ -41,7 +45,7 @@ export function creaCartaBebidas(mundo, lista, { pide, zonaDe, hora }) {
   const api = {
     hoja,
     abre(s) {
-      if (!lista_) arma(); para = s && !s.carta ? s : null; const z = para && zonaDe(para); dice.textContent = para ? `${ZONAS[z] || 'Aquí mismo'} · toca una y te la traen` : 'Acércate a una mesa, a la barra o a tu camastro para pedir'; va.textContent = `Lo de esta hora`; va.title = HORAS[hora()];
+      if (!lista_) { arma(); precios(); } para = s && !s.carta ? s : null; const z = para && zonaDe(para); dice.textContent = para ? `${ZONAS[z] || 'Aquí mismo'} · toca una y te la traen` : 'Acércate a una mesa, a la barra o a tu camastro para pedir'; va.textContent = `Lo de esta hora`; va.title = HORAS[hora()];
       mundo.hoja(hoja); hoja.scrollTop = 0; return true;
     },
     actualiza(dt, s) { junto = s; const si = !!s; if (si !== visto) { visto = si; boton.classList.toggle('oculto', !si); } },

@@ -41,6 +41,10 @@ corre "Varios avatares, cada uno con su historia" node herramientas/pruebas/avat
 corre "Los avatares y lo platicado con habitantes, en pantalla" node herramientas/pruebas/misavatares.mjs
 corre "El aviso, los términos y borrar todo lo de uno" node herramientas/pruebas/privacidad.mjs
 corre "La puerta pide aceptar, y en Ajustes uno se puede ir" node herramientas/pruebas/puerta.mjs
+corre "La lista de precios está al día y todo tiene su foto" node herramientas/precios.mjs revisa
+corre "Contratar: el servidor y el libro" node herramientas/pruebas/cuentas.mjs
+corre "Lo que se contrata llega a la mesa, y cada lugar tiene su precio" node herramientas/pruebas/servir.cjs
+corre "Contratar en pantalla, y la facturación" node herramientas/pruebas/contrata.mjs
 corre "Emojis, reacciones, buscar y teclear" node herramientas/pruebas/comodo.mjs
 corre "Los GIF" node herramientas/pruebas/gif.mjs
 corre "La galería: filtros, abrir, pasar y automático" node herramientas/pruebas/galeria.cjs

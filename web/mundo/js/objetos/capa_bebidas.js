@@ -101,15 +101,17 @@ export async function monta(mundo) {
 
   // ── El visitante ─────────────────────────────────────────────────────────────────────────────
   const mias = [], nombre = s => de.get(s.que).nombre;
+  /** Su precio (interfaz/contrata.js): lo que ya está servido es cortesía; pedir otro se contrata. */
+  const cuesta = s => mundo.contrata?.letrero('b_' + s.que) || '';
   function textoDe(s) {
     if (s.carta) return 'Ver la carta de bebidas'; const c = s.c; if (!c || s.gente || s.mia || s.vierte < 1) return '';
-    if (s.ofrece) return 'Sí, otro igual'; if (c.otro !== undefined) return '';
-    return c.estado === 'servido' ? (c.va ? 'Tomarle otro sorbo' : `Tomarle un sorbo · ${nombre(s)}`) : c.estado === 'acabado' ? 'Pedir otro igual' : 'Pedir algo de tomar';
+    if (s.ofrece) return 'Sí, otro igual' + cuesta(s); if (c.otro !== undefined) return '';
+    return c.estado === 'servido' ? (c.va ? 'Tomarle otro sorbo' : `Tomarle un sorbo · ${nombre(s)}`) : c.estado === 'acabado' ? 'Pedir otro igual' + cuesta(s) : 'Pedir algo de tomar';
   }
   function usa(s) {
     if (s.carta) return api.carta(cercano() || s); if (s.gente || s.mia) return false; const c = s.c;
     if (c.estado === 'servido') { if (!s.h || !consumos.toma(c)) return false; s.mia = true; s.boca = Math.PI / 2; s.sono = false; mias.push(s); alza(s); if (de.get(s.que).hielo) toca('hielos', s.pos, 0.12); return true; }
-    if (c.estado === 'acabado' || s.ofrece) { consumos.pide(c, s.que); pendientes.add(s); dice(['«Con gusto, enseguida se lo traen».', '«Otro igual, claro que sí».']); return true; }
+    if (c.estado === 'acabado' || s.ofrece) { mundo.contrata?.pide('b_' + s.que); consumos.pide(c, s.que); pendientes.add(s); dice(['«Con gusto, enseguida se lo traen».', '«Otro igual, claro que sí».']); return true; }
     return api.carta(s);
   }
   /** De la mesa a la boca y de regreso, con el líquido siempre horizontal. `u` = avance del sorbo (0 a 1). */

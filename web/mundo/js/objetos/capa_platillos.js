@@ -119,12 +119,12 @@ export async function monta(mundo) {
   function textoDe(s) {
     const c = s.c; if (!c || s.gente || s.va.fijo || mia || c.otro !== undefined || s.libre && c.estado !== 'servido') return '';
     if (c.estado === 'servido') return s.h ? (carta[s.que].mano ? (c.va ? 'Otra mordida' : `Darle una mordida · ${nombre(s.que)}`) : c.va ? 'Otro bocado' : `Probar · ${nombre(s.que)}`) : '';
-    s.sug ??= sigueCon(s); return `Pedir otra cosa · ${nombre(s.sug)}`;
+    s.sug ??= sigueCon(s); return `Pedir otra cosa · ${nombre(s.sug)}${mundo.contrata?.letrero('c_' + s.sug) || ''}`;
   }
   function usa(s) {
     const c = s.c; if (s.gente || mia || s.va.fijo) return false;
     if (c.estado === 'servido') { if (!s.h || !consumos.toma(c)) return false; mia = s; s.mia = true; sono = 0; bocado.userData.pinta(lote.color(s.que, _c)); return true; }
-    if (c.otro !== undefined) return false; const que = s.sug || sigueCon(s); return api.pide(s, que);
+    if (c.otro !== undefined) return false; const que = s.sug || sigueCon(s); mundo.contrata?.pide('c_' + que); return api.pide(s, que);
   }
   /** Del plato a la boca: baja, pica (justo cuando cambia el plato), sube y desaparece. `u` = avance de la mordida (0 a 1). */
   function enMano(s, u) {
@@ -205,10 +205,10 @@ export async function monta(mundo) {
   function atiende() {
     const t = mundo.reloj.t;
     for (const s of pendientes) {
-      const c = s.c; if (c.quien || s.tarea || c.t >= 0 || s.mia) continue; if (c.estado === 'servido') { pendientes.delete(s); continue; } if (c.estado === 'acabado' && t - c.fin < 2.4) continue; s.sin += CADA;
+      const c = s.c; if (c.quien || s.tarea || c.t >= 0 || s.mia) continue; if (c.estado === 'servido' && !s.cambia) { pendientes.delete(s); continue; } if (c.estado === 'acabado' && t - c.fin < 2.4) continue; s.sin += CADA;
       if (c.estado === 'retirado' && c.otro === undefined) { if (t - c.fin > SOLO && !seVe(s.pos)) consumos.repone(c, elige(s, momento)); continue; }                          // nadie pidió nada: la mesa se vuelve a poner cuando no la ven
       if (s.pos.distanceToSquared(mundo.camara.position) < CERCA_VE * CERCA_VE) { const o = c.estado === 'retirado' || s.h ? quienVa(s) : null; if (o && manda(o, s, 'va')) { if (c.estado === 'retirado') pasa(o.mandado, 'prepara'); continue; } }
-      if (s.sin < 30 && seVe(s.pos)) { c.vence = Math.max(c.vence, t + CADA * 2); c.llega = Math.max(c.llega, t + CADA * 2); }
+      if (s.cambia && c.estado === 'servido') { if (s.sin > 8) consumos.retira(c); } else if (s.sin < 30 && seVe(s.pos)) { c.vence = Math.max(c.vence, t + CADA * 2); c.llega = Math.max(c.llega, t + CADA * 2); }
     }
   }
 
@@ -252,7 +252,9 @@ export async function monta(mundo) {
   const api = {
     carta, lote, consumos, sitios, puestas, pendientes, tareas, cerca, usa, textoDe, revisa, estadoDe, lugaresDe, bocado, momentoDe,
     /** Pide un plato para un lugar: si hay uno acabado se lo llevan y traen el nuevo. */
-    pide(s, id) { if (!s?.c || s.gente || !carta[id]) return false; consumos.pide(s.c, id); pendientes.add(s); s.sin = 0; s.ofrece = null; dice([`«${nombre(id)}, enseguida».`, '«Muy buena elección. Ya viene».']); return true; },
+    /** El lugar de la mesa que el visitante tiene a la mano, para llevarle lo que contrató: primero uno ya vacío. */
+    cercano() { let m = null, dm = 1e9; for (let i = 0; i < cerca.length && cerca[i].d2 < 24; i++) { const s = cerca[i]; if (!s.c || s.gente || s.va.fijo || s.libre || s.mia || s.tarea || s.c.otro !== undefined || Math.abs(s.pos.x - jugador.pos.x) > 2.4 || Math.abs(s.pos.z - jugador.pos.z) > 2.4 || Math.abs(s.pos.y - jugador.pos.y) > 2.2) continue; const d = s.d2 + (s.c.estado === 'servido' ? 4 + s.c.va : 0); if (d < dm) { dm = d; m = s; } } return m; },
+    pide(s, id) { if (!s?.c || s.gente || !carta[id]) return false; consumos.pide(s.c, id); if (s.c.estado === 'servido') s.cambia = true; pendientes.add(s); s.sin = 0; s.ofrece = null; dice([`«${nombre(id)}, enseguida».`, '«Muy buena elección. Ya viene».']); return true; },
     /** Un plato suelto donde se diga. Con `comer`, el visitante lo puede probar; sin él, sólo se ve. */
     sirve(id, m, cual, comer = false) {
       let s = sitios.get(cual); if (!s) { s = sitio(cual, { ob: id, s: 1 }, m.clone(), m.clone(), comer ? SITIOS[SITIOS.length - 1] : SITIOS[0]); s.libre = true; s.aSuHora = false; s.que = id; s.momento = momento; s.c = consumos.abre('p:' + cual, { clase: 'comida', que: id, pos: s.pos, porciones: PORCIONES }); s.c.sitio = s; }

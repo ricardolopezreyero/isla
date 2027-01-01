@@ -84,6 +84,8 @@ async function api(req, env, url) {
     await anotar(env, q, "borro-escenario", String(id), { nombre: fila.nombre });
     return json({ ok: true });
   }
+  // RLR · el libro: qué se contrató cada día, cuánto vale y cuánto se cobró (cuentas.js). Sólo números, sin nombres de nadie
+  if (ruta === "cuentas") return json({ ok: true, ...(await env.PLAZA.getByName("isla").libroDe(Number(cuerpo.dias) || 30)) });
   return json({ ok: false }, 404);
 }
 

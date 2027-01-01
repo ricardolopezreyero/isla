@@ -10,6 +10,10 @@ function junto(p, d, ang = 180, rumbo = 0) {
   return { e: p.e + Math.sin(a) * d, n: p.n + Math.cos(a) * d, rumbo: p.mira + rumbo };
 }
 
+/** Dónde aparecer para conocer una pieza cualquiera: frente a su entrada y viéndola. Los yates, al pie de su pasarela. */
+const FRENTE = { villa: [19, 20, 200], ala: [17, 0, 180], suite: [14, 0, 180], horizonte: [30.4, 0, 180], cabina_spa: [5.5, 0, 180], yate: [-26.5, 0, 0], yate_insignia: [-35.5, 0, 0] };
+export function lugarDe(p) { const [d, a, r] = FRENTE[p.tipo] || FRENTE[p.tipo.split('_')[0]] || [20, 0, 180]; return junto(p, d, a, r); }
+
 export const LUGARES = [
   // Donde aparece quien entra por primera vez: el deck sobre el mar, frente a la marina, desde donde se ve toda la isla.
   // `alto` llega hasta su piso y no hasta la pérgola: así no hay que repetir aquí cuánto mide (herramientas/estudio/llegada.py)

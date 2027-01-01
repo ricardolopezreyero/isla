@@ -15,6 +15,8 @@
 // Lo que se platica con un HABITANTE de la isla (o con el personal) también es una sala: {Ana, hab-00000123}, con el mismo candado. El habitante no tiene
 // aparato: lo que contesta lo escribe el de Ana en su nombre (di … como), y sólo ahí.
 //
+// Lo que se contrata (comida, villas, yates…) y el libro de Ricardo viven aquí mismo, en dos tablas: ver cuentas.js.
+//
 // Lo que el servidor cuida: nadie abre sala con alguien que no aceptó platicar, sólo el autor borra, y nada se borra solo.
 // Pedido:    { t: 'di', n: 7, … }   →   respuesta: { t: 'r', n: 7, … }  o  { t: 'r', n: 7, mal: 'motivo' }.   Los avisos llegan sin `n`.
 // Prueba: herramientas/pruebas/plaza.mjs (varias personas de mentiras contra un wrangler local).
@@ -22,6 +24,7 @@ import { DurableObject } from "cloudflare:workers";
 import { verificarPase } from "./verificar.js";
 import { redDe } from "./topes.js";
 import { nombreBueno, plano } from "./nombre.js";
+import { apunta, CUENTAS, DE_CUENTAS, diaDe, INDICES, TABLAS } from "./cuentas.js";
 
 const _RLR = "Ricardo López Reyero";
 const MB = 1048576, HORA = 3600e3, DIA = 24 * HORA;
@@ -77,9 +80,10 @@ export class Plaza extends DurableObject {
       "llegadas (persona TEXT PRIMARY KEY, de TEXT NOT NULL, cuando INTEGER NOT NULL) WITHOUT ROWID",
       "aceptos (persona TEXT NOT NULL, version TEXT NOT NULL, cuando INTEGER NOT NULL, PRIMARY KEY (persona, version)) WITHOUT ROWID",      // qué versión de los términos y del aviso aceptó, y cuándo
       "vetos (quien TEXT PRIMARY KEY, id TEXT NOT NULL) WITHOUT ROWID",                                                                     // borró su cuenta y alguien lo tenía bloqueado: si vuelve, el bloqueo sigue (ver olvida)
+      ...TABLAS,
     ]) this.sql.exec("CREATE TABLE IF NOT EXISTS " + t);
     if (!this.fila("SELECT 1 FROM pragma_table_info('mensajes') WHERE name = 'mudo'")) this.sql.exec("ALTER TABLE mensajes ADD COLUMN mudo INTEGER");      // las reacciones: se guardan como mensaje, pero no cuentan como «sin leer»
-    for (const i of ["miembros_sala ON miembros (sala)", "mensajes_sala ON mensajes (sala, id)", "adjuntos_mensaje ON adjuntos (mensaje)", "adjuntos_de ON adjuntos (de, creado)", "bloqueos_a ON bloqueos (a)", "mensajes_borrado ON mensajes (borrado) WHERE borrado IS NOT NULL", "perfiles_raiz ON perfiles (raiz)", "llegadas_de ON llegadas (de)"]) this.sql.exec("CREATE INDEX IF NOT EXISTS " + i);
+    for (const i of ["miembros_sala ON miembros (sala)", "mensajes_sala ON mensajes (sala, id)", "adjuntos_mensaje ON adjuntos (mensaje)", "adjuntos_de ON adjuntos (de, creado)", "bloqueos_a ON bloqueos (a)", "mensajes_borrado ON mensajes (borrado) WHERE borrado IS NOT NULL", "perfiles_raiz ON perfiles (raiz)", "llegadas_de ON llegadas (de)", ...INDICES]) this.sql.exec("CREATE INDEX IF NOT EXISTS " + i);
   }
 
   filas(q, ...v) { return this.sql.exec(q, ...v).toArray(); }
@@ -154,9 +158,9 @@ export class Plaza extends DurableObject {
     const alta = (q) => { const v = this.fila("SELECT id FROM vetos WHERE quien = ?", q); if (v) this.sql.exec("DELETE FROM vetos WHERE quien = ?", q); const x = { id: v?.id || azar(9), quien: q, nombre: this.libre(nombreBueno(m.nombre) || "Visitante"), avatar }; this.sql.exec("INSERT INTO personas (id, quien, nombre, plano, avatar, creada, vista) VALUES (?, ?, ?, ?, ?, ?, ?)", x.id, x.quien, x.nombre, plano(x.nombre), avatar, ahora, ahora); return x; };
     if (!p) {
       if (m.yo) return "perfil"; if (!this.cabeHoy("alta:" + s.ip, TOPES.altasPorIp)) return "muchas-altas";
-      p = alta(quien || deInvitado); nueva = true; this.invitadoPor(p, m.de);
+      p = alta(quien || deInvitado); nueva = true; this.invitadoPor(p, m.de); apunta(this, ahora, "nuevas", "gente");
     }
-    const raiz = p.id;
+    const raiz = p.id, vino = nueva ? 0 : this.fila(`SELECT max(vista) AS v FROM personas WHERE id IN (${this.de(this.suyas(raiz))})`, ...this.suyas(raiz)).v; if (diaDe(vino) !== diaDe(ahora)) apunta(this, ahora, "visitas", "gente");      // cada cuenta, una vez al día
     if (nuevo && !nueva) {
       const q = await huella(`otro|${raiz}|${nuevo}`); if (ws.deserializeAttachment()?.id) return "ya"; p = this.fila("SELECT * FROM personas WHERE quien = ?", q);
       if (!p) { if (this.suyas(raiz).length >= TOPES.avatares) return "muchos-avatares"; if (!this.cabeHoy("alta:" + s.ip, TOPES.altasPorIp)) return "muchas-altas"; p = alta(q); nueva = true; this.sql.exec("INSERT INTO perfiles (persona, raiz) VALUES (?, ?)", p.id, raiz); }
@@ -189,7 +193,7 @@ export class Plaza extends DurableObject {
   async adopta(ws, s, m) {
     if (!/^[\w-]{40,60}$/.test(m.invitado || "")) return "faltan-datos"; const g = this.fila("SELECT id FROM personas WHERE quien = ?", await huella("invitado|" + m.invitado)); if (!g || g.id === s.raiz) return "no-existe";
     const l = this.suyas(g.id); if (l.length + this.suyas(s.raiz).length > TOPES.avatares * 2) return "muchos-avatares";
-    this.ctx.storage.transactionSync(() => { this.sql.exec("UPDATE personas SET quien = ? WHERE id = ?", "suyo|" + g.id, g.id); this.sql.exec("UPDATE perfiles SET raiz = ? WHERE raiz = ?", s.raiz, g.id); this.sql.exec("INSERT INTO perfiles (persona, raiz) VALUES (?, ?)", g.id, s.raiz); });
+    this.ctx.storage.transactionSync(() => { this.sql.exec("UPDATE personas SET quien = ? WHERE id = ?", "suyo|" + g.id, g.id); this.sql.exec("UPDATE perfiles SET raiz = ? WHERE raiz = ?", s.raiz, g.id); this.sql.exec("INSERT INTO perfiles (persona, raiz) VALUES (?, ?)", g.id, s.raiz); this.sql.exec("UPDATE OR IGNORE compras SET persona = ? WHERE persona = ?", s.raiz, g.id); });
     this.sala.clear(); for (const [w, o] of this.gente()) if (l.includes(o.id)) this.pon(w, o, { raiz: s.raiz }); return { perfiles: this.perfiles(s.raiz) };
   }
 
@@ -208,7 +212,7 @@ export class Plaza extends DurableObject {
         this.sql.exec(`UPDATE mensajes SET dato = NULL, borrado = ? WHERE sala = ? AND borrado IS NULL AND de IN (${en})`, t, id, ...l); avisos.push([otros, { t: "olvido", sala: id, de: l.filter((x) => conjunto.includes(x)), a: t }]);
       }
       this.sql.exec(`UPDATE adjuntos SET mensaje = -1 WHERE de IN (${en})`, ...l);
-      for (const [q, c] of [["llaves", "persona"], ["devueltas", "persona"], ["miembros", "persona"], ["llaveros", "persona"], ["sellos", "persona"], ["codigos", "persona"], ["llegadas", "persona"], ["llegadas", "de"], ["contactos", "a"], ["contactos", "b"], ["bloqueos", "quien"], ["bloqueos", "a"], ["aceptos", "persona"], ["perfiles", "persona"], ["personas", "id"]]) this.sql.exec(`DELETE FROM ${q} WHERE ${c} IN (${en})`, ...l);
+      for (const [q, c] of [["llaves", "persona"], ["devueltas", "persona"], ["miembros", "persona"], ["llaveros", "persona"], ["sellos", "persona"], ["codigos", "persona"], ["llegadas", "persona"], ["llegadas", "de"], ["contactos", "a"], ["contactos", "b"], ["bloqueos", "quien"], ["bloqueos", "a"], ["aceptos", "persona"], ["compras", "persona"], ["perfiles", "persona"], ["personas", "id"]]) this.sql.exec(`DELETE FROM ${q} WHERE ${c} IN (${en})`, ...l);
       if (loVetan.length && quien) { const id = azar(9); this.sql.exec("INSERT OR REPLACE INTO vetos (quien, id) VALUES (?, ?)", quien, id); for (const x of loVetan) this.sql.exec("INSERT OR IGNORE INTO bloqueos (quien, a) VALUES (?, ?)", x, id); }
       this.sql.exec("DELETE FROM vetos WHERE id NOT IN (SELECT a FROM bloqueos)");
     });
@@ -450,8 +454,9 @@ export class Plaza extends DurableObject {
     return Response.json({ id });
   }
 }
-const PEDIDOS = Object.fromEntries(["hola", "nombre", "cuerpo", "respalda", "respaldos", "adopta", "olvida", "pide", "responde", "sal", "bloquea", "abre", "llaves", "sella", "pidellave", "devuelve", "di", "historia", "ultimos", "lee", "borra", "escribe"].map((x) => [x, x]));
-const CAROS = new Set(["abre", "llaves", "sella", "pidellave", "devuelve", "historia", "ultimos", "bloquea", "respalda", "respaldos", "nombre", "cuerpo", "adopta", "olvida"]);
+for (const [n, f] of Object.entries(DE_CUENTAS)) Object.defineProperty(Plaza.prototype, n, { value: f });
+const PEDIDOS = Object.fromEntries(["hola", "nombre", "cuerpo", "respalda", "respaldos", "adopta", "olvida", "pide", "responde", "sal", "bloquea", "abre", "llaves", "sella", "pidellave", "devuelve", "di", "historia", "ultimos", "lee", "borra", "escribe", ...CUENTAS].map((x) => [x, x]));
+const CAROS = new Set(["abre", "llaves", "sella", "pidellave", "devuelve", "historia", "ultimos", "bloquea", "respalda", "respaldos", "nombre", "cuerpo", "adopta", "olvida", ...CUENTAS]);
 /** ¿De veras es una llave pública de las nuestras? Con una inventada, a los demás les tronaría el candado. */
 async function llaveBuena(t) { if (!B64.test(t) || t.length !== 88) return false; try { await crypto.subtle.importKey("raw", Uint8Array.from(atob(t), (c) => c.charCodeAt(0)), { name: "ECDH", namedCurve: "P-256" }, false, []); return true; } catch { return false; } }
 /** Lee lo que suben y se detiene en cuanto se pasa del tope: lo que digan que mide no cuenta. */

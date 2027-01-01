@@ -186,6 +186,23 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Que pese menos o se vea mejor por equipo | una celda de `nucleo/ajustes.js` |
 | Que un edificio no haga esperar al entrar | nada: `fabrica.py` aparta sus muebles y lo de adentro (`villa.det.glb`, `villa.fino.glb`) y antes de abrir sólo se baja lo que se alcanza a ver desde donde uno aparece |
 
+### Precios, contratar y las cuentas
+
+| Quiero… | Toco | Corro |
+|---|---|---|
+| **Cambiar un precio** (villa, cuarto, yate, platillo, bebida, spa, experiencia) | su número en `data/precios.json`; es el único lugar | `node herramientas/precios.mjs` y `node herramientas/pruebas/cuentas.mjs` |
+| Cambiar el descuento de apertura, su nombre o el tipo de cambio | `descuento` y `usd`, arriba en `data/precios.json` | lo mismo |
+| Vender algo nuevo | un renglón en `articulos` de `data/precios.json`, con su `foto` | lo mismo |
+| La foto de un platillo o una bebida · de una villa, un ala o un yate | `herramientas/fotos_precios.cjs` · `herramientas/fotos_lugares.cjs` | `node herramientas/fotos_precios.cjs carta c_ramen` · `… lugares villa_12` |
+| La hoja de Contratar, la ficha y el recibo | `interfaz/contrata.js` | `contrata.mjs` |
+| La facturación y la tarjeta, en Ajustes | `interfaz/facturacion.js` | `contrata.mjs` |
+| Quién puede contratar qué, cuántos lugares a la vez, cuántas compras al día | `TOPE` en `src/cuentas.js` | `cuentas.mjs` |
+| El tablero de Ricardo | sección «Cuentas de la isla» de `web/proyecciones/` (lee el `libro`) | `cuentas.mjs` |
+
+**Cómo funciona.** La página nunca decide un precio: manda qué quiere y el precio que vio; el servidor pone el de la lista y, si no coinciden, avisa. Cada compra es un renglón en `compras` (a nombre de la cuenta, no del avatar) y suma en `libro` (por día y por artículo, sin nombres). «Borrar todo lo mío» borra las compras; el libro se queda y siempre cuadra. Lo que ya está servido en las mesas es cortesía; lo que se contrata es lo que se pide.
+
+**El día que se cobre.** Dos lugares: `paga()` en `interfaz/contrata.js` abre la ventana del banco, y `contrata` en `src/cuentas.js` confirma el pago antes de apuntar (hoy contesta `sin-cobro` si el total no es cero). Después se baja `descuento.por` y se pone `cobro: true`, y se quitan de la portada (`web/index.html`) los dos renglones que dicen «Por apertura». Antes hay que cambiar los términos, el aviso y la fecha de `nucleo/acuerdo.js`. Nunca se escribe ni se guarda un número de tarjeta en la isla.
+
 ### Las cosas que se usan
 
 Te acercas a algo, lo miras y sale un aviso («Abrir el cajón») con un puntito dorado encima. Se usa con **E**, con clic o con un toque,
