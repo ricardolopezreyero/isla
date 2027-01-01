@@ -52,6 +52,7 @@ export class Jugador {
     this.nadando = false;                  // a flote o buceando
     this.sumergido = false;                // la cámara bajo la superficie
     this.buceo = false;                    // bajo el agua por voluntad
+    this.seco = false;                     // en un cuarto cerrado más abajo que el mar: no hay agua que vadear (objetos/capa_tienda.js)
     this.caraDentro = false;               // snorkel: flota con la cara en el agua
     this.profOjos = 0;                     // metros de agua sobre los ojos
     this.nado = 0;                         // 0 de pie … 1 tendido nadando (postura)
@@ -148,7 +149,7 @@ export class Jugador {
     if (this.nadando) { if (!this.medio?.nada(dt, ad, la, corre, sr, cr)) this._nada(dt, ad, la, corre, sr, cr); return; }
 
     // A pie. Con el agua a media pierna se avanza más despacio (se vadea)
-    const mojado = THREE.MathUtils.clamp(-this.pos.y / HONDO, 0, 1);
+    const mojado = this.seco ? 0 : THREE.MathUtils.clamp(-this.pos.y / HONDO, 0, 1);
     const rapidez = (corre ? 6.2 : 2.1) * (1 - 0.5 * mojado);
     const l = Math.hypot(ad, la) || 1;
     const obj = _obj2.set((sr * ad + cr * la) / Math.max(l, 1) * rapidez, (-cr * ad + sr * la) / Math.max(l, 1) * rapidez);

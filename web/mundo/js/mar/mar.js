@@ -137,7 +137,7 @@ export class Mar {
       tAlt: { value: D.texAlturas }, tNor: { value: n }, tArr: { value: SIN_ARRECIFE }, uLado: { value: 2 * D.meta.media + D.meta.paso },
       uT: { value: 0 }, uSol: { value: new THREE.Vector3(0, 1, 0) }, uColSol: { value: new THREE.Color(1, 1, 1) },
       uCenit: { value: new THREE.Color(0.2, 0.4, 0.8) }, uHoriz: { value: new THREE.Color(0.7, 0.8, 0.9) },
-      uLuz: { value: new THREE.Color(1, 1, 1) }, uNoche: { value: 0 }, ...SOMBRA_NUBES, ...REFLEJO_NUBES,
+      uLuz: { value: new THREE.Color(1, 1, 1) }, uNoche: { value: 0 }, uSeco: { value: new THREE.Vector4() }, uSecoEje: { value: new THREE.Vector2(1, 0) }, ...SOMBRA_NUBES, ...REFLEJO_NUBES,
       ...THREE.UniformsLib.fog,
     };
     const mat = new THREE.ShaderMaterial({
@@ -156,7 +156,7 @@ export class Mar {
         varying vec3 vW;
         uniform sampler2D tAlt, tNor, tArr;
         uniform float uLado, uT, uNoche;
-        uniform vec3 uSol, uColSol, uCenit, uHoriz, uLuz;
+        uniform vec3 uSol, uColSol, uCenit, uHoriz, uLuz; uniform vec4 uSeco; uniform vec2 uSecoEje;
         #include <common>
         #include <fog_pars_fragment>
         ${RUIDO}
@@ -169,6 +169,8 @@ export class Mar {
           return c;
         }
         void main(){
+          vec2 dS = vW.xz - uSeco.xy;                               // un cuarto bajo el nivel del mar: ahí adentro no hay agua
+          if (abs(dot(dS, uSecoEje)) < uSeco.z && abs(dS.x * uSecoEje.y - dS.y * uSecoEje.x) < uSeco.w) discard;
           vec2 uvM = vec2(vW.x, -vW.z);
           vec2 uvA = uvM / uLado + 0.5;
           float fuera = step(0.5, max(abs(uvA.x - 0.5), abs(uvA.y - 0.5)));
