@@ -103,7 +103,7 @@ def linea(h, s, l, r, slot, sale=0.0, cerrada=False, lados=6): q = h.arriba(s, l
 def corte_alto(h, boca, sale=0.0, dobla=0.0024, abajo=PISO - .004):
     """El corte cerrado del zapato, con la boca a la altura `boca(s, lado)`; devuelve la tela, su forro y la orilla de arriba."""
     from cose import doblez, menos, sin_dobleces
-    p, t = h.tela(sale); p, t = corta(p, t, boca(h.s(p), h.lado(p)) - p[:, 1]); p, t = corta(p, t, p[:, 1] - abajo); p, t = limpia(p, t, .0006); p, t = sin_dobleces(p, t); p, t = menos(p, t, 2000, .002); n = normales(p, t); q, tt, _ = doblez(p, t, n, .012, dobla); tt = tt[(q[tt][:, :, 1] > .034).all(1)]; o = p[B.lazo(p, t, lambda v: v[:, 1].mean())]; o = B.remuestrea(o, 110)
+    p, t = h.tela(sale); p, t = corta(p, t, boca(h.s(p), h.lado(p)) - p[:, 1]); p, t = corta(p, t, p[:, 1] - abajo); p, t = limpia(p, t, .0006); p, t = sin_dobleces(p, t); h.fina = p, t, normales(p, t); p, t = menos(p, t, 2000, .002); n = normales(p, t); q, tt, _ = doblez(p, t, n, .012, dobla); tt = tt[(q[tt][:, :, 1] > .034).all(1)]; o = p[B.lazo(p, t, lambda v: v[:, 1].mean())]; o = B.remuestrea(o, 110)
     for _ in range(3): o = (np.roll(o, 1, 0) + 2 * o + np.roll(o, -1, 0)) / 4
     return p, t, n, [(p, t, B.TELA), (q, tt, B.VIVO)], o
 
@@ -120,22 +120,53 @@ def par(M, tipo):
             S, e, n = correa(h, k, an, sale=.0016 + (.0026 * i if f else 0)); R += S
             if f and i: m = len(e) // 2; R += [(*x, B.METAL) for x in B.hebilla(e[m] + n[m] * .0016, n[m], [0, 0, 1.0], .019, .023, .0016, aguja=False)]
             if not f: m = int(len(e) * .80); d = e[m + 1] - e[m - 1]; R += [(*x, B.METAL) for x in B.hebilla(e[m] + n[m] * .0016, n[m], d, .016, .046, .0015)]
+    elif tipo == "tiras":                                                      # sandalia de tiras finas: cinco, cruzadas, con su bolita de metal en cada cruce
+        h = Horma(M, .005, .0030); q, N = h.planta(.0030); R += [suela(q, N, [(-.0030, 0), (0, .0016), (.0004, .0070), (0, .0088)], B.VIVO, False), suela(q, N, [(.0, .0084), (.0002, .0105), (-.0004, .0168), (-.0022, .0186), (-.0060, .0178)], B.PIEL)]
+        for i, (a, b) in enumerate(((.83, .020), (.76, -.045), (.72, .060), (.60, -.050), (.57, .055))):
+            S, e, n = correa(h, lambda u, a=a, b=b: (a + b * u, h.centro * (1 - .4 * (i > 2)) + .050 * u), .0042, sale=.0014 + .0012 * (i % 2), grueso=.0022, filas=5); R += S[:1]
+            if i in (1, 3): m = len(e) // 2; R.append((*B.boton(e[m] + n[m] * .0024, n[m], .0062, .0040, 16), B.METAL))
     else:
-        al = {"balerina": .0095, "mocasin": .010, "alpargata": .010, "zapato": .010}[tipo]; h = Horma(M, {"balerina": .010, "mocasin": .011, "alpargata": .004, "zapato": .018}[tipo], .0034); ce = h.centro
-        v, tal, med = dict(balerina=(.745, .070, .048), mocasin=(.575, .082, .060), alpargata=(.60, .074, .054), zapato=(.46, .088, .070))[tipo]
-        boca = lambda s, l: med + (tal - med) * suave(.36, .05, s) + (.20 * suave(v - .10, v + .06, s + (2.0 if tipo != "balerina" else 2.6) * (np.sqrt((l - ce * .7) ** 2 + .020 ** 2) - .020)))
-        p, t, n, S, o = corte_alto(h, boca, abajo=.0085 if tipo == "balerina" else PISO - .004); R += S; kd = cKDTree(p); q, N = h.planta(.0036); an = [(.0, .0), (.0008, .0015)]; no = normales(p, t)[kd.query(o)[1]]; talon = suave(.30, .27, h.s(q))
+        h = Horma(M, {"balerina": .010, "mocasin": .011, "alpargata": .004, "zapato": .018, "tenis": .008, "bota": .014, "monje": .018, "punta": .026, "pulsera": .007, "babucha": .018}[tipo], .0034); ce = h.centro
+        v, tal, med = dict(balerina=(.745, .070, .048), mocasin=(.575, .082, .060), alpargata=(.60, .074, .054), zapato=(.46, .088, .070), tenis=(.47, .092, .074), bota=(.46, .150, .150), monje=(.47, .088, .070), punta=(.735, .066, .044), pulsera=(.70, .070, .050), babucha=(.56, .010, .046))[tipo]
+        boca = lambda s, l: med + (tal - med) * suave(.36, .05, s) + (.20 * suave(v - .10, v + .06, s + (2.0 if tipo not in ("balerina", "punta") else 2.6) * (np.sqrt((l - ce * .7) ** 2 + .020 ** 2) - .020)))
+        if tipo == "bota": boca = lambda s, l: .146 + 0 * s + .006 * np.cos((s - .30) * 9)
+        if tipo == "babucha": boca = lambda s, l: .008 + .040 * suave(.40, .56, s) + .20 * suave(v - .08, v + .07, s + 1.4 * (np.sqrt((l - ce * .7) ** 2 + .020 ** 2) - .020))
+        p, t, n, S, o = corte_alto(h, boca, abajo=.0085 if tipo in ("balerina", "punta", "pulsera") else PISO - .004); R += S; kd = cKDTree(p); q, N = h.planta(.0036); an = [(.0, .0), (.0008, .0015)]; no = normales(p, t)[kd.query(o)[1]]; talon = suave(.30, .27, h.s(q))
         if tipo == "alpargata":                                                                                # suela de yute: tres cuerdas torcidas y su puntada alrededor
             R.append(suela(q, N, [(-.004, 0), (-.0010, .0012), (-.0010, .0030)], B.METAL if False else B.PIEL)); K = np.arange(len(q) * 3)
             for i, y in enumerate((.0062, .0122, .0182)): a = B.remuestrea(q + N * (.0012 - .0006 * i) + [0, y, 0], 190); R.append((*B.tubo(a, .0034 + .00055 * np.sin(np.arange(190) * 2 * np.pi * 38 / 190 + i * 2), 7), B.PIEL))
             R.append(suela(q, N, [(-.002, .003), (-.002, .0195)], B.PIEL)); a = B.remuestrea(q + N * .0006 + [0, .0232, 0], 150); R.append(pespunte(a, np.tile([0, .5, 0], (150, 1)) + B.remuestrea(N, 150), r=.0011, largo=.0060, hueco=.0030)); R.append((*B.tubo(o + no * .0008, .0013, 6), B.VIVO))
             x = np.array([.97, .90, .82, .74, .68]); R.append(pespunte(h.arriba(np.linspace(.62, .99, 24), np.full(24, ce), .0006), np.tile([0, 1.0, 0], (24, 1)), r=.0010, largo=.005))
         else:
-            fino = tipo == "balerina"; t0 = .004 if fino else .0065; baja = lambda y: y * 1.0
+            fino = tipo in ("balerina", "punta", "pulsera"); t0 = .004 if fino else .0065; baja = lambda y: y * 1.0
             R.append(suela(q, N, [(-.0060, .001 * (1 - talon)), (-.0034, .001), (-.0024, .006), (-.0030, .0105), (-.006, .012)], B.PIEL)) if fino else R.append(suela(q, N, [(-.0030, t0 * (1 - talon)), (-.0006, t0 * (1 - talon) + .0012), (0 if fino else .0018, t0 * 1.0 + .0040), (0 if fino else .0022, t0 + .0075), (-.0004 if fino else .0012, t0 + .0092), (-.0030, PISO + .002)], B.PIEL, False))
-            if not fino: w = np.vstack([q, q[:1]]) + np.vstack([N, N[:1]]) * .0006 + [0, t0 + .0094, 0]; R.append(pespunte(w, np.tile([0, 1.0, 0], (len(w), 1)), r=.0008, largo=.0030, hueco=.0016))
+            if tipo == "tenis":                                                                                # suela de goma, alta y pareja, con su raya
+                R.pop(); R.append(suela(q, N, [(-.0040, 0), (-.0005, .0010), (.0026, .0060), (.0034, .0140), (.0030, .0225), (.0016, .0252), (-.0030, .0255)], B.PIEL, False)); w = np.vstack([q, q[:1]]) + np.vstack([N, N[:1]]) * .0034 + [0, .0165, 0]; R.append((*B.tubo(w[:-1], .0009, 5), B.VIVO))
+            if tipo == "babucha": R.append(suela(q, N, [(-.0010, .0120), (-.0012, .0172), (-.0030, .0188), (-.0070, .0180)], B.PIEL))
+            if not fino and tipo != "tenis": w = np.vstack([q, q[:1]]) + np.vstack([N, N[:1]]) * .0006 + [0, t0 + .0094, 0]; R.append(pespunte(w, np.tile([0, 1.0, 0], (len(w), 1)), r=.0008, largo=.0030, hueco=.0016))
             R.append((*B.tubo(o + no * .0007, .0012 if not fino else .0017, 6), B.VIVO))
             if tipo == "balerina": c = h.arriba([v + .060], [ce], .002)[0]; R += [(*x, B.VIVO) for x in B.mono(c, np.array([h.e[0] * .45, 1.0, h.e[1] * .45]), .024, cae=.016, lado=[h.e[1], 0, -h.e[0]], chico=.50)]
+            def panel(f, sube=.0009, slot=B.VIVO):                                                            # una pieza de piel encima del corte, recortada donde f es positiva, con su pespunte
+                P, T, N_ = h.fina; a, b = corta(P + N_ * (sube + .0003), T, f(h.s(P), h.lado(P) - ce, P[:, 1])); a, b = limpia(a, b, .0005); return [(*menos(a, b, 520, .0012), slot)] if len(b) else []
+            alto_ = lambda x: x[np.isfinite(x[:, 1])]; cose_ = lambda x, **k: pespunte(alto_(x), np.tile([0, 1.0, 0], (len(alto_(x)), 1)), **{**dict(r=.0007, largo=.0024, hueco=.0014), **k}); l_ = np.linspace(-.045, .045, 40)
+            if tipo == "punta": R += panel(lambda s, l, y: s - .865 + 5 * l ** 2, .0005); c = h.arriba([v + .050], [ce], .0022)[0]; R += [(*x, B.METAL) for x in B.hebilla(c, np.array([h.e[0] * .35, 1.0, h.e[1] * .35]), [h.e[1], 0, -h.e[0]], .026, .012, .0016, aguja=False)]
+            if tipo == "pulsera":
+                C, e, nn = correa(h, lambda u: (.500 + .012 * u, ce * .5 + .046 * u), .0052, sale=.0014, grueso=.0022); R += C; m = int(len(e) * .74); R += [(*x, B.METAL) for x in B.hebilla(e[m] + nn[m] * .0016, nn[m], e[m + 1] - e[m - 1], .013, .016, .0013)]
+            if tipo == "babucha": R += panel(lambda s, l, y: .030 - abs(s - v - .115 + 3.2 * l ** 2), .0007); R.append(cose_(h.arriba(v + .135 - 3.2 * l_ ** 2, ce + l_, .0010)))
+            if tipo == "bota":                                                                                 # los resortes de los lados y la jaladera de atrás
+                R += panel(lambda s, l, y: np.minimum(.060 + .35 * (y - .10) - abs(s - .345), y - .064), .0005); k = np.argmin(h.s(o)); a = o[k]; u_ = np.linspace(0, np.pi, 12); d_ = np.array([-h.e[0], 0, -h.e[1]]); R.append((*B.tubo(a + np.outer(np.sin(u_) * .016, [0, 1.0, 0]) + np.outer(.0015 + .004 * np.sin(u_), d_) + np.outer(np.cos(u_) * .006, [h.e[1], 0, -h.e[0]]) + [0, -.004, 0], .0022, 6, False), B.VIVO))
+                R += [linea(h, .800 - 6 * l_ ** 2, ce + l_, .0008, B.TELA, .0004)]
+            if tipo == "monje":                                                                                # dos correas con hebilla sobre el empeine
+                R += [linea(h, .800 - 6 * l_ ** 2, ce + l_, .0009, B.VIVO, .0004), cose_(h.arriba(.788 - 6 * l_ ** 2, ce + l_, .0005))]
+                for s0 in (.525, .605): C, e, nn = correa(h, lambda u, s0=s0: (s0 + .020 * u, ce * .6 + .046 * u), .0088, sale=.0015, grueso=.0024); R += C; m = int(len(e) * .66); R += [(*x, B.METAL) for x in B.hebilla(e[m] + nn[m] * .0018, nn[m], e[m + 1] - e[m - 1], .018, .023, .0016)]
+            if tipo == "tenis":                                                                                # puntera, talonera, una franja al sesgo y agujetas planas
+                R += panel(lambda s, l, y: np.minimum(s - .835 + 3.0 * l ** 2, .060 - y), .0008, B.TELA) + panel(lambda s, l, y: np.minimum(.135 - s, .064 - y)) + panel(lambda s, l, y: np.minimum(.026 - abs(s - .40 - (y - .045) * 2.2), np.minimum(.060 - y, abs(l) - .012)))
+                R.append(cose_(h.arriba(.828 - 3.0 * l_ ** 2, ce + l_, .0010)))
+                for i in range(6):
+                    u = .500 + .036 * i; w = .0135 + .0014 * i; g = np.linspace(-1, 1, 11); x = h.arriba(u + .006 * g * (-1) ** i, ce * .6 + w * g, .0014); x[:, 1] += .0022 * (1 - g ** 2); R.append((*B.tubo(x, .0021, 6, False), B.FORRO))
+                    for b in (-1, 1): y = h.arriba([u], [ce * .6 + (w + .001) * b], .0010)[0]; R.append((*B.boton(y, np.array([h.e[1] * b * .5, 1, -h.e[0] * b * .5]), .0030, .0012, 10), B.METAL))
+                for b in (-1, 1): g = np.linspace(0, 1, 14); R.append(linea(h, .485 + .215 * g, ce * .6 + b * (.021 + .006 * g), .0008, B.TELA, .0004))
+                y = h.arriba([.505], [ce * .6], .004)[0]; R += [(*x, B.FORRO) for x in B.mono(y, np.array([h.e[0] * .55, 1, h.e[1] * .55]), .036, cae=.034, lado=[h.e[1], 0, -h.e[0]], chico=.34)]
             if tipo == "mocasin":                                                                              # el plastrón con su costura gruesa y el antifaz
                 a = np.linspace(0, np.pi, 40); R.append(linea(h, v + .045 + (.235) * np.sin(a) ** .55, ce + .0300 * np.cos(a) * (1 - .10 * np.sin(a)), .0017, B.TELA, .0006)); ss = v + .056 + .232 * np.sin(a) ** .55; x = h.arriba(ss, ce + .0330 * np.cos(a), .0005); x = x[np.isfinite(x[:, 1])]; R.append(pespunte(x, np.tile([0, 1.0, 0], (len(x), 1)), r=.0009, largo=.0032, hueco=.0026))
                 C, e, nn = correa(h, lambda u: (v + .062 - .018 * u * u, ce * .8 + .046 * u), .0125, sale=.0016, grueso=.0024); R += C; m = len(e) // 2; R += [(*x, B.METAL) for x in B.hebilla(e[m] + nn[m] * .0022, nn[m], e[m + 1] - e[m - 1], .030, .013, .0017, aguja=False)]
