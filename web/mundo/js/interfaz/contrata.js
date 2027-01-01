@@ -43,7 +43,7 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
   }
   /** La comida y la bebida llegan a la mesa que tengas junto. Si no hay, se guardan y te las llevan en cuanto te acerques a una. */
   function sirve(id) { const q = id.slice(2), c = mundo.capas; if (mundo.jugador.libre) return false; if (id[0] === 'b') return !!c.bebidas?.pide?.(null, q); const s = c.platillos?.cercano?.(); return !!s && c.platillos.pide(s, q); }
-  function entrega(a) { if (sirve(a.id)) return true; porServir.push([a.id, Date.now()]); guarda(); return false; }
+  function entrega(a) { const L = mundo.capas.llamadas; if (L?.mesero && L.trae(a.id)) return 'aqui'; if (sirve(a.id)) return 'mesa'; if (L?.trae(a.id)) return 'aqui'; porServir.push([a.id, Date.now()]); guarda(); return ''; }
 
   // ── El proceso ──
   /** El pago. Hoy el total siempre es cero y pasa de largo; cuando haya cobro, aquí se abre la ventana segura del banco. */
@@ -91,7 +91,7 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
   const IR = { hospedaje: 'Ir ahí', viajes: 'Ir al yate', experiencias: 'Empezar', spa: 'Ir a mi cabina', avatares: 'Verme así' };
   function recibo(a, c) {
     donde = 'recibo'; caja.textContent = ''; titulo.textContent = 'Listo'; const d = el('div', 'pr-ficha pr-recibo'), t = el('div', 'pr-datos'), l = el('dl', 'pr-cuentas'), f = el('div', 'pr-fila'), comida = a.cat === 'alimentos', vino = comida && entrega(a);
-    t.append(el('p', 'pr-bien', a.nombre), el('p', 'pr-texto', comida ? (vino ? 'Ya te lo están preparando. En un momento llega a tu mesa.' : 'Te lo guardamos. Acércate a cualquier mesa o barra de la isla y te lo llevan.') : a.unico ? 'Ya es tuyo. Póntelo cuando quieras.' : c.hasta ? cierra(`Es tuyo hasta el ${cuando(c.hasta)}`) : 'Cuando quieras, te llevamos.'));
+    t.append(el('p', 'pr-bien', a.nombre), el('p', 'pr-texto', comida ? (vino === 'aqui' ? 'Ya te lo están preparando. Te lo llevan hasta donde estás.' : vino ? 'Ya te lo están preparando. En un momento llega a tu mesa.' : 'Te lo guardamos. Acércate a cualquier mesa o barra de la isla y te lo llevan.') : a.unico ? 'Ya es tuyo. Póntelo cuando quieras.' : c.hasta ? cierra(`Es tuyo hasta el ${cuando(c.hasta)}`) : 'Cuando quieras, te llevamos.'));
     renglon(l, 'Día', fecha(c.cuando)); renglon(l, 'Hora', hora(c.cuando)); renglon(l, 'Precio', c.lista ? pesos(c.lista) + ' MXN' : 'Siempre gratis'); if (c.descuento) renglon(l, `Descuento de ${C.descuento.texto.toLowerCase()}`, '−' + pesos(c.descuento), 'menos'); renglon(l, 'Pagaste', pesos(c.pagado), 'total'); renglon(l, 'Folio', c.folio || 'Se apunta al volver la conexión', 'chico'); t.append(l);
     if (!comida) f.append(bot(IR[a.cat], () => lleva(a), 'oro')); else if (!vino) f.append(bot('Ir al restaurante', () => { mundo.hoja(null); mundo.viaja(LUGARES.find(y => y.id === 'restaurante').punto()); }, 'oro')); f.append(bot('Seguir en la isla', () => mundo.hoja(null), comida && vino ? 'oro' : ''), bot('Ver mi facturación', () => mundo.ajustes.abre('facturacion')), bot('Contratar algo más', catalogoDe)); t.append(f);
     d.append(foto(a, true), t); caja.append(d); hoja.scrollTop = 0; f.firstChild.focus({ preventScroll: true });
@@ -107,6 +107,8 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
     alterna() { api.abierta ? mundo.hoja(null) : api.abre(); },
     /** En cuanto llega la lista: f(¿hoy todo es gratis?). */
     alListo(f) { abre1.then(c => { if (c) f(c.descuento.por === 100); }); },
+    /** Algo ya contratado que no se pudo entregar (te moviste, no cabía): se guarda y llega a la primera mesa a la que te acerques. */
+    guarda(id) { if (id === 'b_copa_agua_servida') return; porServir.push([id, Date.now()]); guarda(); },
     de: id => C?.de.get(id), precio: a => precio(a, C), cuando,
     /** El precio, para ponerlo en los letreros del mundo. Se arma una vez por cosa. */
     letrero(id) { if (!C) return ''; let t = letras.get(id); if (t === undefined) { const a = C.de.get(id), hoy = a && hoyCuesta(a, C); letras.set(id, t = !a ? '' : !a.mxn ? ' · gratis' : hoy ? ` · ${pesos(hoy)}` : ` · ${pesos(a.mxn)}, hoy gratis`); } return t; },

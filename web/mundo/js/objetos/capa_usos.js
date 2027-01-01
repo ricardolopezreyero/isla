@@ -163,7 +163,7 @@ export async function monta(mundo) {
     if (que === 'quieto') return true;
     if (que !== 'mueve') { c.uso ^= 1; c.meta = c.uso; c.t0 = c.uso ? f.espera || 0 : 0; suenaBucle(c); }
     const son = f.suena?.[que === 'mueve' ? 0 : c.uso ? 0 : 1]; if (son) U.toca(son, c.pos, 0.7, 1, o.retraso || 0);
-    if (f.dice) c.dira = o.dice || 0.9;
+    if (f.llama && capas.llamadas?.deMueble(f.llama)) c.dira = 0; else if (f.dice) c.dira = o.dice || 0.9;      // el timbre, la campanilla y el teléfono sí traen a alguien
     memoria.guarda(c); o.empieza?.(c); if (c.grupo) puestas.add(c);
     if (!vivas.includes(c)) vivas.push(c);
     return true;

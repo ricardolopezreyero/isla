@@ -468,13 +468,13 @@ export async function monta(mundo) {
           if (dx > 5.5 || dx < -5.5 || dz > 5.5 || dz < -5.5 || Math.abs(o.pos.y - yo.y) > 2.4) continue;
           const d = Math.hypot(dx, dz), frente = d < 0.6 ? 1 : (dx * fx + dz * fz) / d;
           if (d < 4.6 && frente > 0.2 && !o.mira && (o.persona.sociable ?? 0.6) > 0.35) { o.mira = true; mirando.add(o); gente.vida.notado(o); }      // voltea a ver a quien pasa
-          if (o.anfitrion && !o.saludo && !abierta && d < 5.2 && frente > 0.1 && (document.querySelector('.ayuda')?.classList.contains('oculto') ?? true)) saludoAlPaso(o, t);   // recibe a quien acaba de llegar
+          if (o.anfitrion && !o.mandado && !o.saludo && !abierta && d < 5.2 && frente > 0.1 && (document.querySelector('.ayuda')?.classList.contains('oculto') ?? true)) saludoAlPaso(o, t);   // recibe a quien acaba de llegar
           if (d > RADIO || frente < 0.15) continue;
           const nota = d * (1.7 - frente);
           if (nota < nm) { nm = nota; mejor = o; }
           if (!abierta && !propuesta && t > tPropuesta && d < 3.1 && frente > 0.55 && (o.modo === 'camina' || o.modo === 'pie' || o.modo === 'sentado') && !o.staff && !o.con && o.persona.rol !== 'equipo' && (o.persona.sociable ?? 0.6) > 0.66) { tPropuesta = t + 210; if (propon(o)) continue; }
           // quien es sociable saluda al pasar (uno a la vez, sin abrumar)
-          if (!abierta && !propuesta && d < 3 && frente > 0.6 && t - ultimoSaludo > 9 && !(t - (o.saludo ?? -999) < 120) && ((o.persona.sociable ?? 0.6) > 0.62 || o.persona.rol === 'equipo') && (o.persona.alegria ?? 0.7) > 0.5) saludoAlPaso(o, t);
+          if (!abierta && !propuesta && !o.mandado && d < 3 && frente > 0.6 && t - ultimoSaludo > 9 && !(t - (o.saludo ?? -999) < 120) && ((o.persona.sociable ?? 0.6) > 0.62 || o.persona.rol === 'equipo') && (o.persona.alegria ?? 0.7) > 0.5) saludoAlPaso(o, t);
         }
         cerca = abierta ? null : mejor;
         if (cerca) hablar.pos.copy(cerca.pos); else hablar.pos.copy(fuera);

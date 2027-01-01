@@ -61,6 +61,7 @@ corre "Cada techo y cada máquina, completos y conectados" node herramientas/pru
 corre "Los frutales: 594 árboles, 33 frutas, y vuelven a salir" node herramientas/pruebas/frutales.cjs baja
 corre "Los objetos: finos de cerca, normales de lejos" node herramientas/pruebas/finos.cjs alta
 corre "Llaves, apagadores y servicio" node herramientas/pruebas/agua_y_luz.cjs
+corre "Se llama a alguien del servicio: llega, atiende y regresa" node herramientas/pruebas/llama.cjs
 corre "El equipo de buceo funciona" node herramientas/pruebas/buceo.cjs baja
 corre "Los números de la portada están al día" node herramientas/censo.cjs revisa
 corre "Mariposas, aves y búhos" node herramientas/pruebas/fauna.cjs baja

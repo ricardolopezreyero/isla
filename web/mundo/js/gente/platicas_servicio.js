@@ -1,6 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Pláticas de quienes trabajan en la isla: con los huéspedes (servicio) y entre ellos (equipo); y unas cuantas de pareja y de amigos.
 // Se escriben igual que en platicas.js. En «servicio», A es quien trabaja aquí y B el huésped.
+// «limpieza» y «actividades» son servicio de esos oficios: a quien trae toallas no le toca preguntar qué quieren de comer.
 // Se revisan con:  node herramientas/pruebas/platicas.mjs
 export const GUION_SERVICIO = `
 # servicio mesa
@@ -269,4 +270,94 @@ A [tu] Ya perdiste.
 A [brinda_todos] Por los que estamos.
 B [brinda] Y por los que ya vienen en camino.
 C [brinda] ¡Y por el postre!
+
+# limpieza
+A [pase_usted] Le traje toallas limpias.
+B [se_enternece] ¿Recién salidas? Están tibias.
+A [asiente] Del sol, no de la máquina.
+
+# limpieza
+A [reverencia] ¿Le arreglo el cuarto ahorita o más tarde?
+B [idea] Más tarde, que mi {B:marido/esposa} sigue en la cama.
+A [pulgar_arriba] Ni ruido hago.
+
+# limpieza
+B [mano_pecho] Perdón por la arena en el piso.
+A [rie] Si no hay arena, no fueron a la playa.
+B [asiente] Entonces fuimos muchísimo.
+
+# limpieza
+B [ven_aca] ¿Cómo hacen el cisne con la toalla?
+A [te_cuento] Dos vueltas, un doblez y mucha paciencia.
+B [asi_de_grande] El mío parecía pato.
+
+# limpieza
+A [pase_usted] Le dejé otra almohada, por si acaso.
+B [mano_corazon] ¿Cómo supo?
+A [poquito] Uno se fija.
+
+# limpieza manana
+A [saluda] Buenos días. ¿Durmió bien?
+B [asiente] Como piedra. Esa cama es un peligro.
+A [rie] Aquí nadie llega temprano al desayuno.
+
+# limpieza noche
+A [reverencia] ¿Le dejo una cobija? Refresca en la madrugada.
+B [mano_corazon] Por favor. Y gracias.
+A [asiente] En la silla se la dejo, a la mano.
+
+# limpieza dia
+B [no_me_digas] ¿Ya quedó todo? ¡Si salí diez minutos!
+A [se_frota_manos] Somos dos y nos gusta el trabajo.
+B [aplaude] Se nota.
+
+# limpieza
+B [senala_atras] Dejé un libro abierto en la mesa.
+A [asiente] Ahí sigue, en la misma página.
+B [mano_corazon] Eso sí es cuidado.
+
+# actividades
+A [saluda] ¿Ya saben qué van a hacer hoy?
+B [no_se] Nada. ¿Está mal?
+A [rie] Es la actividad más pedida.
+
+# actividades
+A [senala_alla] Por allá se ven tortugas, si uno va despacio.
+B [sorpresa] ¿De verdad?
+A [susurra] La clave es el «despacio».
+
+# actividades
+B [mano_pecho] Yo nunca he hecho esto.
+A [pulgar_arriba] Mejor. Así no traes mañas.
+B [respira_hondo] Va. ¿Por dónde empezamos?
+
+# actividades
+A [enumera] Hay caminata, hay mar y hay hamaca.
+B [idea] ¿Se pueden las tres?
+A [asiente] En ese orden, sí.
+
+# actividades
+B [palmas_arriba] ¿Y si me canso a la mitad?
+A [asiente] Nos sentamos, vemos el mar y decimos que ése era el plan.
+B [rie] Me apunto.
+
+# actividades manana
+A [ven_aca] A esta hora el agua está como un espejo.
+B [bosteza] Dame un café y voy.
+A [pulgar_arriba] Aquí te espero.
+
+# actividades tarde
+A [senala_alla] En un rato se pone el sol. El mejor lugar es ése.
+B [asiente] ¿Ahí, donde no hay nadie?
+A [susurra] Por eso.
+
+# actividades noche
+A [mira_arriba] Mañana salimos temprano. ¿Los apunto?
+B [mas_o_menos] ¿Qué tan temprano?
+A [poquito] Con las aves.
+
+# actividades
+B [mano_pecho] Traigo a mi {B:mamá/papá}, que camina despacito.
+A [asiente] Entonces hacemos la ruta corta, que es la más bonita.
+B [se_enternece] Gracias por pensarlo.
 `;
