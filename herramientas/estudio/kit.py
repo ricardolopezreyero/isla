@@ -2351,7 +2351,7 @@ def piano(P, x, y, z, rz=0.0):
     P.mueve_desde(m, (x, y, z), rz)
 
 
-def butaca(P, x, y, z, rz=0.0, tela="terciopelo", cobija=False):
+def butaca(P, x, y, z, rz=0.0, tela="terciopelo_azul", cobija=False):
     """Butaca reclinable de cine privado con brazos anchos y descansapiés extendido; mira hacia +Y."""
     m = P.inicio()
     sombra(P, -0.44, 0.44, -0.45, 0.45)

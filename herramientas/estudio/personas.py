@@ -300,9 +300,32 @@ def embarca(gente):
                 p["avatar"].update(camisa=ZONA_COLOR["yates"], abajo=PANTALON["yates"], vivo=VIVO["yates"])
 
 
+# Quienes atienden en Casa Marea, la tienda de ropa. Tampoco es gente nueva: vinieron de visita y se quedaron a trabajar. Conservan nombre, cara y carácter;
+# cambian su oficio, su uniforme y su historia. Son tantos como anclas «vendedor» tiene el edificio (tienda_moda.py), y van siempre los mismos.
+TIENDA = [
+    dict(m="asesor de imagen", f="asesora de imagen", n=19, hace="ayuda a escoger ropa en Casa Marea, la tienda de la isla", sabe="Con verte entrar ya sabe tu talla, y casi nunca falla",
+         dato="Pruébate las dos y nos vemos en el espejo: ahí se decide"),
+    dict(m="sastre de la tienda", f="modista de la tienda", n=5, hace="ajusta vestidos y trajes en Casa Marea mientras uno espera", sabe="Sube una bastilla en lo que te tomas un café",
+         dato="Si te queda largo, lo ajusto ahora mismo; no tardo nada"),
+    dict(m="zapatero de la tienda", f="zapatera de la tienda", n=4, hace="atiende el salón de zapatos de Casa Marea, a la orilla del agua", sabe="Dice que unos zapatos cómodos cambian la cara de la gente",
+         dato="Camínalos por la pasarela antes de decidir; para eso está"),
+]
+
+
+def atienden(gente):
+    """Pasa de visitantes a la tienda a quienes dice TIENDA, con su propio sorteo: nadie más cambia. Mitad mujeres y mitad hombres."""
+    az = random.Random("Casa Marea"); por = {s: [p for p in gente if p["rol"] == "visitante" and p["sexo"] == s and 23 <= p["edad"] <= 52 and p["sociable"] >= .55 and p["alegria"] >= .6] for s in "fm"}
+    for k, q in enumerate([q for q in TIENDA for _ in range(q["n"])]):
+        s = "fm"[k % 2]; p = por[s].pop(az.randrange(len(por[s]))); f = s == "f"; anios = az.randint(1, 6); a = f"{anios} año{'s' if anios > 1 else ''}"; extra = az.choice(EXTRAS)
+        for c in ("noche", "noches", "viaje1"): p.pop(c, None)
+        p.update(rol="equipo", oficio=q["f"] if f else q["m"], zona="moda", trabajo=q["hace"], anecdota=q["sabe"], dato=q["dato"], viaje=f"Vino de vacaciones hace {a} y se quedó a trabajar en la tienda", anios=anios,
+                 sueno=extra[0].format(ciudad=p["ciudad"]), sueno1=extra[1].format(ciudad=p["ciudad"]), compania="vive y trabaja en la isla")
+        p["avatar"].update(camisa=ZONA_COLOR["moda"], abajo=PANTALON["moda"], vivo=VIVO["moda"], uniforme=True)
+
+
 # Uniforme «Isla La Encantada»: tono principal de la prenda por área y un vivo (ribetes y bordado)
 ZONA_COLOR = {"villas": "#efe7d6", "pisos": "#dfe3e0", "mantenimiento": "#8a8f86", "recepcion": "#e6dcc8", "comedor": "#f3f0e8", "cocina": "#f7f5f0", "bar": "#26262b", "spa": "#9fb59b", "playa": "#a9c6de", "nautico": "#2b3a55", "jardin": "#7d9471", "salud": "#dfe9ee", "seguridad": "#3a3f47",
-              "yates": "#fbfaf6"}      # a bordo: blanco y pantalón azul noche, con vivo dorado
+              "yates": "#fbfaf6", "moda": "#1d1c21"}      # a bordo: blanco y pantalón azul noche, con vivo dorado
 
 # ── Carácter: (él, ella, peso, alegría, entusiasmo, sociable, humor, formal) ──────────────────
 CARACTERES = [
@@ -383,9 +406,9 @@ CONJUNTOS = [(a, b) for a in PALETA for b in ABAJO if abs(_claro(a) - _claro(b))
 random.Random(17).shuffle(CONJUNTOS)
 assert not [c for c in PALETA + ABAJO if _de_piel(c)], "hay ropa de color piel"
 VIVO = {"villas": "#a8834a", "pisos": "#7d8a8c", "mantenimiento": "#3a3f47", "recepcion": "#a8834a", "comedor": "#26262b", "cocina": "#8a8f86", "bar": "#a8834a", "spa": "#f3f0e8",
-        "playa": "#f3f0e8", "nautico": "#f3f0e8", "jardin": "#e6dcc8", "salud": "#5fb6b0", "seguridad": "#a8834a", "yates": "#c9a45c"}
+        "playa": "#f3f0e8", "nautico": "#f3f0e8", "jardin": "#e6dcc8", "salud": "#5fb6b0", "seguridad": "#a8834a", "yates": "#c9a45c", "moda": "#c9a45c"}
 PANTALON = {"villas": "#26262b", "pisos": "#3a3f47", "mantenimiento": "#3a3f47", "recepcion": "#2b3a55", "comedor": "#26262b", "cocina": "#26262b", "bar": "#26262b", "spa": "#4a5a4c",
-            "playa": "#2f5f6c", "nautico": "#f3f0e8", "jardin": "#5b5a45", "salud": "#2b3a55", "seguridad": "#26262b", "yates": "#1c2c4a"}
+            "playa": "#2f5f6c", "nautico": "#f3f0e8", "jardin": "#5b5a45", "salud": "#2b3a55", "seguridad": "#26262b", "yates": "#1c2c4a", "moda": "#1d1c21"}
 
 
 def elige(lista, pesos=None):
@@ -498,7 +521,7 @@ def main():
     for p in gente:
         if p.get("villa"): por_villa[p["villa"]] = por_villa.get(p["villa"], 0) + 1
     assert len(por_villa) == VILLAS and set(por_villa.values()) == {3}, "cada villa lleva 3 personas del equipo"
-    embarca(gente)
+    embarca(gente); atienden(gente)
     assert len(gente) == TOTAL == len({(p["nombre"], p["apellidos"]) for p in gente})
     datos = {"nota": "Generado por herramientas/estudio/personas.py — no editar a mano.", "total": len(gente),
              "paleta": PALETA, "personas": gente}

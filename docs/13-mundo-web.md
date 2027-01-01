@@ -29,7 +29,7 @@ los catálogos de este repo se pueden llevar allá sin rehacerlos. Lo de Unreal 
 - **Arquitectura:** 20 alas de hotel (800 habitaciones), lobby, alberca principal, club de playa, 3 tiendas,
   suite modelo, spa con 8 cabinas, restaurante La Encantada en terrazas, 80 villas (3 variantes),
   **Villa Horizonte**, seis casas del árbol, club náutico, marina con yates, pista con jets, casas de staff y mirador del cráter.
-- **Vida:** 1,450 habitantes con nombre e historia (870 visitantes y 580 del equipo) con los que se puede platicar
+- **Vida:** 1,450 habitantes con nombre e historia (842 visitantes y 608 del equipo) con los que se puede platicar
   ([14](14-habitantes-y-charla.md)); 150 especies de mariposas repartidas en ocho secciones, 4 colibríes, 16 aves
   (a las 15:33 vuelan todas a la vez), 3 especies de búhos que ululan de noche y luciérnagas.
 - **Naturaleza:** ≈ 95,000 plantas de 78 especies con viento, cada una donde le toca: selva con ceibas, matapalos y bejucos, manglar con
