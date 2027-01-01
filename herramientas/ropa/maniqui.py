@@ -22,7 +22,7 @@ _RLR = "Ricardo López Reyero"
 def siempre_con_tela(M, q):
     """Positivo donde toda prenda de la tienda cubre (con margen): ahí no se hace piel."""
     h, H = M.c.h, M.c.H; x, y, z = abs(q[:, 0]), q[:, 1], q[:, 2]; u = np.clip((x - 0.022) / 0.145, 0, 1); f = suave(-0.05, 0.05, z - H["muslo_i"][2])
-    abajo = np.minimum(y - (h["entrepierna"] - 0.03 + 0.17 * (u ** 1.0 * f + u ** 1.7 * (1 - f))), h["cadera"] - (0.045 if M.sexo == "f" else 0.02) - y); abajo = np.minimum(abajo, 0.125 - x)
+    abajo = np.minimum(y - (h["entrepierna"] - 0.010 + 0.175 * (u ** 1.0 * f + u ** 1.7 * (1 - f))), h["cadera"] - (0.045 if M.sexo == "f" else 0.02) - y); abajo = np.minimum(abajo, 0.125 - x)
     if M.sexo == "m": return np.minimum(y - (h["entrepierna"] - 0.05), h["cadera"] - 0.03 - y)
     yb = h["axila"] - 0.072; arriba = np.minimum(1 - np.hypot((x - 0.066) / 0.047, (y - yb) / 0.040), 1) * 0.03; arriba = np.minimum(arriba, z - 0.02); return np.maximum(abajo, arriba)
 
@@ -73,7 +73,7 @@ def hace(s):
     f, ft = pies(M); mallas = {}
     for nom, k, kf in (("alta", 9000, 6000), ("baja", 2000, 1100)):
         q, qt = menos(p, t, k, 0.0012 if nom == 'alta' else 0.004); g, gt = menos(f, ft, kf, 0.003); nn = np.vstack([normales(p, t)[cKDTree(p).query(q)[1]], normales(f, ft)[cKDTree(f).query(g)[1]]]); P = np.vstack([q, g]); T = np.vstack([qt, gt + len(q)])
-        pat = B.Patron(M, dict(manga=1, pierna=1, tiro=0.0), P); z = pat.piezas(P); u = np.c_[pat.medidas(P, z)]; J, w = cuatro(c.pesos(P)); ao = sombra(P, nn, [(P, T)])
+        pat = B.Patron(M, dict(manga=1, pierna=1, tiro=0.0), P); z = pat.piezas(P); u = np.c_[pat.medidas(P, z)]; J, w = cuatro(c.pesos(P)); ao = sombra(P, nn, [(P, T)]); ao = ao + (1 - ao) * suave(-0.10, -0.02, c.manga(P)[0] - c.borde_brazo(P)) * M.es_manga(P)
         # rojo: qué tanto sigue el tono del cuello (0 pegado a él, 1 ya es piel del cuerpo); verde y azul, el tono: rodillas, talones y dedos, un poco más rojos; plantas, más claras
         ro = np.exp(-(((P[:, 1] - h["rodilla"] - 0.01) / 0.035) ** 2)) * (P[:, 2] > c.H["pierna_i"][2]); ta = suave(0.06, 0.01, P[:, 1]); to = np.stack([1 + 0 * ro, 1 - 0.07 * ro - 0.06 * ta, 1 - 0.08 * ro - 0.06 * ta], 1)
         mallas[nom] = dict(p=P, t=T, n=nn, uv=u / 1.6, um=u, c=np.c_[(1 - suave(0.11, 0.0, c.borde_cara(P) - P[:, 1]) * suave(0.20, 0.13, abs(P[:, 0]))) * 255, np.clip(to[:, 1:], 0, 1) * 255, np.clip(0.35 + 0.65 * ao, 0, 1) * 255].astype(np.uint8), J=J, w=w)
@@ -97,9 +97,10 @@ def tapa(M, cu, telas, D):
     L = []; P, T, k, b = [], [], 0, []
     for c in telas: q, t = menos(c["p"], c["t"], 9000, 0.002); P.append(q); T.append(t + k); k += len(q); b.append(c["p"][np.unique(orilla(c["t"]))])
     arb = BVHTree.FromPolygons(np.vstack(P).tolist(), np.vstack(T).tolist()); kb = cKDTree(np.vstack(b))
+    o, h = (0.006, 0.008) if all(c.get("r", {}).get("pegada") for c in telas) else (0.012, 0.014)      # bajo lo que va pegado, la piel se acaba casi en la orilla: así no se asoma al caminar
     for i in (0, 3):
         p, n = cu[i], cu[i + 2]; d = kb.query(p)[0]; s = np.zeros(len(p), bool)
-        for v in np.flatnonzero(d > 0.012): r = arb.ray_cast(Vector(p[v] - n[v] * 0.003), Vector(n[v]), 0.35)[3]; s[v] = r is not None and d[v] > 0.014 + 1.1 * max(0, r - 0.006)
+        for v in np.flatnonzero(d > o): r = arb.ray_cast(Vector(p[v] - n[v] * 0.003), Vector(n[v]), 0.35)[3]; s[v] = r is not None and d[v] > h + 1.1 * max(0, r - 0.006)
         fa = [c["r"] for c in telas if c.get("r", {}).get("falda")]
         if fa: a, b_ = max(r["bajo"] for r in fa) + 0.06, max(min(r.get("arriba") or 9, M.c.h["cintura"]) for r in fa); s |= (p[:, 1] > a) & (p[:, 1] < b_ - 0.03) & (d > 0.045) & ~M.es_manga(p)      # bajo la falda la pierna no se dibuja, salvo cerca de la bastilla: al caminar no la atraviesa
         L.append(base64.b64encode(np.packbits(s, bitorder="little").tobytes()).decode())

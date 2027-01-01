@@ -47,7 +47,7 @@ def derecha(p, t, g, kd, veces=12):
 
 def capa(M, r, azar):
     """Una tela de la prenda, fina y ya arrugada. Devuelve (p, t, patrón)."""
-    F = campo(M, r); p, t = M.superficie(F); p = alisa(p, t, r.get("alisa", 6)); p, t = corta_todo(M, r, p, t); p = alisa(p, t, 3); P = B.Patron(M, r, p); k = P.piezas(p); u, v = P.medidas(p, k); L = B.pliegues(P, r, azar)
+    F = campo(M, r); p, t = M.superficie(F); p = alisa(p, t, r.get("alisa", 6)); p, t = corta_todo(M, r, p, t); p = alisa(p, t, 3); p = infla(M, r, p); P = B.Patron(M, r, p); k = P.piezas(p); u, v = P.medidas(p, k); L = B.pliegues(P, r, azar)
     for q in r.get("mas_pliegues", ()): L.append((q[0], q[1], q[2], np.radians(q[3]), *q[4:]))
     d = B.arruga(k, u, v, L, M.c.h); b = p[np.unique(orilla(t))]; db = cKDTree(b).query(p)[0] if len(b) else np.full(len(p), 1.0); d *= 0.35 + 0.65 * suave(0.0, 0.03, db); p = p + normales(p, t) * d[:, None]; p = alisa(p, t, 1)
     A = vecinos(len(p), t)
@@ -57,6 +57,12 @@ def capa(M, r, azar):
         p = p + normales(p, t) * (f * 1.25)[:, None]
     p = alisa(p, t, 4 if r.get("pegada") else 1)
     return *sin_dobleces(p, t), P
+
+
+def infla(M, r, p):
+    """Las faldas de baile son más anchas que la rejilla del cuerpo: se cortan angostas y aquí se abren. `infla`: [(metros abajo de la cadera, cuánto más)…]"""
+    if not r.get("infla"): return p
+    b = np.maximum(0, M.c.h["cadera"] - p[:, 1]); z = M.c.torso.centro(M.c.h["cadera"])[1]; d = np.c_[p[:, 0], p[:, 2] - z]; l = np.linalg.norm(d, axis=1) + 1e-9; k = np.interp(b, *zip(*r["infla"])) / l; q = p.copy(); q[:, 0] += d[:, 0] * k; q[:, 2] += d[:, 1] * k; return q
 
 
 def sin_dobleces(p, t, veces=6):
@@ -79,7 +85,8 @@ def doblez(p, t, n, hondo=0.010, grueso=0.0022):
     ve = {}
     for a, b in e: ve.setdefault(ix[int(a)], []).append(ix[int(b)]); ve.setdefault(ix[int(b)], []).append(ix[int(a)])
     for _ in range(4): d = d + np.array([d[ve[i]].mean(0) for i in range(len(v))]); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9      # dobla parejo a todo lo largo
-    q = np.vstack([p[v], p[v] - n[v] * grueso + d * 0.0006, p[v] - n[v] * grueso + d * hondo]); m = len(v); T = []
+    b = p[v] - n[v] * grueso + d * hondo; k = cKDTree(p).query(b)[1]; b = b - n[k] * np.maximum(0, ((b - p[k]) * n[k]).sum(1) + grueso * 0.7)[:, None]                       # en una punta (un escote en V) el doblez no se asoma por el frente
+    q = np.vstack([p[v], p[v] - n[v] * grueso + d * 0.0006, b]); m = len(v); T = []
     for a, b in e:
         a, b = ix[int(a)], ix[int(b)]; T += [[b, a, a + m], [b, a + m, b + m], [b + m, a + m, a + 2 * m], [b + m, a + 2 * m, b + 2 * m]]
     return q, np.array(T), np.tile(v, 3)
@@ -105,7 +112,7 @@ class Atlas:
 
 def hornea(A, piezas):
     """El relieve de la tela fina sobre la ligera: rojo y verde, hacia dónde mira; azul, sombra de costuras (arriba de .5 es el segundo color)."""
-    N = A.lado; im = np.zeros((N, N, 3)); im[..., :2] = 0.5; im[..., 2] = 0.40; H = np.zeros((N, N)); lleno = np.zeros((N, N), bool); G = np.zeros((N, N, 2)); So = np.zeros((N, N)); Sl = np.zeros((N, N), int)
+    N = A.lado; im = np.zeros((N, N, 3)); im[..., :2] = 0.5; im[..., 2] = 0.328; H = np.zeros((N, N)); lleno = np.zeros((N, N), bool); G = np.zeros((N, N, 2)); So = np.zeros((N, N)); Sl = np.zeros((N, N), int); Hi = np.zeros((N, N))
     for cl, pz in piezas.items():
         p, t, n, uv, um = pz["p"], pz["t"], pz["n"], pz["uv"] * N, pz["um"]; X, I, W = [], [], []
         for i, tri in enumerate(t):
@@ -116,9 +123,9 @@ def hornea(A, piezas):
         d, j = pz["kd"].query(P, 4, workers=-1); w = 1 / (d + 1e-3); Nf = (pz["nf"][j] * w[..., None]).sum(1); Nf /= np.linalg.norm(Nf, axis=1, keepdims=True) + 1e-9
         e0, e1 = p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]; u0, u1 = um[t[:, 1]] - um[t[:, 0]], um[t[:, 2]] - um[t[:, 0]]; den = u0[:, 0] * u1[:, 1] - u0[:, 1] * u1[:, 0]; den = np.where(abs(den) < 1e-12, 1e-12, den)[:, None]; Tu, Tv = (e0 * u1[:, 1:] - e1 * u0[:, 1:]) / den, (e1 * u0[:, :1] - e0 * u1[:, :1]) / den
         Tu, Tv = Tu[I], Tv[I]; Tu = Tu - Nb * (Tu * Nb).sum(1, keepdims=True); Tv = Tv - Nb * (Tv * Nb).sum(1, keepdims=True); Tu /= np.linalg.norm(Tu, axis=1, keepdims=True) + 1e-9; Tv /= np.linalg.norm(Tv, axis=1, keepdims=True) + 1e-9
-        y, x = X[:, 1], X[:, 0]; G[y, x] = np.c_[(Nf * Tu).sum(1), (Nf * Tv).sum(1)]; db = pz["kb"].query(P)[0] if pz["kb"] is not None else np.full(len(P), 1.0); h, s, q = B.dibuja(pz["trazos"], np.full(len(P), cl[1]), U[:, 0], U[:, 1], db); H[y, x] = h; So[y, x] = s; Sl[y, x] = np.where(q == B.VIVO, 1, 0); lleno[y, x] = True
+        y, x = X[:, 1], X[:, 0]; G[y, x] = np.c_[(Nf * Tu).sum(1), (Nf * Tv).sum(1)]; db = pz["kb"].query(P)[0] if pz["kb"] is not None else np.full(len(P), 1.0); h, s, q, hi = B.dibuja(pz["trazos"], np.full(len(P), cl[1]), U[:, 0], U[:, 1], db, pz["r"].get("fino", 0.0011 * min(1, pz["r"].get("suelta", 0.7))), pz["P"], pz["r"].get("hilo", 1.0)); H[y, x] = h; Hi[y, x] = hi; So[y, x] = s; Sl[y, x] = np.where(q == B.VIVO, 1, 0); lleno[y, x] = True
     j = distance_transform_edt(~lleno, return_distances=False, return_indices=True); cerca = distance_transform_edt(~lleno) < 6; Hf = H[tuple(j)]; gx, gy = np.gradient(Hf, axis=1) * A.esc, np.gradient(Hf, axis=0) * A.esc; G = G[tuple(j)]; G2 = np.stack([median_filter(G[..., k], 7) for k in (0, 1)], -1); G = np.where((abs(G - G2).max(-1) > 0.22)[..., None], G2, G); cav = gaussian_filter(Hf, 2.0) - Hf
-    nx, ny = np.clip(G[..., 0] - gx, -0.95, 0.95), np.clip(G[..., 1] - gy, -0.95, 0.95); z = np.clip(1 - So[tuple(j)] * 0.55 - np.clip(cav / 0.0012, 0, 1) * 0.3, 0, 1); im[..., 0], im[..., 1] = nx * 0.5 + 0.5, ny * 0.5 + 0.5; im[..., 2] = z * 0.40 + 0.6 * Sl[tuple(j)]; im[~cerca] = (0.5, 0.5, 0.40); im[:8] = (0.5, 0.5, 0.40)
+    nx, ny = np.clip(G[..., 0] - gx, -0.95, 0.95), np.clip(G[..., 1] - gy, -0.95, 0.95); z = np.clip(1 - So[tuple(j)] * 0.55 - np.clip(cav / 0.0012, 0, 1) * 0.3, 0, 1); im[..., 0], im[..., 1] = nx * 0.5 + 0.5, ny * 0.5 + 0.5; im[..., 2] = (z * 0.82 + 0.18 * Hi[tuple(j)]) * 0.40 + 0.6 * Sl[tuple(j)]; im[~cerca] = im[:8] = (0.5, 0.5, 0.328)                       # azul: de 0 a .82, sombra; de ahí a 1, el hilo de las puntadas
     return (np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
@@ -142,6 +149,8 @@ def pesos(M, p, r):
         h = M.c.h; yc = h["cadera"]; a = suave(-0.050, 0.050, p[:, 0]); baja = suave(yc + 0.03, yc - 0.17, p[:, 1]) * 0.97; q = suave(yc + 0.05, yc - 0.03, p[:, 1]); ro = 0.72 * suave(h["rodilla"] + 0.05, h["rodilla"] - 0.20, p[:, 1]); V = np.zeros_like(W); V[:, i["pelvis"]] = 1 - baja
         for s, m in (("i", a), ("d", 1 - a)): V[:, i["muslo_" + s]] = baja * m * (1 - ro); V[:, i["pierna_" + s]] = baja * m * ro
         W = W * (1 - q)[:, None] + V * q[:, None]
+    elif r.get("pegada"):                                                                  # entre las piernas la tela es una sola: la mitad se queda con la cadera y la otra se reparte parejo
+        h = M.c.h; q = suave(0.036, 0.006, abs(p[:, 0])) * suave(h["entrepierna"] + 0.075, h["entrepierna"] + 0.010, p[:, 1]) * suave(h["entrepierna"] - 0.07, h["entrepierna"] - 0.03, p[:, 1]); a = suave(-0.055, 0.055, p[:, 0]); V = np.zeros_like(W); V[:, i["pelvis"]] = 0.56; V[:, i["muslo_i"]] = 0.44 * a; V[:, i["muslo_d"]] = 0.44 * (1 - a); W = W * (1 - q)[:, None] + V * q[:, None]
     if not r.get("manga"): W[:, M.c.es_brazo] *= (0.35 + 0.65 * suave(0.014, 0.006, abs(M.c.piel(p))))[:, None]; W /= W.sum(1, keepdims=True)      # lo que va pegado (un tirante) se mueve igual que la piel
     return W
 
@@ -174,7 +183,7 @@ def cose(M, D, lado=1024, tris=6500, tris_lig=1500):
         for i, c in enumerate(telas):
             p, t = menos(c["p"], c["t"], max(minimo, total * area[i] / sum(area)), error); kd = cKDTree(c["p"]); p = derecha(p, t, c["g"], kd); n = c["g"][kd.query(p)[1]]; k = c["P"].piezas(p[t].mean(1)); b = c["p"][orilla(c["t"])]
             b = np.vstack([b[:, 0] * (1 - s) + b[:, 1] * s for s in (0, 0.5)]) if len(b) else b
-            for j in np.unique(k): q, tt, nn, orig = usa(p, t[k == j], n, np.arange(len(p))); um = np.c_[c["P"].medidas(q, np.full(len(q), j))]; pz[(i, int(j))] = dict(p=q, t=tt, n=nn, um=um, kd=kd, nf=c["n"], kb=cKDTree(b) if len(b) else None, trazos=c["r"].get("trazos", []), r=c["r"], entera=(p, t, n))
+            for j in np.unique(k): q, tt, nn, orig = usa(p, t[k == j], n, np.arange(len(p))); um = np.c_[c["P"].medidas(q, np.full(len(q), j))]; pz[(i, int(j))] = dict(p=q, t=tt, n=nn, um=um, kd=kd, nf=c["n"], kb=cKDTree(b) if len(b) else None, trazos=c["r"].get("trazos", []), r=c["r"], P=c["P"], entera=(p, t, n))
         return pz
     alta, baja, col = version(quedan), version(tris_lig), version(520, 90, 0.015); A = Atlas([(c, np.minimum(z["um"].min(0), baja[c]["um"].min(0) if c in baja else 9), np.maximum(z["um"].max(0), baja[c]["um"].max(0) if c in baja else -9)) for c, z in alta.items()], lado)
     for v in (alta, baja, col):
@@ -187,12 +196,14 @@ def cose(M, D, lado=1024, tris=6500, tris_lig=1500):
         for i in {c[0] for c in v} if dobla else ():                                                                                             # el doblez de la orilla, liso
             z = next(z for c, z in v.items() if c[0] == i); p, t, n = z["entera"]; q, tt, o = doblez(p, t, n, z["r"].get("dobla", 0.005 if z["r"].get("pegada") else 0.010), 0.0011 if z["r"].get("pegada") else 0.0022); 
             if len(tt): k = z["r"]; P = telas[i]["P"]; um = np.c_[P.medidas(q, P.piezas(q))]; nn = n[o].copy(); nn[len(o) // 3:] *= 0.2; L.append((q, tt, normales(q, tt) * 0.5 + nn * 0.5, np.full((len(q), 2), 3.5 / A.lado), um, np.full(len(q), k.get("slot", B.TELA)), k))
+        antes = len(L)
         for a in ad if con else [(*(menos(a[0], a[1], max(24, len(a[1]) // 4), 0.02)), *a[2:]) for a in ad if len(a[1]) > 90]:
             p, t, slot = a[:3]; n = normales(p, t); um = np.c_[p[:, 0] + p[:, 2], p[:, 1]]
             if not telas: p, t, n, um = calza_pie(M, p, t, n)
             L.append((p, t, n, np.full((len(p), 2), 3.5 / A.lado), um, np.full(len(p), slot), rec))
+        nad = len(L) - antes                                                                                                                     # lo cosido encima no se hace sombra solo
         p = np.vstack([x[0] for x in L]); n = np.vstack([x[2] for x in L]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; k = np.r_[0, np.cumsum([len(x[0]) for x in L])]; t = np.vstack([x[1] + a for x, a in zip(L, k)]); W = np.vstack([pesos(M, x[0], x[6]) for x in L]); J, w = cuatro(W)
-        ao = sombra(p, n, groso + ([cuerpo] if cuerpo else [])); return dict(p=p, t=t, n=n, uv=np.vstack([x[3] for x in L]), um=np.vstack([x[4] for x in L]), c=np.c_[np.clip(ao, 0, 1) * 255, np.concatenate([x[5] for x in L]) * 40, np.zeros((len(p), 2))].astype(np.uint8), J=J, w=w)
+        ao = sombra(p, n, groso + ([cuerpo] if cuerpo else []) + ([(a[0], a[1]) for a in ad] if con else [])); na = k[-1] - sum(len(x[0]) for x in L[len(L) - nad:]) if nad else len(p); ao[na:] = np.maximum(ao[na:], 0.55); return dict(p=p, t=t, n=n, uv=np.vstack([x[3] for x in L]), um=np.vstack([x[4] for x in L]), c=np.c_[np.clip(ao, 0, 1) * 255, np.concatenate([x[5] for x in L]) * 40, np.zeros((len(p), 2))].astype(np.uint8), J=J, w=w)
     R = dict(alta=junta(alta, True), baja=junta(baja, False), percha=junta(col, False, False), im=im, esc=A.esc, telas=telas or [dict(p=np.vstack([a[0] for a in ad]), t=np.vstack([a[1] + k for a, k in zip(ad, np.r_[0, np.cumsum([len(a[0]) for a in ad])])]))])
     if telas: cuelga_en_gancho(M, R["percha"], D)
     return R

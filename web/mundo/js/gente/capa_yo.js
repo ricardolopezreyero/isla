@@ -67,7 +67,7 @@ export async function monta(mundo) {
   if (ui && !mundo.q.has('captura')) { aviso = document.createElement('div'); aviso.className = 'aviso-vista'; aviso.style.cssText = 'position:absolute;left:50%;top:84px;transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:#0d1517c9;color:#fff;font:600 13px system-ui;letter-spacing:.05em;opacity:0;transition:opacity .3s;pointer-events:none'; ui.append(aviso); }
 
   const _f = new THREE.Vector3(), _fh = new THREE.Vector3(), _obj = new THREE.Vector3(), _pos = new THREE.Vector3(), _dir = new THREE.Vector3();
-  const _rayo = new THREE.Ray();
+  const _rayo = new THREE.Ray(), _claro = new THREE.Vector3();
 
   /** Acorta la cámara si entre el cuerpo y ella hay un muro o el terreno. */
   function despeja(objetivo, deseada) {
@@ -84,6 +84,27 @@ export async function monta(mundo) {
       if (y < piso) { d = Math.max(0.5, d * (k - 1) / 4 + 0.2); break; }
     }
     return d;
+  }
+
+  /** Qué tan lejos se puede parar la cámara para verlo de cuerpo entero ahí donde está: busca el lado más libre, lo deja en la vitrina y dice los metros. */
+  function enfrente(pos) {
+    const t = mundo.capas.tienda, lleno = t?.dentro ? t.libre : null; let mejor = -1;
+    for (let i = 0; i < 24; i++) {
+      const r = jugador.rumbo + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, x = Math.sin(r), z = -Math.cos(r); let d = 3.1;
+      for (const l of [0, -0.28, 0.28]) { _obj.set(pos.x - z * l, pos.y + 1.0, pos.z + x * l); _pos.set(_obj.x + x * 3.4, _obj.y + 0.1, _obj.z + z * 3.4); d = Math.min(d, despeja(_obj, _pos)); }
+      if (lleno) d = Math.min(d, lleno(pos, x, z, d)); const k = d - Math.ceil(i / 2) * 0.025; if (k > mejor) { mejor = k; vitrina.rumbo = r; }
+    }
+    return mejor;
+  }
+  /** Entre percheros no hay lugar para verse: da unos pasos al claro más cercano. */
+  function aUnClaro() {
+    const p = jugador.pos, x0 = p.x, y0 = p.y, z0 = p.z; let mejor = enfrente(p), x = x0, z = z0, rumbo = vitrina.rumbo;
+    for (let n = 1; n <= 4 && mejor < 2.3; n++) for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6, px = x0 + Math.sin(a) * n * 0.7, pz = z0 + Math.cos(a) * n * 0.7, q = mundo.colisiones.empuja(px, y0 + 0.02, pz, 0.3, 1.7); if (Math.hypot(q.x - px, q.z - pz) > 0.05) continue;
+      _obj.set(x0, y0 + 1, z0); _pos.set(px, y0 + 1, pz); if (despeja(_obj, _pos) < n * 0.7 - 0.05) continue;      // del otro lado de un muro no
+      _claro.set(px, y0, pz); const d = enfrente(_claro) - n * 0.03; if (d > mejor) { mejor = d; x = px; z = pz; rumbo = vitrina.rumbo; }
+    }
+    vitrina.rumbo = rumbo; if (x !== x0 || z !== z0) jugador.coloca(x, -z, jugador.rumbo * 180 / Math.PI, y0 + 0.02);
   }
 
   const suelta = () => { if (sentado?.asiento) sentado.asiento.ocupado = false; };
@@ -103,7 +124,7 @@ export async function monta(mundo) {
     /** Se mira de cuerpo entero mientras escoge ropa: la cámara se para enfrente, donde haya lugar. `hueco` = { x, y, an, al }, la parte de la pantalla que la hoja deja libre (0 a 1). null: como estaba. */
     vitrina(hueco) {
       if (!hueco) { if (!vitrina) return; vitrina = null; cam.clearViewOffset(); mundo.capas.visitantes?.reacomoda?.(); return; }
-      if (sentado) api.levanta(); if (!vitrina) { vitrina = { rumbo: 0, giro: 0.25, hueco, lejos: 2.4, k: 0 }; let mejor = -1; for (let i = 0; i < 12; i++) { const r = jugador.rumbo + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6; _obj.copy(jugador.pos); _obj.y += 1.0; _pos.set(_obj.x + Math.sin(r) * 3.4, _obj.y + 0.1, _obj.z - Math.cos(r) * 3.4); const d = Math.min(3.1, despeja(_obj, _pos)) - Math.abs(Math.ceil(i / 2)) * 0.05; if (d > mejor) { mejor = d; vitrina.rumbo = r; } } } vitrina.hueco = hueco;
+      if (sentado) api.levanta(); if (!vitrina) { vitrina = { rumbo: 0, giro: 0.25, hueco, lejos: 2.4, k: 0 }; if (enfrente(jugador.pos) < 2.3) aUnClaro(); } vitrina.hueco = hueco;
     },
     giraVitrina(a) { if (vitrina) vitrina.giro += a; },
     vistas: VISTAS,

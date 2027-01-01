@@ -1,6 +1,6 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // La ropa que se pone y se quita: baja el corte, le pone su tela y su color, y viste con él a cualquier cuerpo de la isla.
-//   const c = await catalogo()                      las 400 prendas (datos/ropa.json, sale de data/ropa.json con herramientas/ropa/catalogo.py)
+//   const c = await catalogo()                      las prendas (datos/ropa.json, sale de data/ropa.json con herramientas/ropa/catalogo.py)
 //   await viste(raiz, ficha, { arriba: 'f_lino_mar', abajo: null, pies: null }, { ligera })      null = la ropa con la que llegó
 //   brazosCaidos(geometría, sexo) · fajada(geometría, y)      para exhibirla sin cuerpo (la tienda) y retratarla
 //   materialRopa(prenda, { relieve, varias })       la tela de una prenda; con `varias`, la misma para muchas a la vez (la tienda)
@@ -35,13 +35,15 @@ export function telas() {
   })().catch(err => { mosaicos = null; throw err; });
 }
 // cómo se porta cada tela: [rugosidad, cuánto metal parece, cuánto se le ve el hilo, pelusa a contraluz]
-const TACTO = { lino: [0.88, 0, 0.55, 0.18], algodon: [0.86, 0, 0.45, 0.16], punto: [0.90, 0, 0.55, 0.22], mezclilla: [0.84, 0, 0.60, 0.10], saten: [0.66, 0, 0.24, 0.36], lycra: [0.60, 0, 0.30, 0.16], lana: [0.92, 0, 0.50, 0.20], encaje: [0.74, 0, 0.9, 0.12], pique: [0.88, 0, 0.5, 0.16], terciopelo: [0.95, 0, 0.3, 0.9], cuero: [0.44, 0, 0.35, 0.06] };
+const TACTO = { lino: [0.88, 0, 0.78, 0.18], algodon: [0.86, 0, 0.58, 0.16], punto: [0.90, 0, 0.72, 0.24], mezclilla: [0.84, 0, 0.82, 0.10], saten: [0.50, 0, 0.26, 0.40], lycra: [0.64, 0, 0.40, 0.24], lana: [0.92, 0, 0.62, 0.22], encaje: [0.70, 0, 0.9, 0.12], pique: [0.88, 0, 0.66, 0.16], terciopelo: [0.95, 0, 0.3, 1.1], cuero: [0.44, 0, 0.35, 0.06] };
+// las que llevan algo cosido que brilla: lentejuelas y cristales (arriba de .3 de metal, cada piecita voltea para su lado)
+const BRILLO = { lentejuela: [0.26, 0.55, 0.1, 0.1], pedreria: [0.34, 0.42, 0.2, 0.2] };
 const metrosDe = (lista, n) => { const i = lista.findIndex(x => x[0] === n); return i < 0 ? [0, 0.3] : [i, lista[i][1]]; };
 
 /** Los números de la tela de una prenda, listos para la gráfica. `p`: su renglón del catálogo. */
 export function numeros(p, M) {
   const [e, em] = metrosDe(M.estampados, p.e || 'liso'), [h, hm] = metrosDe(M.tramas, p.t || 'algodon'), t = TACTO[p.t] || TACTO.algodon, lin = (c, d) => c ? _c.set(c).toArray() : d;
-  return { a: lin(p.A, BLANCO), b: lin(p.B, lin(p.A, BLANCO)), c: lin(p.C, lin(p.B, BLANCO)), v: lin(p.V, lin(p.A, BLANCO)), f: lin(p.F, [0.86, 0.85, 0.82]), m: lin(p.M, [0.60, 0.50, 0.33]), l: lin(p.L, [0.10, 0.055, 0.030]), tela: [e, 1 / (em * (p.x || 1)), h, 1 / hm], tacto: p.e === 'lentejuela' ? [0.26, 0.55, 0.1, 0.1] : p.brilla ? [t[0] * 0.8, 0.35, t[2], t[3]] : t, botonMetal: p.M ? 1 : 0.15 };
+  return { a: lin(p.A, BLANCO), b: lin(p.B, lin(p.A, BLANCO)), c: lin(p.C, lin(p.B, BLANCO)), v: lin(p.V, lin(p.A, BLANCO)), f: lin(p.F, [0.86, 0.85, 0.82]), m: lin(p.M, [0.60, 0.50, 0.33]), l: lin(p.L, [0.10, 0.055, 0.030]), tela: [e, 1 / (em * (p.x || 1)), h, 1 / hm], tacto: BRILLO[p.e] ? BRILLO[p.e] : p.brilla ? [t[0] * 0.8, 0.35, t[2], t[3]] : t, botonMetal: p.M ? 1 : 0.15 };
 }
 
 const CAB_V = /* glsl */`
@@ -77,12 +79,18 @@ const MAPA_F = /* glsl */`
   #else
     gRel = vec3( 0.5, 0.5, 0.4 );
   #endif
-  float vivo = step( 0.5, gRel.z ), costura = clamp( ( gRel.z - 0.6 * vivo ) / 0.4, 0.0, 1.0 );
+  float vivo = step( 0.5, gRel.z ), q = clamp( ( gRel.z - 0.6 * vivo ) / 0.4, 0.0, 1.0 ), costura = min( 1.0, q / 0.82 ), hilo = smoothstep( 0.90, 0.97, q );      // abajo de .82, sombra de la costura; arriba, el hilo de la puntada
   vec3 est = texture( uEst, vec3( vMetro.x * uTela.y, - vMetro.y * uTela.y, uTela.x ) ).rgb;
   gHilo = 1.0 - smoothstep( 1.4, 4.5, length( vViewPosition ) ); gTrama = texture( uHilo, vec3( vMetro.x * uTela.w, - vMetro.y * uTela.w, uTela.z ) );
   vec3 tela = mix( mix( uA, uB, clamp( est.r, 0.0, 1.0 ) ), uC, clamp( est.g, 0.0, 1.0 ) ) * ( 0.5 + est.b );
   if ( parte < 0.5 ) tela = mix( tela, uV, vivo ); else if ( parte < 1.5 ) tela = uV; else if ( parte < 2.5 ) tela = uF; else { gTela = 0.0; tela = parte < 3.5 ? uM : uL; }
   if ( gTela > 0.5 ) tela *= mix( 1.0, 0.62 + 0.76 * gTrama.b, uTacto.z * gHilo );
+  if ( gTela > 0.5 && parte < 1.5 ) {
+    float es = step( abs( uTela.z - 3.0 ), 0.5 ), cl = dot( tela, vec3( 0.3, 0.6, 0.1 ) );                                     // la mezclilla se deslava donde se talla: muslos, asiento, rodillas y el canto de cada costura
+    float talla = exp( - pow( vMetro.x / 0.055, 2.0 ) ) * ( exp( - pow( ( vMetro.y - 0.70 ) / 0.13, 2.0 ) ) + 0.6 * exp( - pow( ( vMetro.y - 0.47 ) / 0.06, 2.0 ) ) ) * ( 0.75 + 0.5 * gTrama.b );
+    tela = mix( tela, tela * 1.45 + 0.055, es * ( 0.55 * talla + 0.55 * smoothstep( 0.02, 0.14, 1.0 - costura ) * ( 0.35 + 0.65 * sin( ( vMetro.x + vMetro.y ) * 420.0 ) * sin( ( vMetro.x + vMetro.y ) * 173.0 ) ) ) );
+    vec3 punta = mix( cl > 0.22 ? tela * 0.74 : tela * 1.55 + 0.022, vec3( 0.52, 0.27, 0.075 ), es * step( 0.02, tela.b - tela.r ) ); tela = mix( tela, punta, hilo * ( 1.0 - smoothstep( 3.0, 7.0, length( vViewPosition ) ) ) );
+  }
   tela *= mix( 0.55, 1.0, costura ) * mix( 0.72, 1.0, vDato.r );
   if ( ! gl_FrontFacing ) tela *= 0.62;
   diffuseColor.rgb = tela;
@@ -94,7 +102,8 @@ metalnessFactor = gTela > 0.5 ? uTacto.y : boton * uMetal;`;
 const NORMAL_F = /* glsl */`
 #ifdef USE_NORMALMAP_TANGENTSPACE
 {
-  vec2 r = gRel.xy * 2.0 - 1.0 - 0.0039; r += ( gTrama.rg * 2.0 - 1.0 ) * uTacto.z * gHilo * gTela; r *= normalScale;
+  vec2 r = gRel.xy * 2.0 - 1.0 - 0.0039; r += ( gTrama.rg * 2.0 - 1.0 ) * uTacto.z * gHilo * gTela;
+  if ( uTacto.y > 0.3 ) { vec2 c = vMetro * 200.0; c.x += 0.5 * mod( floor( c.y ), 2.0 ); c = floor( c ); vec2 h = fract( sin( vec2( dot( c, vec2( 12.99, 78.23 ) ), dot( c, vec2( 39.35, 11.14 ) ) ) ) * vec2( 4375.5, 2319.7 ) ) - 0.5; r += h * 0.62 * gTela * ( 1.0 - smoothstep( 2.5, 8.0, length( vViewPosition ) ) ); } r *= normalScale;
   normal = normalize( tbn * vec3( r, sqrt( max( 0.05, 1.0 - dot( r, r ) ) ) ) );
 }
 #endif

@@ -172,6 +172,25 @@ def perchero_isla(P, C, largo, piso, sexo, cabe="largo", z=1.75, base="marmol"):
     P.ancla("ropa", 0, 0, z, rz=0, tipo="barra", largo=round(largo - 0.10, 2), caras=2, cabe=cabe, piso=piso, sexo=sexo); C.caja(-h - 0.05, h + 0.05, -0.27, 0.27, 0, z + 0.1, "teca", sin="z")
 
 
+def perchero_gala(P, C, largo, piso, sexo, seccion, z=1.80, base="marmol_verde"):
+    """Isla de gala: dos barras de latón espalda con espalda, cada una viendo a su pasillo, sobre una losa de piedra y con un hilo de luz arriba."""
+    h, o = largo / 2, 0.31; K.sombra(P, -h, h, -0.56, 0.56); P.bloque(-h - 0.06, h + 0.06, -0.58, 0.58, 0.0, 0.07, base, r=0.014, sin="z"); q = 0.014; t = z + 0.30
+    for c in (-1, 1):
+        for y in (-o, o): P.caja(c * h - q, c * h + q, y - q, y + q, 0.07, t, "laton", sin="zZ")
+        for zz in (0.24, t - 0.03): P.caja(c * h - q, c * h + q, -o + q, o - q, zz, zz + 0.03, "laton", sin="yY")
+    P.bloque(-h - 0.02, h + 0.02, -o - 0.03, o + 0.03, t, t + 0.035, "nogal", r=0.008); P.piso(-h + 0.04, h - 0.04, -0.03, 0.03, t - 0.002, "luz_indirecta", abajo=True)
+    for y, rz in ((o, 0), (-o, PI)): K._tubo(P, -h, h, y, z, 0.016, "laton", seg=8); P.ancla("ropa", 0, y, z, rz=rz, tipo="barra", largo=round(largo - 0.08, 2), caras=1, cabe="largo", piso=piso, sexo=sexo, seccion=seccion)
+    C.caja(-h - 0.05, h + 0.05, -0.55, 0.55, 0, t, "teca", sin="z")
+
+
+def rotulo(P, texto, alto, cuelga, mat="laca_negra"):
+    """Letrero colgado del techo: tablero con filo de latón y las letras por los dos lados."""
+    g = P.inicio(); w = letrero(P, texto, alto, gordo=0.13, hondo=0.018) / 2; P.mueve_desde(g, (0, 0.022, 0), 0); g = P.inicio(); letrero(P, texto, alto, gordo=0.13, hondo=0.018); P.mueve_desde(g, (0, -0.022, 0), PI); m, a, b = 0.20, -alto * 0.62, alto * 1.95
+    P.bloque(-w - m, w + m, -0.021, 0.021, a, b, mat, r=0.006)
+    for zz in (a, b - 0.012): P.caja(-w - m - 0.004, w + m + 0.004, -0.027, 0.027, zz, zz + 0.012, "laton")
+    for c in (-1, 1): P.caja(c * w - 0.006, c * w + 0.006, -0.006, 0.006, b, cuelga, "laton", sin="zZ")
+
+
 def mesa(P, C, largo, ancho, piso, sexo, alto=0.84, piedra="marmol", pata="laton", abajo=True):
     """Mesa de exhibición: cubierta de piedra, patas de latón y entrepaño."""
     h, a = largo / 2, ancho / 2; K.sombra(P, -h, h, -a, a); P.bloque(-h, h, -a, a, alto - 0.05, alto, piedra, r=0.010); P.caja(-h + 0.05, h - 0.05, -a + 0.05, a - 0.05, alto - 0.10, alto - 0.05, "nogal", sin="zZ")
@@ -285,7 +304,9 @@ def letrero(P, texto, alto, gordo=0.13, hondo=0.05, mat="laton", aire=0.34):
     def arco(cx, cz, rx, rz_, a, b, n): return [(cx + rx * math.cos(G(a + (b - a) * i / n)), cz + rz_ * math.sin(G(a + (b - a) * i / n))) for i in range(n + 1)]
     L = {"C": (0.86, [arco(0.47, 0.5, 0.47, 0.5, 48, 312, 12)]), "A": (0.84, [[(0, 0), (0.42, 1), (0.84, 0)], [(0.14, 0.30), (0.70, 0.30)]]),
          "S": (0.60, [arco(0.30, 0.745, 0.28, 0.255, 30, 270, 7) + arco(0.30, 0.245, 0.30, 0.245, 90, -150, 7)[1:]]), "M": (1.0, [[(0, 0), (0.06, 1), (0.50, 0.16), (0.94, 1), (1.0, 0)]]),
-         "R": (0.64, [[(0, 0), (0, 1), (0.34, 1)] + arco(0.34, 0.735, 0.27, 0.265, 90, -90, 6)[1:] + [(0, 0.47)], [(0.30, 0.47), (0.64, 0)]]), "E": (0.56, [[(0.56, 1), (0, 1), (0, 0), (0.56, 0)], [(0, 0.52), (0.46, 0.52)]])}
+         "R": (0.64, [[(0, 0), (0, 1), (0.34, 1)] + arco(0.34, 0.735, 0.27, 0.265, 90, -90, 6)[1:] + [(0, 0.47)], [(0.30, 0.47), (0.64, 0)]]), "E": (0.56, [[(0.56, 1), (0, 1), (0, 0), (0.56, 0)], [(0, 0.52), (0.46, 0.52)]]),
+         "L": (0.52, [[(0, 1), (0, 0), (0.52, 0)]]), "N": (0.76, [[(0, 0), (0, 1), (0.76, 0), (0.76, 1)]]), "D": (0.78, [[(0.26, 0), (0, 0), (0, 1), (0.26, 1)] + arco(0.26, 0.5, 0.52, 0.5, 90, -90, 9)[1:]]), "H": (0.72, [[(0, 0), (0, 1)], [(0.72, 0), (0.72, 1)], [(0, 0.52), (0.72, 0.52)]]),
+         "O": (1.0, [arco(0.5, 0.5, 0.5, 0.5, 90, 450, 18)]), "Ó": (1.0, [arco(0.5, 0.5, 0.5, 0.5, 90, 450, 18), [(0.44, 1.14), (0.64, 1.34)]])}
     total = sum((0.62 if c == " " else L[c][0]) for c in texto) + aire * (len(texto) - 1); u = -total / 2; g = gordo / 2
     for c in texto:
         if c == " ": u += 0.62 + aire; continue
@@ -633,8 +654,12 @@ def _piso3(s):
         s.pon(i, o * 4.05, 0.35, 0, pedestal, i, sx, piedra="marmol_verde")
     s.pon(i, 8.55, 6.45, G(20), pedestal, i, "f", piedra="marmol_verde"); s.pon(i, -8.55, 6.45, G(-20), pedestal, i, "m", piedra="marmol_verde")
     # mujeres
-    s.pon(i, W, 1.20, DE, perchero_muro, 2.5, i, "f", **ne); s.pon(i, W, 3.33, DE, repisas, 1.6, i, "f", mat="laca_negra", espalda="capitone", alto=2.90, tapa="marmol_verde"); s.pon(i, 6.3, 3.75, 0, perchero_isla, 2.3, i, "f", base="marmol_verde"); s.pon(i, 6.3, 1.45, 0, perchero_isla, 2.3, i, "f", base="marmol_verde"); s.pon(i, 6.3, -0.75, 0, mesa, 1.9, 0.9, i, "f", piedra="marmol_verde")
-    s.pon(i, 7.43, -F, 0, probadores, i, tela="terciopelo_vino", mat="nogal", forro="tela_arena", tope=2.75); s.pon(i, W, -4.0, DE, espejo_pared, alto=2.5); s.pon(i, W, -2.3, DE, espejo_pared, alto=2.5)
+    s.pon(i, W, 1.20, DE, perchero_muro, 2.5, i, "f", **ne); s.pon(i, W, 3.33, DE, repisas, 1.6, i, "f", mat="laca_negra", espalda="capitone", alto=2.90, tapa="marmol_verde"); s.pon(i, W, -1.36, DE, perchero_muro, 2.5, i, "f", **ne)
+    # el Salón de Noche: tres islas de gala sobre su tapete, con su letrero viendo al candil (aquí van los cortes noche_* de data/ropa.json)
+    K.tapete(P, 4.62, 7.98, -1.62, 4.98, z, "moqueta")
+    for y in (4.15, 1.70, -0.75): s.pon(i, 6.3, y, 0, perchero_gala, 2.9, i, "f", "noche")
+    g = P.inicio(); rotulo(P, "SALÓN DE NOCHE", 0.21, TECHO - z - 2.64); P.mueve_desde(g, (4.55, 1.70, z + 2.62), DE)
+    s.pon(i, 7.43, -F, 0, probadores, i, tela="terciopelo_vino", mat="nogal", forro="tela_arena", tope=2.75); s.pon(i, W, -4.0, DE, espejo_pared, alto=2.5)
     K.sofa(P, 5.05, -3.55, z, largo=1.9, rz=IZ, tela="terciopelo_vino", cojines=("tela_arena", "tela_coral"), corrido=True); s.topa(4.56, 5.54, -4.5, -2.6, z, z + 0.9); tiesto(P, 4.25, -6.9, z, 0.34, 0.6, "B", 2.1, "ceramica"); s.topa(4.0, 4.5, -7.2, -6.6, z, z + 1.0)
     # hombres
     s.pon(i, -W, 3.42, IZ, repisas, 2.4, i, "m", mat="laca_negra", espalda="capitone", alto=2.90, tapa="marmol_verde"); s.pon(i, -W, 0.55, IZ, perchero_muro, 3.0, i, "m", **ne); s.pon(i, -6.3, 3.75, 0, mesa, 1.9, 0.95, i, "m", piedra="marmol_verde"); s.pon(i, -6.3, 1.45, 0, perchero_isla, 2.3, i, "m", base="marmol_verde")
@@ -644,7 +669,7 @@ def _piso3(s):
     P.cilindro(xe, -4.55, z, z + 0.14, 0.95, "marmol_verde", seg=36); P.cilindro(xe, -4.55, z + 0.14, z + 0.155, 0.86, "moqueta", seg=36); _aro(P, xe, -4.55, z + 0.10, 0.96, "laton", 0.012, 0.03, 32, True); s.C.cilindro(xe, -4.55, z, z + 0.15, 0.95, "teca", seg=18)
     s.pon(i, -W, -3.2, IZ, perchero_muro, 3.0, i, "m", **ne); K.sillon(P, -4.45, -2.1, z, rz=G(120), tela="terciopelo_vino"); s.topa(-4.85, -4.05, -2.5, -1.7, z, z + 0.8); K.mesa_lateral(P, -4.4, -1.25, z, vestir="B"); s.topa(-4.6, -4.2, -1.45, -1.05, z, z + 0.7)
     tiesto(P, -4.2, -6.9, z, 0.34, 0.6, "C", 2.1, "ceramica"); s.topa(-4.45, -3.95, -7.2, -6.6, z, z + 1.0)
-    s.pon(i, W, -0.85, DE, cuadro, "J"); K.pedestal(P, -9.45, -6.95, z, var="A", mat="laca_negra"); s.topa(-9.65, -9.25, -7.15, -6.75, z, z + 1.3)
+    K.pedestal(P, -9.45, -6.95, z, var="A", mat="laca_negra"); s.topa(-9.65, -9.25, -7.15, -6.75, z, z + 1.3)
     # el gran salón: candil, tapete, dos sofás frente a frente y el bar de champaña junto al ventanal
     K.tapete(P, -2.3, 2.3, 0.35, 4.35, z); candil(s.D, 0, 2.3, TECHO, "moda3")
     for o in (-1, 1): K.sillon(P, o * 1.55, 1.55, z, rz=o * PI / 2, tela="terciopelo_vino"); K.sillon(P, o * 1.55, 2.85, z, rz=o * PI / 2, tela="terciopelo_vino"); s.topa(o * 1.55 - 0.42, o * 1.55 + 0.42, 1.1, 3.3, z, z + 0.8)

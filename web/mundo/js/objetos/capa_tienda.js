@@ -17,12 +17,12 @@ import { busto, caja, doblada, gancho, pinzas, soporte } from './tienda_piezas.j
 const _RLR = 'Ricardo López Reyero', PISOS = ['interior', 'casual', 'bano', 'elegante'], Z = [3.25, 7.25, 11.25, 15.25], LETRERO = ['Ropa interior', 'Casual y entrada', 'Trajes de baño', 'Fiesta'];
 const LEJOS = 46, SE_VE = 34, HOMBRO = { f: 1.403, m: 1.463 }, G = Math.PI / 180;
 // Lo que nunca se cuelga: se dobla (o se para en la repisa, si es para los pies)
-const DOBLADO = /^(calzon|calzon_alto|trusa|boxer|pijama)$/, TAMBIEN = /^(playera|polo|sueter|jeans|chino|bermuda|short|camisa|guayabera|lycra|short_bano|tunica|falda)/, CHICO = /^(calzon|trusa|boxer|bralette|bikini|traje_entero|traje_cruzado|short_bano|lycra)/;
+const DOBLADO = /^(calzon|calzon_alto|trusa|boxer|pijama)$/, TAMBIEN = /^(playera|polo|sueter|jeans|chino|bermuda|short|camisa|guayabera|lycra|short_bano|tunica|falda)/, CHICO = /^(calzon|trusa|boxer|bralette|bikini|traje_entero|traje_cruzado|short_bano|lycra|bano_)/;
 // Lo que se exhibe en los pedestales, de un jalón por piso
 const EXHIBE = {
   '1f': [['f_vestido_hibisco'], ['f_blusa_campesina_blanca', 'f_falda_botanica'], ['f_playera_marinera', 'f_pantalon_blanco_ancho']], '1m': [['m_camisa_palmar', 'm_bermuda_arena'], ['m_camisa_lino_azul', 'm_chino_piedra'], ['m_polo_marino', 'm_bermuda_blanca']],
-  '2f': [['f_entero_hibisco'], ['f_pareo_esmeralda'], ['f_tunica_azulejo']], '2m': [['m_camisa_playa_tortuga', 'm_short_azul_mar'], ['m_lycra_larga_olas', 'm_short_largo_carbon'], ['m_camisa_playa_raya_ancha', 'm_short_vino']],
-  '3f': [['f_gala_medianoche'], ['f_columna_lentejuela_oro'], ['f_un_hombro_azul_petroleo'], ['f_gala_rubi']], '3m': [['m_smoking_negro'], ['m_traje_azul_marino'], ['m_smoking_terciopelo_verde'], ['m_saco_lino_arena']],
+  '2f': [['f_halter_de_playa_cobalto'], ['f_pareo_esmeralda'], ['f_caftan_turquesa']], '2m': [['m_camisa_de_playa_cielo', 'm_sastre_de_playa_marino'], ['m_lycra_cierre_marina', 'm_bordado_turquesa'], ['m_camisa_de_playa_crema', 'm_bordado_terracota']],
+  '3f': [['f_rosa_carmesi'], ['f_petalo_de_seda'], ['f_flecos_de_oro'], ['f_drapeado_carmin']], '3m': [['m_smoking_negro'], ['m_traje_azul_marino'], ['m_smoking_terciopelo_verde'], ['m_saco_lino_arena']],
 };
 
 export async function monta(mundo) {
@@ -36,12 +36,13 @@ export async function monta(mundo) {
   const esPie = p => C.cortes[p.s][p.k].ocupa.join() === 'pies';
   /** Cuánto puede medir de largo lo que se cuelga en esa barra. */
   const cabe = (b, todas, z) => { const abajo = todas.filter(o => o !== b && o.tipo === 'barra' && Math.abs(o.x - b.x) + Math.abs(o.y - b.y) < 0.2 && o.z < b.z); return abajo.length ? b.z - Math.max(...abajo.map(o => o.z)) - 0.04 : b.z - z - 0.10; };
+  const suya = (b, p) => (b.seccion === 'noche') === p.k.startsWith('noche_');
   function reparte(piso, s, medidas) {
     const an = A.ropa.filter(a => a.piso === piso && a.sexo === s), ps = C.prendas.size ? [...C.prendas.values()].filter(p => p.c === PISOS[piso] && p.s === s) : [], barras = an.filter(a => a.tipo === 'barra').map(b => ({ b, l: cabe(b, an, Z[piso]), lleva: [] }));
-    const largo = p => medidas.get(`${p.s}/${p.k}`).alto + 0.10, cuelgan = ps.filter(p => !esPie(p) && !DOBLADO.test(p.k) && barras.some(q => q.l >= largo(p))), sobran = ps.filter(p => !cuelgan.includes(p));
-    // Las largas escogen primero; las de un mismo corte van juntas
+    const largo = p => medidas.get(`${p.s}/${p.k}`).alto + 0.10, cuelgan = ps.filter(p => !esPie(p) && !DOBLADO.test(p.k) && barras.some(q => q.l >= largo(p) && suya(q.b, p))), sobran = ps.filter(p => !cuelgan.includes(p));
+    // Las largas escogen primero; las de un mismo corte van juntas. Los vestidos de noche sólo van en su salón, y en su salón sólo ellos
     const cortes = [...new Set(cuelgan.map(p => p.k))].sort((a, b) => medidas.get(`${s}/${b}`).alto - medidas.get(`${s}/${a}`).alto);
-    for (const k of cortes) for (const p of cuelgan.filter(q => q.k === k)) { const puede = barras.filter(q => q.l >= largo(p)); puede.sort((x, y) => x.lleva.length / x.b.largo - y.lleva.length / y.b.largo || x.l - y.l); const misma = puede.find(q => q.lleva.at(-1)?.k === k && q.lleva.length / q.b.largo < puede[0].lleva.length / puede[0].b.largo + 1.4); (misma || puede[0]).lleva.push(p); }
+    for (const k of cortes) for (const p of cuelgan.filter(q => q.k === k)) { const puede = barras.filter(q => q.l >= largo(p) && suya(q.b, p)); puede.sort((x, y) => x.lleva.length / x.b.largo - y.lleva.length / y.b.largo || x.l - y.l); const misma = puede.find(q => q.lleva.at(-1)?.k === k && q.lleva.length / q.b.largo < puede[0].lleva.length / puede[0].b.largo + 1.4); (misma || puede[0]).lleva.push(p); }
     // Repisas, mesas y cajones
     const planos = an.filter(a => /repisa|mesa|cajon/.test(a.tipo) && !a.alta), altas = an.filter(a => a.alta), lugares = [];
     for (const a of planos) { const chico = a.tipo === 'cajon', paso = chico ? 0.20 : 0.36, n = Math.max(1, Math.floor(a.largo / paso)), filas = a.fondo > 0.62 ? 2 : 1; for (let f = 0; f < filas; f++) for (let i = 0; i < n; i++) lugares.push({ a, chico, x: (i - (n - 1) / 2) * (a.largo / n), y: filas === 2 ? (f ? -1 : 1) * a.fondo * 0.24 : 0, hondo: filas === 2 ? a.fondo / 2 : a.fondo }); }
@@ -131,6 +132,8 @@ export async function monta(mundo) {
   const alMover = () => { conCosas = !!closet()?.R && closet().pendiente().length > 0; marca(); }; let oye = null;
 
   const api = {
+    /** Hasta dónde se ve, de `p` hacia (x, z), antes de topar con ropa colgada. */
+    libre(p, x, z, d) { for (const { pos } of pisos[Math.max(0, piso)].sitios) { const a = pos.x - p.x, b = pos.z - p.z, l = a * x + b * z; if (l > -0.1 && l - 0.35 < d && Math.abs(a * z - b * x) < 0.42) d = Math.max(0.3, l - 0.35); } return d; },
     get dentro() { return dentro; }, get piso() { return piso; }, exhibe, listo, aPiso, espejo, sitios: i => pisos[i].sitios, raiz,
     actualiza(dt) {
       oye ||= closet()?.alCambiar(alMover); aLocal(P, jugador.pos, _l); const d = Math.hypot(_l.x, _l.y), era = dentro;

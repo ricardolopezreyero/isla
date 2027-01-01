@@ -105,6 +105,34 @@ def estrellas():
     for p in puestos(71, 26, .15): x, y = en(p, p[2] * pi2); r, t = np.hypot(x, y), np.arctan2(x, y); q = abs(((t * 5 / pi2) % 1) - .5) * 2; a = np.maximum(a, borde(r - (.012 + .020 * q ** 1.5) * (1 + .6 * p[3]), 1.5))
     return pinta((1, a))
 
+def rosas(semilla=101, n=5):
+    """Rosas grandes: pétalos en espiral, uno sobre otro, con sus hojas."""
+    a, b, l = (np.zeros((M, M)) for _ in range(3)); l += .5
+    for p in puestos(semilla, n, .36):
+        e = .40 * (.75 + .5 * p[3]); x, y = en(p, p[2] * pi2, e); r, t = np.hypot(x, y), np.arctan2(x, y); h = np.zeros((M, M))
+        for an in (.4, 2.5, 4.4): c, s = np.cos(an), np.sin(an); h = np.maximum(h, borde(hoja(x * c - y * s, x * s + y * c - .34, .36, .10) * e))
+        R = .40 * (1 - .10 * abs(np.sin(t * 2.5))); m = borde((r - R) * e); h *= 1 - m; esp = (r * 7 - t / pi2 * 2 + .35 * np.sin(t * 5)) % 1; a = np.maximum(a * (1 - m), m * (.62 + .38 * esp)); l = np.where(m > .5, .36 + .30 * esp, l); b = np.maximum(b * (1 - m), h)
+    return pinta((1, a), (2, b), b=l)
+def cachemira():
+    """Gotas curvas con su orilla de puntos."""
+    a, b = np.zeros((M, M)), np.zeros((M, M))
+    for i, p in enumerate(puestos(111, 12, .22)):
+        x, y = en(p, p[2] * .9 - .45 + np.pi * (i % 2), .24 * (.85 + .3 * p[3])); x = x + .9 * np.maximum(0, y + .05) ** 2; w = .30 * np.sqrt(np.clip(1 - ((y + .12) / .36) ** 2, 0, 1)) * np.where(y > -.12, np.clip((.62 - y) / .74, 0, 1) ** .55, 1); w = np.where((y > -.12) & (y < .6), .30 * np.clip((.6 - y) / .72, 0, 1) ** .8, w); d = (abs(x) - w) * .30; f = (w > 0)
+        a = np.maximum(a, (borde(abs(d) - .005) + borde(d + .022) * (.45 + .55 * (np.cos(np.hypot(x, y + .12) * 60) > 0)) * .9) * f); b = np.maximum(b, borde(np.hypot(x, y + .12) * .30 - .020) + borde(abs(d - .012) - .003) * (np.sin(np.arctan2(x, y + .1) * 26) > 0) * f)
+    return pinta((1, np.clip(a, 0, 1)), (2, np.clip(b, 0, 1)))
+def encaje_flor():
+    """Encaje sobre forro: la red fina y las flores, del segundo color."""
+    x, y = envuelve(U * 2), envuelve(V * 2 + .5 * (np.floor(U * 2 + .5) % 2)); r, t = np.hypot(x, y), np.arctan2(x, y); red = np.maximum(raya(U + V, 40, .16), raya(U - V, 40, .16)) * .7; f = borde((r - .30 - .07 * np.cos(6 * t)) / 2) * (.72 + .28 * (np.cos(t * 6 + np.pi) > -.6)) * (1 - .6 * borde((abs(r - .19) - .010) / 2)); o = borde((abs(r - .43 - .03 * np.cos(12 * t)) - .014) / 2); return pinta((1, np.clip(np.maximum(np.maximum(red, f), o), 0, 1)), b=.46 + .12 * f)
+def pedreria():
+    """Cristales: uno grande cada tanto y muchos chiquitos, en abanicos."""
+    a, b = np.zeros((M, M)), np.full((M, M), .44)
+    for p in puestos(121, 150, .05): d = np.hypot(envuelve(U - p[0]), envuelve(V - p[1])); q = borde(d - .008 - .006 * p[2]); a = np.maximum(a, q); b = np.where(q > .5, .62 + .38 * p[3], b)
+    x, y = envuelve(U * 4 + .5 * (np.floor(V * 4) % 2)), (V * 4) % 1; r = np.hypot(x, y)
+    for k in (.32, .55, .78, .98): t = np.arctan2(x, y); q = borde((np.hypot(r - k, k * envuelve(t * 9 * k) / (9 * k)) - .026) / 4) * (abs(t) < 1.2); a = np.maximum(a, q); b = np.where(q > .5, .75, b)
+    return pinta((1, a), b=b)
+def vitral(): z = ruido(131, 4, 7, 11); k = abs((z * 3.2) % 1 - .5); return pinta((1, np.clip(1.4 * (np.sin(z * 9) * .5 + .5) - .2, 0, 1)), (2, borde((k - .05) * .09)))
+def plisado(): n = 20; f = (U * n) % 1; return pinta((1, .22 * (f < .5)), b=.5 + .30 * np.where(f < .72, f / .72 - .5, .5 - (f - .72) / .28))
+
 
 # nombre: (metros que mide el mosaico, dibujo)
 ESTAMPADOS = {
@@ -113,6 +141,7 @@ ESTAMPADOS = {
     "palma": (.42, lambda: palma(3, 7, .36)), "monstera": (.44, lambda: monstera(8, 7, .36)), "hibisco": (.40, lambda: flores(12, 7, .40, 5, .30, .20)), "florecita": (.16, lambda: flores(14, 13, .17, 5, .35, .28)), "margarita": (.26, lambda: flores(16, 9, .28, 11, .45, .34, False)), "botanico": (.34, lambda: flores(18, 9, .30, 6, .5, .18)),
     "olas": (.22, lambda: olas(5, .22)), "ikat": (.26, ikat), "azulejo": (.24, azulejo), "geometrico": (.24, geometrico), "conchas": (.18, conchas), "anclas": (.20, anclas), "estrellas": (.30, estrellas), "leopardo": (.28, leopardo), "tenido": (.60, tenido), "acuarela": (.70, acuarela), "pincelada": (.30, pinceladas),
     "mascada": (.50, mascada), "brocado": (.16, brocado), "lentejuela": (.16, lentejuela), "jaspe": (.12, jaspe), "deslave": (.30, deslave),
+    "rosas": (.34, rosas), "cachemira": (.36, cachemira), "encaje_flor": (.13, encaje_flor), "pedreria": (.15, pedreria), "vitral": (.48, vitral), "plisado": (.20, plisado),
 }
 
 
@@ -138,8 +167,8 @@ def main():
     (RAIZ / "data/ropa_telas.json").write_text(json.dumps({"_": "Lo escribe herramientas/ropa/telas.py: en qué orden vienen y cuántos metros mide cada mosaico", "estampados": {n: m for n, (m, _) in ESTAMPADOS.items()}, "tramas": {n: m for n, (m, _) in TRAMAS.items()}}, ensure_ascii=False, indent=1) + "\n")
     if len(sys.argv) > 1:
         A, B_, C = np.array([.93, .90, .82]), np.array([.10, .32, .42]), np.array([.85, .42, .25]); W = []
-        for z in E: c = A * (1 - z[..., :1] - z[..., 1:2]) + B_ * z[..., :1] + C * z[..., 1:2]; W.append(np.tile(c * (.6 + .8 * z[..., 2:]), (1, 1, 1))[::1, ::1])
-        W += T; W += [np.ones((N, N, 3))] * (-len(W) % 9); Image.fromarray((np.clip(np.vstack([np.hstack(W[i:i + 9]) for i in range(0, len(W), 9)]), 0, 1) * 255).astype(np.uint8)).save(sys.argv[1])
+        for z in E: c = A * (1 - z[..., :1] - z[..., 1:2]) + B_ * z[..., :1] + C * z[..., 1:2]; W.append((c * (.6 + .8 * z[..., 2:]))[16:-16])
+        W += [t[16:-16] for t in T]; W += [np.ones((N, N, 3))] * (-len(W) % 9); Image.fromarray((np.clip(np.vstack([np.hstack(W[i:i + 9]) for i in range(0, len(W), 9)]), 0, 1) * 255).astype(np.uint8)).save(sys.argv[1])
 
 
 if __name__ == "__main__": main()

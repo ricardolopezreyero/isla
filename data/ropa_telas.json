@@ -35,7 +35,13 @@
   "brocado": 0.16,
   "lentejuela": 0.16,
   "jaspe": 0.12,
-  "deslave": 0.3
+  "deslave": 0.3,
+  "rosas": 0.34,
+  "cachemira": 0.36,
+  "encaje_flor": 0.13,
+  "pedreria": 0.15,
+  "vitral": 0.48,
+  "plisado": 0.2
  },
  "tramas": {
   "lino": 0.022,

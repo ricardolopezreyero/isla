@@ -134,7 +134,7 @@ def campo(M, r):
     elif r.get("falda"):                                                                                   # falda: cuelga de la cadera
         f = r["falda"]; ra, th = c.torso.polar(np.broadcast_to(X, D.shape), np.broadcast_to(Y, D.shape), np.broadcast_to(Z, D.shape)); yc = f.get("desde", h["cadera"] - 0.01)
         Rc = np.max([c.torso.radio(TH, np.full(NT, v)) for v in np.arange(yc - 0.06, yc + 0.03, 0.01)], 0); cx = c.torso.centro(yc); ra = np.hypot(X, Z - cx[1]); th = np.arctan2(X, Z - cx[1]) % (2 * np.pi)
-        ra = np.broadcast_to(ra, D.shape); th = np.broadcast_to(th, D.shape); R0 = np.interp(th, TH, Rc, period=2 * np.pi); b = np.maximum(0, yc - y); vu = np.interp(b, *zip(*f["vuelo"])); q = suave(0.0, 0.30, b); m = Rc.mean()
+        ra = np.broadcast_to(ra, D.shape); th = np.broadcast_to(th, D.shape); R0 = np.interp(th, TH, Rc, period=2 * np.pi); b = np.maximum(0, yc - y); vt = f["vuelo"]; vu = PchipInterpolator(*zip(*vt))(np.clip(b, vt[0][0], vt[-1][0])); q = suave(0.0, 0.30, b); m = Rc.mean()
         R = (R0 * (1 - 0.55 * q) + m * 0.55 * q) + vu + r["holgura_falda"]; s = np.zeros_like(th)
         for n, am, fase in f.get("ondas", ()): s = s + am * np.cos(n * th + fase + 1.1 * np.sin(2 * th + fase))
         R = R + s * suave(0.02, f.get("abre", 0.35), b) ; S = ra - R; w = suave(yc - 0.02, yc + 0.07, y); F = np.where(y > yc + 0.07, F, np.minimum(S, 1) * (1 - w) + F * w)
@@ -155,10 +155,13 @@ def corta_todo(M, r, p, t):
             f = suave(-0.05, 0.02, cx(q)); b = e["frente"] * f + e["atras"] * (1 - f); pw = e.get("p", 2.0) * f + e.get("p_atras", 2.2) * (1 - f); a = e["ancho"]; dy = yc - q[:, 1]
             k = (abs(q[:, 0]) / a) ** pw + (np.maximum(0, dy) / np.maximum(b, 0.01)) ** pw; d = (k ** (1 / pw) - 1) * np.minimum(a, b); return d if not e.get("cinta") else np.maximum(d, -1)
         parte(g)
+        if r.get("manga") is not None:                                                                       # en lo alto del hombro la tela no sube por el cuello en punta: se le da la vuelta
+            k = (abs(abs(p[:, 0]) - e["ancho"] - 0.017) < 0.005) & (p[:, 1] > h["hombro"] - 0.03); tope = p[k, 1].max() if k.any() else 9; parte(lambda q: np.where(abs(q[:, 0]) < e["ancho"] + 0.035, tope - q[:, 1], 0.05))
         if e.get("gota"): w, a0, a1 = e["gota"]; parte(lambda q: np.maximum(np.maximum(abs(q[:, 0]) / w + np.maximum(0, (q[:, 1] - (a0 + a1) / 2) / (a1 - a0) * 2) ** 2 + np.maximum(0, -(q[:, 1] - (a0 + a1) / 2) / (a1 - a0) * 2) ** 2 - 1, 0) * w + np.where(q[:, 2] > 0, 0, 1) - 1e-5, -1))
+    if r.get("halter"): parte(lambda q: np.maximum(cx(q) + r["halter"], h["cuello"] - 0.20 - q[:, 1])); parte(lambda q: h["cuello"] + 0.006 - q[:, 1])                       # los tirantes se acaban en lo alto del hombro: de ahí sigue el cordón por la nuca
     if r.get("diagonal"): a, b = r["diagonal"]; parte(lambda q: a + b * q[:, 0] - q[:, 1])                          # un hombro
     if r.get("sisa"):                                                                                         # sin manga: la sisa
-        s = r["sisa"]; x0 = H["brazo_i"][0] - 0.004 - s.get("entra", 0.0); bot, top = h["axila"] - s["baja"], h["hombro"] + 0.03; U = [0, 0.05, 0.16, 0.5, 1]; me = s.get("mete", 0.010)
+        s = r["sisa"]; x0 = H["brazo_i"][0] - 0.004 - s.get("entra", 0.0); bot, top = h["axila"] - 0.012 - s["baja"], h["hombro"] + 0.03; U = [0, 0.05, 0.16, 0.5, 1]; me = s.get("mete", 0.010)
         cu, cua = (PchipInterpolator(U, [0.20, x0 + 0.018, x0 - 0.002, (x0 + s["hombro"]) / 2 - me - k, s["hombro"]]) for k in (0, s.get("atras", 0)))
         def g(q):                                                                                             # de la axila al hombro, un arco que entra; abajo de la axila no corta
             x, y = abs(q[:, 0]), q[:, 1]; f = suave(-0.06, 0.02, q[:, 2] - H["brazo_i"][2]); u = np.clip((y - bot) / (top - bot), 0, 1); lim = cu(u) * f + cua(u) * (1 - f)
