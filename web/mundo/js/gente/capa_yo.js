@@ -126,6 +126,7 @@ export async function monta(mundo) {
       if (!hueco) { if (!vitrina) return; vitrina = null; cam.clearViewOffset(); mundo.capas.visitantes?.reacomoda?.(); return; }
       if (sentado) api.levanta(); if (!vitrina) { vitrina = { rumbo: 0, giro: 0.25, hueco, lejos: 2.4, k: 0 }; if (enfrente(jugador.pos) < 2.3) aUnClaro(); } vitrina.hueco = hueco;
     },
+    get enVitrina() { return !!vitrina; },
     giraVitrina(a) { if (vitrina) vitrina.giro += a; },
     vistas: VISTAS,
     ponVista(v) {
