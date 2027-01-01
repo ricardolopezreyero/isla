@@ -156,6 +156,12 @@ export function fajada(g, y) {
   for (let i = 0; i < p.count; i++) { const b = p.getY(i), manga = Math.abs(p.getX(i)) > 0.27, u = manga ? 0 : Math.min(1, Math.max(0, (y + 0.085 - b) / 0.085)), k = u * u * (3 - 2 * u) * 0.030; q[i * 3] = p.getX(i) - n.getX(i) * k; q[i * 3 + 1] = b; q[i * 3 + 2] = p.getZ(i) - n.getZ(i) * k; }
   const r = recorta(g, v => p.getY(v) < y - 0.012 && Math.abs(p.getX(v)) < 0.27); r.setAttribute('position', new THREE.BufferAttribute(q, 3)); return r;
 }
+/** Un pantalón o una falda debajo de algo que va por fuera: de la orilla `y` para arriba se pega al cuerpo, para no asomarse. */
+function recogida(g, y) {
+  const p = g.attributes.position, q = new Float32Array(p.array), r = new THREE.BufferGeometry(); let zc = 0, m = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > y) { zc += p.getZ(i); m++; } zc /= m || 1;
+  for (let i = 0; i < p.count; i++) { const u = Math.min(1, Math.max(0, (p.getY(i) - y) / 0.06)); if (!u) continue; const x = p.getX(i), z = p.getZ(i) - zc, k = u * u * (3 - 2 * u) * 0.028 / (Math.hypot(x, z) + 0.01); q[i * 3] = x - x * k; q[i * 3 + 2] = zc + z - z * k; }      // hacia el centro del cuerpo: la pretina doblada mira hacia adentro
+  for (const a in g.attributes) r.setAttribute(a, g.attributes[a]); r.setAttribute('position', new THREE.BufferAttribute(q, 3)); r.setIndex(g.index); r.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); return r;
+}
 /** La misma malla con sólo los triángulos que se ven: los que tienen sus tres puntos tapados se van. */
 function recorta(g, tapados) {
   const i = g.index.array, s = []; for (let k = 0; k < i.length; k += 3) { const a = i[k], b = i[k + 1], c = i[k + 2]; if (!(tapados(a) && tapados(b) && tapados(c))) s.push(a, b, c); }
@@ -171,8 +177,8 @@ export async function viste(raiz, ficha, puesto, { ligera = false, capa = null, 
   for (const p of van) for (const l of c.cortes[s][p.k].ocupa) quedan.delete(l); if (puesto.pies === 'nada') quedan.delete('pies');
   const suyas = [], de = []; raiz.traverse(m => { if (m.isSkinnedMesh && m.name !== 'ropa' && m.name !== 'piel_ropa') suyas.push(m); }); const cu = suyas.find(m => m.material.name === 'cuerpo' && m.userData.piel), sk = (cu || suyas[0]).skeleton;
   const mallas = [], geos = [], pone = (g, mat, n) => { const m = new THREE.SkinnedMesh(g, mat); m.name = n; m.bind(sk, (cu || suyas[0]).bindMatrix); m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = true; if (capa !== null) m.layers.set(capa); mallas.push(m); return m; };
-  const cs = await Promise.all(van.map(p => corte(s, p.k))), tapas = cs.map(k => k.tapa?.[ligera ? 1 : 0]), faja = Math.min(...van.map(p => c.cortes[s][p.k].mete || 9));
-  van.forEach((p, i) => { let g = cs[i][cual]; if (faja < 9 && !c.cortes[s][p.k].mete && c.cortes[s][p.k].ocupa[0] === 'arriba') geos.push(g = fajada(g, faja)); pone(g, materialRopa(p, M, { relieve: cs[i].relieve }), 'ropa'); });
+  const cs = await Promise.all(van.map(p => corte(s, p.k))), tapas = cs.map(k => k.tapa?.[ligera ? 1 : 0]), K = van.map(p => c.cortes[s][p.k]), faja = Math.min(...K.map(k => k.mete || 9)), fuera = Math.min(...K.map(k => k.fuera || 9));
+  van.forEach((p, i) => { let g = cs[i][cual]; if (fuera < 9) { if (K[i].ocupa[0] === 'abajo') geos.push(g = recogida(g, fuera)); } else if (faja < 9 && !K[i].mete && K[i].ocupa[0] === 'arriba') geos.push(g = fajada(g, faja)); pone(g, materialRopa(p, M, { relieve: cs[i].relieve }), 'ropa'); });
   for (const l of quedan) { const t = c.suya[s][l]; if (t) tapas.push(bits(t[ligera ? 1 : 0])); }
   if (van.length || !quedan.has('pies')) {
     const P = await piel(s), g = recorta(P[cual], v => { for (const t of tapas) if (t && t[v >> 3] >> (v & 7) & 1) return true; return false; }), mat = new THREE.MeshStandardMaterial({ name: 'cuerpo', vertexColors: true, roughness: 0.62 }); mat.color.copy(PIEL[s]); const f = ficha.piel || BLANCO; mat.color.r *= f[0]; mat.color.g *= f[1]; mat.color.b *= f[2];

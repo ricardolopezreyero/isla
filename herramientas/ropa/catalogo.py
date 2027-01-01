@@ -42,7 +42,7 @@ def suya():
 
 def main():
     from prendas import CORTES
-    D, L = prendas(); C = {s: {c["id"]: {"ocupa": c["ocupa"], **({"sola": 1} if c.get("sola") else {}), **({"mete": float(c["mete"])} if c.get("mete") else {})} for c in CORTES(s)} for s in "fm"}; mal = []; ids = Counter(p["id"] for p in L); mal += [f"repetida: {i}" for i, n in ids.items() if n > 1]; T = json.loads((RAIZ / "data/ropa_telas.json").read_text())
+    D, L = prendas(); C = {s: {c["id"]: {"ocupa": c["ocupa"], **({"sola": 1} if c.get("sola") else {}), **{k: float(c[k]) for k in ("mete", "fuera") if c.get(k)}} for c in CORTES(s)} for s in "fm"}; mal = []; ids = Counter(p["id"] for p in L); mal += [f"repetida: {i}" for i, n in ids.items() if n > 1]; T = json.loads((RAIZ / "data/ropa_telas.json").read_text())
     for p in L:
         if p["k"] not in C[p["s"]]: mal.append(f"{p['id']}: no hay corte {p['k']}")
         elif not (RAIZ / f"web/mundo/ropa/{p['s']}/{p['k']}.glb").exists(): mal.append(f"{p['id']}: falta coser {p['s']}/{p['k']}")

@@ -290,10 +290,10 @@ export async function monta(mundo) {
     for (let q = 0; q + 1 < r.pts.length; q++) { const [e0, n0] = r.pts[q], [e1, n1] = r.pts[q + 1], m = Math.max(1, Math.ceil(Math.hypot(e1 - e0, n1 - n0) / 1.5)); for (let u = 0; u <= m; u++) marca(lerp(e0, e1, u / m), lerp(n0, n1, u / m)); }
   }
   const madera = D.piezas.filter(p => ['marina', 'muelle_llegada', 'club_nautico', 'club_playa'].includes(p.tipo));
-  // La tienda Casa Marea (herramientas/estudio/tienda_moda.py): piedra abajo, a la entrada y en la plaza; madera arriba y en el puente. null = no está uno ahí
+  // La tienda Casa Marea (herramientas/estudio/tienda_moda.py): mármol y piedra en los tres pisos de abajo, en el Salón de Noche y en la plaza; madera en trajes de baño, en fiesta y en el puente. null = no está uno ahí
   const moda = D.piezas.find(p => p.tipo === 'tienda_moda'), rumboModa = moda ? moda.mira * Math.PI / 180 : 0, pisoModa = (x, y, z) => {
     if (!moda) return null; const de = x - moda.e, dn = -z - moda.n, frente = de * Math.sin(rumboModa) + dn * Math.cos(rumboModa), lado = de * Math.cos(rumboModa) - dn * Math.sin(rumboModa);
-    return Math.abs(lado) > 10.4 || frente < -7.9 || frente > 23.2 || (frente > 14.9 && Math.abs(lado) > 1.6) ? null : y > 11 || frente > 14.9 ? 'madera' : 'piedra';
+    return Math.abs(lado) > 14.4 || frente < -11.9 || frente > 23.2 || (frente > 14.9 && Math.abs(lado) > 1.6) ? null : (y > 11 && y < 18.5) || frente > 14.9 ? 'madera' : 'piedra';
   };
 
   // Texturas: se calculan en otro hilo desde que se monta la capa, para que el primer sonido no espere
@@ -541,7 +541,7 @@ export async function monta(mundo) {
     ultimoPaso = ahora;
     const x = j.pos.x, z = j.pos.z, h = suelo(x, z);
     let piso;
-    if (j.nadando || (h < -0.08 && j.pos.y < 0.15)) piso = 'agua';
+    if (j.nadando || (h < -0.08 && j.pos.y < 0.15 && !j.seco)) piso = 'agua';
     else if (pisoModa(x, j.pos.y, z)) piso = pisoModa(x, j.pos.y, z);
     else if (j.pos.y > h + 0.22) piso = madera.some(p => Math.hypot(p.e - x, -p.n - z) < (p.tipo === 'marina' ? 190 : p.tipo === 'muelle_llegada' ? 100 : 22)) && j.pos.y < 8 ? 'madera' : 'piedra';
     else if (calle.has(Math.round(x / 2) * 8192 + Math.round(-z / 2))) piso = 'piedra';

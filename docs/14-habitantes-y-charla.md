@@ -1,14 +1,14 @@
 <!-- RLR · Isla La Encantada — Ricardo López Reyero -->
 # 14 · Los habitantes y cómo se platica con ellos
 
-En la isla viven, trabajan y vacacionan **1,450 personas**: 870 visitantes y 580 del equipo. Cada una tiene nombre, oficio, historia, carácter, ánimo de hoy, gustos, forma de hablar y avatar. Si el visitante se acerca, puede platicar con cualquiera **por escrito o de viva voz**; la plática sale en un chat dentro del mundo.
+En la isla viven, trabajan y vacacionan **1,450 personas**: 842 visitantes y 608 del equipo. Cada una tiene nombre, oficio, historia, carácter, ánimo de hoy, gustos, forma de hablar y avatar. Si el visitante se acerca, puede platicar con cualquiera **por escrito o de viva voz**; la plática sale en un chat dentro del mundo.
 
 - Verlos a todos: **`/habitantes`** (búsqueda por nombre, oficio, ciudad o gusto; filtros por ánimo y carácter). «Ir a platicar» abre el mundo junto a esa persona (`/mundo/?habla=<id>`).
 - En el mundo: al acercarse aparece su nombre y **«Hablar con …»** (tecla E, clic o toque). `Enter` o `T` regresan al cuadro de texto; `Esc` termina.
 
 ## 1. El censo (`web/mundo/datos/personas.json`)
 
-Lo genera `python3 herramientas/estudio/personas.py` (determinista: misma semilla, mismas personas). **870 visitantes** y **580 del equipo de la isla**, un servicio de gran hotel: 3 personas fijas por villa (mayordomo o mayordoma, camarista y chef o jardinero: 240), pisos del hotel 73, comedor 55, recepción 46 (incluye a quienes reciben en la llegada), jardines 29, playa 28, cocina 26, bar 21, spa 19, náutico 18, seguridad 12, mantenimiento 8 y salud 5. El equipo viste siempre el uniforme de «Isla La Encantada» (el tono dice el área). La mitad de los visitantes y la mitad del equipo son hombres (`HOMBRES = 0.5` en el script): 725 mujeres y 725 hombres.
+Lo genera `python3 herramientas/estudio/personas.py` (determinista: misma semilla, mismas personas). **842 visitantes** y **608 del equipo de la isla**, un servicio de gran hotel: 3 personas fijas por villa (mayordomo o mayordoma, camarista y chef o jardinero: 240), pisos del hotel 73, comedor 55, recepción 46 (incluye a quienes reciben en la llegada), jardines 29, playa 28, cocina 26, bar 21, spa 19, náutico 18, seguridad 12, mantenimiento 8 y salud 5. El equipo viste siempre el uniforme de «Isla La Encantada» (el tono dice el área). La mitad de los visitantes y la mitad del equipo son hombres (`HOMBRES = 0.5` en el script): 725 mujeres y 725 hombres.
 
 | Campo | Qué es |
 |---|---|
