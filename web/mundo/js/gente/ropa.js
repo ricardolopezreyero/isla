@@ -8,7 +8,7 @@
 // La piel que la prenda deja ver (ropa/<sexo>/piel.glb) se recorta cada vez: donde hay tela no hay piel.
 import * as THREE from 'three';
 import { modelo, respira, tabla } from '../nucleo/carga.js';
-import { preparaModelo } from './molde_gente.js';
+import { preparaModelo, TOCADOR, TOCADOR_F } from './molde_gente.js';
 
 export const CATEGORIAS = { interior: 'Ropa interior', casual: 'Casual', bano: 'Traje de baño', elegante: 'Elegante' };
 export const LUGARES = ['arriba', 'abajo', 'pies'];
@@ -117,9 +117,9 @@ export function materialRopa(p, M, { relieve = null, varias = false } = {}) {
   if (!varias) Object.assign(u, { uA: { value: n.a }, uB: { value: n.b }, uC: { value: n.c }, uV: { value: n.v }, uTela: { value: new THREE.Vector4(...n.tela) }, uTacto: { value: new THREE.Vector4(...n.tacto) } });
   m.userData.ropa = true; m.userData.numeros = u;
   m.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, u); const d = varias ? '#define ROPA_VARIAS\n' : '', cambia = (s, k, t, antes) => { if (!s.includes(k)) console.warn('[ropa] no encuentro', k); return s.replace(k, antes === null ? t : k + '\n' + t); };
+    Object.assign(sh.uniforms, u); if (!varias) sh.uniforms.uTocador = TOCADOR; const d = varias ? '#define ROPA_VARIAS\n' : 'uniform vec4 uTocador;\n', cambia = (s, k, t, antes) => { if (!s.includes(k)) console.warn('[ropa] no encuentro', k); return s.replace(k, antes === null ? t : k + '\n' + t); };
     sh.vertexShader = cambia(cambia(sh.vertexShader, '#include <common>', d + CAB_V), '#include <begin_vertex>', CUE_V);
-    let f = cambia(sh.fragmentShader, '#include <common>', d + CAB_F); f = cambia(f, '#include <map_fragment>', MAPA_F); f = cambia(f, '#include <roughnessmap_fragment>', RUGO_F); f = cambia(f, '#include <metalnessmap_fragment>', METAL_F); f = cambia(f, '#include <normal_fragment_maps>', NORMAL_F, null); sh.fragmentShader = cambia(f, '#include <aomap_fragment>', SOMBRA_F);
+    let f = cambia(sh.fragmentShader, '#include <common>', d + CAB_F); f = cambia(f, '#include <map_fragment>', MAPA_F); f = cambia(f, '#include <roughnessmap_fragment>', RUGO_F); f = cambia(f, '#include <metalnessmap_fragment>', METAL_F); f = cambia(f, '#include <normal_fragment_maps>', NORMAL_F, null); sh.fragmentShader = cambia(f, '#include <aomap_fragment>', SOMBRA_F + (varias ? '' : TOCADOR_F));
   };
   m.customProgramCacheKey = () => 'ropa' + (varias ? 'V' : '') + (relieve ? 'r' : ''); return m;
 }

@@ -30,6 +30,7 @@ export async function monta(mundo) {
   const jugador = mundo.jugador, baja = mundo.calidad.nombre === 'baja', M = new THREE.Matrix4(); matrizDe(P.e, P.n, P.h, P.mira, 1, M);
   const raiz = new THREE.Group(); raiz.name = 'Casa Marea'; raiz.matrixAutoUpdate = false; raiz.matrix.copy(M); mundo.escena.add(raiz);
   const C = await catalogo(), letrero = id => mundo.contrata?.letrero('r_' + id) || '', enMundo = (x, y, z) => new THREE.Vector3(x, z, -y).applyMatrix4(M), rumboDe = rz => P.mira - rz;
+  const cuartos = Z.map((z, i) => A.cuarto.find(c => c.zona === 'moda' + i));
   const _l = {}, _v = new THREE.Vector3(), exhibe = new Map(), pisos = Z.map((z, i) => ({ i, z, g: null, listo: null, sitios: [], its: [] }));
 
   // ── Repartir: qué va en cada mueble ─────────────────────────────────────────────────────────
@@ -132,8 +133,12 @@ export async function monta(mundo) {
   const alMover = () => { conCosas = !!closet()?.R && closet().pendiente().length > 0; marca(); }; let oye = null;
 
   const api = {
-    /** Hasta dónde se ve, de `p` hacia (x, z), antes de topar con ropa colgada. */
-    libre(p, x, z, d) { for (const { pos } of pisos[Math.max(0, piso)].sitios) { const a = pos.x - p.x, b = pos.z - p.z, l = a * x + b * z; if (l > -0.1 && l - 0.35 < d && Math.abs(a * z - b * x) < 0.42) d = Math.max(0.3, l - 0.35); } return d; },
+    /** Hasta dónde se ve, de `p` hacia (x, z), antes de topar con ropa colgada o con los muros del piso. */
+    libre(p, x, z, d, ropa = true) {
+      const k = Math.max(0, piso), c = cuartos[k]; aLocal(P, p, _l); const lx = _l.x, ly = _l.y; _v.set(p.x + x, p.y, p.z + z); aLocal(P, _v, _l); const ux = _l.x - lx, uy = _l.y - ly;
+      if (c) d = Math.max(0.3, Math.min(d, ux ? ((ux > 0 ? c.an : -c.an) - lx) / ux - 0.25 : d, uy ? ((uy > 0 ? c.y1 : c.y0) - ly) / uy - 0.25 : d));
+      if (ropa) for (const { pos } of pisos[k].sitios) { const a = pos.x - p.x, b = pos.z - p.z, l = a * x + b * z; if (l > -0.1 && l - 0.35 < d && Math.abs(a * z - b * x) < 0.42) d = Math.max(0.3, l - 0.35); } return d;
+    },
     get dentro() { return dentro; }, get piso() { return piso; }, exhibe, listo, aPiso, espejo, sitios: i => pisos[i].sitios, raiz,
     actualiza(dt) {
       oye ||= closet()?.alCambiar(alMover); aLocal(P, jugador.pos, _l); const d = Math.hypot(_l.x, _l.y), era = dentro;

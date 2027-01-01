@@ -35,6 +35,7 @@ export const DE_CUENTAS = {
     const ya = this.fila("SELECT * FROM compras WHERE persona = ? AND cid = ?", s.raiz, m.cid); if (ya) return { compra: suelta(ya) };                                     // se cayó la red y lo repitió: es la misma
     if (m.visto !== a.mxn || m.por !== POR) return "precio"; const descuento = Math.round((a.mxn * POR) / 100), pagado = a.mxn - descuento; if (pagado > 0) return "sin-cobro";      // aquí va el pago, el día que haya
     if (a.cat === "ropa" && this.fila("SELECT 1 FROM compras WHERE persona = ? AND articulo = ?", s.raiz, a.id)) return "ya-es-tuya";                                        // una prenda se compra una vez y es para siempre
+    const suyo = a.unico && this.fila("SELECT * FROM compras WHERE persona = ? AND articulo = ? LIMIT 1", s.raiz, a.id); if (suyo) return { compra: suelta(suyo) };                 // un avatar se compra una vez: si ya lo tiene, es el mismo recibo y no se vuelve a apuntar
     const dura = a.horas && (a.cupo || 0) > 0 ? a.horas * HORA : 0;
     if (dura) {
       if (this.fila("SELECT 1 FROM compras WHERE persona = ? AND articulo = ? AND hasta > ?", s.raiz, a.id, ahora)) return "ya-es-tuyo";
@@ -43,6 +44,7 @@ export const DE_CUENTAS = {
     }
     if (!this.cabeHoy("compra:" + s.raiz, TOPE.dia) || !this.cabeHoy("compraip:" + s.ip, TOPE.porIpDia)) return "muchas-compras";
     const cuando = !dura && Number.isInteger(m.cuando) && m.cuando < ahora && m.cuando > ahora - TOPE.viejo ? m.cuando : ahora, c = { folio: folio(), cid: m.cid, articulo: a.id, cat: a.cat, nombre: a.nombre, lista: a.mxn, descuento, pagado, cuando, hasta: dura ? ahora + dura : null };
+    while (this.fila("SELECT 1 AS n FROM compras WHERE persona = ? AND cuando = ?", s.raiz, c.cuando)) c.cuando++;      // dos en la misma milésima: la segunda va después, para que al abrir el historial por partes no se pierda ninguna
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("INSERT INTO compras (folio, persona, cid, articulo, cat, nombre, lista, descuento, pagado, cuando, hasta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", c.folio, s.raiz, c.cid, c.articulo, c.cat, c.nombre, c.lista, c.descuento, c.pagado, c.cuando, c.hasta);
       apunta(this, ahora, a.id, a.cat, a.mxn, descuento, pagado);

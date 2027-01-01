@@ -196,6 +196,7 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | Quiero… | Toco | Corro |
 |---|---|---|
 | **Cambiar un precio** (villa, cuarto, yate, platillo, bebida, spa, experiencia) | su número en `data/precios.json`; es el único lugar | `node herramientas/precios.mjs` y `node herramientas/pruebas/cuentas.mjs` |
+| Qué avatares se venden y a cuánto | `avatares` en `data/precios.json`: los rangos de la versión 7 (`mujeres` 7.N, `hombres` H400+N) | `node herramientas/precios.mjs` y `cuentas.mjs` |
 | Cambiar el descuento de apertura, su nombre o el tipo de cambio | `descuento` y `usd`, arriba en `data/precios.json` | lo mismo |
 | Vender algo nuevo | un renglón en `articulos` de `data/precios.json`, con su `foto` | lo mismo |
 | La foto de un platillo o una bebida · de una villa, un ala o un yate | `herramientas/fotos_precios.cjs` · `herramientas/fotos_lugares.cjs` | `node herramientas/fotos_precios.cjs carta c_ramen` · `… lugares villa_12` |
