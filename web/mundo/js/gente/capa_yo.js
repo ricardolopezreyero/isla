@@ -217,7 +217,7 @@ export async function monta(mundo) {
         const h = vitrina.hueco, W = innerWidth, H = innerHeight; cam.setViewOffset(W, H, W * (0.5 - h.x - h.an / 2), H * (0.5 - h.y - h.al / 2), W, H);
         if (h.espejo) { cam.layers.disable(CAPA_CUERPO); cam.position.set(jugador.pos.x, jugador.pos.y + 1.42, jugador.pos.z); cam.rotation.set(-0.20, -jugador.rumbo, 0, 'YXZ'); return; }      // parado frente al espejo: se ve en él
         const tan = Math.tan(cam.fov * Math.PI / 360), pide = Math.max(1.02 / (tan * h.al), 0.52 / (tan * cam.aspect * h.an)); cam.layers.enable(CAPA_CUERPO);
-        _obj.copy(jugador.pos); _obj.y += 0.93; _pos.set(_obj.x + Math.sin(vitrina.rumbo) * pide, _obj.y + 0.14, _obj.z - Math.cos(vitrina.rumbo) * pide); const d = despeja(_obj, _pos); vitrina.lejos += (Math.min(d, pide) - vitrina.lejos) * Math.min(1, dt * 6);
+        _obj.copy(jugador.pos); _obj.y += 0.93; _pos.set(_obj.x + Math.sin(vitrina.rumbo) * pide, _obj.y + 0.14, _obj.z - Math.cos(vitrina.rumbo) * pide); let d = despeja(_obj, _pos); const t = mundo.capas.tienda; if (t?.dentro) d = t.libre(jugador.pos, Math.sin(vitrina.rumbo), -Math.cos(vitrina.rumbo), d, false); vitrina.lejos += (Math.min(d, pide) - vitrina.lejos) * Math.min(1, dt * 6);
         _dir.subVectors(_pos, _obj).normalize(); cam.position.copy(_obj).addScaledVector(_dir, vitrina.lejos); cam.lookAt(_obj); return;
       }
       if (!tercera) return;
