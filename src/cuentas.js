@@ -43,6 +43,7 @@ export const DE_CUENTAS = {
     }
     if (!this.cabeHoy("compra:" + s.raiz, TOPE.dia) || !this.cabeHoy("compraip:" + s.ip, TOPE.porIpDia)) return "muchas-compras";
     const cuando = !dura && Number.isInteger(m.cuando) && m.cuando < ahora && m.cuando > ahora - TOPE.viejo ? m.cuando : ahora, c = { folio: folio(), cid: m.cid, articulo: a.id, cat: a.cat, nombre: a.nombre, lista: a.mxn, descuento, pagado, cuando, hasta: dura ? ahora + dura : null };
+    while (this.fila("SELECT 1 AS n FROM compras WHERE persona = ? AND cuando = ?", s.raiz, c.cuando)) c.cuando++;      // dos en la misma milésima: la segunda va después, para que al abrir el historial por partes no se pierda ninguna
     this.ctx.storage.transactionSync(() => {
       this.sql.exec("INSERT INTO compras (folio, persona, cid, articulo, cat, nombre, lista, descuento, pagado, cuando, hasta) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", c.folio, s.raiz, c.cid, c.articulo, c.cat, c.nombre, c.lista, c.descuento, c.pagado, c.cuando, c.hasta);
       apunta(this, ahora, a.id, a.cat, a.mxn, descuento, pagado);

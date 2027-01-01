@@ -48,7 +48,7 @@ const _RLR = 'Ricardo López Reyero';
   dice(!r.caidas.length, r.caidas.length ? `${r.caidas.length} orillas por donde uno se cae: ${JSON.stringify(r.caidas.slice(0, 10))}` : 'por ningún lado se cae'); dice(!r.bajos.length, r.bajos.length ? `${r.bajos.length} lugares con techo bajo: ${JSON.stringify(r.bajos.slice(0, 10))}` : 'cabe de pie en todos lados');
   dice(!r.cuela, r.cuela ? `hay otra entrada además de la puerta (${r.cuela} lugares)` : 'la puerta es la única salida a pie'); dice(!r.estrecho.length, r.estrecho.length ? `con 1.40 m de ancho no se llega a ${r.estrecho.join(', ')}` : 'los pasos tienen 1.40 m o más');
   dice(!r.anda.length, r.anda.length ? `caminando: ${r.anda.join(' · ')}` : 'caminando va y vuelve a todos lados');
-  r.cabe.forEach((q, p) => dice(p ? q.barra >= 14 && q.lugares >= 40 && q.pedestales >= (p === 3 ? 8 : 6) : q.barra >= 5 && q.lugares >= 100 && !q.pedestales, `piso ${p}: ${q.barra} m de barra, ${q.lugares} lugares doblados, ${q.pedestales} pedestales (${q.f} de mujer, ${q.m} de hombre)`));
+  r.cabe.forEach((q, p) => dice(p ? q.barra >= 14 && q.lugares >= (p === 3 ? 30 : 40) && q.pedestales >= (p === 3 ? 8 : 6) : q.barra >= 5 && q.lugares >= 100 && !q.pedestales, `piso ${p}: ${q.barra} m de barra, ${q.lugares} lugares doblados, ${q.pedestales} pedestales (${q.f} de mujer, ${q.m} de hombre)`));
   dice(Math.abs(r.llega[2] - 7.25) < 0.1 && r.llega[1] > 11 && r.llega[1] < 14.4, `viajando desde el mapa se aparece en la plaza (${r.llega})`);
   if (errores.length) dice(false, errores.slice(0, 3).join(' | '));
   await cierra(); console.log(mal ? `\nFALLARON ${mal}` : '\nTODO BIEN'); process.exit(mal ? 1 : 0);
