@@ -174,6 +174,10 @@ def orden(S, d):
         if isinstance(a, unreal.SpotLight): a.set_actor_rotation(unreal.Rotator(0, -90, 0), False); ab = 78. if cu else l['abre']; c.set_editor_property('outer_cone_angle', min(ab, 79.)); c.set_editor_property('inner_cone_angle', min(ab, 79.) * .35)
         nl += 1
     k = AS().spawn_actor_from_class(unreal.CameraActor, V3()); k.set_actor_rotation(unreal.MathLibrary.make_rot_from_xz(con(S['ade']), con(S['arr'])), False); cc = k.camera_component; cc.set_editor_property('field_of_view', math.degrees(2 * math.atan(S['tan'][0]))); cc.set_editor_property('constrain_aspect_ratio', False); cc.set_editor_property('aspect_ratio', S['aspecto'])
+    if S.get('lente'):
+        ps = cc.get_editor_property('post_process_settings'); mm = 72.; fo = mm / 2 / S['tan'][0]                # el cristal mide lo mismo que en la isla: radio `lente`, enfocado a `foco` metros
+        for a, v in dict(depth_of_field_focal_distance=S['foco'] * 100., depth_of_field_sensor_width=mm, depth_of_field_fstop=fo / (S['lente'] * 2000), depth_of_field_min_fstop=0.).items(): ps.set_editor_property(a, v); ps.set_editor_property('override_' + a, True)
+        cc.set_editor_property('post_process_settings', ps); cc.set_editor_property('post_process_blend_weight', 1.)
     q = f'{G}/Sec'; sec = AT.create_asset('Sec', G, unreal.LevelSequence, unreal.LevelSequenceFactoryNew()); sec.set_display_rate(unreal.FrameRate(24, 1)); sec.set_playback_start(0); sec.set_playback_end(1); b = sec.add_possessable(k); t = sec.add_track(unreal.MovieSceneCameraCutTrack).add_section(); t.set_range(0, 1); t.set_camera_binding_id(sec.get_binding_id(b)); EAL.save_loaded_asset(sec); unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     dice(S['id'], 'cielo', n, round(g, 4), 'sol', [round(x, 2) for x in s['color']], 'lámparas', nl); return q, G
 def retrata(S, q, al_fin):
