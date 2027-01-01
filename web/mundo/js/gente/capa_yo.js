@@ -5,7 +5,7 @@
 //   ?yo=v56        qué cuerpo usa (de los que hace el Avatar: gente/generador.js)
 //   ?vista=detras  con qué cámara empieza (primera, detras, frente, lado, arriba)
 import * as THREE from 'three';
-import { adelantaDetalle, moldea } from './molde_gente.js';
+import { adelantaDetalle, moldea, TOCADOR } from './molde_gente.js';
 import { dotaFino, esFino, mueveFino } from './fino.js';
 import { respira } from '../nucleo/carga.js';
 import { comun, cuerpoDe, generadas, suelta as suelta3D } from './generador.js';
@@ -175,6 +175,8 @@ export async function monta(mundo) {
       const sr = Math.sin(jugador.rumbo), cr = Math.cos(jugador.rumbo), ci = Math.cos(jugador.incl);
       _f.set(sr * ci, Math.sin(jugador.incl), -cr * ci); _fh.set(sr, 0, -cr);
 
+      // Mientras se ve (en el clóset o frente al espejo) le da una luz pareja de camerino, de frente y un poco de arriba; a pleno sol casi no hace falta
+      { const u = TOCADOR.value, meta = vitrina ? (mundo.capas.tienda?.dentro ? 1.5 : 0.7) : 0, r = vitrina?.hueco.espejo ? jugador.rumbo : vitrina?.rumbo; u.w += (meta - u.w) * Math.min(1, dt * 5); if (vitrina) { u.x = Math.sin(r); u.y = 0.45; u.z = -Math.cos(r); } }
       // ── El cuerpo ──
       const o = yo.obj;
       if (o) {
@@ -215,7 +217,11 @@ export async function monta(mundo) {
       if (tercera) cam.layers.enable(CAPA_CUERPO); else cam.layers.disable(CAPA_CUERPO);
       if (vitrina && !nadando) {                                      // de cuerpo entero, en el hueco que deja la hoja
         const h = vitrina.hueco, W = innerWidth, H = innerHeight; cam.setViewOffset(W, H, W * (0.5 - h.x - h.an / 2), H * (0.5 - h.y - h.al / 2), W, H);
-        if (h.espejo) { cam.layers.disable(CAPA_CUERPO); cam.position.set(jugador.pos.x, jugador.pos.y + 1.42, jugador.pos.z); cam.rotation.set(-0.20, -jugador.rumbo, 0, 'YXZ'); return; }      // parado frente al espejo: se ve en él
+        if (h.espejo) {      // parado frente al espejo: se ve en él, completo y al centro del hueco
+          const lejos = 3.8, k = Math.max(1, 2.05 / (2 * lejos * Math.tan(cam.fov * Math.PI / 360) * h.al), 0.9 / (2 * lejos * Math.tan(cam.fov * Math.PI / 360) * cam.aspect * h.an));
+          cam.setViewOffset(W, H, W * (0.5 - (h.x + h.an / 2) * k), H * (0.5 - (h.y + h.al / 2) * k), W * k, H * k);
+          cam.layers.disable(CAPA_CUERPO); cam.position.set(jugador.pos.x, jugador.pos.y + 1.42, jugador.pos.z); cam.rotation.set(-0.13, -jugador.rumbo, 0, 'YXZ'); return;
+        }
         const tan = Math.tan(cam.fov * Math.PI / 360), pide = Math.max(1.02 / (tan * h.al), 0.52 / (tan * cam.aspect * h.an)); cam.layers.enable(CAPA_CUERPO);
         _obj.copy(jugador.pos); _obj.y += 0.93; _pos.set(_obj.x + Math.sin(vitrina.rumbo) * pide, _obj.y + 0.14, _obj.z - Math.cos(vitrina.rumbo) * pide); let d = despeja(_obj, _pos); const t = mundo.capas.tienda; if (t?.dentro) d = t.libre(jugador.pos, Math.sin(vitrina.rumbo), -Math.cos(vitrina.rumbo), d, false); vitrina.lejos += (Math.min(d, pide) - vitrina.lejos) * Math.min(1, dt * 6);
         _dir.subVectors(_pos, _obj).normalize(); cam.position.copy(_obj).addScaledVector(_dir, vitrina.lejos); cam.lookAt(_obj); return;
