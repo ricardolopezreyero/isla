@@ -418,6 +418,13 @@ def _patio(B, Ls, D, R):
         for s in (-1, 1): D.ancla("luz", n["puerta"] + s * 2.2, -4.7, z + 2.9, zona="maquinas_calle", tipo="muro")
 
 
+def _tienda_moda(B, Ls, D, R):
+    """La azotea de Casa Marea la hace tienda_moda.py; aquí sólo la escotilla por donde sube el equipo (su tapa por dentro está en el plafón del último piso)."""
+    z = R.pisos[0][4]
+    Ls.caja(3.38, 4.28, -2.65, -1.75, z, z + 0.24, "travertino", sin="z"); D.caja(3.34, 4.32, -2.69, -1.71, z + 0.24, z + 0.30, "laton"); D.caja(3.41, 4.25, -2.62, -1.78, z + 0.30, z + 0.325, "acero_cepillado", sin="z")
+    D.caja(3.68, 3.98, -2.56, -2.52, z + 0.325, z + 0.37, "laton", sin="z")
+
+
 def _m(modelo, diseno=None, base=None):
     return lambda: servicio(modelo, diseno, base)
 
@@ -429,6 +436,6 @@ MODELOS = dict(
     servicio_tienda=_m("tienda", _plano(-7.2, 7.2, -5.0, 5.2, verdes=[(1.6, 6.8, -0.35, 4.8, 6), (-6.8, 1.0, 3.6, 4.8, 7)], tragaluces=[(-1.4, -3.4, 3.2, 1.2)])),
     servicio_club_nautico=_m("club_nautico", _plano(-13.5, 13.5, -9.5, 5.5, verdes=[(-13.1, 13.1, 1.5, 5.1, 20), (4.2, 13.1, -4.6, 0.8, 7)], tragaluces=[(-1.6, -7.6, 6.0, 1.3)])),
     servicio_staff=_m("staff", _plano(-15.6, 15.6, -6.6, 7.8, verdes=[(-15.1, 2.4, -1.5, 7.3, 14)], tragaluces=[(9.0, 5.6, 8.0, 1.3)])),
-    servicio_pista=_m("pista", _pista), servicio_cabina_spa=_m("cabina_spa", _plinto), servicio_club_playa=_m("club_playa", _plinto), servicio_alberca=_m("alberca", _alberca), servicio_mirador=_m("mirador", _mirador),
+    servicio_tienda_moda=_m("tienda_moda", _tienda_moda), servicio_pista=_m("pista", _pista), servicio_cabina_spa=_m("cabina_spa", _plinto), servicio_club_playa=_m("club_playa", _plinto), servicio_alberca=_m("alberca", _alberca), servicio_mirador=_m("mirador", _mirador),
     patio_servicio=_m("patio_servicio", _patio))
 BISEL = {}
