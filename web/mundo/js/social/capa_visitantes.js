@@ -17,6 +17,8 @@ import { queAcepto } from '../nucleo/acuerdo.js';
 import { misGif } from './paletas.js';
 import { gesto } from '../gente/molde_gente.js';
 import { haz } from '../gente/gestos.js';
+import { ropaDe, ropaPara } from '../nucleo/closet.js';
+import { sexoDe } from '../nucleo/ropero.js';
 
 const _RLR = 'Ricardo López Reyero', PIE = 0, CAMINA = 1, NADA = 2, SENTADO = 3, VUELA = 4, BUCEA = 5, RECOSTADO = 6;
 const ADIVINA = 4, NOMBRE_A = 32, ROTULOS = 24, PIDE_A = 3.4, AIRE = 0.72;      // segundos que se le sigue la caminata sin saber de alguien · metros a los que se lee su nombre · cuántos nombres a la vez · desde dónde se le habla · lo menos que quedan dos cuerpos
@@ -54,7 +56,7 @@ export async function monta(mundo) {
   // ── El cerebro y la ventana ──
   let chat = null; const dentro = new Map();                                // id → { v, o, … } los que se ven
   const p = creaPlatica({ enchufa: () => enchufa('/api/plaza'), api: apiCruda, llavero, habitante, de: () => q.get('de') || lee('isla-de') || '', avatar: miAvatar, nombre: miNombre, pase: () => lee('ct_sesion') || '', acepto: queAcepto, pos: () => leeMia().slice(),
-    alCambiar(que) { if (que === 'olvidada') return void adios(); if (que === 'gente' || que === 'dentro') acomoda(); if (que === 'dentro') { const k = llavero.actual.kid; if (!respaldadas.has(k)) { respaldadas.add(k); p.respalda().catch(() => respaldadas.delete(k)); } if (p.yo.nombre) gustos.pon('nombre', p.yo.nombre); antes = null; tDicha = -9; } if ((que === 'muchos-avatares' || que === 'perfil') && antes) { viste(antes); antes = null; } if ((que === 'dentro' || que === 'perfiles') && p.yo) { recuerda(); mundo.ajustes?.refresca(); } if (que === 'corro') marca(); if (que === 'solicitud' && p.solicitudes.size) mundo.control?.vibra(); chat?.cambio(que); },
+    alCambiar(que) { if (que === 'olvidada') return void adios(); if (que === 'gente' || que === 'dentro') acomoda(); if (que === 'dentro') { mundo.closet?.entra(); const k = llavero.actual.kid; if (!respaldadas.has(k)) { respaldadas.add(k); p.respalda().catch(() => respaldadas.delete(k)); } if (p.yo.nombre) gustos.pon('nombre', p.yo.nombre); antes = null; tDicha = -9; } if ((que === 'muchos-avatares' || que === 'perfil') && antes) { viste(antes); antes = null; } if ((que === 'dentro' || que === 'perfiles') && p.yo) { recuerda(); mundo.ajustes?.refresca(); } if (que === 'corro') marca(); if (que === 'solicitud' && p.solicitudes.size) mundo.control?.vibra(); chat?.cambio(que); },
     alOir(m, grupo) { if (grupo === p.ahora) habla(dentro.get(m.de), m); chat.oye(m, grupo); } });
   /** Borró todo lo suyo (aquí o en otra ventana): se vacía también este navegador y se vuelve a la portada. La sesión de la casa no es de la isla: ésa se queda. */
   async function adios() {
@@ -62,14 +64,14 @@ export async function monta(mundo) {
     try { for (const k of Object.keys(localStorage)) if (/^isla[-.]/.test(k)) pon(k, null); sessionStorage.setItem('isla-adios', '1'); } catch { /* sin memoria */ } location.replace('/');      // la portada vuelve a barrer: al cerrarse, la isla todavía apunta dónde andabas
   }
   // ── Mis avatares: cada uno con su cuerpo, su nombre y sus pláticas ──
-  let antes = null; const viste = ({ avatar, nombre }) => { deHoy = null; pon('isla-yo', avatar); if (nombre) gustos.pon('nombre', nombre); mundo.capas.yo?.viste?.(avatar).catch(err => console.error('[yo]', err)); };
+  let antes = null; const viste = ({ avatar, nombre, ropa = '' }) => { deHoy = null; ropaPara(avatar, ropa); mundo.closet?.otro(); pon('isla-yo', avatar); if (nombre) gustos.pon('nombre', nombre); mundo.capas.yo?.viste?.(avatar).catch(err => console.error('[yo]', err)); };
   /** La puerta (la portada) no entra a la plaza: con esto sabe qué avatares hay para ofrecerlos. `de`: de qué cuenta son. */
   const cuenta = () => { try { return JSON.parse(atob(lee('ct_sesion').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || ''; } catch { return ''; } };
-  const recuerda = () => pon('isla-avatares', JSON.stringify({ de: cuenta(), yo: p.yo.id, lista: p.perfiles.map(({ id, nombre, avatar, primero }) => ({ id, nombre, avatar, primero })) }));
+  const recuerda = () => pon('isla-avatares', JSON.stringify({ de: cuenta(), yo: p.yo.id, lista: p.perfiles.map(({ id, nombre, avatar, primero, ropa }) => ({ id, nombre, avatar, primero, ropa })) }));
   const avatares = {
-    async usa(id) { const x = p.perfiles.find(y => y.id === id); if (!x || p.yo?.id === id) return; antes = { avatar: miAvatar(), nombre: p.yo?.nombre }; viste(x); await p.usa(id); },
-    async estrena(quien) { antes = { avatar: miAvatar(), nombre: p.yo?.nombre }; viste(quien); await p.estrena(quien); },
-    async cambia(avatar) { viste({ avatar }); await p.cuerpo(avatar); },
+    async usa(id) { const x = p.perfiles.find(y => y.id === id); if (!x || p.yo?.id === id) return; antes = { avatar: miAvatar(), nombre: p.yo?.nombre, ropa: ropaDe(miAvatar()) }; viste(x); await p.usa(id); },
+    async estrena(quien) { antes = { avatar: miAvatar(), nombre: p.yo?.nombre, ropa: ropaDe(miAvatar()) }; viste(quien); await p.estrena(quien); },
+    async cambia(avatar) { const de = miAvatar(); viste({ avatar, ropa: sexoDe(de) === sexoDe(avatar) ? ropaDe(de) : '' }); await p.cuerpo(avatar); },      // del mismo cuerpo, se queda con lo que traía
   };
   /** Lo que se escogió en la portada antes de entrar: con cuál avatar, o que estrena uno. */
   async function llega() {
@@ -90,7 +92,7 @@ export async function monta(mundo) {
       let x = dentro.get(id);
       if (!x) { const e = document.createElement('div'), b = document.createElement('p'), n = document.createElement('div'); e.className = 'pl-letrero'; b.className = 'pl-burbuja oculto'; n.className = 'pl-nombre'; e.style.visibility = 'hidden'; e.append(b, n); letreros.append(e); dentro.set(id, x = { v, o: null, e, b, n, escrito: '', pos: new THREE.Vector3(v.pos[0], v.pos[1], v.pos[2]), visto: -1, d: 999, boca: 0, muestra: 0, avatar: '' }); }
       x.v = v; const g = p.gente.get(id); if (x.o && g.avatar !== x.avatar) { gente().despide(x.o); x.o = null; }
-      if (!x.o) { x.o = gente()?.visita?.(g.avatar) || null; x.avatar = g.avatar; if (x.o) x.o.pos.copy(x.pos); }
+      if (!x.o) { x.o = gente()?.visita?.(g.avatar, v.ropa) || null; x.avatar = g.avatar; x.ropa = v.ropa; if (x.o) x.o.pos.copy(x.pos); } else if (x.ropa !== v.ropa) gente().viste(x.o, x.ropa = v.ropa);
     }
     marca();
   }
@@ -111,7 +113,7 @@ export async function monta(mundo) {
 
   const ver = new THREE.Vector3(); let tLento = 0, tAcomoda = 0, piso = 1e9; const cercanos = [];
   const api = {
-    p, chat, llavero, avatares, vecino: null, dentro, pide, entra: () => p.entra(), nombre: miNombre,
+    p, chat, llavero, avatares, reacomoda() { sube = -1; }, vecino: null, dentro, pide, entra: () => p.entra(), nombre: miNombre,
     desmonta() { p.cuelga(); if (sube) mundo.camara.clearViewOffset(); for (const x of dentro.values()) if (x.o) gente()?.despide?.(x.o); chat.desmonta(); },
     actualiza(dt, t) {
       if (!p.viva) return; if (!mundo.viaje?.ocupado) avisa(t);

@@ -57,6 +57,7 @@ export async function cuerpoDe(id, cual = '') {
   for (const m of mallas) {
     const mat = m.material.clone(), n = new THREE.SkinnedMesh(m.geometry, mat); n.name = m.name; mat.userData = { comun: true, junta: !!cual && mat.name === 'camisa' };
     if (mat.name === 'cuerpo' && mat.normalMap) mat.color.setRGB(...ficha.piel);          // los tenis también se llaman «cuerpo», pero no traen relieve de piel
+    n.userData.piel = mat.name === 'cuerpo' && !!mat.normalMap; n.userData.lugar = mat.userData.junta ? 'todo' : n.userData.piel ? null : { camisa: 'arriba', pantalon: 'abajo', cuerpo: 'pies', bordado: 'arriba', placa: 'arriba' }[mat.name] || null;      // qué se guarda al cambiarse de ropa (ropa.js)
     n.bind(huesos, m.bindMatrix); g.scene.add(n);
   }
   g.animations = Object.values(c); return g;

@@ -2,6 +2,7 @@
 // Ir de un lado a otro de la isla: todo salto pasa por aquí, para que siempre se sienta igual. Una ráfaga dorada, la vista se va a blanco,
 // el visitante cambia de lugar y el blanco se abre con todo ya puesto.
 //   mundo.viaja({ e, n, rumbo, h, alto })   lo usan el mapa de la pantalla (interfaz/ui.js) y los mapas gigantes (objetos/capa_portales.js)
+//   mundo.viaje.pregunta = async destino => ¿se puede?      quien tenga algo pendiente antes de irse (la tienda: lo que no has pagado)
 //   mundo.chispas(pos, fuerza)              polvo de oro que sube girando alrededor de un punto; también sale en la llegada (interfaz/llegada.js)
 import * as THREE from 'three';
 import { audio } from '../nucleo/audio.js';
@@ -36,9 +37,9 @@ export function instalaViaje(mundo) {
   let ocupado = false, t = DURA; const u = oro.material.uniforms;
   mundo.chispas = (pos, fuerza = 1) => { oro.position.copy(pos); u.uF.value = fuerza; t = 0; };
   /** Lo llama main.js cada cuadro. Sin chispas, sólo se esconde: la primera vez se dibuja una vez, vacía, para que la gráfica ya la tenga lista. */
-  mundo.viaje = { actualiza(dt) { if (t >= DURA) { oro.visible = false; return; } t += dt; oro.visible = true; u.uT.value = t; u.uAlto.value = mundo.renderer.domElement.height; }, get ocupado() { return ocupado; } };
+  mundo.viaje = { pregunta: null, actualiza(dt) { if (t >= DURA) { oro.visible = false; return; } t += dt; oro.visible = true; u.uT.value = t; u.uAlto.value = mundo.renderer.domElement.height; }, get ocupado() { return ocupado; } };
   mundo.viaja = async p => {
-    if (ocupado) return false; ocupado = true;
+    if (ocupado || (mundo.viaje.pregunta && !(await mundo.viaje.pregunta(p)))) return false; if (ocupado) return false; ocupado = true;
     const { jugador, capas } = mundo;
     try {
       campanitas(mundo); if (!jugador.libre) mundo.chispas(jugador.pos); velo.classList.add('va'); await espera(620);

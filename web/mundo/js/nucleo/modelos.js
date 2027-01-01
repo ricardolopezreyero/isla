@@ -65,17 +65,19 @@ function distanciaDe(p, matrices, caja) {
  * Siembra un modelo en muchas posiciones. Todo cae en los lotes de la capa (nucleo/lotes.js): un material, una llamada de dibujo.
  *  matrices: Matrix4[] · opciones: { sombra, recibe, choca, det, radioDet, radioFino } (radios en metros)
  *  porCaja: los radios se miden a la caja del modelo y no a su centro (para lo muy largo: un yate se enciende igual por la proa que por la popa)
+ *  asoma: en la escalera se ven también los otros pisos, pero sólo los que quedan a menos de estos metros hacia arriba o hacia abajo (sin él, todos)
+ *  margen: metros que se adelantan al entrar; con 0, lo de adentro no retrasa la portada y se baja en cuanto el mundo abre
  * Lo de adentro puede venir por pisos («fino0», «fino1»…): de ésos sólo se dibuja aquel en que uno está; «fino» a secas (las escaleras) se ve
  * desde todos, y junto a ella se encienden todos, para que al subir nunca falte el cuarto de arriba.
  *  entra: el punto { e, n } donde se aparece. Con él, sólo se baja lo que desde ahí alcanza a encenderse; lo que se dejó para después lo trae otra
  *         llamada igual con `resto: true` (que no repite ni la base ni los choques).
  * Devuelve { actualiza(camPos) } — enciende el detalle sólo en las copias cercanas.
  */
-export async function siembra(mundo, nombre, matrices, { sombra = true, recibe = true, choca = true, radioDet = 230, radioFino = matrices.length > 10 ? 50 : 100, det = true, porCaja = false, entra = null, resto = false } = {}) {
+export async function siembra(mundo, nombre, matrices, { sombra = true, recibe = true, choca = true, radioDet = 230, radioFino = matrices.length > 10 ? 50 : 100, det = true, porCaja = false, asoma = Infinity, margen = MARGEN, entra = null, resto = false } = {}) {
   const n = matrices.length, lotes = Lotes.de(mundo), ficha = (await indiceModelos())[nombre]; if (!n) return { actualiza() {} };
   let cuales = null;                                                                      // las partes que van en su archivo: ahora, o después de abrir
   if (entra && ficha?.partes) {
-    const d = distanciaDe(entra, matrices, porCaja ? ficha.caja : null) - MARGEN, ya = ficha.partes.filter(q => d < (q === 'det' ? radioDet : Math.min(radioFino, radioDet)));
+    const d = distanciaDe(entra, matrices, porCaja ? ficha.caja : null) - margen, ya = ficha.partes.filter(q => d < (q === 'det' ? radioDet : Math.min(radioFino, radioDet)));
     cuales = resto ? ficha.partes.filter(q => !ya.includes(q)) : ya;
   }
   if (resto && !cuales?.length) return { actualiza() {} };
@@ -97,7 +99,7 @@ export async function siembra(mundo, nombre, matrices, { sombra = true, recibe =
     actualiza(camPos) {
       for (let i = 0; i < n; i++) {
         const d = caja ? caja.distanceToPoint(_c.copy(camPos).applyMatrix4(alReves[i])) ** 2 : centros[i].distanceToSquared(camPos);
-        for (const v of niveles) { const si = d < v.r2 && (!v.alto || (_c.y > v.alto.min.y - 0.7 && _c.y < v.alto.max.y + 0.3) || paso.distanceToPoint(_c) < 1.4); if (v.van[i] !== +si) { v.van[i] = +si; v.uso.ve(i, si); } }
+        for (const v of niveles) { const si = d < v.r2 && (!v.alto || (_c.y > v.alto.min.y - 0.7 && _c.y < v.alto.max.y + 0.3) || (paso.distanceToPoint(_c) < 1.4 && _c.y > v.alto.min.y - asoma && _c.y < v.alto.max.y + asoma)); if (v.van[i] !== +si) { v.van[i] = +si; v.uso.ve(i, si); } }
       }
     },
   };

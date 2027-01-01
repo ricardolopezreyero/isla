@@ -8,7 +8,7 @@ from servicios import gira, MAQ, REDES, Red, red  # noqa: F401
 _RLR = "Ricardo López Reyero"
 
 # Altura de la losa terminada de cada azotea
-LOSA = dict(villa=7.25, ala=13.80, horizonte=12.80, lobby=4.55, restaurante=8.95, suite=3.82, tienda=3.90, spa=4.10, club_nautico=7.55, staff=9.85, pista=6.90)
+LOSA = dict(villa=7.25, ala=13.80, horizonte=12.80, lobby=4.55, restaurante=8.95, suite=3.82, tienda=3.90, tienda_moda=20.05, spa=4.10, club_nautico=7.55, staff=9.85, pista=6.90)
 
 
 # ── Módulos que se repiten ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -249,6 +249,22 @@ _losa("pista", 0.3, [(-104.5, 32.5, 0, 5, False, None)], exs=[(-90.0, 33.0, 6.40
 # estas dos tienen techo de palma: sus máquinas van en el piso, atrás, tras celosía baja
 _losa("cabina_spa", 0.0, [(0.0, -5.55, 180, 1, False, 0.35)])
 _losa("club_playa", 0.0, [(0.0, -11.6, 180, 2, True, 0.35)])
+
+
+@red("tienda_moda")
+def _tienda_moda(R):
+    """Casa Marea: dos patios de clima gemelos a los lados de la cúpula y sol delante de ellos. Se sube por la escotilla del último piso; las bajadas van por dentro."""
+    T = LOSA["tienda_moda"]
+    R.piso(-10.0, 10.0, -7.5, 7.5, T)
+    R.zona("azotea", 0, -2, T, "Azotea de Casa Marea")
+    for i, l in enumerate((-1, 1)):
+        R.zona(f"clima{i}", l * 6.9, -5.4, T, "Patio de clima de Casa Marea").mete(patio_clima(2), l * 6.9, -5.4, T, 0, f"p{i}.")
+        R.zona("azotea", 0, -2, T, "Azotea de Casa Marea")
+        solar(R, l * 7.0, -1.6, T, 4, 1)
+        R.boca(f"sol{i}", l * 7.0, -2.0, T, "+z", "paneles").boca(f"sol_abajo{i}", l * 7.0, -3.8, T, "-z", "losa").linea("solar", f"sol{i}", f"sol_abajo{i}", via=[(None, None, T + 0.06)], fin="yxz", sale=-0.03, entra=0.02, letra=False)
+    (a, b) = [p for p in R.puertas]; q = lambda p: [(4.05, -3.1, T), (p["x"], -3.1, T), (p["x"], p["y"], T), (*p["dentro"][:2], T)]
+    d, z = (a, b) if a["x"] > b["x"] else (b, a)
+    R.camino(*q(d)); R.camino((4.05, -1.35, T), (4.05, 0.2, T), (-4.1, 0.2, T), (-4.1, -3.1, T), *q(z)[1:])
 
 
 @red("horizonte")

@@ -163,6 +163,14 @@ function azar(s) { let a = s >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 
 
 // ─────────────────────────────────────────── Sombreadores ───────────────────────────────────────────
 const U = { cerca: { value: new THREE.Vector2(...AJUSTES.cerca) } };       // uniformes comunes a todos
+// Luz de tocador: pareja, tibia y de frente, como la de un espejo de camerino. No es una lámpara más de la escena (costaría en todo lo
+// que se dibuja): sólo la reciben la piel, el pelo y la ropa. xyz = hacia dónde está (mundo), w = fuerza. La prende gente/capa_yo.js.
+export const TOCADOR = { value: new THREE.Vector4(0, 1, 0, 0) };
+export const TOCADOR_F = /* glsl */`
+    if ( uTocador.w > 0.001 ) {
+      vec3 haciaL = normalize( ( viewMatrix * vec4( uTocador.xyz, 0.0 ) ).xyz );
+      reflectedLight.directDiffuse += vec3( 1.0, 0.94, 0.86 ) * uTocador.w * ( 0.30 + 0.70 * saturate( dot( normal, haciaL ) * 0.75 + 0.25 ) ) * BRDF_Lambert( material.diffuseContribution );
+    }`;
 
 const CABECERA_V = /* glsl */`
 #ifdef MOLDE_ZONA
@@ -230,6 +238,7 @@ uniform sampler2D uTrama;
 uniform vec4 uMolde;        // x: repeticiones del mosaico · y: fuerza del relieve fino · z: tipo de tela · w: fuerza de la dispersión / pelusa
 uniform vec4 uMolde2;       // piel: rgb del terminador, a: destello del ojo · pelo: x banda, y banda2, z relieve, w traspasa · tela: x pliegue
 uniform vec2 uCerca;
+uniform vec4 uTocador;
 varying vec3 vZona;
 #ifdef MOLDE_PELO
   varying vec3 vHebra;
@@ -503,7 +512,7 @@ function alCompilar(sh) {
   const m = this.userData.molde, d = detalle();
   sh.uniforms.uMicro = { value: m.tipo === 'tela' ? d.arrugas : d.micro };       // la tela no necesita poro: en su lugar, arrugas
   sh.uniforms.uTrama = { value: d.trama };
-  sh.uniforms.uCerca = U.cerca;
+  sh.uniforms.uCerca = U.cerca; sh.uniforms.uTocador = TOCADOR;
   sh.uniforms.uMolde = { value: m.u1 };
   sh.uniforms.uMolde2 = { value: m.u2 };
   if (m.vivo) sh.uniforms.uVivo = { value: new THREE.Color(m.vivo) };
@@ -518,7 +527,7 @@ function alCompilar(sh) {
   if (T === 'fibra') v = reemplaza(v, '#include <project_vertex>', FIBRA_V);
   v = reemplaza(v, '#include <begin_vertex>', CUERPO_V);
   f = reemplaza(f, '#include <common>', def + CABECERA_F + RELIEVE_F);
-  f = reemplaza(f, '#include <aomap_fragment>', SOMBRA_F);
+  f = reemplaza(f, '#include <aomap_fragment>', SOMBRA_F + TOCADOR_F);
   f = reemplaza(f, '#include <lights_physical_pars_fragment>', LUZ_F);
   f = reemplaza(f, '#include <map_fragment>', TRAS_MAPA[T] || '');
   f = reemplaza(f, '#include <roughnessmap_fragment>', TRAS_RUGOSIDAD[T] || '');

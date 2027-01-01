@@ -3,7 +3,7 @@
   "usd": 19.9,
   "descuento": {"por": 100, "texto": "Apertura"},
   "cobro": false,
-  "categorias": [["hospedaje", "Villas y cuartos"], ["viajes", "Viajes y yates"], ["experiencias", "Experiencias"], ["alimentos", "Alimentos y bebidas"], ["spa", "Spa"], ["avatares", "Avatares"]],
+  "categorias": [["hospedaje", "Villas y cuartos"], ["viajes", "Viajes y yates"], ["experiencias", "Experiencias"], ["alimentos", "Alimentos y bebidas"], ["spa", "Spa"], ["ropa", "Ropa"], ["avatares", "Avatares"]],
   "villas": {"mxn": 299, "unidad": "por noche", "horas": 24, "cupo": 1},
   "habitaciones": {"mxn": 59, "unidad": "por noche", "horas": 24, "cupo": 40},
   "avatares": {"mxn": 99, "unidad": "tuyo para siempre", "mujeres": [[1, 301]], "hombres": [[1, 300]]},

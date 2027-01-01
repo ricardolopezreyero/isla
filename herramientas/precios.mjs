@@ -30,6 +30,10 @@ for (const s of MENU) { for (const p of s.platos) { const id = de.get(plano(p.no
 for (const [id, c] of Object.entries(C)) if (!puestos.has(id)) { if (!TEXTO[id]) mal.push(`${id}: está servido en la isla y no sale en la carta`); plato(id, 'Postres', c.nombre, TEXTO[id] || ''); }
 for (const b of B) va({ id: 'b_' + b.id, cat: 'alimentos', grupo: b.grupo, bebida: true, nombre: b.nombre, texto: b.texto, mxn: P.bebidas[b.id] ?? P.bebidas_por_grupo[b.grupo], unidad: '', foto: `./fotos/b_${b.id}.webp` });
 
+// ── La ropa de Casa Marea: sale de data/ropa.json ya abierta (herramientas/ropa/catalogo.py). El precio es el del corte ──
+const ROPA = json('web/mundo/datos/ropa.json'), TELA = { punto: 'punto de algodón', algodon: 'algodón', pique: 'piqué de algodón', lino: 'lino', mezclilla: 'mezclilla',saten: 'satín', lycra: 'lycra', lana: 'lana fría', encaje: 'encaje', terciopelo: 'terciopelo', cuero: 'piel' };
+for (const c of ['casual', 'bano', 'elegante', 'interior']) for (const s of 'fm') for (const p of ROPA.prendas.filter(p => p.c === c && p.s === s)) { if (!TELA[p.t]) mal.push(`${p.id}: no sé cómo se llama su tela (${p.t})`); va({ id: 'r_' + p.id, cat: 'ropa', grupo: `${ROPA.categorias[c]} · ${s === 'f' ? 'mujer' : 'hombre'}`, nombre: p.n, texto: `De ${TELA[p.t]}. ${s === 'f' ? 'Mujer' : 'Hombre'}.`, mxn: p.p, unidad: '', foto: `./fotos/r_${p.id}.webp` }); }
+
 for (const id of [...Object.keys(P.platillos)]) if (!C[id]) mal.push(`platillos.${id} no existe`); for (const id of Object.keys(P.bebidas)) if (!B.some(b => b.id === id)) mal.push(`bebidas.${id} no existe`);
 for (const a of art) if (!P.categorias.some(c => c[0] === a.cat)) mal.push(`${a.id}: categoría desconocida`);
 const sinFoto = art.filter(a => !a.pronto && !a.foto.startsWith('https:') && !fs.existsSync(a.foto.startsWith('/') ? RAIZ + 'web' + a.foto : RAIZ + 'web/mundo/' + a.foto.slice(2)));

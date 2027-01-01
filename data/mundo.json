@@ -157,6 +157,7 @@
   {"id": "patio_servicio", "tipo": "patio_servicio", "e": 900, "n": 930, "mira": 34},
   {"id": "mirador", "tipo": "mirador", "e": 77.827, "n": 32.927, "mira": 196},
   {"id": "bienvenida", "tipo": "muelle_llegada", "e": 1088.574, "n": -1244.416, "mira": 320, "h": 0},
+  {"id": "tienda_moda", "tipo": "tienda_moda", "e": 1122.534, "n": -1235.949, "mira": 256, "h": 0, "nombre": "Casa Marea"},
   {"id": "mapa_hotel", "tipo": "portal", "e": 14, "n": -1072, "mira": 270},
   {"id": "mapa_poniente", "tipo": "portal", "e": -1798.9, "n": -642, "mira": 120},
   {"id": "mapa_norte", "tipo": "portal", "e": 12, "n": 2033, "mira": 230},

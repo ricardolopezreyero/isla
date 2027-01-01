@@ -1,7 +1,7 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Contratar: la hoja con todo lo que hay en la isla, su foto y su precio; la ficha de cada cosa; y el recibo. Botón «Contratar», tecla X.
 //   mundo.contrata = montaContrata(mundo, { ponHora })      lo monta interfaz/ui.js
-//     abre('hospedaje' | 'viajes' | 'experiencias' | 'alimentos' | 'spa' | 'avatares')   el catálogo en esa parte          abre('villa_12')   directo a su ficha
+//     abre('hospedaje' | 'viajes' | 'experiencias' | 'alimentos' | 'spa' | 'ropa' | 'avatares')   el catálogo en esa parte          abre('villa_12')   directo a su ficha
 //     pide('b_mojito')    lo contrata de una vez, sin hoja (el «otro igual» de la mesa)                          letrero('b_mojito')  ' · $12, hoy gratis', para los avisos del mundo
 //     cuenta              mi historial (nucleo/precios.js); se pinta en Ajustes → Facturación (facturacion.js)
 // Precios, descuento y textos: data/precios.json. Con 100 % de descuento nadie paga y aquí no se escribe ninguna tarjeta.
@@ -16,7 +16,7 @@ const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.classN
 const bot = (txt, f, c = '') => { const b = el('button', c, txt); b.type = 'button'; b.onclick = f; return b; };
 const cierra = t => t.replace(/\.?$/, '.');      // «…7:23 a. m.» ya trae su punto
 const plano = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const FALLO = { red: 'No hay conexión. Para apartar este lugar hace falta internet: intenta otra vez en un momento.', ocupado: 'Alguien lo acaba de tomar. Escoge otro.', 'ya-es-tuyo': 'Ya lo tienes a tu nombre.', 'muchos-lugares': 'Ya tienes dos al mismo tiempo. Desocupa uno en Ajustes → Facturación, o espera a que termine.', precio: 'El precio cambió mientras lo veías. Ya está el nuevo: revísalo y vuelve a tocar Contratar.', 'muchas-compras': 'Por hoy ya contrataste muchísimo. Mañana seguimos.', 'muy-seguido': 'Van muy rápido tus pedidos. Espera un segundo y vuelve a tocar.', 'sin-cobro': 'Todavía no se puede pagar.' };
+const FALLO = { red: 'No hay conexión. Para apartar este lugar hace falta internet: intenta otra vez en un momento.', ocupado: 'Alguien lo acaba de tomar. Escoge otro.', 'ya-es-tuyo': 'Ya lo tienes a tu nombre.', 'ya-es-tuya': 'Esa prenda ya está en tu clóset.', 'muchos-lugares': 'Ya tienes dos al mismo tiempo. Desocupa uno en Ajustes → Facturación, o espera a que termine.', precio: 'El precio cambió mientras lo veías. Ya está el nuevo: revísalo y vuelve a tocar Contratar.', 'muchas-compras': 'Por hoy ya contrataste muchísimo. Mañana seguimos.', 'muy-seguido': 'Van muy rápido tus pedidos. Espera un segundo y vuelve a tocar.', 'sin-cobro': 'Todavía no se puede pagar.' };
 /** La foto de una cosa, con su hueco ya medido para que la lista no brinque. */
 export function foto(a, grande = false) { const i = el('img'); i.width = 480; i.height = 360; i.alt = ''; i.decoding = 'async'; if (!grande) i.loading = 'lazy'; if (a?.cat === 'avatares') i.classList.add('de-pie'); const sin = () => { i.onerror = null; i.className = 'sin'; i.src = NADA; }; i.onerror = sin; if (a?.foto) i.src = a.foto; else sin(); return i; }
 /** «$49 · hoy $0»: el precio de siempre tachado y lo que se paga hoy. */
@@ -38,7 +38,7 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
     if (a.lugar) return LUGARES.find(l => l.id === a.lugar)?.punto(); if (a.en) { const l = D.piezas.filter(p => p.tipo === a.en); return lugarDe(l[Math.floor(Date.now() / 1000) % l.length]); } const p = D.piezas.find(y => y.id === a.id); return p && lugarDe(p);
   }
   async function lleva(a) {
-    mundo.hoja(null); if (a.cat === 'avatares') { await mundo.capas.visitantes?.avatares.cambia(a.id.slice(3)).catch(err => console.warn('[contratar] el avatar se cambia al volver la conexión', err.motivo || err)); return; } const p = punto(a); if (!p) return; if (a.hora !== undefined) ponHora(a.hora); await mundo.viaja(p);
+    if (a.cat === 'ropa') return mundo.vestidor.ponme(a.id.slice(2)); mundo.hoja(null); if (a.cat === 'avatares') { await mundo.capas.visitantes?.avatares.cambia(a.id.slice(3)).catch(err => console.warn('[contratar] el avatar se cambia al volver la conexión', err.motivo || err)); return; } const p = punto(a); if (!p) return; if (a.hora !== undefined) ponHora(a.hora); await mundo.viaja(p);
     if (a.vuela) { mundo.usa.vuela?.(); mundo.jugador.pos.y += a.vuela; }
   }
   /** La comida y la bebida llegan a la mesa que tengas junto. Si no hay, se guardan y te las llevan en cuanto te acerques a una. */
@@ -88,10 +88,10 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
   }
 
   // ── El recibo ──
-  const IR = { hospedaje: 'Ir ahí', viajes: 'Ir al yate', experiencias: 'Empezar', spa: 'Ir a mi cabina', avatares: 'Verme así' };
+  const IR = { hospedaje: 'Ir ahí', viajes: 'Ir al yate', experiencias: 'Empezar', spa: 'Ir a mi cabina', ropa: 'Ponérmela', avatares: 'Verme así' };
   function recibo(a, c) {
     donde = 'recibo'; caja.textContent = ''; titulo.textContent = 'Listo'; const d = el('div', 'pr-ficha pr-recibo'), t = el('div', 'pr-datos'), l = el('dl', 'pr-cuentas'), f = el('div', 'pr-fila'), comida = a.cat === 'alimentos', vino = comida && entrega(a);
-    t.append(el('p', 'pr-bien', a.nombre), el('p', 'pr-texto', comida ? (vino === 'aqui' ? 'Ya te lo están preparando. Te lo llevan hasta donde estás.' : vino ? 'Ya te lo están preparando. En un momento llega a tu mesa.' : 'Te lo guardamos. Acércate a cualquier mesa o barra de la isla y te lo llevan.') : a.unico ? 'Ya es tuyo. Póntelo cuando quieras.' : c.hasta ? cierra(`Es tuyo hasta el ${cuando(c.hasta)}`) : 'Cuando quieras, te llevamos.'));
+    t.append(el('p', 'pr-bien', a.nombre), el('p', 'pr-texto', comida ? (vino === 'aqui' ? 'Ya te lo están preparando. Te lo llevan hasta donde estás.' : vino ? 'Ya te lo están preparando. En un momento llega a tu mesa.' : 'Te lo guardamos. Acércate a cualquier mesa o barra de la isla y te lo llevan.') : a.cat === 'ropa' ? 'Ya está en tu clóset.' : a.unico ? 'Ya es tuyo. Póntelo cuando quieras.' : c.hasta ? cierra(`Es tuyo hasta el ${cuando(c.hasta)}`) : 'Cuando quieras, te llevamos.'));
     renglon(l, 'Día', fecha(c.cuando)); renglon(l, 'Hora', hora(c.cuando)); renglon(l, 'Precio', c.lista ? pesos(c.lista) + ' MXN' : 'Siempre gratis'); if (c.descuento) renglon(l, `Descuento de ${C.descuento.texto.toLowerCase()}`, '−' + pesos(c.descuento), 'menos'); renglon(l, 'Pagaste', pesos(c.pagado), 'total'); renglon(l, 'Folio', c.folio || 'Se apunta al volver la conexión', 'chico'); t.append(l);
     if (!comida) f.append(bot(IR[a.cat], () => lleva(a), 'oro')); else if (!vino) f.append(bot('Ir al restaurante', () => { mundo.hoja(null); mundo.viaja(LUGARES.find(y => y.id === 'restaurante').punto()); }, 'oro')); f.append(bot('Seguir en la isla', () => mundo.hoja(null), comida && vino ? 'oro' : ''), bot('Ver mi facturación', () => mundo.ajustes.abre('facturacion')), bot('Contratar algo más', catalogoDe)); t.append(f);
     d.append(foto(a, true), t); caja.append(d); hoja.scrollTop = 0; f.firstChild.focus({ preventScroll: true });
@@ -103,13 +103,16 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
   h.addEventListener('keydown', e => { if (escribiendo(e) && e.key !== 'Escape') e.stopPropagation(); });
   const api = {
     hoja: h, cuenta, avisa, alCambiar: null, get abierta() { return h.isConnected && !h.classList.contains('oculto'); }, get porServir() { return porServir.length; },
-    abre(que = '') { mundo.hoja(h); if (/^(hospedaje|viajes|experiencias|alimentos|spa|avatares)$/.test(que)) { cat = que; grupo = busca = ''; baja = 0; return catalogoDe(); } return que ? ficha(que) : catalogoDe(); },
+    abre(que = '') { mundo.hoja(h); if (/^(hospedaje|viajes|experiencias|alimentos|spa|ropa|avatares)$/.test(que)) { cat = que; grupo = busca = ''; baja = 0; return catalogoDe(); } return que ? ficha(que) : catalogoDe(); },
     alterna() { api.abierta ? mundo.hoja(null) : api.abre(); },
     /** En cuanto llega la lista: f(¿hoy todo es gratis?). */
     alListo(f) { abre1.then(c => { if (c) f(c.descuento.por === 100); }); },
     /** Algo ya contratado que no se pudo entregar (te moviste, no cabía): se guarda y llega a la primera mesa a la que te acerques. */
     guarda(id) { if (id === 'b_copa_agua_servida') return; porServir.push([id, Date.now()]); guarda(); },
     de: id => C?.de.get(id), precio: a => precio(a, C), cuando,
+    /** La lista completa (nucleo/precios.js) y la compra de una cosa, para quien tiene su propia hoja (interfaz/vestidor.js). */
+    async lista() { return C ||= await catalogo(); }, fallo: m => FALLO[m] || 'No se pudo. Intenta otra vez.',
+    async compra(id, cid) { C ||= await catalogo(); const a = C.de.get(id); if (!a || a.pronto) throw Object.assign(new Error('no-existe'), { motivo: 'no-existe' }); const r = await contrata(a, cid); return r; },
     /** El precio, para ponerlo en los letreros del mundo. Se arma una vez por cosa. */
     letrero(id) { if (!C) return ''; let t = letras.get(id); if (t === undefined) { const a = C.de.get(id), hoy = a && hoyCuesta(a, C); letras.set(id, t = !a ? '' : !a.mxn ? ' · gratis' : hoy ? ` · ${pesos(hoy)}` : ` · ${pesos(a.mxn)}, hoy gratis`); } return t; },
     /** Lo que se pide sin abrir nada («Pedir otro igual»): se contrata, se apunta y sale su aviso. El mundo ya lo está sirviendo. */
