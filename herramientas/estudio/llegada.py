@@ -125,7 +125,7 @@ def muelle_llegada():
         x, y = _pol(a, 9.15); K.daybed(D, x, y, z, rz=-G(a) + K.PI, largo=2.1, acento="tela_turquesa" if a < 180 else "tela_coral", vestir="A" if a < 180 else "B")
     x, y = _pol(86, 6.3); K.sala_exterior(D, x, y, z, rz=G(-28) + K.PI * 0, tela="tela_blanca", largo=2.4); K.brasero(D, *_pol(47, 7.55), z, r=0.42)
     # ── Verde y fuego ──
-    for a, rr, q, h in ((104, 8.0, "B", 1.9), (136, 11.2, "A", 1.5), (242, 11.2, "D", 1.5), (248, 8.2, "B", 1.9)):
+    for a, rr, q, h in ((104, 8.0, "A", 1.4), (136, 11.2, "B", 1.9), (242, 11.2, "D", 1.5), (248, 8.2, "B", 1.9)):
         K.maceta(D, *_pol(a, rr), z, r=0.34, alto=0.62, planta=q, h=h, mat="barro")
     for s in (-1, 1):
         K.antorcha(D, s * 3.35, 11.05, z, var="A"); K.linterna(D, s * 2.55, -6.9, z, alto=0.5)

@@ -27,7 +27,7 @@ CY = -4.0                                             # centro de la escalera (x
 RE, RI, RH = 3.20, 1.28, 3.34                          # escalera: radio de afuera, radio del cubo del elevador y radio del hueco en las losas
 NE, DESDE, VUELTA = 24, 135.0, 270.0                  # peraltes por nivel; arranca a 135° (del lado −X) y sube 270°, hasta 45°: el cuarto que falta es el descanso
 PUENTE, DECK, DECK_Y = 1.5, 12.0, 35.0                # medio ancho del puente · radio del deck y dónde queda su centro
-PX, PY = 9.6, 14.4                                    # la plaza: medio ancho y hasta dónde llega
+PX, PY = 9.6, 14.9                                    # la plaza: medio ancho y hasta dónde llega
 
 
 def _p(a, r, cx=0.0, cy=CY):
@@ -100,7 +100,8 @@ class Obra:
                 if une and abs(une[-1][1] - t[0]) < 1e-6: une[-1][1] = t[1]
                 else: une.append(t)
             for a, b in une:
-                cara(P, a, b, g, c, d, afuera); dentro(s.L, a, b, f, c, d, adentro) if adentro else None
+                cara(P, a, b, g, c, d, afuera); dentro(P, a, b, g - 0.02 * lado, c, d, "travertino")                # la segunda, dentro del muro, detiene el sol: con una sola cara a 30 cm se cuela una raya de luz junto al zoclo
+                dentro(s.L, a, b, f, c, d, adentro) if adentro else None
                 l, h = sorted((f, g)); s.C.caja(*((a, b, l, h) if eje == "x" else (l, h, a, b)), c, d, "teca", sin="zZ")
         for a, b, c, d, *_ in vanos:                                                                           # mochetas
             l, h = sorted((f, g))
@@ -188,7 +189,7 @@ def cajonera(P, C, largo, ancho, piso, sexo, mat="nogal", tapa="marmol_verde"):
     for giro in (0.0, PI):
         g = P.inicio(); frentes(P, -h, h, a, 0.08, 0.62, 2, 2, mat=mat); K.frente(P, -h, h, a, 0.62, 0.90, "negro")
         for c in (-1, 1):
-            x0, x1 = sorted((c * 0.02, c * (h - 0.02))); y1 = a + 0.36; P.piso(x0 + 0.02, x1 - 0.02, a - 0.05, y1 - 0.02, 0.70, "terciopelo")
+            x0, x1 = sorted((c * 0.02, c * (h - 0.02))); y1 = a + 0.36; P.piso(x0 + 0.02, x1 - 0.02, a - 0.05, y1 - 0.02, 0.70, "terciopelo_vino")
             P.bloque(x0, x1, y1 - 0.022, y1, 0.63, 0.87, mat, r=0.004); K.jaladera(P, (x0 + x1) / 2, y1, 0.75, largo=0.18, mat="laton")
             for q in (x0, x1 - 0.018): P.caja(q, q + 0.018, a, y1 - 0.02, 0.63, 0.82, mat, sin="yY")
             P.piso(x0, x1, a, y1 - 0.01, 0.632, mat, abajo=True)
@@ -207,7 +208,7 @@ def espejo_pared(P, C, ancho=1.25, alto=2.30, marco="laton"):
     K.espejo(P, 0, 0, 0.10, alto, ancho, marco_mat=marco, luz=True); C.caja(-ancho / 2, ancho / 2, 0, 0.06, 0, alto, "teca", sin="z")
 
 
-def probadores(P, C, piso, n=3, tela="terciopelo", mat="nogal", forro="tela_arena", tope=2.55):
+def probadores(P, C, piso, n=3, tela="terciopelo_vino", mat="nogal", forro="tela_arena", tope=2.55):
     """Cabinas de 1.60 × 1.80 m contra el muro: cortina pesada recogida, banca, ganchos y espejo adentro."""
     w, f, e = 1.60, 1.80, 0.06; T = n * w + (n + 1) * e; x0 = -T / 2
     for k in range(n + 1): x = x0 + k * (w + e); P.caja(x, x + e, 0, f, 0, tope, mat, sin="yzZ"); C.caja(x, x + e, 0, f, 0, tope, "teca", sin="z")
@@ -279,7 +280,7 @@ def trastienda(P, C, largo, alto=2.62):
     C.caja(-h - 0.04, h + 0.04, 0, f, 0, alto, "teca", sin="z")
 
 
-def letrero(P, texto, alto, gordo=0.13, hondo=0.05, mat="laton", aire=0.34, atras="luz_indirecta"):
+def letrero(P, texto, alto, gordo=0.13, hondo=0.05, mat="laton", aire=0.34):
     """Letras de latón de trazo parejo, centradas en x = 0, con base en z = 0 y de frente a +Y (quien lee ve +X a su izquierda). Cada trazo es una barra; los curvos, varias."""
     def arco(cx, cz, rx, rz_, a, b, n): return [(cx + rx * math.cos(G(a + (b - a) * i / n)), cz + rz_ * math.sin(G(a + (b - a) * i / n))) for i in range(n + 1)]
     L = {"C": (0.86, [arco(0.47, 0.5, 0.47, 0.5, 48, 312, 12)]), "A": (0.84, [[(0, 0), (0.42, 1), (0.84, 0)], [(0.14, 0.30), (0.70, 0.30)]]),
@@ -429,10 +430,11 @@ def _obra(s):
         x = -8.5 + i * 0.5; D.caja(x - 0.014, x + 0.014, Y - 0.02, Y + 0.20, 15.42, 19.20, "laton", sin="yzZ") if abs(x) > 2.3 or i % 2 == 0 else None
     for z in (15.40, 19.18): D.caja(-8.75, 8.75, Y - 0.02, Y + 0.23, z, z + 0.05, "laton", sin="y")
     # ── Losas: piso y plafón de cada nivel ──
-    L.piso(-W, W, -F, F, Z[0] - 0.02, "madera_oscura"); pisos = ("madera_oscura", "marmol_piso", "madera_clara", "duela")
+    L.piso(-W, W, -F, F, Z[0] - 0.02, "madera_oscura"); pisos = ("travertino", "marmol_piso", "madera_clara", "duela")
     for i in range(4):
         _losa(L, Z[i], pisos[i], hueco="escalera" if i else "foso"); _losa(L, (Z[i + 1] - LOSA) if i < 3 else TECHO, "plafon", abajo=True, hueco="escalera" if i < 3 else "todo")
         _losa(C, Z[i], "teca", hueco="escalera" if i else "foso")
+    _losa(B, AZOTEA - 0.03, "travertino", abajo=True, hueco="todo", x=W + M, y=F + M)                         # dentro de la losa, nadie la ve: detiene el sol (ver `pared`)
     # ── Cornisa y azotea ──
     for a, b, c, d in ((-X - 0.75, X + 0.75, Y, Y + 1.0), (-X - 0.75, X + 0.75, -Y - 0.75, -Y), (-X - 0.75, -X, -Y, Y), (X, X + 0.75, -Y, Y)): B.caja(a, b, c, d, TECHO + 0.10, AZOTEA + 0.22, "travertino"); D.piso(a + 0.06, b - 0.06, c + 0.04, d - 0.06, TECHO + 0.095, "teca", abajo=True)
     for p, q in (((-X - 0.78, X + 0.78, Y + 1.0, Y + 1.03), 0), ((-X - 0.78, X + 0.78, -Y - 0.78, -Y - 0.75), 0), ((-X - 0.78, -X - 0.75, -Y - 0.75, Y + 1.0), 0), ((X + 0.75, X + 0.78, -Y - 0.75, Y + 1.0), 0)): D.caja(*p, TECHO + 0.30, TECHO + 0.36, "laton")
@@ -478,8 +480,9 @@ def _fachada(s):
     L.piso(-a, a, Y - 0.02, y1 - 0.02, T, "deck"); L.piso(-1.25, 1.25, F - 0.02, Y, T + 0.002, "laton"); D.caja(-a - 0.135, a + 0.135, y1 + 0.13, y1 + 0.145, 10.56, 10.60, "laton"); D.caja(-a - 0.135, a + 0.135, y1 + 0.13, y1 + 0.145, 11.46, 11.50, "laton")
     for k in range(6): K.luminaria(D, "oculta", -5.0 + 2.0 * k, 9.3, 10.70, alto=3.45, dibuja=False, zona="terraza")
     K.focos(D, [(-5.0 + 2.0 * k, 9.3) for k in range(6)], 10.72, d=0.16)
-    g = D.inicio(); letrero(D, NOMBRE, 0.52, gordo=0.15); D.mueve_desde(g, (0, y1 + 0.175, 10.77), 0)
-    g = D.inicio(); D.caja(-3.3, 3.3, 0, 0.03, 0, 0.022, "luz_cortesia", sin="y"); D.mueve_desde(g, (0, y1 + 0.13, 10.69), 0)
+    D.caja(-4.3, 4.3, y1 + 0.13, y1 + 0.165, 10.66, 11.40, "nogal", sin="y"); [D.caja(-4.32, 4.32, y1 + 0.13, y1 + 0.185, a_, a_ + 0.02, "laton", sin="y") for a_ in (10.64, 11.40)]      # tablero oscuro: el latón se lee a cualquier hora
+    g = D.inicio(); letrero(D, NOMBRE, 0.50, gordo=0.155); D.mueve_desde(g, (0, y1 + 0.20, 10.78), 0); g = D.inicio(); letrero(D, NOMBRE, 0.50, gordo=0.25, hondo=0.008, mat="luz_cortesia"); D.mueve_desde(g, (0, y1 + 0.168, 10.78), 0)      # y detrás, su halo: de noche se lee a contraluz
+    g = D.inicio(); D.caja(-4.2, 4.2, 0, 0.05, 0, 0.018, "luz_cortesia", sin="y"); D.mueve_desde(g, (0, y1 + 0.165, 10.675), 0)
     C.caja(-a - 0.12, a + 0.12, Y, y1 + 0.13, 10.56, T, "teca", sin=""); r = [(-a, Y + 0.02), (-a, y1 + 0.05), (a, y1 + 0.05), (a, Y + 0.02)]; s.baranda(r, T + 0.20, D, poste=2.0, alto=0.90); _faja(C, r, T, T + 1.15, "teca", suave=False)
     for p, q in zip(r, r[1:]):                                                                                  # postes a cada 1.6 m
         n = max(1, round(math.dist(p, q) / 1.6)); [D.cilindro(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n, T + 0.2, T + 1.10, 0.016, "laton", seg=6, tapas=False) for k in range(1, n)]
@@ -492,7 +495,7 @@ def _fachada(s):
     B.caja(-PX, PX, Y - 0.05, PY, z - 0.55, z - 0.004, "travertino", sin="yZ"); B.caja(-PX + 0.5, PX - 0.5, Y, PY - 0.5, z - 1.05, z - 0.55, "piedra_muro", sin="yZ"); D.caja(-PX - 0.02, PX + 0.02, Y, PY + 0.02, z - 0.60, z - 0.55, "bronce_oscuro")
     L.piso(-PX, PX, Y - 0.02, PY, z, "travertino"); C.caja(-PX, PX, Y - 0.1, PY, z - 0.5, z, "teca", sin="")
     for x in (-8.2, -2.8, 2.8, 8.2): B.cilindro(x, 12.9, -8, z - 1.0, 0.34, "piedra_oscura", seg=12, tapas=False)
-    for a_, b_, c_, d_ in ((-1.6, 1.6, 8.3, 14.3), (-4.6, -1.9, 8.3, 12.9), (1.9, 4.4, 8.3, 12.9)):              # tapetes de piedra con filo de latón: guían del puente a la puerta
+    for a_, b_, c_, d_ in ((-1.6, 1.6, 8.3, 14.8), (-4.6, -1.9, 8.3, 12.9), (1.9, 4.4, 8.3, 12.9)):              # tapetes de piedra con filo de latón: guían del puente a la puerta
         L.piso(a_, b_, c_, d_, z + 0.003, "marmol_piso" if a_ == -1.6 else "caliza")
         for p, q, r_, t in ((a_, b_, c_, c_ + 0.03), (a_, b_, d_ - 0.03, d_), (a_, a_ + 0.03, c_, d_), (b_ - 0.03, b_, c_, d_)): D.piso(p, q, r_, t, z + 0.006, "laton")
     s.baranda([(PUENTE, PY - 0.08), (PX - 0.08, PY - 0.08), (PX - 0.08, Y + 0.05)], z, D, poste=99, alto=1.03); s.baranda([(-PX + 0.08, Y + 0.05), (-PX + 0.08, PY - 0.08), (-PUENTE, PY - 0.08)], z, D, poste=99, alto=1.03)
@@ -500,11 +503,11 @@ def _fachada(s):
         for k in range(1, 6): D.cilindro(o * (PUENTE + (PX - PUENTE) * k / 6), PY - 0.08, z, z + 1.03, 0.016, "laton", seg=6, tapas=False)
         for k in range(1, 5): D.cilindro(o * (PX - 0.08), Y + (PY - Y) * k / 5, z, z + 1.03, 0.016, "laton", seg=6, tapas=False)
         K.antorcha(D, o * 2.08, Y + 0.55, z); C.caja(o * 2.08 - 0.14, o * 2.08 + 0.14, Y + 0.4, Y + 0.7, z, z + 1.7, "teca", sin="z")
-        tiesto(D, o * 9.0, Y + 0.65, z, 0.42, 0.72, "A" if o < 0 else "B", 2.3, "ceramica"); C.caja(o * 9.0 - 0.36, o * 9.0 + 0.36, Y + 0.3, Y + 1.0, z, z + 1.2, "teca", sin="z")
-        x0, x1 = sorted((o * 2.2, o * 4.6)); K.jardinera(D, x0, x1, 13.45, 14.15, z, alto=0.48, planta="hoja_clara", obra="travertino"); C.caja(x0, x1, 13.45, 14.15, z, z + 1.0, "teca", sin="z"); K.mata(D, (x0 + x1) / 2, 13.8, z + 0.42, 0.46, "flor_blanca")
-        K.antorcha(D, o * 1.85, 14.0, z); C.caja(o * 1.85 - 0.12, o * 1.85 + 0.12, 13.88, 14.12, z, z + 1.7, "teca", sin="z")
+        if o < 0: tiesto(D, o * 9.0, Y + 0.65, z, 0.42, 0.72, "A", 2.3, "ceramica"); C.caja(o * 9.0 - 0.36, o * 9.0 + 0.36, Y + 0.3, Y + 1.0, z, z + 1.2, "teca", sin="z")
+        x0, x1 = sorted((o * 2.2, o * 4.6)); K.jardinera(D, x0, x1, 13.95, 14.65, z, alto=0.48, planta="hoja_clara", obra="travertino"); C.caja(x0, x1, 13.95, 14.65, z, z + 1.0, "teca", sin="z"); K.mata(D, (x0 + x1) / 2, 14.3, z + 0.42, 0.46, "flor_blanca")
+        K.antorcha(D, o * 1.85, 14.5, z); C.caja(o * 1.85 - 0.12, o * 1.85 + 0.12, 14.38, 14.62, z, z + 1.7, "teca", sin="z")
     for o in (-1, 1):                                                                                          # bancas de piedra y teca, una a cada lado, viendo al paso
-        x = o * 3.3; yb = 12.55; D.bloque(x - 0.95, x + 0.95, yb - 0.24, yb + 0.24, z + 0.40, z + 0.46, "teca", r=0.012); [D.bloque(x + q * 0.68 - 0.14, x + q * 0.68 + 0.14, yb - 0.20, yb + 0.20, z, z + 0.40, "marmol", r=0.012, sin="z") for q in (-1, 1)]; K.sombra(D, x - 0.9, x + 0.9, yb - 0.2, yb + 0.2, z)
+        x = o * 3.3; yb = 13.0; D.bloque(x - 0.95, x + 0.95, yb - 0.24, yb + 0.24, z + 0.40, z + 0.46, "teca", r=0.012); [D.bloque(x + q * 0.68 - 0.14, x + q * 0.68 + 0.14, yb - 0.20, yb + 0.20, z, z + 0.40, "marmol", r=0.012, sin="z") for q in (-1, 1)]; K.sombra(D, x - 0.9, x + 0.9, yb - 0.2, yb + 0.2, z)
         C.caja(x - 0.95, x + 0.95, yb - 0.24, yb + 0.24, z, z + 0.7, "teca", sin="z"); [D.ancla("asiento", x + q, yb, z + 0.46, rz=PI, tipo="banco") for q in (-0.45, 0.45)]
     # espejo de agua con su escultura de tres olas de latón
     x0, x1, y0, yf = -9.2, -6.2, 9.7, 13.5; h = 0.42; g = 0.36
@@ -514,7 +517,7 @@ def _fachada(s):
     for k, (rr, dx) in enumerate(((0.95, 0.0), (0.68, 0.10), (0.42, 0.20))): tubo(D, [(-7.7 + dx, 11.6 + rr * math.cos(G(t)), z + h - 0.10 + rr * 1.15 * math.sin(G(t))) for t in range(0, 181, 15)], 0.035, "laton", 7)
     D.cilindro(-7.55, 11.6, z + 0.05, z + h + 0.02, 0.62, "marmol_verde", seg=24)
     # el mapa gigante, del lado derecho de quien sale: viendo al paso, sin estorbarlo
-    mx, my, mr = 8.30, 11.25, G(90); mapa(B, D, mx, my, z, rz=mr, hondo=0.42, r=2.65); c = C.inicio(); C.caja(-2.5, 2.5, -0.62, 0.14, 0, 5.7, "teca", sin="z"); C.cilindro(0, 0.9, 0.0, 0.10, 2.75, "teca", seg=24)
+    mx, my, mr = 8.30, 11.65, G(90); mapa(B, D, mx, my, z, rz=mr, hondo=0.42, r=2.65); c = C.inicio(); C.caja(-2.5, 2.5, -0.62, 0.14, 0, 5.7, "teca", sin="z"); C.cilindro(0, 0.9, 0.0, 0.10, 2.75, "teca", seg=24)
     [C.caja(o * 2.92 - 0.26, o * 2.92 + 0.26, 0.29, 0.81, 0, 1.2, "teca", sin="z") for o in (-1, 1)]; C.mueve_desde(c, (mx, my, z), mr)
     # ── El puente: sigue la curva del deck para juntarse con él sin encimarse ──
     orilla = lambda x: DECK_Y - math.sqrt(DECK ** 2 - x * x); xs = [-PUENTE + PUENTE * 2 * k / 6 for k in range(7)]; fin = [(x, orilla(x)) for x in xs]
@@ -561,16 +564,16 @@ def _piso0(s):
     i = 0; _comun(s, i, "nogal", "duelas"); P = s.F[i]; z = Z[i]; ms, zs = {1: "f", -1: "m"}, (0.50, 0.90, 1.30, 1.70)
     for o in (1, -1):
         sx, gz = ms[o], DE if o > 0 else IZ
-        for y in (5.0, 1.8): s.pon(i, o * W, y, gz, repisas, 2.8, i, sx, zs=zs, espalda="terciopelo", fondo=0.46, alto=2.72)
-        s.pon(i, o * W, -3.9, gz, perchero_muro, 2.9, i, sx, cabe="corto", doble=True, espalda="terciopelo", alto=2.72)
-        s.pon(i, o * 7.0, -F, 0, repisas, 3.4, i, sx, zs=zs, espalda="terciopelo", fondo=0.46, alto=2.72)
+        for y in (5.0, 1.8): s.pon(i, o * W, y, gz, repisas, 2.8, i, sx, zs=zs, espalda="terciopelo_vino", fondo=0.46, alto=2.72)
+        s.pon(i, o * W, -3.9, gz, perchero_muro, 2.9, i, sx, cabe="corto", doble=True, espalda="terciopelo_vino", alto=2.72)
+        s.pon(i, o * 7.0, -F, 0, repisas, 3.4, i, sx, zs=zs, espalda="terciopelo_vino", fondo=0.46, alto=2.72)
         s.pon(i, o * 5.7, 4.5, 0, cajonera, 2.1, 0.86, i, sx); s.pon(i, o * 5.7, 1.2, 0, mesa, 2.0, 0.95, i, sx, piedra="marmol_verde"); s.pon(i, o * 6.6, -3.9, 0, cajonera, 1.9, 0.86, i, sx)
         K.tapete(P, o * 5.7 - 1.9, o * 5.7 + 1.9, 0.0, 5.9, z)
-        for x in (4.15, 8.6): g = P.inicio(); _tablero(P, -0.55, 0.55, 0.5, 2.7, "terciopelo"); P.mueve_desde(g, (o * x, F, z), PI)
+        for x in (4.15, 8.6): g = P.inicio(); _tablero(P, -0.55, 0.55, 0.5, 2.7, "terciopelo_vino"); P.mueve_desde(g, (o * x, F, z), PI)
         tiesto(P, o * 9.45, 6.95, z, 0.30, 0.55, "D", 1.5, "ceramica"); tiesto(P, o * 4.45, -7.0, z, 0.28, 0.5, "C", 1.4, "ceramica")
         P.ancla("vendedor", o * 3.1, 3.9 if o > 0 else 6.1, z, rz=o * G(40) if o > 0 else PI * 0.95, piso=i)
     # al centro, una sala redonda frente a la escalera
-    K.tapete(P, -1.9, 1.9, 0.6, 4.4, z, mat="tapete"); K.sofa(P, 0, 4.15, z, largo=2.2, rz=PI, tela="terciopelo", cojines=("tela_arena", "tela_coral"), corrido=True); s.topa(-1.1, 1.1, 3.7, 4.62, z, z + 0.9); K.mesa_lateral(P, -1.45, 4.25, z, vestir="A"); s.topa(-1.65, -1.25, 4.05, 4.45, z, z + 0.7)
+    K.tapete(P, -1.9, 1.9, 0.6, 4.4, z, mat="tapete"); K.sofa(P, 0, 4.15, z, largo=2.2, rz=PI, tela="terciopelo_vino", cojines=("tela_arena", "tela_coral"), corrido=True); s.topa(-1.1, 1.1, 3.7, 4.62, z, z + 0.9); K.mesa_lateral(P, -1.45, 4.25, z, vestir="A"); s.topa(-1.65, -1.25, 4.05, 4.45, z, z + 0.7)
     for o in (-1, 1): puf(P, o * 0.75, 2.55, z, r=0.30, tela="tela_coral" if o > 0 else "tela_arena"); s.topa(o * 0.75 - 0.27, o * 0.75 + 0.27, 2.28, 2.82, z, z + 0.7)
     s.pon(i, -1.0, 6.55, PI, mostrador, 2.2, i, piedra="marmol_verde", fondo=0.60); g = P.inicio(); _tablero(P, -2.6, 2.6, 0.5, 2.9, "nogal"); P.mueve_desde(g, (0, F, z), PI)
     K.conjunto(P, "villa_jarron_piso", 1.75, 6.95, z, rz=PI); K.lampara_mesa(P, -0.3, 6.6, z + 1.04, zona="moda0", alto=0.42)
@@ -603,7 +606,7 @@ def _piso1(s):
 
 def _piso2(s):
     """Trajes de baño: madera clara, lino y turquesa; la terraza al frente, sobre la marquesina."""
-    i = 2; _comun(s, i, "madera_clara", "duelas"); P = s.F[i]; z = Z[i]; cl = dict(mat="madera_clara", espalda="zellige_crudo")
+    i = 2; _comun(s, i, "madera_clara", "duelas"); P = s.F[i]; z = Z[i]; cl = dict(mat="madera_clara", espalda="lino")
     for o, sx in ((1, "f"), (-1, "m")):
         gz = DE if o > 0 else IZ
         for x in (3.1, 5.0): s.pon(i, o * x, 6.35, 0, pedestal, i, sx, piedra="marmol")
@@ -631,20 +634,20 @@ def _piso3(s):
     s.pon(i, 8.55, 6.45, G(20), pedestal, i, "f", piedra="marmol_verde"); s.pon(i, -8.55, 6.45, G(-20), pedestal, i, "m", piedra="marmol_verde")
     # mujeres
     s.pon(i, W, 1.20, DE, perchero_muro, 2.5, i, "f", **ne); s.pon(i, W, 3.33, DE, repisas, 1.6, i, "f", mat="laca_negra", espalda="capitone", alto=2.90, tapa="marmol_verde"); s.pon(i, 6.3, 3.75, 0, perchero_isla, 2.3, i, "f", base="marmol_verde"); s.pon(i, 6.3, 1.45, 0, perchero_isla, 2.3, i, "f", base="marmol_verde"); s.pon(i, 6.3, -0.75, 0, mesa, 1.9, 0.9, i, "f", piedra="marmol_verde")
-    s.pon(i, 7.43, -F, 0, probadores, i, tela="terciopelo", mat="nogal", forro="tela_arena", tope=2.75); s.pon(i, W, -4.0, DE, espejo_pared, alto=2.5); s.pon(i, W, -2.3, DE, espejo_pared, alto=2.5)
-    K.sofa(P, 5.05, -3.55, z, largo=1.9, rz=IZ, tela="terciopelo", cojines=("tela_arena", "tela_marina"), corrido=True); s.topa(4.56, 5.54, -4.5, -2.6, z, z + 0.9); tiesto(P, 4.25, -6.9, z, 0.34, 0.6, "B", 2.1, "ceramica"); s.topa(4.0, 4.5, -7.2, -6.6, z, z + 1.0)
+    s.pon(i, 7.43, -F, 0, probadores, i, tela="terciopelo_vino", mat="nogal", forro="tela_arena", tope=2.75); s.pon(i, W, -4.0, DE, espejo_pared, alto=2.5); s.pon(i, W, -2.3, DE, espejo_pared, alto=2.5)
+    K.sofa(P, 5.05, -3.55, z, largo=1.9, rz=IZ, tela="terciopelo_vino", cojines=("tela_arena", "tela_coral"), corrido=True); s.topa(4.56, 5.54, -4.5, -2.6, z, z + 0.9); tiesto(P, 4.25, -6.9, z, 0.34, 0.6, "B", 2.1, "ceramica"); s.topa(4.0, 4.5, -7.2, -6.6, z, z + 1.0)
     # hombres
     s.pon(i, -W, 3.42, IZ, repisas, 2.4, i, "m", mat="laca_negra", espalda="capitone", alto=2.90, tapa="marmol_verde"); s.pon(i, -W, 0.55, IZ, perchero_muro, 3.0, i, "m", **ne); s.pon(i, -6.3, 3.75, 0, mesa, 1.9, 0.95, i, "m", piedra="marmol_verde"); s.pon(i, -6.3, 1.45, 0, perchero_isla, 2.3, i, "m", base="marmol_verde")
     # el estrado: tarima redonda frente al espejo triple
     xe, ye = -6.9, -6.05; s.pon(i, xe, -F + 0.10, 0, lambda P, C: (K.espejo(P, 0, 0, 0.16, 2.95, 1.30, marco_mat="laton", luz=True), C.caja(-0.7, 0.7, 0, 0.08, 0, 2.9, "teca", sin="z")))
     for o in (-1, 1): s.pon(i, xe + o * 1.28, -F + 0.42, o * G(32), lambda P, C: (K.espejo(P, 0, 0, 0.16, 2.95, 1.10, marco_mat="laton", luz=True), P.caja(-0.58, 0.58, -0.05, 0.0, 0.0, 3.0, "laca_negra"), C.caja(-0.6, 0.6, -0.05, 0.08, 0, 2.9, "teca", sin="z")))
     P.cilindro(xe, -4.55, z, z + 0.14, 0.95, "marmol_verde", seg=36); P.cilindro(xe, -4.55, z + 0.14, z + 0.155, 0.86, "moqueta", seg=36); _aro(P, xe, -4.55, z + 0.10, 0.96, "laton", 0.012, 0.03, 32, True); s.C.cilindro(xe, -4.55, z, z + 0.15, 0.95, "teca", seg=18)
-    s.pon(i, -W, -3.2, IZ, perchero_muro, 3.0, i, "m", **ne); K.sillon(P, -4.45, -2.1, z, rz=G(120), tela="terciopelo"); s.topa(-4.85, -4.05, -2.5, -1.7, z, z + 0.8); K.mesa_lateral(P, -4.4, -1.25, z, vestir="B"); s.topa(-4.6, -4.2, -1.45, -1.05, z, z + 0.7)
+    s.pon(i, -W, -3.2, IZ, perchero_muro, 3.0, i, "m", **ne); K.sillon(P, -4.45, -2.1, z, rz=G(120), tela="terciopelo_vino"); s.topa(-4.85, -4.05, -2.5, -1.7, z, z + 0.8); K.mesa_lateral(P, -4.4, -1.25, z, vestir="B"); s.topa(-4.6, -4.2, -1.45, -1.05, z, z + 0.7)
     tiesto(P, -4.2, -6.9, z, 0.34, 0.6, "C", 2.1, "ceramica"); s.topa(-4.45, -3.95, -7.2, -6.6, z, z + 1.0)
     s.pon(i, W, -0.85, DE, cuadro, "J"); K.pedestal(P, -9.45, -6.95, z, var="A", mat="laca_negra"); s.topa(-9.65, -9.25, -7.15, -6.75, z, z + 1.3)
     # el gran salón: candil, tapete, dos sofás frente a frente y el bar de champaña junto al ventanal
     K.tapete(P, -2.3, 2.3, 0.35, 4.35, z); candil(s.D, 0, 2.3, TECHO, "moda3")
-    for o in (-1, 1): K.sillon(P, o * 1.55, 1.55, z, rz=o * PI / 2, tela="terciopelo"); K.sillon(P, o * 1.55, 2.85, z, rz=o * PI / 2, tela="terciopelo"); s.topa(o * 1.55 - 0.42, o * 1.55 + 0.42, 1.1, 3.3, z, z + 0.8)
+    for o in (-1, 1): K.sillon(P, o * 1.55, 1.55, z, rz=o * PI / 2, tela="terciopelo_vino"); K.sillon(P, o * 1.55, 2.85, z, rz=o * PI / 2, tela="terciopelo_vino"); s.topa(o * 1.55 - 0.42, o * 1.55 + 0.42, 1.1, 3.3, z, z + 0.8)
     K.mesa_centro(P, 0, 2.2, z, 0.7, 1.2, mat="marmol_verde", decor=False); K.conjunto(P, "resort_mesa_sala", 0, 2.2, z + 0.372, rz=PI / 2, var="B"); s.topa(-0.35, 0.35, 1.6, 2.8, z, z + 0.7)
     K.barra_villa(P, 0, 5.75, z, rz=PI, largo=2.4, bancos=3, conj="villa_bar", var="A"); s.topa(-1.2, 1.2, 5.45, 6.05, z, z + 1.1); s.topa(-1.1, 1.1, 4.92, 5.38, z, z + 0.8); K.conjunto(P, "bienvenida_champana", -0.85, 5.75, z + 1.065, rz=PI); P.ancla("vendedor", 0, 6.65, z, rz=PI, piso=i); P.ancla("vendedor", 2.2, 5.0, z, rz=G(-110), piso=i)
 

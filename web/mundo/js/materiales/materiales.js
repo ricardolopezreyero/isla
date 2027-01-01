@@ -764,6 +764,7 @@ const RECETAS = {
   marmol_verde: () => S({ color: col(0.16, 0.34, 0.27), map: t('marmol', () => pinta(CHICO ? 512 : 1024, 3.0, marmol)), roughness: 0.12, envMapIntensity: 1.2 }),
   pano_verde: () => tela(col(0.10, 0.27, 0.20)),
   terciopelo: () => tela(col(0.15, 0.28, 0.36), { roughness: 0.8 }),
+  terciopelo_vino: () => tela(col(0.17, 0.028, 0.050), { roughness: 0.8 }),                     // (abajo hay otro «terciopelo», el de los objetos: pinta con el color de cada vértice y en un muro sale negro)
   tela_olivo: () => tela(col(0.36, 0.38, 0.24)),
   tela_marina: () => tela(col(0.075, 0.185, 0.40)),
   laca_negra: () => S({ color: col(0.012, 0.012, 0.014), roughness: 0.06, metalness: 0.1, envMapIntensity: 1.6 }),

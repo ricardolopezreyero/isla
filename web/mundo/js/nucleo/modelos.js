@@ -66,17 +66,18 @@ function distanciaDe(p, matrices, caja) {
  *  matrices: Matrix4[] · opciones: { sombra, recibe, choca, det, radioDet, radioFino } (radios en metros)
  *  porCaja: los radios se miden a la caja del modelo y no a su centro (para lo muy largo: un yate se enciende igual por la proa que por la popa)
  *  asoma: en la escalera se ven también los otros pisos, pero sólo los que quedan a menos de estos metros hacia arriba o hacia abajo (sin él, todos)
+ *  margen: metros que se adelantan al entrar; con 0, lo de adentro no retrasa la portada y se baja en cuanto el mundo abre
  * Lo de adentro puede venir por pisos («fino0», «fino1»…): de ésos sólo se dibuja aquel en que uno está; «fino» a secas (las escaleras) se ve
  * desde todos, y junto a ella se encienden todos, para que al subir nunca falte el cuarto de arriba.
  *  entra: el punto { e, n } donde se aparece. Con él, sólo se baja lo que desde ahí alcanza a encenderse; lo que se dejó para después lo trae otra
  *         llamada igual con `resto: true` (que no repite ni la base ni los choques).
  * Devuelve { actualiza(camPos) } — enciende el detalle sólo en las copias cercanas.
  */
-export async function siembra(mundo, nombre, matrices, { sombra = true, recibe = true, choca = true, radioDet = 230, radioFino = matrices.length > 10 ? 50 : 100, det = true, porCaja = false, asoma = Infinity, entra = null, resto = false } = {}) {
+export async function siembra(mundo, nombre, matrices, { sombra = true, recibe = true, choca = true, radioDet = 230, radioFino = matrices.length > 10 ? 50 : 100, det = true, porCaja = false, asoma = Infinity, margen = MARGEN, entra = null, resto = false } = {}) {
   const n = matrices.length, lotes = Lotes.de(mundo), ficha = (await indiceModelos())[nombre]; if (!n) return { actualiza() {} };
   let cuales = null;                                                                      // las partes que van en su archivo: ahora, o después de abrir
   if (entra && ficha?.partes) {
-    const d = distanciaDe(entra, matrices, porCaja ? ficha.caja : null) - MARGEN, ya = ficha.partes.filter(q => d < (q === 'det' ? radioDet : Math.min(radioFino, radioDet)));
+    const d = distanciaDe(entra, matrices, porCaja ? ficha.caja : null) - margen, ya = ficha.partes.filter(q => d < (q === 'det' ? radioDet : Math.min(radioFino, radioDet)));
     cuales = resto ? ficha.partes.filter(q => !ya.includes(q)) : ya;
   }
   if (resto && !cuales?.length) return { actualiza() {} };

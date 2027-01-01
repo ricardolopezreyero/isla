@@ -72,6 +72,7 @@ El terreno se aplana solo bajo cada pieza y su jardín viaja con ella. El reliev
 | Las casas del árbol | `CASAS` en `edificios/capa_casas.js` | nada |
 | **Un yate** (forma, cuartos, muebles, colores) | `estudio/yates.py`: medidas en `M41` y `M58`, colores en `FLOTA` | `$PY herramientas/estudio/fabrica.py yate yate_b yate_c yate_insignia`, `python3 herramientas/estudio/luz.py` y `node herramientas/pruebas/yates.cjs` |
 | El plafón, la mesa puesta o la pintura de los yates | plafón: `Nave.plafon` (un dibujo por decoración, `estilo`) · mantel: `mantel_lino` en `estudio/kit.py` · servicio de gala: `JUEGOS` en `objetos/familias/yate.py` · pintura y reflejo del agua: `barniz` en `materiales/materiales.js` | fábrica, `luz.py` con los cuatro nombres y, si cambió el servicio, `fabrica_objetos.py --familia yate` |
+| **La tienda de ropa Casa Marea** (edificio, muebles, luces, espejos, su puente) | `estudio/tienda_moda.py`: medidas arriba, un piso por función (`_piso0` … `_piso3`). Dónde va la ropa lo dicen sus anclas `ropa` (tipo `barra`, `repisa`, `mesa`, `cajon`, `maniqui`, con `piso` y `sexo`); además `probador`, `caja`, `vendedor`, `entrada` y `elevador`. El vano de la baranda del muelle está en `estudio/llegada.py` | `$PY herramientas/estudio/fabrica.py tienda_moda`, `python3 herramientas/estudio/luz.py tienda_moda` y `node herramientas/pruebas/tienda.cjs` |
 | **Dónde está cada yate y cómo se llama** | su línea en `data/mundo.json` (`yate_laguna`…); con él se mueven pasarela, cabos y defensas. El letrero lo da `letra` (`NOMBRES` en `objetos/familias/yate.py`) | `python3 herramientas/mundo.py rehaz` y `yates.cjs` |
 | Quién trabaja a bordo, dónde y haciendo qué | el lugar y sus gestos: `tripulacion()` en `estudio/yates.py` · nombres y uniforme: `TRIPULACION` en `estudio/personas.py` | fábrica (lo primero) · `personas.py` (lo segundo) |
 
@@ -410,6 +411,7 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Cada capa se quita y se pone limpia? | `capas.cjs baja` |
 | ¿Se puede ir a pie de cualquier lugar a cualquier otro? | `paseos.cjs` (1 segundo, sin abrir el mundo) |
 | ¿Se puede recorrer a pie cada yate, de la pasarela a todos sus cuartos, sin caerse? | `yates.cjs` (uno de cada modelo; `yates.cjs yate_brisa` prueba ése) |
+| ¿Se recorre a pie la tienda, del muelle a los cuatro pisos, la puerta es la única salida y cabe la ropa? | `tienda.cjs` |
 | ¿Funciona invitar, caminar juntos y platicar? | `platica.cjs [carpeta de fotos]` |
 | ¿Los visitantes se ven, platican en privado y borran? | `plaza.mjs` (sin pantalla) · `visitantes.mjs <carpeta>` (tres personas en pantalla) · `juntos.mjs <carpeta> 46 media` (la isla de verdad) |
 | ¿Se teclea cómodo: emojis, GIF, reacciones, responder, buscar? | `comodo.mjs <carpeta>` · `gif.mjs` |
@@ -510,6 +512,7 @@ archivo/                   lo anterior (Unreal). Se conserva, no se usa.
 | La imagen se congelaba al aparecer la gente | Se preparaba al momento de mostrarse, y dos veces | `mundo.estrena()` |
 | Las personas no cargaban de cerca y las fotos no lo decían | El compresor dañaba los gestos y las fotos eran sin gente | `glb.py` reabre y verifica cada archivo; correr también `gente.cjs` |
 | Dos fotos «iguales» salían distintas | El viento avanzaba durante la carga | `captura=1` y `gente=7` |
+| Una raya de luz blanca al pie de un muro o en la orilla del techo | El sol se colaba: la sombra perdona unos 25 cm y el muro sólo tenía una cara que lo detuviera | En un edificio de muros delgados, una segunda hoja dentro del muro, pegada a la cara de afuera (`pared()` en `estudio/tienda_moda.py`) |
 | En un yate se caminaba por el aire o no se pasaba una puerta | Se tocaba el dibujo entero y no una pieza aparte | Los yates traen su parte `__choque` (pisos, muros, barandas y muebles en cajas), que no se dibuja; `yates.cjs` la recorre |
 | Los cuartos bajo cubierta salían negros a mediodía | No tienen ventana al cielo y las lámparas se apagan de día | `MINIMO` en `luz.py`: a bordo las lámparas nunca bajan de ese nivel (el apagador sí las apaga) |
 | Los yates «flotaban» sobre un metro de agua | La bahía es muy baja junto al muelle | `CALADO` en `estudio/plano.py`: el fondo se draga solo bajo cada yate, esté donde esté |
