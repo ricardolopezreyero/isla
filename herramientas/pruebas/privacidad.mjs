@@ -15,13 +15,12 @@ const hasta = async (f, ms = 6000) => { for (const t = Date.now(); Date.now() - 
 // ── Las páginas ──
 const aviso = lee('web/privacidad/index.html'), terminos = lee('web/terminos/index.html'), portada = lee('web/index.html'), conf = lee('wrangler.jsonc');
 dice([aviso, terminos].every(t => t.includes(`<time datetime="${ACUERDO}">`)), `el aviso y los términos dicen la fecha vigente (${ACUERDO})`);
-dice(![portada, lee('web/proyecciones/index.html'), lee('web/mundo/index.html')].some(t => /fonts\.(googleapis|gstatic)/.test(t)) && ['inter', 'cormorant', 'cormorant-cursiva'].every(n => fs.existsSync(`${RAIZ}web/letras/${n}.woff2`)), 'las letras las sirve la isla: Google no se entera de quién nos visita');
+dice(![portada, lee('web/proyecciones/index.html'), lee('web/mundo/index.html')].some(t => /fonts\.(googleapis|gstatic)/.test(t)) && ['inter', 'cormorant', 'cormorant-cursiva'].every(n => fs.existsSync(`${RAIZ}web/letras/${n}.woff2`)), 'las letras las sirve la isla: no se piden a Google');
 dice([/domicilio en/, /datos sensibles/, /necesarios/, /Para limitar/, /derechos ARCO/, /20 días hábiles/, /Cambios a este aviso/, /Transferencias/, /Secretaría Anticorrupción/].every(x => x.test(aviso)) && [aviso, terminos, portada].every(t => /Ricardo López Reyero.*Ingeniería Digital.*Pedro Camino 242-1/.test(t)), 'el aviso trae lo que piden los artículos 15 y 35 de la ley, y la puerta su versión corta (artículo 16)');
 dice(portada.includes('href="/privacidad/"') && portada.includes('href="/terminos/"') && !/type="checkbox"[^>]*checked/.test(portada), 'la portada los enlaza y la casilla no viene palomeada');
 dice(![aviso, terminos].some(t => /<script|https?:\/\/fonts\./.test(t)), 'las dos páginas se leen sin programas ni terceros');
-dice(!/"observability"/.test(conf) && !/google-analytics|gtag\(|plausible|clarity\.ms|facebook\.net/.test(portada + lee('web/mundo/index.html')), 'nadie mide visitas ni guarda bitácoras, como dice el aviso');
-const cab = lee('web/_headers'), sirve = fs.readdirSync(RAIZ + 'web', { withFileTypes: true }).filter(d => d.isDirectory() && !['proyecciones', 'avatares'].includes(d.name) && fs.existsSync(`${RAIZ}web/${d.name}/index.html`)).map(d => `/${d.name}/`), libre = ['/', ...sirve].filter(r => !new RegExp(`^${r}\\n  Cache-Control: [^\\n]*no-transform`, 'm').test(cab));
-dice(!libre.length && /script-src 'none'/.test(lee('web/404.html')), 'a ninguna página le puede meter Cloudflare su medidor de visitas' + (libre.length ? ': falta ' + libre : ''));
+dice(!/"observability"/.test(conf) && !/plausible|clarity\.ms|facebook\.net/.test(portada + lee('web/mundo/index.html')) && /Google Analytics/.test(aviso) && /gaoptout/.test(aviso), 'el aviso dice que se miden las visitas y cómo decir que no; nadie más mide ni guarda bitácoras');
+dice(!/^  .*no-transform/m.test(lee('web/_headers')) && !/script-src 'none'/.test(lee('web/404.html')), 'la medición de CapitalTorreon entra en todas las páginas');
 
 // ── El servidor ──
 const { jwks, pase } = await firma(), { base, TMP, prende, apaga, limpia } = await servidor(jwks), { llavero, persona, enMemoria } = visitantes(base);

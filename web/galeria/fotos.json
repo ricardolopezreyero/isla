@@ -1,0 +1,869 @@
+{
+ "RLR": "Ricardo López Reyero",
+ "fotos": [
+  {
+   "id": "isla-01",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "La isla al atardecer",
+   "dice": "Tres kilómetros de volcán, selva y playa",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "isla-02",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Mar turquesa",
+   "dice": "La costa sur, llegando por aire",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "isla-03",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "La playa",
+   "dice": "Arena clara y agua tibia",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "isla-04",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "La alberca principal",
+   "dice": "Con el volcán al fondo",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "isla-05",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "La marina",
+   "dice": "Los yates en su muelle",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-06",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Un yate al caer el sol",
+   "dice": "La marina de cerca",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "isla-07",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Una villa con alberca",
+   "dice": "Terraza, sombra y mar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-08",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "La misma villa, de noche",
+   "dice": "Toda la luz hacia abajo y el cielo lleno de estrellas",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-09",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Una sala de villa",
+   "dice": "La alberca del otro lado del ventanal",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-10",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Villas en la ladera",
+   "dice": "Ochenta villas, cada una con su alberca",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-11",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Villa Horizonte",
+   "dice": "La casa grande, en su propio islote",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-12",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "La terraza de Villa Horizonte",
+   "dice": "El sol se mete detrás de la alberca",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-13",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "El lobby",
+   "dice": "La primera bienvenida",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-14",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "El restaurante",
+   "dice": "La hora de la cena",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-15",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "El spa",
+   "dice": "Cuando se encienden las velas",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-16",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Contraluz",
+   "dice": "La isla completa, de cara al sol",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-17",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "De mañana",
+   "dice": "El primer sol sobre la costa oriente",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-18",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Las luces del hotel",
+   "dice": "La isla de noche, llegando por mar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-19",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Desde el mirador",
+   "dice": "Todo el mar, a cuatrocientos metros",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-20",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "La alberca desde el aire",
+   "dice": "Doscientos metros de sombra y agua",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-21",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Paseo de las palmeras",
+   "dice": "Del lobby al mar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-22",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Paseo de noche",
+   "dice": "Farolas con la luz hacia abajo",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-23",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "La playa al atardecer",
+   "dice": "El sol se mete detrás de las palmeras",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-24",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "El restaurante desde el aire",
+   "dice": "En su propia punta, sobre el mar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-25",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "El club náutico",
+   "dice": "La terraza frente a los yates",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-26",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Un jardín bajo el agua",
+   "dice": "Coral y peces a unos pasos de la playa",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "isla-27",
+   "tema": "isla",
+   "donde": "isla",
+   "titulo": "Una suite",
+   "dice": "La puerta abierta al jardín",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-01",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Villa 58, costa oriente",
+   "dice": "El primer sol entra por la alberca",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-02",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Villa 67",
+   "dice": "Mañana despejada",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-03",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Villa 12, entre la selva",
+   "dice": "Desde el jardín",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-04",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Villa 30, de noche",
+   "dice": "Agua encendida",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-05",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Villa 45 desde el aire",
+   "dice": "Una de las ochenta",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-06",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "La alberca de la villa 8",
+   "dice": "A tres pasos de la sala",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-07",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Camastros",
+   "dice": "La tarde se queda aquí",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-08",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "La cocina",
+   "dice": "Barra, café y fruta",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-09",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "La terraza alta",
+   "dice": "Tina redonda, sala de madera y el mar enfrente",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-10",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "La sala, al anochecer",
+   "dice": "Lámparas encendidas",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-11",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Ochenta villas",
+   "dice": "La ladera poniente",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-12",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Las villas del oriente",
+   "dice": "Tres hileras frente al amanecer",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-13",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Villa Horizonte desde el aire",
+   "dice": "La casa grande",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-14",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "Villa Horizonte, de noche",
+   "dice": "Encendida junto al agua",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "villa-15",
+   "tema": "villa",
+   "donde": "isla",
+   "titulo": "El borde de Villa Horizonte",
+   "dice": "Alberca y horizonte, en una línea",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-01",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "La marina al atardecer",
+   "dice": "Siete yates en casa",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-02",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "La marina, de noche",
+   "dice": "Reflejos en el agua quieta",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-03",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "Luna Encantada",
+   "dice": "El yate insignia, por la proa",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-04",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "Luna Encantada desde el aire",
+   "dice": "Setenta metros, de la proa a la popa",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-05",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "La popa del insignia",
+   "dice": "El club de playa a ras del agua",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-06",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "El salón del yate",
+   "dice": "Madera, piedra y ventanales",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-07",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "El puente de mando",
+   "dice": "Donde se decide el rumbo",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-08",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "La cubierta de popa",
+   "dice": "La hora del aperitivo",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-09",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "Yate Obsidiana",
+   "dice": "Casco oscuro, luz dorada",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-10",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "Yate Coral",
+   "dice": "Por el costado",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-11",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "El salón del Yate Brisa",
+   "dice": "Listo para zarpar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "yate-12",
+   "tema": "yate",
+   "donde": "isla",
+   "titulo": "Desde la cubierta",
+   "dice": "El volcán, visto desde el yate",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-01",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "La recepción",
+   "dice": "Alguien que ya sabe tu nombre",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-02",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "El salón del restaurante",
+   "dice": "Las mesas listas para la noche",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-03",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "La terraza del restaurante",
+   "dice": "La cena frente al mar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-04",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "El equipo del spa",
+   "dice": "Toallas tibias y silencio",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-05",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "Una cabina de masaje",
+   "dice": "Para dos, entre los árboles",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-06",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "La cabina por dentro",
+   "dice": "Aceite, piedra y luz baja",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-07",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "La tripulación",
+   "dice": "En cubierta, antes de zarpar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-08",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "Servicio en la villa",
+   "dice": "Las copas llegan solas",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-09",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "Las camas de la alberca",
+   "dice": "Toalla, sombra y nadie con prisa",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-10",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "El concierge de la tienda",
+   "dice": "Joya del Océano",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "servicio-11",
+   "tema": "servicio",
+   "donde": "isla",
+   "titulo": "El bar de la playa",
+   "dice": "Coco, hielo y sombra",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "fiesta-01",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "Baile en la arena",
+   "dice": "La fogata, el mar y la música",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "fiesta-02",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "La noche apenas empieza",
+   "dice": "Fogata en la playa",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "fiesta-03",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "Fiesta en la villa",
+   "dice": "Amigos alrededor de la alberca",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "fiesta-04",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "Fiesta en cubierta",
+   "dice": "El Luna Encantada, de noche",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "fiesta-05",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "Brindis en la cubierta alta",
+   "dice": "Por los que llegaron",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "fiesta-06",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "Terraza de la alberca",
+   "dice": "Copas al caer el sol",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "fiesta-07",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "Cumpleaños en Villa Horizonte",
+   "dice": "Junto al agua, con luces bajas",
+   "w": 2560,
+   "h": 1440,
+   "unreal": 1
+  },
+  {
+   "id": "fiesta-08",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "El último baile",
+   "dice": "Dos parejas y el mar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "fiesta-09",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "Copas en el club náutico",
+   "dice": "Antes de embarcar",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "fiesta-10",
+   "tema": "fiesta",
+   "donde": "isla",
+   "titulo": "Brindis",
+   "dice": "Copas en alto",
+   "w": 2560,
+   "h": 1440
+  },
+  {
+   "id": "mujer-isla-1",
+   "tema": "mujer",
+   "donde": "isla",
+   "titulo": "Junto a la alberca",
+   "dice": "Sol de la tarde",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "mujer-isla-2",
+   "tema": "mujer",
+   "donde": "isla",
+   "titulo": "En la playa",
+   "dice": "Al caer la tarde",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "mujer-isla-3",
+   "tema": "mujer",
+   "donde": "isla",
+   "titulo": "Anfitriona en la villa",
+   "dice": "Vestido largo para la cena",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "mujer-isla-4",
+   "tema": "mujer",
+   "donde": "isla",
+   "titulo": "Mañana de spa",
+   "dice": "Agua y silencio",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "mujer-isla-5",
+   "tema": "mujer",
+   "donde": "isla",
+   "titulo": "Noche en el lobby",
+   "dice": "Antes de salir",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "hombre-isla-1",
+   "tema": "hombre",
+   "donde": "isla",
+   "titulo": "Club náutico",
+   "dice": "Lino y brisa",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "hombre-isla-2",
+   "tema": "hombre",
+   "donde": "isla",
+   "titulo": "Mañana de playa",
+   "dice": "Primer sol del día",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "hombre-isla-3",
+   "tema": "hombre",
+   "donde": "isla",
+   "titulo": "En la terraza de la villa",
+   "dice": "Azul de tarde",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "hombre-isla-4",
+   "tema": "hombre",
+   "donde": "isla",
+   "titulo": "Rumbo a la cena",
+   "dice": "Restaurante frente al mar",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "hombre-isla-5",
+   "tema": "hombre",
+   "donde": "isla",
+   "titulo": "Paseo de las palmeras",
+   "dice": "Camino al lobby",
+   "w": 2400,
+   "h": 1600
+  },
+  {
+   "id": "mujer-1",
+   "tema": "mujer",
+   "donde": "estudio",
+   "titulo": "Camisa clara",
+   "dice": "Retrato de estudio",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "mujer-2",
+   "tema": "mujer",
+   "donde": "estudio",
+   "titulo": "Cuello alto",
+   "dice": "Retrato de estudio",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "mujer-3",
+   "tema": "mujer",
+   "donde": "estudio",
+   "titulo": "Vestido de noche",
+   "dice": "Retrato de estudio",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "mujer-4",
+   "tema": "mujer",
+   "donde": "estudio",
+   "titulo": "Color terracota",
+   "dice": "Retrato de estudio",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "mujer-5",
+   "tema": "mujer",
+   "donde": "estudio",
+   "titulo": "Vestido corto",
+   "dice": "De cuerpo entero",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "hombre-1",
+   "tema": "hombre",
+   "donde": "estudio",
+   "titulo": "Playera negra",
+   "dice": "Retrato de estudio",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "hombre-2",
+   "tema": "hombre",
+   "donde": "estudio",
+   "titulo": "Camisa clara",
+   "dice": "Retrato de estudio",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "hombre-3",
+   "tema": "hombre",
+   "donde": "estudio",
+   "titulo": "Sudadera",
+   "dice": "Retrato de estudio",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "hombre-4",
+   "tema": "hombre",
+   "donde": "estudio",
+   "titulo": "Camisa oscura",
+   "dice": "Retrato de estudio",
+   "w": 1600,
+   "h": 2000
+  },
+  {
+   "id": "hombre-5",
+   "tema": "hombre",
+   "donde": "estudio",
+   "titulo": "Camisa y pantalón",
+   "dice": "De cuerpo entero",
+   "w": 1600,
+   "h": 2000
+  }
+ ]
+}
