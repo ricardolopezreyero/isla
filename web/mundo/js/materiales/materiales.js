@@ -767,6 +767,8 @@ const RECETAS = {
   terciopelo_vino: () => tela(col(0.17, 0.028, 0.050), { roughness: 0.8 }),                     // (abajo hay otro «terciopelo», el de los objetos: pinta con el color de cada vértice y en un muro sale negro)
   tela_olivo: () => tela(col(0.36, 0.38, 0.24)),
   tela_marina: () => tela(col(0.075, 0.185, 0.40)),
+  marmol_rosa: () => S({ color: col(0.90, 0.70, 0.63), map: t('marmol', () => pinta(CHICO ? 512 : 1024, 3.0, marmol)), roughness: 0.13, envMapIntensity: 1.2 }),
+  directorio: () => S({ color: col(0.95, 0.92, 0.86), roughness: 0.5 }),                       // la placa del mapa de cada piso de Casa Marea: el plano se lo pinta objetos/capa_tienda.js
   laca_negra: () => S({ color: col(0.012, 0.012, 0.014), roughness: 0.06, metalness: 0.1, envMapIntensity: 1.6 }),
   cuero_miel: () => S({ color: col(0.50, 0.27, 0.12), roughness: 0.46, side: THREE.DoubleSide }),
   cuero_negro: () => S({ color: col(0.05, 0.045, 0.045), roughness: 0.42, side: THREE.DoubleSide }),
