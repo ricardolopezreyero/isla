@@ -20,7 +20,7 @@ export const catalogo = () => listas ||= tabla('./datos/ropa.json').then(d => ({
 
 // ─────────────────────────────────────────── Telas ───────────────────────────────────────────
 /** Estampados y tramas: dos pilas de mosaicos que comparte toda la ropa. Se cortan en pedazos para no detener la imagen. */
-function telas() {
+export function telas() {
   return mosaicos ||= (async () => {
     const { telas: t } = await catalogo();
     const pila = async (archivo, cuantos) => {
@@ -34,7 +34,7 @@ function telas() {
   })().catch(err => { mosaicos = null; throw err; });
 }
 // cómo se porta cada tela: [rugosidad, cuánto metal parece, cuánto se le ve el hilo, pelusa a contraluz]
-const TACTO = { lino: [0.88, 0, 0.55, 0.18], algodon: [0.86, 0, 0.45, 0.16], punto: [0.90, 0, 0.55, 0.22], mezclilla: [0.84, 0, 0.60, 0.10], saten: [0.50, 0.04, 0.22, 0.42], lycra: [0.60, 0, 0.30, 0.16], lana: [0.92, 0, 0.50, 0.20], encaje: [0.74, 0, 0.9, 0.12], pique: [0.88, 0, 0.5, 0.16], terciopelo: [0.95, 0, 0.3, 0.9], cuero: [0.44, 0, 0.35, 0.06] };
+const TACTO = { lino: [0.88, 0, 0.55, 0.18], algodon: [0.86, 0, 0.45, 0.16], punto: [0.90, 0, 0.55, 0.22], mezclilla: [0.84, 0, 0.60, 0.10], saten: [0.66, 0, 0.24, 0.36], lycra: [0.60, 0, 0.30, 0.16], lana: [0.92, 0, 0.50, 0.20], encaje: [0.74, 0, 0.9, 0.12], pique: [0.88, 0, 0.5, 0.16], terciopelo: [0.95, 0, 0.3, 0.9], cuero: [0.44, 0, 0.35, 0.06] };
 const metrosDe = (lista, n) => { const i = lista.findIndex(x => x[0] === n); return i < 0 ? [0, 0.3] : [i, lista[i][1]]; };
 
 /** Los números de la tela de una prenda, listos para la gráfica. `p`: su renglón del catálogo. */

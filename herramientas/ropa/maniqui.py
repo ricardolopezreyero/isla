@@ -7,7 +7,7 @@ import base64, sys
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import gaussian_filter
+from scipy.ndimage import distance_transform_edt, gaussian_filter
 from scipy.spatial import cKDTree
 from skimage.measure import marching_cubes
 
@@ -38,6 +38,8 @@ def horma(M, tipo):
     from cose import doblez, menos, sin_dobleces
     c = M.c; a = 0.0025; h, pu = c.H["pie_i"], c.H["punta_i"]; x, y, z = np.arange(h[0] - 0.085, h[0] + 0.11, a), np.arange(-0.010, 0.245, a), np.arange(-0.16, 0.22, a); X = np.stack(np.meshgrid(x, y, z, indexing="ij"), -1); d = c.piel(X.reshape(-1, 3), "todo", 4).reshape(X.shape[:3]); e = np.array([pu[0] - h[0], pu[2] - h[2]]); e /= np.linalg.norm(e)
     largo = lambda q: (q[:, 0] - h[0]) * e[0] + (q[:, 2] - h[2]) * e[1]; lado = lambda q: (q[:, 0] - h[0]) * e[1] - (q[:, 2] - h[2]) * e[0]; W = largo(X.reshape(-1, 3)).reshape(d.shape); dentro = (d < 0) & (X[..., 1] < 0.0675); w0, w1 = W[dentro].min(), W[dentro].max()      # talón y punta
+    if tipo != "sandalia":                                                                                # la punta es de una pieza: se rellena entre dedo y dedo (se infla 34 mm y se vuelve a desinflar)
+        m = np.pad(d < 0, 22); k = distance_transform_edt(~m) < 0.034 / a; k = (gaussian_filter(0.034 / a - distance_transform_edt(k), 2.5) * a)[22:-22, 22:-22, 22:-22]; d = d + (k - 0.0012 - d) * suave(0.48, 0.64, (W - w0) / (w1 - w0))
     malla = lambda F: (lambda p, t: suelda(p + [x[0], y[0], z[0]], t))(*marching_cubes(F, 0.0, spacing=(a,) * 3)[:2]); gordo = gaussian_filter(d, 3.2 if tipo != "calcetin" else 1.6)                                                    # los dedos quedan juntos, como dentro de un zapato
     p, t = malla(np.minimum(gordo, gaussian_filter(d, 1.0) + 0.0005) - (0.0036 if tipo != "calcetin" else 0.0026)); p = alisa(p, t, 8); s = lambda q: (largo(q) - w0) / (w1 - w0); R = []
     arriba = dict(balerina=(0.74, 0.073, 0.054), mocasin=(0.56, 0.084, 0.068), alpargata=(0.60, 0.076, 0.060), zapato=(0.44, 0.090, 0.074)).get(tipo)

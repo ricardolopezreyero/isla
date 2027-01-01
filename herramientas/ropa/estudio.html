@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Estudio de ropa</title>
+<!-- RLR · Isla La Encantada — Ricardo López Reyero · el estudio donde se retrata cada prenda, sola, de frente y de espalda: lo usa herramientas/ropa/fotos.cjs -->
+<script type="importmap">{ "imports": { "three": "./lib/three/build/three.module.js", "three/addons/": "./lib/three/addons/" } }</script>
+<style>body{margin:0;background:#efe9df}canvas{display:block}</style></head><body><script type="module">
+import * as THREE from 'three';
+import { catalogo, corte, materialRopa, telas } from './js/gente/ropa.js';
+const A = 480, H = 360, X = 2, FONDO = '#ece6db';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(A * X, H * X); r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.25; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; document.body.append(r.domElement);
+const e = new THREE.Scene(); e.background = new THREE.Color(FONDO);
+{ const s = new THREE.Scene(); s.background = new THREE.Color('#e6e8ea'); const caja = (c, i, x, y, z, a) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, a, a), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); s.add(m); }; caja('#fff', 7, -6, 7, 6, 4); caja('#ffeeda', 3, 9, 3, 3, 4); caja('#8d8478', .8, 0, -12, 0, 14); e.environment = new THREE.PMREMGenerator(r).fromScene(s, .04).texture; }
+const sol = new THREE.DirectionalLight('#fff4e6', 2.1); sol.position.set(-2.2, 3.4, 4.2); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2, far: 14 }); sol.shadow.normalBias = .01; sol.shadow.radius = 5; e.add(sol, sol.target);
+const pared = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .13 })); pared.receiveShadow = true; e.add(pared);
+const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 30), chica = document.createElement('canvas'), x = chica.getContext('2d'); chica.width = A; chica.height = H; x.imageSmoothingQuality = 'high';
+let M = null, C = null; const caja = new THREE.Box3(), v = new THREE.Vector3(), c = new THREE.Vector3();
+const HOMBRO = { f: [.143, 1.403], m: [.175, 1.463] };
+/** Los brazos de la prenda, caídos: así cabe y se ve como colgada. */
+function baja(g, s, manga) {
+  if (!manga) return g; const r = g.clone(), q = r.attributes.position, n = r.attributes.normal, [hx, hy] = HOMBRO[s], cae = .44, C = Math.cos(.617), S = Math.sin(.617);
+  for (let i = 0; i < q.count; i++) { const l = Math.sign(q.getX(i)), dx = Math.abs(q.getX(i)) - hx, dy = q.getY(i) - hy, t = dx * C - dy * S; if (t < -.03 || Math.abs(dx * S + dy * C) > .13) continue; const u = Math.min(1, Math.max(0, (t + .03) / .17)), a = -cae * u * u * (3 - 2 * u), co = Math.cos(a), se = Math.sin(a); q.setXY(i, l * (hx + dx * co - dy * se), hy + dx * se + dy * co); const nx = n.getX(i) * l, ny = n.getY(i); n.setXY(i, l * (nx * co - ny * se), nx * se + ny * co); } return r;
+}
+/** Una prenda: la foto como texto (webp). `op.zapato` la ve desde arriba y de lado. */
+window.retrata = async id => {
+  M ||= await telas(); C ||= await catalogo(); const p = C.prendas.get(id), k = await corte(p.s, p.k), g = k.alta || k.percha, pies = C.cortes[p.s][p.k].ocupa.join() === 'pies', mat = materialRopa(p, M, { relieve: k.relieve }), par = [];
+  const g0 = k.alta && !pies ? baja(k.alta, p.s, k.manga) : g; g0.computeBoundingBox(); caja.copy(g0.boundingBox).getSize(v); g0.boundingBox.getCenter(c);
+  const pon = (giro, px, esc, sube = 0) => { const q = new THREE.Group(), m = new THREE.Mesh(g0, mat); m.castShadow = m.receiveShadow = true; m.position.set(-c.x, -c.y, -c.z); q.add(m); q.rotation.set(sube, giro, 0, 'XYZ'); q.scale.setScalar(esc); q.position.set(px, 0, 0); e.add(q); par.push(q); return q; };
+  let alto;                                                                              // cuántos metros caben en la foto, de arriba a abajo
+  if (pies) { const alta = v.y > v.z * 1.1; if (alta) { alto = v.y * 1.35; pon(-.5, -alto * .05, 1, .1); pared.position.z = -.3; } else { alto = Math.max(v.z * .95, v.x * 1.15); pon(-.72, 0, 1, .55); pared.position.z = -.35; } }
+  else { alto = Math.max(v.y * 1.14, (v.x * 1.9 + .05) * 1.06 * H / A, .34); const an = alto * A / H, hueco = (an - v.x * 1.88) / 3; pon(.10, -an / 2 + hueco + v.x / 2, 1); pon(Math.PI + .16, an / 2 - hueco - v.x * .44, .88); pared.position.z = -v.z * .5 - .05; }
+  Object.assign(cam, { top: alto / 2, bottom: -alto / 2, left: -alto / 2 * A / H, right: alto / 2 * A / H }); cam.position.set(0, 0, 6); cam.updateProjectionMatrix(); const s = sol.shadow.camera; s.left = s.bottom = -alto * .8; s.right = s.top = alto * .8; s.updateProjectionMatrix(); sol.shadow.radius = 4;
+  r.render(e, cam); x.drawImage(r.domElement, 0, 0, A, H); const t = chica.toDataURL('image/webp', .84); for (const q of par) e.remove(q); mat.dispose(); return t;
+};
+window.ids = async () => [...(await catalogo()).prendas.keys()]; window.listo = true;
+</script></body></html>

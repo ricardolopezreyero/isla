@@ -150,6 +150,14 @@ def cuatro(W):
     j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); w /= w.sum(1, keepdims=True); k = np.round(w * 255).astype(int); k[:, 0] += 255 - k.sum(1); j[k == 0] = 0; return j.astype(np.uint8), k.astype(np.uint8)
 
 
+def calza_pie(M, p, t, n):
+    """Los metros de tela de un calcetín o un zapato: a lo largo, de la pierna a la punta dando vuelta en el tobillo; a lo ancho, alrededor del pie. La costura cae en la planta y el talón."""
+    hx, _, hz = M.c.H["pie_i"]; yo, zo, V = 0.13, hz + 0.06, 0.24; x, dy, dz = np.abs(p[:, 0]) - hx, p[:, 1] - yo, p[:, 2] - zo; an = np.clip(np.arctan2(-dy, -dz), 0, np.pi / 2); pierna, punta = (dy > 0) & (dz < 0), (dz > 0) & (dy < 0)
+    v = np.where(pierna, yo + dy, np.where(punta, yo - 0.075 * np.pi / 2 - dz, yo - 0.075 * an)); r = np.where(pierna, -dz, np.where(punta, -dy, np.hypot(dy, dz))); u = np.arctan2(x, np.interp(v, [-0.14, -0.02, 0.13], [0.114, 0.085, 0.060]) - r) * V / (2 * np.pi)
+    L = u[t]; da = (L.max(1) - L.min(1) > V / 2)[:, None] & (L < 0); k = np.unique(t[da]); nuevo = np.arange(len(p)); nuevo[k] = len(p) + np.arange(len(k)); t = np.where(da, nuevo[t], t); um = np.c_[u, v]
+    return np.vstack([p, p[k]]), t, np.vstack([n, n[k]]), np.vstack([um, um[k] + [V, 0]])
+
+
 def cose(M, D, lado=1024, tris=6500, tris_lig=1500):
     """De la receta a la prenda. D: {capas: [receta…], adornos: función(M, telas) → [(p, t, slot, suave?)]}."""
     azar = np.random.default_rng(zlib.crc32(D["id"].encode())); telas = []
@@ -180,7 +188,9 @@ def cose(M, D, lado=1024, tris=6500, tris_lig=1500):
             z = next(z for c, z in v.items() if c[0] == i); p, t, n = z["entera"]; q, tt, o = doblez(p, t, n, z["r"].get("dobla", 0.005 if z["r"].get("pegada") else 0.010), 0.0011 if z["r"].get("pegada") else 0.0022); 
             if len(tt): k = z["r"]; P = telas[i]["P"]; um = np.c_[P.medidas(q, P.piezas(q))]; nn = n[o].copy(); nn[len(o) // 3:] *= 0.2; L.append((q, tt, normales(q, tt) * 0.5 + nn * 0.5, np.full((len(q), 2), 3.5 / A.lado), um, np.full(len(q), k.get("slot", B.TELA)), k))
         for a in ad if con else [(*(menos(a[0], a[1], max(24, len(a[1]) // 4), 0.02)), *a[2:]) for a in ad if len(a[1]) > 90]:
-            p, t, slot = a[:3]; L.append((p, t, normales(p, t), np.full((len(p), 2), 3.5 / A.lado), np.c_[p[:, 0] + p[:, 2], p[:, 1]], np.full(len(p), slot), rec))
+            p, t, slot = a[:3]; n = normales(p, t); um = np.c_[p[:, 0] + p[:, 2], p[:, 1]]
+            if not telas: p, t, n, um = calza_pie(M, p, t, n)
+            L.append((p, t, n, np.full((len(p), 2), 3.5 / A.lado), um, np.full(len(p), slot), rec))
         p = np.vstack([x[0] for x in L]); n = np.vstack([x[2] for x in L]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; k = np.r_[0, np.cumsum([len(x[0]) for x in L])]; t = np.vstack([x[1] + a for x, a in zip(L, k)]); W = np.vstack([pesos(M, x[0], x[6]) for x in L]); J, w = cuatro(W)
         ao = sombra(p, n, groso + ([cuerpo] if cuerpo else [])); return dict(p=p, t=t, n=n, uv=np.vstack([x[3] for x in L]), um=np.vstack([x[4] for x in L]), c=np.c_[np.clip(ao, 0, 1) * 255, np.concatenate([x[5] for x in L]) * 40, np.zeros((len(p), 2))].astype(np.uint8), J=J, w=w)
     R = dict(alta=junta(alta, True), baja=junta(baja, False), percha=junta(col, False, False), im=im, esc=A.esc, telas=telas or [dict(p=np.vstack([a[0] for a in ad]), t=np.vstack([a[1] + k for a, k in zip(ad, np.r_[0, np.cumsum([len(a[0]) for a in ad])])]))])

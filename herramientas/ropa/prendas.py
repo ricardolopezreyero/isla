@@ -152,7 +152,7 @@ def CORTES(s):
         pon("calzon_alto", [calza(ci - .030, .115, trazos=[orilla(.010, B.VIVO, doble=False), ("encaje", TORSO + ESP, .016, .0005)])], P, **sola)
         pon("camison", [vestido([(0, 0), (.1, .016), (.4, .075)], ro + .11, ((7, .008, .4),), holgura=holg(h, .018, .018, .008, .003), sisa=dict(hombro=.077, baja=.006, entra=.022), escote=dict(ancho=.063, frente=.15, atras=.16, p=1.3), suelta=1.0, trazos=[orilla(.030, B.VIVO, doble=False), ("encaje", TODAS, .018, .0004)])], AB, **sola)
     else:
-        pon("boxer", [pegada(pierna=[(0, .003), (en, .003)], arriba=ca + .050, bajo=en - .085, trazos=[orilla(.014, doble=False), ("caja", (0, 1), -1, 1, ca + .018, ca + .10, .0008, B.VIVO), raya(0, .030, en, .045, ca + .018, .003), raya(0, -.045, ca + .018, -.030, en, .003)])], P, **sola)
+        pon("boxer", [pegada(pierna=[(0, .003), (en, .003)], arriba=ca + .050, bajo=en - .115, trazos=[orilla(.014, doble=False), ("caja", (0, 1), -1, 1, ca + .018, ca + .10, .0008, B.VIVO), raya(0, .030, en, .045, ca + .018, .003), raya(0, -.045, ca + .018, -.030, en, .003)])], P, **sola)
         pon("trusa", [calza(ca + .050, .085, trazos=[orilla(.010, doble=False), ("caja", (0, 1), -1, 1, ca + .022, ca + .10, .0008, B.VIVO)])], P, **sola)
         pon("camiseta", [dict(holgura=holg(h, .010, .012, .007, .004), recta=.3, sisa=dict(hombro=.100, baja=.016, entra=.004), escote=dict(ancho=.074, frente=.125, atras=.06), bajo=ca - .05, suelta=.6, trazos=[orilla(.012, doble=False), ("canale", TODAS, 9, .0045)])], A, **sola)
     for d in L:
