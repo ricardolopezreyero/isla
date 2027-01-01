@@ -62,7 +62,7 @@ export function creaMapa({ A, pisos, aqui, ir }) {
     cual = i; const yo = aqui(), dpr = Math.min(2, devicePixelRatio || 1); for (const b of tira.children) { const si = +b.dataset.piso === i; b.setAttribute('aria-pressed', String(si)); b.classList.toggle('aqui', yo?.piso === +b.dataset.piso); }
     plano.querySelectorAll('button, i').forEach(b => b.remove()); const an = 900; lienzo.width = an * dpr; lienzo.height = an * dpr * AL / AN; const c = lienzo.getContext('2d'); pinta(c, i, 0, 0, lienzo.width, lienzo.height, false); lista.textContent = '';
     const lugar = (e, x, y) => { e.style.left = `${(0.5 + x / AN) * 100}%`; e.style.top = `${(0.5 - (y - CY) / AL) * 100}%`; }; secciones(i).forEach((s, k) => {
-      const pin = el('button', 'mm-pin', String(k + 1)), b = el('button', 'mm-ir'); pin.type = b.type = 'button'; pin.setAttribute('aria-label', 'Ir a ' + s.nombre); lugar(pin, s.x, s.y); b.append(el('b', '', String(k + 1)), el('span', '', s.nombre)); pin.onclick = b.onclick = () => ir(i, s); plano.append(pin); lista.append(b);
+      const pin = el('button', 'mm-pin', String(k + 1)), b = el('button', 'mm-ir'); pin.type = b.type = 'button'; pin.dataset.s = b.dataset.s = s.id; pin.setAttribute('aria-label', 'Ir a ' + s.nombre); lugar(pin, s.x, s.y); b.append(el('b', '', String(k + 1)), el('span', '', s.nombre)); pin.onclick = b.onclick = () => ir(i, s); plano.append(pin); lista.append(b);
     });
     if (yo?.piso === i) { const d = el('i', 'mm-yo'); lugar(d, yo.x, yo.y); d.style.setProperty('--r', `${yo.rumbo}deg`); d.title = 'Estás aquí'; plano.append(d); }
     va.textContent = yo?.piso === i ? 'Estás en este piso: toca a dónde quieres ir' : `Ir a ${pisos[i].n}`; va.disabled = yo?.piso === i;

@@ -190,21 +190,21 @@ def cose(M, D, lado=1024, tris=6500, tris_lig=1500):
         for c in [c for c in v if c not in A.en]: del v[c]
         for c, z in v.items(): z["uv"] = A.uv(c, *z["um"].T)
     im = hornea(A, alta) if telas else None; solo = [(c["p"], c["t"]) for c in telas]; groso = [menos(*s, 2500) for s in solo]; cuerpo = D.get("maniqui")
-    def junta(v, con, dobla=True):
+    def junta(v, con, dobla=True, parte=4):
         L = []
         for c, z in v.items(): L.append((z["p"], z["t"], z["n"], z["uv"], z["um"], np.full(len(z["p"]), z["r"].get("slot", B.TELA)), z["r"]))
         for i in {c[0] for c in v} if dobla else ():                                                                                             # el doblez de la orilla, liso
             z = next(z for c, z in v.items() if c[0] == i); p, t, n = z["entera"]; q, tt, o = doblez(p, t, n, z["r"].get("dobla", 0.005 if z["r"].get("pegada") else 0.010), 0.0011 if z["r"].get("pegada") else 0.0022); 
             if len(tt): k = z["r"]; P = telas[i]["P"]; um = np.c_[P.medidas(q, P.piezas(q))]; nn = n[o].copy(); nn[len(o) // 3:] *= 0.2; L.append((q, tt, normales(q, tt) * 0.5 + nn * 0.5, np.full((len(q), 2), 3.5 / A.lado), um, np.full(len(q), k.get("slot", B.TELA)), k))
         antes = len(L)
-        for a in ad if con else [(*(menos(a[0], a[1], max(24, len(a[1]) // 4), 0.02)), *a[2:]) for a in ad if len(a[1]) > 90]:
+        for a in ad if con else [(*(menos(a[0], a[1], max(24, len(a[1]) // parte), 0.02 if parte < 5 else 0.05)), *a[2:]) for a in ad if len(a[1]) > 90]:
             p, t, slot = a[:3]; n = normales(p, t); um = np.c_[p[:, 0] + p[:, 2], p[:, 1]]
             if not telas: p, t, n, um = calza_pie(M, p, t, n)
             L.append((p, t, n, np.full((len(p), 2), 3.5 / A.lado), um, np.full(len(p), slot), rec))
         nad = len(L) - antes                                                                                                                     # lo cosido encima no se hace sombra solo
         p = np.vstack([x[0] for x in L]); n = np.vstack([x[2] for x in L]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; k = np.r_[0, np.cumsum([len(x[0]) for x in L])]; t = np.vstack([x[1] + a for x, a in zip(L, k)]); W = np.vstack([pesos(M, x[0], x[6]) for x in L]); J, w = cuatro(W)
         ao = sombra(p, n, groso + ([cuerpo] if cuerpo else []) + ([(a[0], a[1]) for a in ad] if con else [])); na = k[-1] - sum(len(x[0]) for x in L[len(L) - nad:]) if nad else len(p); ao[na:] = np.maximum(ao[na:], 0.55); return dict(p=p, t=t, n=n, uv=np.vstack([x[3] for x in L]), um=np.vstack([x[4] for x in L]), c=np.c_[np.clip(ao, 0, 1) * 255, np.concatenate([x[5] for x in L]) * 40, np.zeros((len(p), 2))].astype(np.uint8), J=J, w=w)
-    R = dict(alta=junta(alta, True), baja=junta(baja, False), percha=junta(col, False, False), im=im, esc=A.esc, telas=telas or [dict(p=np.vstack([a[0] for a in ad]), t=np.vstack([a[1] + k for a, k in zip(ad, np.r_[0, np.cumsum([len(a[0]) for a in ad])])]))])
+    R = dict(alta=junta(alta, True), baja=junta(baja, False), percha=junta(col, False, False, 4 if telas else 11), im=im, esc=A.esc, telas=telas or [dict(p=np.vstack([a[0] for a in ad]), t=np.vstack([a[1] + k for a, k in zip(ad, np.r_[0, np.cumsum([len(a[0]) for a in ad])])]))])
     if telas: cuelga_en_gancho(M, R["percha"], D)
     return R
 

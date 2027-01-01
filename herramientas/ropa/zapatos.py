@@ -147,7 +147,7 @@ def par(M, tipo):
             R.append((*B.tubo(o + no * .0007, .0012 if not fino else .0017, 6), B.VIVO))
             if tipo == "balerina": c = h.arriba([v + .060], [ce], .002)[0]; R += [(*x, B.VIVO) for x in B.mono(c, np.array([h.e[0] * .45, 1.0, h.e[1] * .45]), .024, cae=.016, lado=[h.e[1], 0, -h.e[0]], chico=.50)]
             def panel(f, sube=.0009, slot=B.VIVO):                                                            # una pieza de piel encima del corte, recortada donde f es positiva, con su pespunte
-                P, T, N_ = h.fina; a, b = corta(P + N_ * (sube + .0003), T, f(h.s(P), h.lado(P) - ce, P[:, 1])); a, b = limpia(a, b, .0005); return [(*menos(a, b, 520, .0012), slot)] if len(b) else []
+                from cose import menos as junta; P, T, N_ = h.fina; a, b = corta(P + N_ * (sube + .0003), T, f(h.s(P), h.lado(P) - ce, P[:, 1])); a, b = limpia(a, b, .0005); return [(*junta(a, b, 520, .0012), slot)] if len(b) else []
             alto_ = lambda x: x[np.isfinite(x[:, 1])]; cose_ = lambda x, **k: pespunte(alto_(x), np.tile([0, 1.0, 0], (len(alto_(x)), 1)), **{**dict(r=.0007, largo=.0024, hueco=.0014), **k}); l_ = np.linspace(-.045, .045, 40)
             if tipo == "punta": R += panel(lambda s, l, y: s - .865 + 5 * l ** 2, .0005); c = h.arriba([v + .050], [ce], .0022)[0]; R += [(*x, B.METAL) for x in B.hebilla(c, np.array([h.e[0] * .35, 1.0, h.e[1] * .35]), [h.e[1], 0, -h.e[0]], .026, .012, .0016, aguja=False)]
             if tipo == "pulsera":
