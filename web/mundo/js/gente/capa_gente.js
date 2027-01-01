@@ -467,11 +467,13 @@ export async function monta(mundo) {
     vida, util, juegos, movimiento: mueve,
     personas, visitas, asientos, fuentes, fiestas, porId, trae, censo: enCenso, alCenso(f) { enCenso.size ? f() : esperanCenso.push(f); }, encarna, puestos, multitud, rutas,
     /** Le da cuerpo a un visitante de verdad: `archivo` = su avatar (v56). Devuelve null si la gente aún no llega o ya no caben. Quien lo pide escribe en él modo, pos, giro, anda y vel. */
-    visita(archivo) {
+    visita(archivo, ropa = '') {
       const o = multitud.lista && visitas.find(v => v.libre); if (!o) return null; if (archivo && multitud.invitada(archivo) === null) return null;                                             // su figura viene en camino: quien pide vuelve a preguntar
       const f = multitud.fichas.get(archivo), id = f && !f.uniforme ? archivo : multitud.fichas.keys().next().value;      // el uniforme es sólo de quien trabaja aquí
-      o.libre = false; o.modo = 'acompana'; o.anda = o.mira = o.atento = false; o.vel = 0; if (o.archivo !== id) { if (o.obj && multitud.fichas.get(o.archivo).sexo !== multitud.fichas.get(id).sexo) multitud.deja(o); o.archivo = id; if (o.obj) { const t = multitud.fichas.get(id).tintables; o.viste = { camisa: t.camisa, abajo: t.pantalon, vivo: null, nombre: null }; multitud.muda(o, o.viste); } } return o;
+      o.libre = false; o.modo = 'acompana'; o.anda = o.mira = o.atento = false; o.vel = 0; if (o.archivo !== id) { if (o.obj && multitud.fichas.get(o.archivo).sexo !== multitud.fichas.get(id).sexo) multitud.deja(o); o.archivo = id; if (o.obj) { const t = multitud.fichas.get(id).tintables; o.viste = { camisa: t.camisa, abajo: t.pantalon, vivo: null, nombre: null }; multitud.muda(o, o.viste); } o.puesto = ''; } multitud.viste(o, id === archivo ? ropa : ''); return o;
     },
+    /** Se cambió de ropa (nucleo/ropero.js). */
+    viste(o, ropa) { multitud.viste(o, ropa); },
     despide(o) { o.libre = true; o.pos.y = -9999; },
     /** Alguien que estaba quieto se va caminando por una calle: entra a ella poco a poco desde donde está. */
     alPaseo(o, ruta, s, dir, lado) {

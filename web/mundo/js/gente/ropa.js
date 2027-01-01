@@ -2,6 +2,7 @@
 // La ropa que se pone y se quita: baja el corte, le pone su tela y su color, y viste con él a cualquier cuerpo de la isla.
 //   const c = await catalogo()                      las 400 prendas (datos/ropa.json, sale de data/ropa.json con herramientas/ropa/catalogo.py)
 //   await viste(raiz, ficha, { arriba: 'f_lino_mar', abajo: null, pies: null }, { ligera })      null = la ropa con la que llegó
+//   brazosCaidos(geometría, sexo) · fajada(geometría, y)      para exhibirla sin cuerpo (la tienda) y retratarla
 //   materialRopa(prenda, { relieve, varias })       la tela de una prenda; con `varias`, la misma para muchas a la vez (la tienda)
 // Los cortes (ropa/<sexo>/<corte>.glb) los hace herramientas/ropa/cose.py: traen la prenda completa, la ligera, su relieve y qué piel tapan.
 // La piel que la prenda deja ver (ropa/<sexo>/piel.glb) se recorta cada vez: donde hay tela no hay piel.
@@ -134,8 +135,14 @@ function piel(sexo) {
   }).catch(e => { pieles.delete(sexo); throw e; }));
   return pieles.get(sexo);
 }
+const HOMBRO = { f: [0.143, 1.403], m: [0.175, 1.463] };
+/** Los brazos de la prenda, caídos, para exhibirla o retratarla sin nadie adentro. `s`: 'f' | 'm' */
+export function brazosCaidos(g, s) {
+  const r = g.clone(), q = r.attributes.position, n = r.attributes.normal, [hx, hy] = HOMBRO[s], cae = 0.44, C = Math.cos(0.617), S = Math.sin(0.617);
+  for (let i = 0; i < q.count; i++) { const l = Math.sign(q.getX(i)), dx = Math.abs(q.getX(i)) - hx, dy = q.getY(i) - hy, t = dx * C - dy * S; if (t < -0.03 || Math.abs(dx * S + dy * C) > 0.13) continue; const u = Math.min(1, Math.max(0, (t + 0.03) / 0.17)), a = -cae * u * u * (3 - 2 * u), co = Math.cos(a), se = Math.sin(a); q.setXY(i, l * (hx + dx * co - dy * se), hy + dx * se + dy * co); const nx = n.getX(i) * l, ny = n.getY(i); n.setXY(i, l * (nx * co - ny * se), nx * se + ny * co); } return r;
+}
 /** La blusa por dentro de la falda: de la cintura para abajo no se dibuja, y antes de llegar se pega al cuerpo. `y`: a qué altura empieza la falda. */
-function fajada(g, y) {
+export function fajada(g, y) {
   const p = g.attributes.position, n = g.attributes.normal, q = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) { const b = p.getY(i), manga = Math.abs(p.getX(i)) > 0.27, u = manga ? 0 : Math.min(1, Math.max(0, (y + 0.085 - b) / 0.085)), k = u * u * (3 - 2 * u) * 0.030; q[i * 3] = p.getX(i) - n.getX(i) * k; q[i * 3 + 1] = b; q[i * 3 + 2] = p.getZ(i) - n.getZ(i) * k; }
   const r = recorta(g, v => p.getY(v) < y - 0.012 && Math.abs(p.getX(v)) < 0.27); r.setAttribute('position', new THREE.BufferAttribute(q, 3)); return r;
@@ -153,7 +160,7 @@ function recorta(g, tapados) {
 export async function viste(raiz, ficha, puesto, { ligera = false, capa = null, sombra = true } = {}) {
   const c = await catalogo(), M = await telas(), s = ficha.sexo, cual = ligera ? 'baja' : 'alta', ids = [...new Set(LUGARES.map(l => puesto[l]).filter(x => x && x !== 'nada'))], van = ids.map(id => c.prendas.get(id)).filter(p => p && p.s === s && !c.cortes[s][p.k].sola), quedan = new Set(LUGARES);
   for (const p of van) for (const l of c.cortes[s][p.k].ocupa) quedan.delete(l); if (puesto.pies === 'nada') quedan.delete('pies');
-  const suyas = [], de = []; raiz.traverse(m => { if (m.isSkinnedMesh) suyas.push(m); }); const cu = suyas.find(m => m.material.name === 'cuerpo' && m.userData.piel), sk = (cu || suyas[0]).skeleton;
+  const suyas = [], de = []; raiz.traverse(m => { if (m.isSkinnedMesh && m.name !== 'ropa' && m.name !== 'piel_ropa') suyas.push(m); }); const cu = suyas.find(m => m.material.name === 'cuerpo' && m.userData.piel), sk = (cu || suyas[0]).skeleton;
   const mallas = [], geos = [], pone = (g, mat, n) => { const m = new THREE.SkinnedMesh(g, mat); m.name = n; m.bind(sk, (cu || suyas[0]).bindMatrix); m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = true; if (capa !== null) m.layers.set(capa); mallas.push(m); return m; };
   const cs = await Promise.all(van.map(p => corte(s, p.k))), tapas = cs.map(k => k.tapa?.[ligera ? 1 : 0]), faja = Math.min(...van.map(p => c.cortes[s][p.k].mete || 9));
   van.forEach((p, i) => { let g = cs[i][cual]; if (faja < 9 && !c.cortes[s][p.k].mete && c.cortes[s][p.k].ocupa[0] === 'arriba') geos.push(g = fajada(g, faja)); pone(g, materialRopa(p, M, { relieve: cs[i].relieve }), 'ropa'); });

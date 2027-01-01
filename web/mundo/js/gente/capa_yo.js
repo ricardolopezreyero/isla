@@ -10,6 +10,9 @@ import { dotaFino, esFino, mueveFino } from './fino.js';
 import { respira } from '../nucleo/carga.js';
 import { comun, cuerpoDe, generadas, suelta as suelta3D } from './generador.js';
 import { afina } from './pelo_fino.js';
+import { viste as vistePrendas } from './ropa.js';
+import { ropaDe } from '../nucleo/closet.js';
+import { lee as leeRopa } from '../nucleo/ropero.js';
 import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
 
 export const CAPA_CUERPO = 1;
@@ -28,7 +31,7 @@ export async function monta(mundo) {
   let sentado = null;               // { pos, rumbo, frente, relajado, asiento, mece, k, ojos, desde }
   const parado = { k: 1, ojos: new THREE.Vector3() };          // al levantarse, la vista sube desde donde estaba
   const suave = u => u * u * (3 - 2 * u), TARDA = 0.65;        // segundos que toma sentarse
-  let distancia = 3.2, aviso = null, tAviso = 0;
+  let distancia = 3.2, aviso = null, tAviso = 0, vitrina = null;
 
   // El cuerpo se carga sin detener la entrada al mundo
   let turno = 0; const viste = async id => {
@@ -36,6 +39,7 @@ export async function monta(mundo) {
     const gltf = await cuerpoDe(ficha.id); await adelantaDetalle();                                    // la trama de piel y tela, en pedacitos: de golpe congelaba la imagen
     const obj = gltf.scene, c = ficha.tintables;
     moldea(gltf, ficha, { mundo, anisotropia: 8, camisa: c.camisa, abajo: c.pantalon }); if (mundo.calidad.fino && !mundo.q.has('sinfino')) await afina(obj, { ...mundo.calidad.fino, espera: () => respira() || new Promise(r => setTimeout(r)) });
+    const trae = ropaDe(ficha.id); let prendas = null; if (trae) try { prendas = await vistePrendas(obj, ficha, leeRopa(trae), { sombra: true }); prendas.pon(); } catch (err) { prendas = null; console.error('[yo] su ropa', err); }      // entra ya vestido
     obj.traverse(m => {
       m.layers.set(CAPA_CUERPO);
       if (!m.isMesh) return;
@@ -52,8 +56,10 @@ export async function monta(mundo) {
       n.mezcla.update(0);
     }
     n.pelvis = altoPelvis(obj, n.huesos); await mundo.estrena(obj); if (mio !== turno) return suelta3D(obj);                    // ya se escogió otro
-    const era = yo.obj; Object.assign(yo, n, { obj }); mundo.escena.add(obj); if (era) { mundo.escena.remove(era); suelta3D(era); }
+    const era = yo.obj; Object.assign(yo, n, { obj, ficha, prendas, trae: prendas ? trae : '' }); mundo.escena.add(obj); if (era) { mundo.escena.remove(era); suelta3D(era); } const q = ropaDe(ficha.id); if (q !== yo.trae && quiere === null) cambiaRopa(q);
   };
+  /** Se cambia de ropa sin soltar el cuerpo: lo que traía se queda puesto hasta que lo nuevo está listo. Si se cambia varias veces seguidas, sólo cuenta la última. */
+  let quiere = null, cambiando = null; const cambiaRopa = t => { quiere = t || ''; return cambiando ||= (async () => { try { while (yo.obj && quiere !== null && quiere !== yo.trae) { const obj = yo.obj, t = quiere; const q = t ? await vistePrendas(obj, yo.ficha, leeRopa(t), { capa: CAPA_CUERPO, sombra: true }) : null; if (q) { const g = new THREE.Group(); g.add(...q.mallas); g.traverse(m => m.layers.set(CAPA_CUERPO)); await mundo.estrena(g); } if (obj !== yo.obj || quiere !== t) { q?.quita(); if (obj !== yo.obj) break; continue; } yo.prendas?.quita(); q?.pon(); yo.prendas = q; yo.trae = t; } } finally { cambiando = null; quiere = null; } })(); };
   viste(pide).catch(err => console.error('[yo] no pude cargar el cuerpo', pide, err));
 
   // Rótulo breve al cambiar de vista
@@ -91,6 +97,15 @@ export async function monta(mundo) {
     get cuerpo() { return yo.obj; },
     /** Cambia de cuerpo sin salir de la isla: el de antes se queda puesto hasta que el nuevo está listo. */
     viste,
+    get ficha() { return yo.ficha; }, get trae() { return yo.trae || ''; },
+    /** Se pone esa ropa («arriba|abajo|pies», nucleo/ropero.js). Quien decide y guarda es nucleo/closet.js. */
+    ropa: cambiaRopa,
+    /** Se mira de cuerpo entero mientras escoge ropa: la cámara se para enfrente, donde haya lugar. `hueco` = { x, y, an, al }, la parte de la pantalla que la hoja deja libre (0 a 1). null: como estaba. */
+    vitrina(hueco) {
+      if (!hueco) { if (!vitrina) return; vitrina = null; cam.clearViewOffset(); mundo.capas.visitantes?.reacomoda?.(); return; }
+      if (sentado) api.levanta(); if (!vitrina) { vitrina = { rumbo: 0, giro: 0.25, hueco, lejos: 2.4, k: 0 }; let mejor = -1; for (let i = 0; i < 12; i++) { const r = jugador.rumbo + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 6; _obj.copy(jugador.pos); _obj.y += 1.0; _pos.set(_obj.x + Math.sin(r) * 3.4, _obj.y + 0.1, _obj.z - Math.cos(r) * 3.4); const d = Math.min(3.1, despeja(_obj, _pos)) - Math.abs(Math.ceil(i / 2)) * 0.05; if (d > mejor) { mejor = d; vitrina.rumbo = r; } } } vitrina.hueco = hueco;
+    },
+    giraVitrina(a) { if (vitrina) vitrina.giro += a; },
     vistas: VISTAS,
     ponVista(v) {
       if (!VISTAS.includes(v)) return;
@@ -141,7 +156,7 @@ export async function monta(mundo) {
       // ── El cuerpo ──
       const o = yo.obj;
       if (o) {
-        o.visible = !volando;
+        o.visible = !volando || !!vitrina;
         const v = jugador.vel ? jugador.vel.length() : 0;
         if (yo.caminar) {
           const anda = sentado ? 0 : nadando ? 1 : THREE.MathUtils.clamp(v / 0.5, 0, 1);
@@ -168,7 +183,7 @@ export async function monta(mundo) {
           posaNado(yo.huesos, _fh, t, 1);
         } else {
           o.position.copy(jugador.pos);
-          o.rotation.set(0, Math.PI - jugador.rumbo, 0);
+          o.rotation.set(0, Math.PI - (vitrina ? (vitrina.hueco.espejo ? jugador.rumbo - 0.25 : vitrina.rumbo) + vitrina.giro : jugador.rumbo), 0);
         }
         yo.modo = sentado ? 'sentado' : 'pie'; mueveFino(yo, dt);
       }
@@ -176,6 +191,13 @@ export async function monta(mundo) {
       // ── La cámara ──
       const tercera = vista !== 'primera' && !volando && !mundo.capas.buceo?.dentro;      // bajo la piedra no cabe la cámara de atrás
       if (tercera) cam.layers.enable(CAPA_CUERPO); else cam.layers.disable(CAPA_CUERPO);
+      if (vitrina && !nadando) {                                      // de cuerpo entero, en el hueco que deja la hoja
+        const h = vitrina.hueco, W = innerWidth, H = innerHeight; cam.setViewOffset(W, H, W * (0.5 - h.x - h.an / 2), H * (0.5 - h.y - h.al / 2), W, H);
+        if (h.espejo) { cam.layers.disable(CAPA_CUERPO); cam.position.set(jugador.pos.x, jugador.pos.y + 1.42, jugador.pos.z); cam.rotation.set(-0.20, -jugador.rumbo, 0, 'YXZ'); return; }      // parado frente al espejo: se ve en él
+        const tan = Math.tan(cam.fov * Math.PI / 360), pide = Math.max(1.02 / (tan * h.al), 0.52 / (tan * cam.aspect * h.an)); cam.layers.enable(CAPA_CUERPO);
+        _obj.copy(jugador.pos); _obj.y += 0.93; _pos.set(_obj.x + Math.sin(vitrina.rumbo) * pide, _obj.y + 0.14, _obj.z - Math.cos(vitrina.rumbo) * pide); const d = despeja(_obj, _pos); vitrina.lejos += (Math.min(d, pide) - vitrina.lejos) * Math.min(1, dt * 6);
+        _dir.subVectors(_pos, _obj).normalize(); cam.position.copy(_obj).addScaledVector(_dir, vitrina.lejos); cam.lookAt(_obj); return;
+      }
       if (!tercera) return;
       _obj.copy(cam.position); _obj.y -= sentado ? 0.05 : 0.12;       // a la altura del cuello
       let lejos = 3.2;

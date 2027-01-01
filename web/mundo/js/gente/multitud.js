@@ -10,6 +10,8 @@
 // Se bajan cuando alguien con ese cuerpo se acerca y se sueltan cuando ya nadie lo usa.
 // capa_gente.js decide quién es cada quien y qué hace; aquí sólo se le da cuerpo.
 import * as THREE from 'three';
+import { catalogo, viste as vistePrendas } from './ropa.js';
+import { lee as leeRopa } from '../nucleo/ropero.js';
 import { clone as clona } from 'three/addons/utils/SkeletonUtils.js';
 import { dotaFino, esFino } from './fino.js';
 import { afina } from './pelo_fino.js';
@@ -118,7 +120,7 @@ export class Multitud {
   /** El mismo lugar pasa a ser de otra persona (se fue un visitante y llegó otro): sus huesos sirven, su vestuario se suelta. */
   muda(o, ropa) {
     if (o.completo) this._guarda(o); this.guardados?.delete(o);
-    for (const k in o.ropero) { const v = o.ropero[k]; for (const m of v.mallas) if (m.material?.userData.suya) m.material.dispose(); v.sk.dispose(); } o.ropero = {}; delete o.obj.cara; this._tine(o, ropa);
+    for (const k in o.ropero) this._suelta(o.ropero[k]); o.ropero = {}; delete o.obj.cara; this._tine(o, ropa);
   }
 
   /** Ese lugar pasa de una mujer a un hombre, o al revés: sus huesos ya no sirven y se le hacen otros (`nace`) cuando toque. */
@@ -198,7 +200,20 @@ export class Multitud {
       v = o.ropero[cual] = { cual, mallas, sk, molde, mas, fino: esFino(sk) ? dotaFino(sk) : null, cara: o.obj.cara }; if (antes && v.cara) Object.assign(v.cara.pide, antes.pide);            // lo que su cara estaba haciendo (hablar, sonreír) sigue
     } else { if (o.obj.cara && v.cara && o.obj.cara !== v.cara) Object.assign(v.cara.pide, o.obj.cara.pide); for (const m of v.mallas) o.obj.add(m); for (const [b, p] of v.mas) p.add(b); delete o.obj.cara; if (v.cara) Object.defineProperty(o.obj, 'cara', { value: v.cara, enumerable: false, configurable: true }); }
     o.obj.updateMatrixWorld = refresca; o.completo = v; o.fino = v.fino; molde.uso = this.mundo.reloj.t; if (!o.obj.parent) this.grupo.add(o.obj);
-    this.completos.add(o); this.lote.setVisibleAt(o.fila, false);
+    this.completos.add(o); this.lote.setVisibleAt(o.fila, false); if ((o.puesto || '') !== (v.puesto || '')) this._prendas(o, v);
+  }
+  _suelta(v) { v.turno = -1; v.ropa?.quita(); v.ropa = null; for (const m of v.mallas) if (m.material?.userData.suya) m.material.dispose(); v.sk.dispose(); }
+  /** La ropa que esa persona escogió («arriba|abajo|pies», nucleo/ropero.js; '' = con la que llegó). De lejos basta el color; de cerca se le pone la prenda de verdad. */
+  viste(o, puesto = '') {
+    if ((o.puesto || '') === puesto) return; o.puesto = puesto; for (const k in o.ropero) this._prendas(o, o.ropero[k]);
+    catalogo().then(c => { if (o.puesto !== puesto || !o.lista) return; const q = leeRopa(puesto), t = this.fichas.get(o.archivo).tintables, color = l => c.prendas.get(q[l])?.A, a = c.prendas.get(q.arriba), dos = a && c.cortes[a.s][a.k].ocupa.includes('abajo'); this._tine(o, { camisa: color('arriba') || t.camisa, abajo: dos ? a.V || a.A : color('abajo') || t.pantalon }); }).catch(() => {});
+  }
+  async _prendas(o, v) {
+    const puesto = o.puesto || '', turno = v.turno = (v.turno || 0) + 1; if ((v.puesto || '') === puesto) return; const raiz = { traverse: f => v.mallas.slice().forEach(f), add: m => { v.mallas.push(m); if (o.completo === v) o.obj.add(m); } };
+    try {
+      const r = puesto ? await vistePrendas(raiz, this.fichas.get(o.archivo), leeRopa(puesto), { ligera: v.cual === LIGERA, sombra: v.mallas[0].castShadow }) : null; if (r) { const g = new THREE.Group(); g.add(...r.mallas); await this.mundo.estrena(g); }
+      if (v.turno !== turno) return r?.quita(); if (v.ropa) { const de = new Set(v.ropa.mallas); v.ropa.quita(); v.mallas = v.mallas.filter(m => !de.has(m)); } v.ropa = r; v.puesto = puesto; r?.pon();
+    } catch (err) { console.error('[gente] su ropa', err); }
   }
   _guarda(o) {
     for (const m of o.completo.mallas) m.removeFromParent(); for (const [b] of o.completo.mas) b.removeFromParent(); o.fino = null; o.obj.removeFromParent();
@@ -213,8 +228,7 @@ export class Multitud {
       let quedan = 0;
       for (const k in o.ropero) {
         const v = o.ropero[k]; if (v === o.completo) continue; if (t - v.t < 20) { quedan++; continue; }
-        for (const m of v.mallas) if (m.material?.userData.suya) m.material.dispose();
-        v.sk.dispose(); delete o.ropero[k]; if (!o.completo) delete o.obj.cara;
+        this._suelta(v); delete o.ropero[k]; if (!o.completo) delete o.obj.cara;
       }
       if (!quedan) this.guardados.delete(o);
     }

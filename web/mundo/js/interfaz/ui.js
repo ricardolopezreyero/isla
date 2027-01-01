@@ -8,6 +8,7 @@ import { pintaMapa } from './mapa.js';
 import { montaAjustes } from './ajustes_hoja.js';
 import { montaComparte } from './comparte.js';
 import { montaContrata } from './contrata.js';
+import { montaVestidor } from './vestidor.js';
 
 const FICHAS = {
   horizonte: ['Villa Horizonte', 'La villa más especial de la isla: 25 suites para 60 personas, alberca de 40 m y vista de 270° sobre la península norte.'],
@@ -19,7 +20,7 @@ const FICHAS = {
   club_playa: ['Club de playa', 'Bar de palapa sobre la arena de la bahía sur.'],
   muelle_llegada: ['Muelle de Bienvenida', 'Desde aquí se ve toda la isla: el volcán, los yates y las villas. El mapa gigante te lleva a donde quieras.'],
   portal: ['Mapa gigante', 'Toca un lugar del mapa y viajas ahí. Hay seis en la isla.'],
-  tienda_moda: [null, 'Cuatro pisos de ropa: casual al entrar, trajes de baño arriba, fiesta hasta arriba y ropa interior abajo. Sube por la escalera o por el elevador de cristal.'],
+  tienda_moda: [null, 'Cuatro pisos de ropa: casual al entrar, trajes de baño arriba, fiesta hasta arriba y ropa interior abajo. Toca una prenda para probártela. Sube por la escalera o por el elevador de cristal.', 'ropa', 'Ver la ropa'],
   club_nautico: ['Marina y club náutico', 'Siete yates amarrados, de 41 a 58 metros. Sube por la pasarela: se recorren enteros.'],
   mirador: ['Mirador del cráter', 'A casi 400 m de altura: toda la isla y la laguna a tus pies.'],
   pista: ['Pista aérea', '1,800 m sobre el mar para jets privados, unida a la isla por una calzada.'],
@@ -115,7 +116,7 @@ export function montaUI(mundo) {
   const conControl = '<p class="pista">¿Tienes un control de PlayStation, Xbox o Nintendo? Conéctalo y aprieta un botón: toda la isla se puede jugar así.</p>';
   ayuda.innerHTML = tactil
     ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien, o «Llamar» para que venga un mesero.</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`
-    : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>T</kbd> chat · <kbd>R</kbd> llamar a un mesero, limpieza o actividades · <kbd>X</kbd> contratar · <kbd>N</kbd> sonido · <kbd>O</kbd> ajustes · <kbd>Esc</kbd> soltar el ratón</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`;
+    : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>T</kbd> chat · <kbd>R</kbd> llamar a un mesero, limpieza o actividades · <kbd>X</kbd> contratar · <kbd>L</kbd> tu clóset · <kbd>N</kbd> sonido · <kbd>O</kbd> ajustes · <kbd>Esc</kbd> soltar el ratón</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`;
   raiz.append(ayuda); if (mundo.comienzo?.de === 'guardado') { ayuda.classList.add('oculto'); const s = el('div', 'dicho ve sigues', 'Sigues donde te quedaste'); raiz.append(s); setTimeout(() => s.classList.remove('ve'), 5200); setTimeout(() => s.remove(), 6200); }
   const entra = () => { ayuda.classList.add('oculto'); if (!tactil) mundo.renderer.domElement.requestPointerLock?.(); };
   ayuda.querySelector('button').onclick = entra;
@@ -207,6 +208,7 @@ export function montaUI(mundo) {
   boton('Mapa', 'M', () => mapa.classList.contains('oculto') ? abre(mapa) : cierra());
   boton('Contratar', 'X', () => mundo.contrata.alterna()).classList.add('oro');
   boton('Llamar', 'R', () => mundo.capas.llamadas?.alterna());
+  boton('Clóset', 'L', () => mundo.vestidor.alterna());
   boton('Hora', 'H', () => hora.classList.toggle('abierta'));
   const bVuelo = boton('Volar', 'F', () => { jugador.libre = !jugador.libre; bVuelo.classList.toggle('on', jugador.libre); if (jugador.libre) jugador.pos.y += 1.7; });
   boton('Vista', 'V', () => mundo.capas.yo?.cambiaVista?.());
@@ -216,7 +218,7 @@ export function montaUI(mundo) {
   const sel = el('select', 'calidad', ['alta', 'media', 'baja'].map(c => `<option value="${c}"${c === mundo.calidad.nombre ? ' selected' : ''}>Calidad ${c}</option>`).join(''));
   sel.onchange = () => { localStorage.setItem('isla-calidad', sel.value); const u = new URL(location.href); u.searchParams.delete('calidad'); location.href = u; };
   mundo.contrata = montaContrata(mundo, { ponHora }); mundo.contrata.alListo(gratis => { ayuda.querySelector('.gratis').hidden = !gratis; cercana = null; });      // y la tarjeta de donde está parado, ya con precio
-  montaAjustes(mundo); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel); const compartir = montaComparte(mundo, raiz);
+  mundo.vestidor = montaVestidor(mundo); montaAjustes(mundo); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel); const compartir = montaComparte(mundo, raiz);
   mundo.usa.mapa = () => (mapa.classList.contains('oculto') ? abre(mapa) : cierra()); mundo.usa.vuela = () => bVuelo.click();
 
   addEventListener('keydown', e => {
@@ -246,7 +248,7 @@ export function montaUI(mundo) {
       siguePunto();
       espera -= dt;
       if (espera > 0) return;
-      mundo.contrata.actualiza(0.25 - espera);
+      mundo.contrata.actualiza(0.25 - espera); mundo.closet.insiste(0.25 - espera);
       espera = 0.25;
       const yo = jugador.mapa;
       // Lugar más cercano con ficha
