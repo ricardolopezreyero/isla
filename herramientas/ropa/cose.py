@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+# RLR · Isla La Encantada — Ricardo López Reyero
+# La fábrica de ropa: corta, arruga, borda y guarda cada prenda de prendas.py en web/mundo/ropa/<sexo>/<corte>.glb
+# (la completa, la ligera para cuando hay mucha gente, su relieve y qué partes del cuerpo tapa).
+#   python3 herramientas/ropa/cose.py                  todas las que falten
+#   python3 herramientas/ropa/cose.py vestido_lino     sólo ésas (de mujer y de hombre)
+#   python3 herramientas/ropa/cose.py --otra_vez       todas, aunque ya estén
+#   necesita: pip install numpy scipy scikit-image pillow meshoptimizer, y las medidas del cuerpo en herramientas/.cache/ropa (las saca mide.py)
+import io, json, struct, sys, time, zlib
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+from scipy.ndimage import distance_transform_edt, gaussian_filter, median_filter
+from scipy.spatial import cKDTree
+
+sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve().parents[1] / "estudio")]
+import borda as B
+import glb
+import meshoptimizer as mo
+from corte import Malla3, alisa, campo, corta_todo, limpia, normales, orilla, suave, usa, vecinos
+
+_RLR = "Ricardo López Reyero"
+RAIZ = Path(__file__).resolve().parents[2]
+SAL = RAIZ / "web/mundo/ropa"
+HUESOS = None
+
+
+def menos(p, t, n, error=0.004):
+    """La misma forma con a lo más n triángulos."""
+    if len(t) <= n: return p, t
+    d = np.zeros(len(t) * 3, np.uint32); k = mo.simplify(d, t.astype(np.uint32).ravel(), p.astype(np.float32), target_index_count=int(n) * 3, target_error=error); return usa(p, d[:k].reshape(-1, 3).astype(int))
+
+
+def derecha(p, t, g, kd, veces=12):
+    """Los triangulitos que al simplificar quedaron al revés (se verían como agujeros) se enderezan: sus puntos se acomodan entre sus vecinos."""
+    A = vecinos(len(p), t); e = orilla(t); o = np.zeros(len(p), bool); o[e] = True; Bo = {}
+    for a, b in e: Bo.setdefault(int(a), []).append(int(b)); Bo.setdefault(int(b), []).append(int(a))
+    for _ in range(veces):
+        n = g[kd.query(p)[1]]; f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); m = (f * n[t].sum(1)).sum(1) < 0.15 * np.linalg.norm(f, axis=1)
+        if not m.any(): break
+        v = np.unique(t[m]); q = A @ p; q[o] = p[o]
+        for k in v[o[v]]: q[k] = p[Bo[int(k)]].mean(0)
+        p = p.copy(); p[v] += 0.6 * (q[v] - p[v])
+    return p
+
+
+def capa(M, r, azar):
+    """Una tela de la prenda, fina y ya arrugada. Devuelve (p, t, patrón)."""
+    F = campo(M, r); p, t = M.superficie(F); p = alisa(p, t, r.get("alisa", 6)); p, t = corta_todo(M, r, p, t); p = alisa(p, t, 3); P = B.Patron(M, r, p); k = P.piezas(p); u, v = P.medidas(p, k); L = B.pliegues(P, r, azar)
+    for q in r.get("mas_pliegues", ()): L.append((q[0], q[1], q[2], np.radians(q[3]), *q[4:]))
+    d = B.arruga(k, u, v, L, M.c.h); b = p[np.unique(orilla(t))]; db = cKDTree(b).query(p)[0] if len(b) else np.full(len(p), 1.0); d *= 0.35 + 0.65 * suave(0.0, 0.03, db); p = p + normales(p, t) * d[:, None]; p = alisa(p, t, 1)
+    A = vecinos(len(p), t)
+    for _ in range(2):                                                                    # nunca se mete en la piel; lo que se empuja, se empuja parejo para que no queden bolitas
+        e = M.c.piel(p); f = np.clip(r.get("minimo", 0.0022) - e, 0, 0.012); f[e > 0.05] = 0
+        for _ in range(14): f = np.maximum(f * 0.5, 0) + 0.5 * (A @ f)
+        p = p + normales(p, t) * (f * 1.25)[:, None]
+    p = alisa(p, t, 4 if r.get("pegada") else 1)
+    return *sin_dobleces(p, t), P
+
+
+def sin_dobleces(p, t, veces=6):
+    """Quita de la orilla los triangulitos que el corte dejó doblados hacia atrás."""
+    A = vecinos(len(p), t); g = normales(p, t)
+    for _ in range(6): g = g + A @ g; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
+    for _ in range(veces):
+        f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); mal = (f * g[t].sum(1)).sum(1) < 0.3 * np.linalg.norm(f, axis=1); o = np.zeros(len(p), bool); o[orilla(t)] = True; mal &= o[t].sum(1) >= 2
+        if not mal.any(): break
+        t = t[~mal]
+    return limpia(*usa(p, t), 0.0003)
+
+
+def doblez(p, t, n, hondo=0.010, grueso=0.0022):
+    """La orilla de la tela se dobla hacia adentro: de canto se ve gruesa, no de papel."""
+    e = orilla(t)
+    if not len(e): return np.zeros((0, 3)), np.zeros((0, 3), int), np.zeros(0, int)
+    v = np.unique(e); ix = {int(a): i for i, a in enumerate(v)}; s = np.zeros_like(p); np.add.at(s, e[:, 0], p[e[:, 1]] - p[e[:, 0]]); np.add.at(s, e[:, 1], p[e[:, 1]] - p[e[:, 0]])
+    d = np.cross(n[v], s[v]); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9                                            # hacia adentro de la tela: a la izquierda de la orilla
+    ve = {}
+    for a, b in e: ve.setdefault(ix[int(a)], []).append(ix[int(b)]); ve.setdefault(ix[int(b)], []).append(ix[int(a)])
+    for _ in range(4): d = d + np.array([d[ve[i]].mean(0) for i in range(len(v))]); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9      # dobla parejo a todo lo largo
+    q = np.vstack([p[v], p[v] - n[v] * grueso + d * 0.0006, p[v] - n[v] * grueso + d * hondo]); m = len(v); T = []
+    for a, b in e:
+        a, b = ix[int(a)], ix[int(b)]; T += [[b, a, a + m], [b, a + m, b + m], [b + m, a + m, a + 2 * m], [b + m, a + 2 * m, b + 2 * m]]
+    return q, np.array(T), np.tile(v, 3)
+
+
+class Atlas:
+    """Acomoda las piezas de patrón en una hoja cuadrada, todas a la misma escala."""
+    def __init__(s, cajas, lado=1024, aire=5):
+        o = sorted(cajas, key=lambda c: -(c[2][1] - c[1][1])); esc = lado / 0.6; s.lado = lado
+        while True:
+            x, y, alto, s.en, cabe = aire, aire + 8, 0, {}, True                            # los primeros renglones son lisos: ahí van botones y cuellos
+            for cl, a, b in o:
+                w, h = (b[0] - a[0]) * esc + aire * 2, (b[1] - a[1]) * esc + aire * 2
+                if x + w > lado: x, y, alto = aire, y + alto, 0
+                if y + h > lado or x + w > lado: cabe = False; break
+                s.en[cl] = (x + aire, y + aire, a); x += w; alto = max(alto, h)
+            if cabe: break
+            esc *= 0.985
+        s.esc = esc
+
+    def uv(s, cl, u, v): x, y, a = s.en[cl]; return np.c_[x + (u - a[0]) * s.esc, y + (v - a[1]) * s.esc] / s.lado
+
+
+def hornea(A, piezas):
+    """El relieve de la tela fina sobre la ligera: rojo y verde, hacia dónde mira; azul, sombra de costuras (arriba de .5 es el segundo color)."""
+    N = A.lado; im = np.zeros((N, N, 3)); im[..., :2] = 0.5; im[..., 2] = 0.40; H = np.zeros((N, N)); lleno = np.zeros((N, N), bool); G = np.zeros((N, N, 2)); So = np.zeros((N, N)); Sl = np.zeros((N, N), int)
+    for cl, pz in piezas.items():
+        p, t, n, uv, um = pz["p"], pz["t"], pz["n"], pz["uv"] * N, pz["um"]; X, I, W = [], [], []
+        for i, tri in enumerate(t):
+            q = uv[tri]; a, b = np.floor(q.min(0) - 1.5).astype(int), np.ceil(q.max(0) + 1.5).astype(int); gx, gy = np.meshgrid(np.arange(a[0], b[0] + 1), np.arange(a[1], b[1] + 1)); c = np.c_[gx.ravel(), gy.ravel()] + 0.5; e0, e1 = q[1] - q[0], q[2] - q[0]; den = e0[0] * e1[1] - e0[1] * e1[0]
+            if abs(den) < 1e-9: continue
+            d = c - q[0]; w1 = (d[:, 0] * e1[1] - d[:, 1] * e1[0]) / den; w2 = (e0[0] * d[:, 1] - e0[1] * d[:, 0]) / den; w = np.c_[1 - w1 - w2, w1, w2]; k = w.min(1) > -0.03; X.append(c[k].astype(int)); I.append(np.full(k.sum(), i)); W.append(w[k])
+        X, I, W = np.vstack(X), np.concatenate(I), np.vstack(W); k = (X >= 0).all(1) & (X < N).all(1); X, I, W = X[k], I[k], W[k]; T = t[I]; P = (p[T] * W[..., None]).sum(1); Nb = (n[T] * W[..., None]).sum(1); Nb /= np.linalg.norm(Nb, axis=1, keepdims=True); U = (um[T] * W[..., None]).sum(1)
+        d, j = pz["kd"].query(P, 4, workers=-1); w = 1 / (d + 1e-3); Nf = (pz["nf"][j] * w[..., None]).sum(1); Nf /= np.linalg.norm(Nf, axis=1, keepdims=True) + 1e-9
+        e0, e1 = p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]; u0, u1 = um[t[:, 1]] - um[t[:, 0]], um[t[:, 2]] - um[t[:, 0]]; den = u0[:, 0] * u1[:, 1] - u0[:, 1] * u1[:, 0]; den = np.where(abs(den) < 1e-12, 1e-12, den)[:, None]; Tu, Tv = (e0 * u1[:, 1:] - e1 * u0[:, 1:]) / den, (e1 * u0[:, :1] - e0 * u1[:, :1]) / den
+        Tu, Tv = Tu[I], Tv[I]; Tu = Tu - Nb * (Tu * Nb).sum(1, keepdims=True); Tv = Tv - Nb * (Tv * Nb).sum(1, keepdims=True); Tu /= np.linalg.norm(Tu, axis=1, keepdims=True) + 1e-9; Tv /= np.linalg.norm(Tv, axis=1, keepdims=True) + 1e-9
+        y, x = X[:, 1], X[:, 0]; G[y, x] = np.c_[(Nf * Tu).sum(1), (Nf * Tv).sum(1)]; db = pz["kb"].query(P)[0] if pz["kb"] is not None else np.full(len(P), 1.0); h, s, q = B.dibuja(pz["trazos"], np.full(len(P), cl[1]), U[:, 0], U[:, 1], db); H[y, x] = h; So[y, x] = s; Sl[y, x] = np.where(q == B.VIVO, 1, 0); lleno[y, x] = True
+    j = distance_transform_edt(~lleno, return_distances=False, return_indices=True); cerca = distance_transform_edt(~lleno) < 6; Hf = H[tuple(j)]; gx, gy = np.gradient(Hf, axis=1) * A.esc, np.gradient(Hf, axis=0) * A.esc; G = G[tuple(j)]; G2 = np.stack([median_filter(G[..., k], 7) for k in (0, 1)], -1); G = np.where((abs(G - G2).max(-1) > 0.22)[..., None], G2, G); cav = gaussian_filter(Hf, 2.0) - Hf
+    nx, ny = np.clip(G[..., 0] - gx, -0.95, 0.95), np.clip(G[..., 1] - gy, -0.95, 0.95); z = np.clip(1 - So[tuple(j)] * 0.55 - np.clip(cav / 0.0012, 0, 1) * 0.3, 0, 1); im[..., 0], im[..., 1] = nx * 0.5 + 0.5, ny * 0.5 + 0.5; im[..., 2] = z * 0.40 + 0.6 * Sl[tuple(j)]; im[~cerca] = (0.5, 0.5, 0.40); im[:8] = (0.5, 0.5, 0.40)
+    return (np.clip(im, 0, 1) * 255 + 0.5).astype(np.uint8)
+
+
+def sombra(p, n, mallas, rayos=40):
+    """Cuánto cielo ve cada punto entre la prenda y el cuerpo."""
+    import bpy  # trae mathutils
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    P, T, k = [], [], 0
+    for q, t in mallas: P.append(q); T.append(t + k); k += len(q)
+    b = BVHTree.FromPolygons(np.vstack(P).tolist(), np.vstack(T).tolist()); g = np.random.default_rng(3); D = g.normal(size=(rayos, 3)); D /= np.linalg.norm(D, axis=1, keepdims=True); s = np.zeros(len(p))
+    for i in range(len(p)):
+        d = D + n[i] * 1.02; d /= np.linalg.norm(d, axis=1, keepdims=True); o = Vector(p[i] + n[i] * 0.004); s[i] = sum(1 - (1 if (h := b.ray_cast(o, Vector(x), 0.30)[3]) is None else h / 0.30) for x in d.tolist()) / rayos
+    return 1 - s
+
+
+def pesos(M, p, r):
+    """A qué hueso sigue cada punto. La falda reparte entre las dos piernas para no partirse al caminar."""
+    W = M.c.pesos(p); H = M.c.huesos; i = {h: H.index(h) for h in ("pelvis", "muslo_i", "muslo_d", "pierna_i", "pierna_d")}
+    if r.get("falda"):
+        h = M.c.h; yc = h["cadera"]; a = suave(-0.10, 0.10, p[:, 0]); baja = suave(yc + 0.02, yc - 0.30, p[:, 1]) * 0.82; q = suave(yc + 0.05, yc - 0.03, p[:, 1]); ro = 0.55 * suave(h["rodilla"] + 0.05, h["rodilla"] - 0.20, p[:, 1]); V = np.zeros_like(W); V[:, i["pelvis"]] = 1 - baja
+        for s, m in (("i", a), ("d", 1 - a)): V[:, i["muslo_" + s]] = baja * m * (1 - ro); V[:, i["pierna_" + s]] = baja * m * ro
+        W = W * (1 - q)[:, None] + V * q[:, None]
+    if not r.get("manga"): W[:, M.c.es_brazo] *= (0.35 + 0.65 * suave(0.014, 0.006, abs(M.c.piel(p))))[:, None]; W /= W.sum(1, keepdims=True)      # lo que va pegado (un tirante) se mueve igual que la piel
+    return W
+
+
+def cuatro(W):
+    j = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, j, 1); w /= w.sum(1, keepdims=True); k = np.round(w * 255).astype(int); k[:, 0] += 255 - k.sum(1); j[k == 0] = 0; return j.astype(np.uint8), k.astype(np.uint8)
+
+
+def cose(M, D, lado=1024, tris=6500, tris_lig=1500):
+    """De la receta a la prenda. D: {capas: [receta…], adornos: función(M, telas) → [(p, t, slot, suave?)]}."""
+    azar = np.random.default_rng(zlib.crc32(D["id"].encode())); telas = []
+    for r in D["capas"]:
+        p, t, P = capa(M, r, azar); n = normales(p, t); g = n; A_ = vecinos(len(p), t)
+        for _ in range(6): g = g + A_ @ g; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
+        p = derecha(p, t, g, cKDTree(p), 20); n = normales(p, t); n = np.where(((n * g).sum(1) < 0.45)[:, None], g, n); telas.append(dict(r=r, p=p, t=t, n=n, g=g, P=P))          # g: hacia dónde mira la tela sin contar arruguitas
+    M.pprenda, M.nprenda = telas[-1]["p"], telas[-1]["n"]; M.kprenda = cKDTree(M.pprenda); ad = D["adornos"](M, telas) if D.get("adornos") else []
+    area = [np.linalg.norm(np.cross(c["p"][c["t"][:, 1]] - c["p"][c["t"][:, 0]], c["p"][c["t"][:, 2]] - c["p"][c["t"][:, 0]]), axis=1).sum() for c in telas]; sal = {}; quedan = tris - min(tris * 0.45, sum(len(a[1]) for a in ad))
+    def version(total):
+        pz = {}
+        for i, c in enumerate(telas):
+            p, t = menos(c["p"], c["t"], max(500, total * area[i] / sum(area))); kd = cKDTree(c["p"]); p = derecha(p, t, c["g"], kd); n = c["g"][kd.query(p)[1]]; k = c["P"].piezas(p[t].mean(1)); b = c["p"][orilla(c["t"])]
+            b = np.vstack([b[:, 0] * (1 - s) + b[:, 1] * s for s in (0, 0.5)]) if len(b) else b
+            for j in np.unique(k): q, tt, nn, orig = usa(p, t[k == j], n, np.arange(len(p))); um = np.c_[c["P"].medidas(q, np.full(len(q), j))]; pz[(i, int(j))] = dict(p=q, t=tt, n=nn, um=um, kd=kd, nf=c["n"], kb=cKDTree(b) if len(b) else None, trazos=c["r"].get("trazos", []), r=c["r"], entera=(p, t, n))
+        return pz
+    alta, baja = version(quedan), version(tris_lig); A = Atlas([(c, np.minimum(z["um"].min(0), baja[c]["um"].min(0) if c in baja else 9), np.maximum(z["um"].max(0), baja[c]["um"].max(0) if c in baja else -9)) for c, z in alta.items()], lado)
+    for v in (alta, baja):
+        for c in [c for c in v if c not in A.en]: del v[c]
+        for c, z in v.items(): z["uv"] = A.uv(c, *z["um"].T)
+    im = hornea(A, alta); solo = [(c["p"], c["t"]) for c in telas]; groso = [menos(*s, 2500) for s in solo]; cuerpo = D.get("maniqui")
+    def junta(v, con):
+        L = []
+        for c, z in v.items(): L.append((z["p"], z["t"], z["n"], z["uv"], z["um"], np.full(len(z["p"]), z["r"].get("slot", B.TELA)), z["r"]))
+        for i in {c[0] for c in v}:                                                                                             # el doblez de la orilla, liso
+            z = next(z for c, z in v.items() if c[0] == i); p, t, n = z["entera"]; q, tt, o = doblez(p, t, n, z["r"].get("dobla", 0.005 if z["r"].get("pegada") else 0.010), 0.0011 if z["r"].get("pegada") else 0.0022); 
+            if len(tt): k = z["r"]; P = telas[i]["P"]; um = np.c_[P.medidas(q, P.piezas(q))]; nn = n[o].copy(); nn[len(o) // 3:] *= 0.2; L.append((q, tt, normales(q, tt) * 0.5 + nn * 0.5, np.full((len(q), 2), 3.5 / A.lado), um, np.full(len(q), k.get("slot", B.TELA)), k))
+        for a in ad if con else [(*(menos(a[0], a[1], max(24, len(a[1]) // 4), 0.02)), *a[2:]) for a in ad if len(a[1]) > 90]:
+            p, t, slot = a[:3]; L.append((p, t, normales(p, t), np.full((len(p), 2), 3.5 / A.lado), np.c_[p[:, 0] + p[:, 2], p[:, 1]], np.full(len(p), slot), telas[-1]["r"]))
+        p = np.vstack([x[0] for x in L]); n = np.vstack([x[2] for x in L]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; k = np.r_[0, np.cumsum([len(x[0]) for x in L])]; t = np.vstack([x[1] + a for x, a in zip(L, k)]); W = np.vstack([pesos(M, x[0], x[6]) for x in L]); J, w = cuatro(W)
+        ao = sombra(p, n, groso + ([cuerpo] if cuerpo else [])); return dict(p=p, t=t, n=n, uv=np.vstack([x[3] for x in L]), um=np.vstack([x[4] for x in L]), c=np.c_[np.clip(ao, 0, 1) * 255, np.concatenate([x[5] for x in L]) * 40, np.zeros((len(p), 2))].astype(np.uint8), J=J, w=w)
+    return dict(alta=junta(alta, True), baja=junta(baja, False), im=im, esc=A.esc, telas=telas)
+
+
+def escribe(f, mallas, im=None, extra=None, calidad=86):
+    """Un .glb con sus mallas (nombre → datos) y el relieve adentro."""
+    g = {"asset": {"version": "2.0", "generator": "Isla La Encantada · ropa · " + _RLR}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "materials": [{"name": "ropa", "doubleSided": True}], "accessors": [], "bufferViews": [], "buffers": [{}]}; b = bytearray(); CT = {"f4": 5126, "u1": 5121, "u2": 5123, "u4": 5125}
+    def acc(a, tipo, norm=False, lim=False):
+        a = np.ascontiguousarray(a); b.extend(b"\0" * (-len(b) % 4)); g["bufferViews"].append({"buffer": 0, "byteOffset": len(b), "byteLength": a.nbytes}); b.extend(a.tobytes()); d = {"bufferView": len(g["bufferViews"]) - 1, "componentType": CT[a.dtype.str[1:]], "count": len(a), "type": tipo}
+        if norm: d["normalized"] = True
+        if lim: d["min"], d["max"] = a.min(0).tolist(), a.max(0).tolist()
+        g["accessors"].append(d); return len(g["accessors"]) - 1
+    for nom, m in mallas.items():
+        at = {"POSITION": acc(m["p"].astype("<f4"), "VEC3", lim=True), "NORMAL": acc(m["n"].astype("<f4"), "VEC3"), "TEXCOORD_0": acc(m["uv"].astype("<f4"), "VEC2"), "TEXCOORD_1": acc(m["um"].astype("<f4"), "VEC2"), "COLOR_0": acc(m["c"], "VEC4", True), "JOINTS_0": acc(m["J"], "VEC4"), "WEIGHTS_0": acc(m["w"], "VEC4", True)}
+        g["meshes"].append({"name": nom, "primitives": [{"attributes": at, "indices": acc(m["t"].astype("<u4").reshape(-1, 1), "SCALAR"), "material": 0}]}); g["nodes"].append({"name": nom, "mesh": len(g["meshes"]) - 1}); g["scenes"][0]["nodes"].append(len(g["nodes"]) - 1)
+    if im is not None:
+        o = io.BytesIO(); Image.fromarray(im).save(o, "WEBP", quality=calidad, method=6); b.extend(b"\0" * (-len(b) % 4)); g["bufferViews"].append({"buffer": 0, "byteOffset": len(b), "byteLength": o.tell()}); b.extend(o.getvalue()); g["images"] = [{"bufferView": len(g["bufferViews"]) - 1, "mimeType": "image/webp"}]; g["textures"] = [{"extensions": {"EXT_texture_webp": {"source": 0}}}]; g["extensionsUsed"] = ["EXT_texture_webp"]; g["materials"][0]["normalTexture"] = {"index": 0}
+    if extra: g["nodes"][0]["extras"] = extra
+    b.extend(b"\0" * (-len(b) % 4)); g["buffers"][0]["byteLength"] = len(b); js = json.dumps(g, separators=(",", ":"), ensure_ascii=False).encode(); js += b" " * (-len(js) % 4); f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(struct.pack("<4sIIII", b"glTF", 2, 28 + len(js) + len(b), len(js), 0x4E4F534A) + js + struct.pack("<II", len(b), 0x004E4942) + b); glb.comprime(f); return f.stat().st_size
+
+
+def main():
+    from prendas import CORTES
+    pide = [a for a in sys.argv[1:] if not a.startswith("--")]; otra = "--otra_vez" in sys.argv or bool(pide)
+    for s in "fm":
+        L = [D for D in CORTES(s) if (not pide or D["id"] in pide) and (otra or not (SAL / s / (D["id"] + ".glb")).exists())]
+        if not L: continue
+        M = Malla3(s); from maniqui import tapa, abre
+        cu = abre(s)
+        for D in L:
+            t0 = time.time(); q = menos(cu[0] - cu[2] * 0.006, cu[1], 6000, 0.002); D["maniqui"] = q; R = cose(M, D, D.get("lado", 1024), D.get("tris", 6500)); kb = escribe(SAL / s / (D["id"] + ".glb"), {"alta": R["alta"], "baja": R["baja"]}, R["im"], {"tapa": tapa(M, cu, R["telas"], D), **D.get("ficha", {})}); print(s, D["id"], kb // 1024, "KB ·", len(R["alta"]["t"]), "y", len(R["baja"]["t"]), "triángulos ·", round(time.time() - t0, 1), "s", flush=True)
+
+
+if __name__ == "__main__": main()

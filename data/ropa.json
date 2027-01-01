@@ -1,0 +1,10 @@
+{"categorias":{"interior":"Ropa interior","casual":"Casual","bano":"Traje de baño","elegante":"Elegante"},
+"cortes":[
+{"sexo":"f","corte":"playera","cat":"casual","mxn":890,"telas":[["Playera Marinera","punto","marinera","#f2ece0","#23405e"]]},
+{"sexo":"f","corte":"camisa_lino","cat":"casual","mxn":1890,"telas":[["Camisa Palma","lino","palma","#f3ead8","#2f6a55","#8fae8a"]]},
+{"sexo":"f","corte":"jeans","cat":"casual","mxn":1690,"telas":[["Jeans Costa","mezclilla","deslave","#35517a","#8fa9c6",null,{"M":"#b98a4a"}]]},
+{"sexo":"f","corte":"vestido_lino","cat":"casual","mxn":2490,"telas":[["Vestido Hibisco","lino","hibisco","#f4e9da","#d8654a","#3f7d66"]]},
+{"sexo":"f","corte":"traje_entero","cat":"bano","mxn":1790,"telas":[["Entero Laguna","lycra","liso","#0f5f66"]]},
+{"sexo":"m","corte":"playera","cat":"casual","mxn":890,"telas":[["Playera Arena","punto","liso","#d9c7a5"]]},
+{"sexo":"m","corte":"camisa_lino","cat":"casual","mxn":1890,"telas":[["Camisa Cielo","lino","raya_fina","#f2f1ec","#7fa3c4"]]},
+{"sexo":"m","corte":"jeans","cat":"casual","mxn":1690,"telas":[["Jeans Muelle","mezclilla","deslave","#26385a","#6f8bb0",null,{"M":"#b98a4a"}]]}]}
