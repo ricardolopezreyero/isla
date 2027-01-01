@@ -541,7 +541,7 @@ export async function monta(mundo) {
     ultimoPaso = ahora;
     const x = j.pos.x, z = j.pos.z, h = suelo(x, z);
     let piso;
-    if (j.nadando || (h < -0.08 && j.pos.y < 0.15)) piso = 'agua';
+    if (j.nadando || (h < -0.08 && j.pos.y < 0.15 && !j.seco)) piso = 'agua';
     else if (pisoModa(x, j.pos.y, z)) piso = pisoModa(x, j.pos.y, z);
     else if (j.pos.y > h + 0.22) piso = madera.some(p => Math.hypot(p.e - x, -p.n - z) < (p.tipo === 'marina' ? 190 : p.tipo === 'muelle_llegada' ? 100 : 22)) && j.pos.y < 8 ? 'madera' : 'piedra';
     else if (calle.has(Math.round(x / 2) * 8192 + Math.round(-z / 2))) piso = 'piedra';

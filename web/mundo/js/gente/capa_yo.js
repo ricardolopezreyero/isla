@@ -124,7 +124,7 @@ export async function monta(mundo) {
     /** Se mira de cuerpo entero mientras escoge ropa: la cámara se para enfrente, donde haya lugar. `hueco` = { x, y, an, al }, la parte de la pantalla que la hoja deja libre (0 a 1). null: como estaba. */
     vitrina(hueco) {
       if (!hueco) { if (!vitrina) return; vitrina = null; cam.clearViewOffset(); mundo.capas.visitantes?.reacomoda?.(); return; }
-      if (sentado) api.levanta(); if (!vitrina) { vitrina = { rumbo: 0, giro: 0.25, hueco, lejos: 2.4, k: 0 }; if (enfrente(jugador.pos) < 2.3) aUnClaro(); } vitrina.hueco = hueco;
+      if (sentado) api.levanta(); if (!vitrina) { vitrina = { rumbo: 0, giro: 0.25, hueco, lejos: 2.4, k: 0 }; if (hueco.rumbo !== undefined) { vitrina.rumbo = hueco.rumbo; vitrina.giro = 0; } else if (enfrente(jugador.pos) < 2.3) aUnClaro(); } vitrina.hueco = hueco;
     },
     get enVitrina() { return !!vitrina; },
     giraVitrina(a) { if (vitrina) vitrina.giro += a; },
@@ -236,7 +236,7 @@ export async function monta(mundo) {
       const d = despeja(_obj, _pos);
       distancia += (Math.min(d, lejos + 0.5) - distancia) * Math.min(1, dt * (d < distancia ? 30 : 4));
       _dir.subVectors(_pos, _obj).normalize();
-      cam.position.copy(_obj).addScaledVector(_dir, distancia);
+      cam.position.copy(_obj).addScaledVector(_dir, distancia); if (jugador.seco && cam.position.y < 0.12) cam.position.y = 0.12;      // en un cuarto más abajo que el mar, la cámara no se agacha hasta donde empieza el agua
       if (vista === 'detras') cam.rotation.set(jugador.incl, -jugador.rumbo, 0, 'YXZ');
       else cam.lookAt(_obj);
     },
