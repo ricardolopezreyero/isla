@@ -31,13 +31,14 @@ const plano = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /** La mesita de servicio: cubierta de teca con borde y patas en tijera. Una sola malla de 130 caras; origen en el piso. */
 export const ALTO = 0.5;
+const TECA = [0.40, 0.235, 0.125];      // el tono de la teca de la isla (materiales.js)
 function formaMesita() {
   const P = [], N = [], U = [], I = [];
   const barra = (x, y, z, w, h, d, gira = 0) => { const g = new THREE.BoxGeometry(w, h, d).rotateX(gira).translate(x, y, z), n = P.length / 3, p = g.attributes.position; P.push(...p.array); N.push(...g.attributes.normal.array); for (let i = 0; i < p.count; i++) U.push(w > d ? p.getX(i) * 1.6 : p.getZ(i) * 1.6, (w > d ? p.getZ(i) : p.getX(i)) * 1.6 + p.getY(i)); for (const i of g.index.array) I.push(i + n); };
   for (let i = 0; i < 5; i++) barra(0, ALTO - 0.009, -0.152 + i * 0.076, 0.52, 0.018, 0.071);                                     // tablillas
   for (const s of [-1, 1]) { barra(0, ALTO + 0.006, s * 0.196, 0.55, 0.034, 0.014); barra(s * 0.268, ALTO + 0.006, 0, 0.014, 0.034, 0.40); barra(s * 0.20, ALTO / 2 - 0.012, 0, 0.022, 0.56, 0.022, 0.52); barra(s * 0.172, ALTO / 2 - 0.012, 0, 0.022, 0.56, 0.022, -0.52); }
   for (const z of [-0.13, 0.13]) barra(0, 0.045, z, 0.36, 0.02, 0.02);
-  const g = new THREE.BufferGeometry().setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(P.length).fill(1), 3)); return g;
+  const g = new THREE.BufferGeometry().setIndex(I); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(P.map((_, i) => TECA[i % 3]), 3)); return g;
 }
 
 export async function monta(mundo) {
