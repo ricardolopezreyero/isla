@@ -20,7 +20,7 @@ const FICHAS = {
   club_playa: ['Club de playa', 'Bar de palapa sobre la arena de la bahía sur.'],
   muelle_llegada: ['Muelle de Bienvenida', 'Desde aquí se ve toda la isla: el volcán, los yates y las villas. El mapa gigante te lleva a donde quieras.'],
   portal: ['Mapa gigante', 'Toca un lugar del mapa y viajas ahí. Hay seis en la isla.'],
-  tienda_moda: [null, 'Cuatro pisos de ropa: casual al entrar, trajes de baño arriba, fiesta hasta arriba y ropa interior abajo. Toca una prenda para probártela. Sube por la escalera o por el elevador de cristal.', 'ropa', 'Ver la ropa'],
+  tienda_moda: [null, 'Seis pisos de ropa. Al entrar, casual; arriba, trajes de baño, fiesta y el Salón de Noche; abajo, ropa interior y el Salón de los Espejos, con los zapatos y la pasarela a la orilla del agua. Toca una prenda para probártela. Hay un mapa en cada piso, junto a la escalera y el elevador de cristal.', 'ropa', 'Ver la ropa'],
   club_nautico: ['Marina y club náutico', 'Siete yates amarrados, de 41 a 58 metros. Sube por la pasarela: se recorren enteros.'],
   mirador: ['Mirador del cráter', 'A casi 400 m de altura: toda la isla y la laguna a tus pies.'],
   pista: ['Pista aérea', '1,800 m sobre el mar para jets privados, unida a la isla por una calzada.'],
@@ -32,7 +32,7 @@ const FICHAS = {
   yate_b: [null, '41 metros en nogal, coral y latón: salón, comedor puesto para la cena, cinco camarotes con baño, jacuzzi y club de playa.'],
   yate_c: [null, '41 metros en madera oscura y bronce: salón, comedor puesto para la cena, cinco camarotes con baño, jacuzzi y club de playa.'],
 };
-const RADIO = { muelle_llegada: 14, portal: 8, horizonte: 120, restaurante: 80, suite: 26, alberca: 60, lobby: 50, spa: 45, club_playa: 26, club_nautico: 40, mirador: 22, pista: 140, villa: 30, ala: 42, tienda: 16, tienda_moda: 20, yate_insignia: 30, yate: 22, yate_b: 22, yate_c: 22 };
+const RADIO = { muelle_llegada: 14, portal: 8, horizonte: 120, restaurante: 80, suite: 26, alberca: 60, lobby: 50, spa: 45, club_playa: 26, club_nautico: 40, mirador: 22, pista: 140, villa: 30, ala: 42, tienda: 16, tienda_moda: 21, yate_insignia: 30, yate: 22, yate_b: 22, yate_c: 22 };
 
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
 const horaTexto = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;

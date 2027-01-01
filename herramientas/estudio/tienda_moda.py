@@ -619,7 +619,7 @@ def espejo_pie(P, C, ancho=1.20, alto=2.35, marco="laton", dos=True):
 
 def frasco(P, x, y, z, k=1.0, mat="vidrio_color", forma=0):
     """Perfume: un frasco de cristal con tapón de latón."""
-    a = 0.030 * k; P.cilindro(x, y, z, z + 0.075 * k, a, mat, seg=6 if forma else 10, suave=not forma); P.cilindro(x, y, z + 0.075 * k, z + 0.088 * k, a * 0.42, "laton", seg=8, tapas=False); P.cilindro(x, y, z + 0.088 * k, z + 0.115 * k, a * 0.58, "laton", seg=8)
+    a = 0.030 * k; P.cilindro(x, y, z, z + 0.075 * k, a, mat, seg=5 if forma else 8, suave=not forma); P.cilindro(x, y, z + 0.075 * k, z + 0.088 * k, a * 0.42, "laton", seg=5, tapas=False); P.cilindro(x, y, z + 0.088 * k, z + 0.115 * k, a * 0.58, "laton", seg=6)
 
 
 def bolso(P, x, y, z, rz=0.0, k=1.0, piel="cuero_miel"):
@@ -638,7 +638,7 @@ def tocador(P, C, piso, tela="terciopelo_vino", flor=True):
     P.caja(-0.62, 0.62, 0.0, 0.035, 0.86, 2.02, "blanco_laca", sin="y"); [K.frente(P, a, b, 0.0365, c, d, "laton") for a, b, c, d in ((-0.62, 0.62, 0.86, 0.875), (-0.62, 0.62, 2.005, 2.02), (-0.62, -0.605, 0.86, 2.02), (0.605, 0.62, 0.86, 2.02))]
     K.espejo(P, 0, 0.036, 1.00, 1.88, 0.90, marco_mat="laton"); _marca(P, "espejo", tocador=1)
     for x, z in [(o * 0.545, 0.98 + 0.235 * k) for o in (-1, 1) for k in range(5)] + [(x, 1.95) for x in (-0.27, 0.0, 0.27)]:                # los focos: un casquillo y su bulbo
-        g = P.inicio(); P.cilindro(0, 0, 0.0, 0.05, 0.032, "luz_foco", seg=7, r2=0.018); P.mueve_desde(g, (x, 0.036, z), 0, rx=-PI / 2)
+        g = P.inicio(); P.cilindro(0, 0, 0.0, 0.05, 0.032, "luz_foco", seg=6, r2=0.018); P.mueve_desde(g, (x, 0.036, z), 0, rx=-PI / 2)
     P.cilindro(0.36, 0.26, 0.78, 0.792, 0.13, "laton", seg=16); [frasco(P, 0.36 + dx, 0.26 + dy, 0.792, k, m, f) for dx, dy, k, m, f in ((-0.06, 0.0, 1.15, "vidrio_color", 0), (0.03, 0.05, 0.9, "cristal", 1), (0.045, -0.05, 1.0, "vidrio_color", 1))]
     K.florero(P, -0.46, 0.20, 0.78, h=0.26) if flor else _cajas(P, -0.44, 0.22, 0.78, 2)
     P.ancla("luz", 0, 0.55, 1.70, zona=f"moda{piso}", tipo="lampara") if flor else None
