@@ -204,7 +204,9 @@ def tic(dt):
                 if not isinstance(a, unreal.PostProcessVolume): AS().destroy_actor(a)
             E['tira'] = G
         E['ex'] = retrata(S, q, fin)
-    except BaseException: dice('ERROR', traceback.format_exc()); E['va'] = None
+    except BaseException:
+        dice('ERROR', traceback.format_exc()); E['va'] = None
+        if 'd' in locals(): open(d + '/hecho', 'w').write('False')      # que la fila no se quede esperándola
 def tira(dt):
     if E.get('tira') and not E['va']: g = E.pop('tira'); EAL.delete_directory(g); unreal.SystemLibrary.collect_garbage()
 if hasattr(unreal, '_fotos'): [unreal.unregister_slate_post_tick_callback(x) for x in unreal._fotos]
