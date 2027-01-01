@@ -445,21 +445,18 @@ def _obra(s):
     _faja(L, [_p(a, RH) for a in range(0, 361, 15)], TECHO, AZOTEA + 0.55, "blanco_laca", fuera=False); _faja(B, [_p(a, RH + 0.22) for a in range(0, 361, 15)], AZOTEA, AZOTEA + 0.55, "travertino"); _anillo(B, RH - 0.02, RH + 0.26, 0, 360, AZOTEA + 0.55, "laton", paso=15)
     for a in range(45, 360, 90):                                                                                # las esquinas que deja el círculo en la losa cuadrada
         q = [_p(a - 45 + 7.5 * k, RH) for k in range(13)]; e = _p(a, RH * math.sqrt(2))
-        for p1, p2 in zip(q, q[1:]): L.malla([(*e, TECHO - 0.001), (*p1, TECHO - 0.001), (*p2, TECHO - 0.001)], [(0, 2, 1)], "plafon", suave=False); B.malla([(*e, AZOTEA), (*p1, AZOTEA), (*p2, AZOTEA)], [(0, 1, 2)], "travertino", suave=False)
+        for p1, p2 in zip(q, q[1:]):                                                                            # con `quad`, que respeta para dónde ve cada cara: sueltas, unas salían al revés y se veía el hueco
+            m = ((p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2); L.quad(*((*c, TECHO - 0.001) for c in (e, p1, m, p2)), "plafon"); B.quad(*((*c, AZOTEA) for c in (e, p2, m, p1)), "travertino")
     filas = [[(*_p(15 * i, RH * math.cos(G(t))), AZOTEA + 0.56 + 1.75 * math.sin(G(t))) for i in range(25)] for t in (0, 22, 45, 68, 89)]; K.tira(D, filas, "vidrio")
     for i in range(12): tubo(D, [(*_p(30 * i, RH * math.cos(G(t))), AZOTEA + 0.56 + 1.75 * math.sin(G(t))) for t in (0, 22, 45, 68, 89)], 0.028, "laton", 5)
     _aro(D, 0, CY, AZOTEA + 2.26, 0.30, "laton", 0.30, 0.10, 16); _aro(D, 0, CY, AZOTEA + 0.56 + 1.75 * math.sin(G(45)) - 0.02, RH * math.cos(G(45)) + 0.03, "laton", 0.04, 0.04, 24)
-    # pérgola, jardineras que cuelgan y máquinas tras su celosía
+    # pérgola y jardineras que cuelgan (las máquinas, sus patios y el sol: `servicio_tienda_moda`, en azoteas.py)
     for x in (-7.6, -2.55, 2.55, 7.6):
         for y in (1.5, 6.3): B.caja(x - 0.10, x + 0.10, y - 0.10, y + 0.10, AZOTEA, AZOTEA + 2.55, "teca", sin="zZ")
     for y in (1.5, 6.3): B.caja(-8.2, 8.2, y - 0.08, y + 0.08, AZOTEA + 2.55, AZOTEA + 2.80, "teca")
     for i in range(33): x = -8.0 + i * 0.5; D.caja(x - 0.03, x + 0.03, 0.8, 7.0, AZOTEA + 2.80, AZOTEA + 2.93, "teca", sin="z")
     for a, b in ((-9.6, -5.2), (-4.4, 4.4), (5.2, 9.6)): K.jardinera(D, a, b, Y + 0.10, Y + 0.72, AZOTEA + 0.20, alto=0.38, planta="flor_buganvilia" if abs(a) != 4.4 else "hoja", cuelga=1.15 if abs(a) != 4.4 else 0.0, obra="travertino", y_cuelga=Y + 1.05)
     for l in (-1, 1):
-        x0, x1 = sorted((l * 5.2, l * 9.2))
-        for q in (-6.6, -2.2): K.celosia_plana(D, x0, x1, q, AZOTEA, AZOTEA + 1.5)
-        for q in (x0, x1): K.celosia_plana(D, -6.6, -2.2, q, AZOTEA, AZOTEA + 1.5, eje="y")
-        D.caja(x0 + 0.5, x1 - 0.5, -6.0, -2.8, AZOTEA, AZOTEA + 1.15, "acero_cepillado", sin="z")
         tiesto(D, l * 6.0, 4.2, AZOTEA, 0.45, 0.7, "B", 2.2, "ceramica")
 
 
@@ -628,7 +625,9 @@ def _piso2(s):
 
 def _piso3(s):
     """Fiesta: techo alto de casetones, el candil, bar de champaña, salas para quien espera y el estrado del espejo triple."""
-    i = 3; _comun(s, i, "interior", "casetones"); P = s.F[i]; z = Z[i]; ne = dict(mat="laca_negra", espalda="capitone", alto=2.90)
+    i = 3; _comun(s, i, "interior", "casetones"); P = s.F[i]; z = Z[i]
+    P.caja(3.36, 4.30, -2.67, -1.73, TECHO - 0.03, TECHO, "laton", sin="Z"); P.caja(3.41, 4.25, -2.62, -1.78, TECHO - 0.036, TECHO, "plafon", sin="Z")      # la escotilla a la azotea, vista desde abajo
+    ne = dict(mat="laca_negra", espalda="capitone", alto=2.90)
     for o, sx in ((1, "f"), (-1, "m")):
         for x in (3.05, 4.75): s.pon(i, o * x, 6.45, 0, pedestal, i, sx, piedra="marmol_verde")
         s.pon(i, o * 4.05, 0.35, 0, pedestal, i, sx, piedra="marmol_verde")
