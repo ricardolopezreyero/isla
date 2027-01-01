@@ -168,7 +168,7 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
     if (Array.isArray(m)) { const v = aqui.get(m[1]); if (v) { v.pos = m.slice(2); v.t = performance.now(); v.cambio++; } return; }
     const x = OIDOS[m.t]; if (x) x(m);
   }
-  const llega = g => { anotaGente([{ id: g.id, nombre: g.nombre, avatar: g.avatar }]); aqui.set(g.id, { cambio: 0, ...aqui.get(g.id), id: g.id, pos: g.pos, corro: g.corro, t: performance.now() }); cambia('gente'); };
+  const llega = g => { anotaGente([{ id: g.id, nombre: g.nombre, avatar: g.avatar }]); aqui.set(g.id, { cambio: 0, ...aqui.get(g.id), id: g.id, pos: g.pos, corro: g.corro, ropa: g.ropa || '', t: performance.now() }); cambia('gente'); };
   function ponCorro(id, l) {
     const eran = con; corro = id; anotaGente(l); con = l.map(g => g.id).filter(x => x !== yo.id); if (corro && !eran.length) desde = Infinity;
     const hora = Date.now(); for (const x of con) if (!eran.includes(x) && eran.length) avisos.push({ t: hora, corro: true, texto: `${gente.get(x)?.nombre} se unió` }); for (const x of eran) if (!con.includes(x) && con.length) avisos.push({ t: hora, corro: true, texto: `${gente.get(x)?.nombre} se fue` });
@@ -176,7 +176,7 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
   }
   const OIDOS = {
     dentro(r) {
-      const otro = !!yo && yo.id !== r.yo.id; if (otro) olvida(); hora = r.hora; yo = r.yo; propuesto = null; p.perfiles = r.perfiles || []; p.codigo = r.codigo || null; p.llegaron = r.llegaron || 0; p.suelto = r.suelto || null; llavero.entro?.(yo.id, !!p.perfiles.find(x => x.id === yo.id)?.primero); anotaGente([yo, ...r.salas.gente]); aqui.clear(); for (const g of r.aqui) llega(g); p.bloqueados = r.bloqueados; for (const b of r.borrados) if (msgs.has(b.id)) marcaBorrado(b.id, b.borrado);
+      const otro = !!yo && yo.id !== r.yo.id; if (otro) olvida(); hora = r.hora; yo = r.yo; propuesto = null; p.perfiles = r.perfiles || []; p.ropero = r.ropero || []; p.codigo = r.codigo || null; p.llegaron = r.llegaron || 0; p.suelto = r.suelto || null; llavero.entro?.(yo.id, !!p.perfiles.find(x => x.id === yo.id)?.primero); anotaGente([yo, ...r.salas.gente]); aqui.clear(); for (const g of r.aqui) llega(g); p.bloqueados = r.bloqueados; for (const b of r.borrados) if (msgs.has(b.id)) marcaBorrado(b.id, b.borrado);
       const nuevos = []; for (const s of r.salas.lista) { const v = salas.get(s.id); if (v && s.ultimo > v.ultimo) nuevos.push(s.con); ponSala(s); }
       for (const [g, h] of hojas) if (h.vista && nuevos.some(con => g.split(',').every(x => con.includes(x)))) Promise.resolve(h.cargando).then(() => { h.antes = undefined; h.mas = true; return antes(g); });       // lo que llegó mientras no había red: se vuelve a leer de abajo hacia arriba, sin huecos
       if (corro !== r.corro && !r.corro) ponCorro(null, []); listo(); cambia('dentro'); for (const q of pendientes.slice()) if (q.fallo === 'red') fila = fila.then(() => sale(q), () => {});
@@ -187,7 +187,7 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
     sombra() { p.sombra = true; aqui.clear(); ponCorro(null, []); cambia('gente'); },
     llega, sale(m) { aqui.delete(m.id); solicitudes.delete(m.id); cambia('gente'); },
     cuantos(m) { p.cuantos = m.n; }, llegaron(m) { p.llegaron = m.n; p.llego = { nombre: m.nombre, avatar: m.avatar }; cambia('llegaron'); },
-    ficha(m) { const { t, corro: c, ...g } = m; anotaGente([g]); const v = aqui.get(m.id); if (v && 'corro' in m) v.corro = c; cambia('gente'); },
+    ficha(m) { const { t, corro: c, ...g } = m; anotaGente([g]); const v = aqui.get(m.id); if (v && 'corro' in m) v.corro = c; if (v && 'ropa' in m) v.ropa = m.ropa || ''; cambia('gente'); },
     regresa() { p.regresa = true; }, corro(m) { ponCorro(m.corro, m.con); p.regresa = false; },      // regresa: ya venías platicando (recargaste la página)
     solicitud(m) { if (m.atendida) solicitudes.delete(m.de.id); else { anotaGente([m.de]); solicitudes.set(m.de.id, { ...m, hora: Date.now() }); } cambia('solicitud'); },
     respuesta(m) { p.respuesta = { ...m, hora: Date.now() }; cambia('respuesta'); },
@@ -215,7 +215,7 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
   }
 
   const p = {
-    linea, ya, gente, aqui, salas, piden, solicitudes, escriben, avisos, cuantos: 0, bloqueados: [], sombra: false, perfiles: [], codigo: null, llegaron: 0, suelto: null, llego: null, repuesta: null,
+    linea, ya, gente, aqui, salas, piden, solicitudes, escriben, avisos, cuantos: 0, bloqueados: [], sombra: false, perfiles: [], ropero: [], codigo: null, llegaron: 0, suelto: null, llego: null, repuesta: null,
     get yo() { return yo; }, get corro() { return corro; }, get con() { return con; }, get viva() { return linea.viva; }, get pendientes() { return pendientes; },
     /** El grupo con el que se platica ahora mismo, o null. */
     get ahora() { return con.length ? claveDe([yo.id, ...con]) : null; },
@@ -227,7 +227,9 @@ export function creaPlatica({ enchufa, api, llavero, avatar, nombre, pase = () =
     pideLlave: grupo => Promise.all(salasDe(grupo).filter(s => s.cerrada).map(s => linea.pide('pidellave', { sala: s.id }))),
     pide: a => linea.pide('pide', { a }), responde: (de, si) => { solicitudes.delete(de); cambia('solicitud'); return linea.pide('responde', { de, si }); }, sal: () => linea.pide('sal'),
     async nombre(n) { const r = await linea.pide('nombre', { nombre: n }); yo.nombre = r.nombre; anotaGente([yo]); for (const x of p.perfiles) if (x.id === yo.id) x.nombre = r.nombre; cambia('gente'); cambia('perfiles'); return r.nombre; },
-    async cuerpo(v) { const r = await linea.pide('cuerpo', { avatar: v }); yo.avatar = r.avatar; anotaGente([yo]); for (const x of p.perfiles) if (x.id === yo.id) x.avatar = r.avatar; cambia('perfiles'); },
+    async cuerpo(v) { const r = await linea.pide('cuerpo', { avatar: v }); yo.avatar = r.avatar; yo.ropa = r.ropa || ''; anotaGente([yo]); for (const x of p.perfiles) if (x.id === yo.id) { x.avatar = r.avatar; x.ropa = yo.ropa; } cambia('perfiles'); },
+    /** Lo que traigo puesto («arriba|abajo|pies», nucleo/ropero.js): así me ven y así se queda. Con `prueba` sólo se ve; `ponte(null, false)` regresa a lo mío. */
+    async ponte(ropa, prueba) { const r = await linea.pide('ponte', { ropa, prueba }); if (prueba === undefined) { yo.ropa = r.ropa; for (const x of p.perfiles) if (x.id === yo.id) x.ropa = r.ropa; } return r.ropa; },
     async bloquea(a, si = true) { const r = await linea.pide('bloquea', { a, si }); p.bloqueados = r.bloqueados; cambia('gente'); },
     escribe: (grupo, si) => linea.pide('escribe', { sala: porGrupo.get(grupo), si }).catch(() => {}),
     mueve: q => linea.avisa(['p', ...q]),

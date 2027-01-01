@@ -3,7 +3,7 @@
   "usd": 19.9,
   "descuento": {"por": 100, "texto": "Apertura"},
   "cobro": false,
-  "categorias": [["hospedaje", "Villas y cuartos"], ["viajes", "Viajes y yates"], ["experiencias", "Experiencias"], ["alimentos", "Alimentos y bebidas"], ["spa", "Spa"]],
+  "categorias": [["hospedaje", "Villas y cuartos"], ["viajes", "Viajes y yates"], ["experiencias", "Experiencias"], ["alimentos", "Alimentos y bebidas"], ["spa", "Spa"], ["ropa", "Ropa"]],
   "villas": {"mxn": 299, "unidad": "por noche", "horas": 24, "cupo": 1},
   "habitaciones": {"mxn": 59, "unidad": "por noche", "horas": 24, "cupo": 40},
   "bebidas_por_grupo": {"Aguas frescas": 5, "Café": 5, "Té y chocolate": 5, "Sin alcohol": 5, "Jugos y licuados": 7, "Sodas italianas": 7, "Para niños": 7, "Cervezas": 9, "Clásicos": 12, "Agave": 12, "Tiki": 15, "De la casa": 15, "Vinos y espumosos": 12},
