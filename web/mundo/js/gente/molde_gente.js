@@ -32,12 +32,12 @@
 import * as THREE from 'three';
 import { dotaCara, escribeCara } from './fino.js';
 
-export const VERSION = 7;
+export const VERSION = 8;
 
 // ─────────────────────────────────────────── Ajustes del molde ───────────────────────────────────────────
 // Tocar un número aquí cambia a TODOS los personajes.
 export const AJUSTES = {
-  piel: { poro: 0.40, rugosidad: 1.0, vuelta: 0.34, rojo: [1.0, 0.44, 0.30], entorno: 0.9 },
+  piel: { poro: 0.40, rugosidad: 1.0, vuelta: 0.35, rojo: [1.0, 0.46, 0.34], entorno: 0.9, color: 0.85, tono: [1.0, 0.995, 1.04] },     // color: cuánto color conserva; tono: hacia dónde se va (sin esto, con el sol cálido todos salían amarillos)
   ojo: { rugosidad: 0.08, destello: 0.8, esclerotica: [0.86, 0.84, 0.82] },
   pelo: { banda: 0.10, banda2: 0.22, relieve: 0.0010, traspasa: 0.45, corte: 0.42, suave: 9.0 },   // suave: metros hasta los que se dibuja la pasada de puntas finas
   tela: { trama: 0.55, pelusa: 0.12, pliegue: 0.85 },
@@ -277,7 +277,7 @@ void RE_Direct_Molde( const in IncidentLight directLight, const in vec3 geometry
       #ifdef MOLDE_PELO
         vec4 kp = uMolde2;
       #else
-        vec4 kp = vec4( 0.05, 0.08, 0.0, 0.25 );
+        vec4 kp = vec4( 0.015, 0.03, 0.0, 0.25 );      // el pintado en la piel casi no brilla: se veía gris
       #endif
       vec3 t1 = normalize( gHebra + geometryNormal * ( gDesvio - 0.10 ) );
       vec3 t2 = normalize( gHebra + geometryNormal * ( gDesvio * 1.6 + 0.20 ) );
@@ -326,11 +326,13 @@ const TRAS_MAPA = {
       vec2 corre = ( ux * ( rx * e - ry * b ) + uy * ( ry * a - rx * b ) ) / k * 0.0019;
       vec2 q = c - corre * ( 1.0 - smoothstep( 0.10, 0.175, d ) ); float r = length( q );
       vec3 t = texture2D( map, 0.5 + q ).rgb; float iris = 1.0 - smoothstep( 0.140, 0.158, r ), pupila = 1.0 - smoothstep( 0.040, 0.050, r ), gris = moldeLuma( t );
-      vec3 blanco = mix( vec3( gris ), t, 0.62 ) * vec3( 1.30, 1.27, 1.25 );
-      vec3 color = mix( vec3( gris ), t, 1.12 ) * ( 1.38 + 0.75 * smoothstep( 0.05, 0.10, r ) * ( 1.0 - smoothstep( 0.11, 0.145, r ) ) ) * ( 1.0 + 2.4 * clamp( q.y, -0.12, 0.12 ) );
-      diffuseColor.rgb = mix( blanco, color * ( 1.0 - 0.96 * pupila ), iris ) * ( 1.0 - 0.35 * smoothstep( 0.125, 0.150, r ) * ( 1.0 - smoothstep( 0.150, 0.180, r ) ) );
-      gSombra = mix( gSombra, 1.0, 0.62 );
+      vec3 blanco = mix( vec3( gris ), t, 0.55 ) * vec3( 1.20, 1.13, 1.08 ) * ( 1.0 - 0.34 * smoothstep( 0.17, 0.36, d ) );      // cálido, y más apagado hacia las esquinas: el blanco parejo se ve de muñeco
+      vec3 color = mix( vec3( gris ), t, 0.96 ) * ( 0.92 + 0.60 * smoothstep( 0.05, 0.10, r ) * ( 1.0 - smoothstep( 0.10, 0.145, r ) ) ) * ( 1.0 + 3.2 * clamp( q.y, -0.12, 0.12 ) );      // un iris de verdad es apagado y se aclara del lado contrario a la luz
+      diffuseColor.rgb = mix( blanco, color * ( 1.0 - 0.96 * pupila ), iris ) * ( 1.0 - 0.55 * smoothstep( 0.118, 0.150, r ) * ( 1.0 - smoothstep( 0.150, 0.180, r ) ) );
+      gSombra = mix( gSombra, 1.0, 0.45 );
     }
+    #else
+    if ( gOjo > 0.5 ) { float gris = moldeLuma( diffuseColor.rgb ); diffuseColor.rgb = mix( vec3( gris ), diffuseColor.rgb, 0.70 ); }
     #endif
     #ifdef MOLDE_CASCO
       diffuseColor.rgb = mix( diffuseColor.rgb, uCasco, 0.86 * smoothstep( 0.10, 0.80, vCasco + ( texture2D( uMicro, vMapUv * 61.0 ).a - 0.5 ) * 0.55 ) );
@@ -353,7 +355,7 @@ const TRAS_MAPA = {
         #ifdef MOLDE_HEBRA
           diffuseColor.a *= smoothstep( 0.0, 0.75, vZona.y - 0.55 * texture2D( uMicro, vMapUv * vec2( 23.0, 1.5 ) ).b );      // la cinta nace de a poco: la orilla la hacen los cabellos
         #else
-        if ( vZona.x > 0.5 ) { diffuseColor.a = saturate( ( sampledDiffuseColor.a - 0.22 - uMolde.y * ( 0.10 + 0.30 * vZona.y ) ) * 1.7 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.035, 0.022, 0.015 ), uMolde.y * 0.7 ); }      // de su grosor; las de abajo, y en los hombres, apenas
+        if ( vZona.x > 0.5 ) { diffuseColor.a = saturate( ( sampledDiffuseColor.a - 0.10 - 0.06 * uMolde.y - 0.08 * vZona.y ) * 1.55 ); diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.050, 0.032, 0.022 ), 0.35 + 0.45 * max( uMolde.y, vZona.y ) ); }      // de su grosor; las de abajo, y en los hombres, apenas
         #endif
       #endif
       #ifdef MOLDE_SUAVE
@@ -362,7 +364,7 @@ const TRAS_MAPA = {
       #endif
     }`,
   fibra: /* glsl */`
-    gSombra = vZona.z; gPelo = 1.0; diffuseColor.rgb = vTono.rgb * mix( 0.55, 1.0, gSombra ) * mix( 0.82, 1.0, smoothstep( 0.0, 0.2, vFibra.y ) ); gTinte = diffuseColor.rgb;`,
+    gSombra = vZona.z; gPelo = 1.0; diffuseColor.rgb = vTono.rgb * mix( 0.70, 1.0, gSombra ) * mix( 0.82, 1.0, smoothstep( 0.0, 0.2, vFibra.y ) ); gTinte = diffuseColor.rgb;`,
   tela: /* glsl */`
     gCerca = 1.0 - smoothstep( uCerca.x, uCerca.y, length( vViewPosition ) );
     #ifdef USE_MAP
@@ -399,6 +401,7 @@ const TRAS_RUGOSIDAD = {
       gPelo = texelRoughness.r * ( 1.0 - gOjo );
     #endif
     gPiel = vZona.x * ( 1.0 - gPelo );
+    diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( moldeLuma( diffuseColor.rgb ) ), diffuseColor.rgb, ${AJUSTES.piel.color.toFixed(2)} ) * vec3( ${AJUSTES.piel.tono.map(v => v.toFixed(3)).join(', ')} ), gPiel );
     vec2 uvP = uMolde.z > 0.5 ? caraUv( vMapUv ) : vMapUv;
     vec4 micro = texture2D( uMicro, uvP * uMolde.x );
     vec4 micro2 = texture2D( uMicro, uvP * uMolde.x * 0.23 );
@@ -426,6 +429,14 @@ const TRAS_NORMAL = {
     #ifdef USE_NORMALMAP_TANGENTSPACE
     {
       vec2 dn = ( ( micro.rg * 2.0 - 1.0 ) + ( micro2.rg * 2.0 - 1.0 ) * 0.3 ) * uMolde.y * gCerca * gPiel;
+      #ifdef MOLDE_FINA
+      { // de frente: poro del tamaño del poro, y cada uno con su puntito de sombra; el relieve grande, apenas (parecía papel arrugado)
+        vec4 poro = texture2D( uMicro, uvP * uMolde.x * 2.7 + 0.13 ), poro2 = texture2D( uMicro, uvP.yx * uMolde.x * 1.9 + 0.41 );
+        dn = ( ( poro.rg * 2.0 - 1.0 ) * 0.75 + ( poro2.rg * 2.0 - 1.0 ) * 0.45 + ( micro.rg * 2.0 - 1.0 ) * 0.22 ) * uMolde.y * gCerca * gPiel;
+        float hoyo = saturate( 0.55 - poro.a ) * 1.1 + saturate( 0.5 - poro2.a ) * 0.7;
+        diffuseColor.rgb *= 1.0 - hoyo * vec3( 0.16, 0.24, 0.26 ) * gPiel * gCerca;
+      }
+      #endif
       // pelo pintado (cabello, cejas, barba): hebras en relieve a lo ancho y vetas claras y oscuras
       float hebra = texture2D( uMicro, uvP * vec2( uMolde.x * 1.3, uMolde.x * 0.16 ) ).b;
       float hebra2 = texture2D( uMicro, uvP * vec2( uMolde.x * 3.1, uMolde.x * 0.37 ) ).b;

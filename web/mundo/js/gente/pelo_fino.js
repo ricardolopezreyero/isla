@@ -10,6 +10,8 @@ import { materialFibra, prendeFina } from './molde_gente.js';
 
 const _RLR = 'Ricardo López Reyero';
 const GROSOR = 0.00016, SUELTOS = 0.05;            // metros de ancho de un cabello · uno de cada veinte se sale del peinado
+const VELLO = 0.12;                                 // de cada cien cabellos, cuántos son los cortitos de la orilla del pelo (salen de la misma cuenta: no pesan más)
+const CLARO = [196, 150, 128];                       // los de la mera orilla son tan delgados que se les ve la piel detrás
 const PIEZA = 4;                                    // ms de trabajo antes de dejar pasar un cuadro
 
 function azar(s) { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
@@ -55,7 +57,7 @@ function rellena(d, w, h) {
  */
 export async function afina(raiz, { cabellos = 16000, tramos = 16, semilla = 7, espera = () => new Promise(r => setTimeout(r, 0)) } = {}) {
   let t0 = performance.now(), total = 0; const respira = async () => { if (performance.now() - t0 > PIEZA) { await espera(); t0 = performance.now(); } };
-  const melenas = [], raices = []; let color = null; raiz.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes._hebra && o.material.userData.molde?.tipo === 'pelo') melenas.push(o); });
+  const melenas = [], raices = [], rumbos = [], tonos = []; let color = null; raiz.traverse(o => { if (o.isSkinnedMesh && o.geometry.attributes._hebra && o.material.userData.molde?.tipo === 'pelo') melenas.push(o); });
   const solidas = melenas.filter(o => !o.material.userData.molde.suave && !o.geometry.morphAttributes.position);
   prendeFina(raiz);
   for (const o of solidas) {
@@ -72,7 +74,7 @@ export async function afina(raiz, { cabellos = 16000, tramos = 16, semilla = 7, 
       }
       largos[k] = largo; pesos[k] = Math.sqrt(largo) * (ancho / c.length + 0.002) * Math.min(1, lleno / c.length / 4 * 2 + 0.04); suma += pesos[k];
     });
-    await respira(); const medio = largos.slice().sort()[largos.length * 0.7 | 0], T = medio > 0.2 ? tramos : Math.max(4, Math.round(tramos * (medio > 0.09 ? 0.6 : 0.4))), hebras = cabellos * tramos / T;
+    await respira(); const medio = largos.slice().sort()[largos.length * 0.7 | 0], T = medio > 0.2 ? tramos : Math.max(4, Math.round(tramos * (medio > 0.09 ? 0.6 : 0.4))), hebras = cabellos * (1 - VELLO) * tramos / T;
     const cuantos = pesos.map(p => p / suma * hebras); let N = 0, resto = 0; for (let k = 0; k < cuantos.length; k++) { resto += cuantos[k]; cuantos[k] = Math.floor(resto); resto -= cuantos[k]; N += cuantos[k]; }
     const V = T + 1, nv = N * V * 2, pos = new Float32Array(nv * 3), heb = new Int8Array(nv * 4), nor = new Int8Array(nv * 4), tono = new Uint8Array(nv * 4), dato = new Uint8Array(nv * 4), hue = new Uint8Array(nv * 4), pes = new Uint8Array(nv * 4), ind = new Uint32Array(N * T * 6);
     let q = 0, qi = 0; const p0 = [0, 0, 0], t = [0, 0, 0], nn = [0, 0, 0];
@@ -85,7 +87,7 @@ export async function afina(raiz, { cabellos = 16000, tramos = 16, semilla = 7, 
         let s = r(); for (let z = 0; z < 4 && hay(lee(A.uv, m >> 1, s, 0), lee(A.uv, m >> 1, s, 1)) < 0.12 + r() * 0.3; z++) s = r();
         // llega hasta donde el dibujo tiene pelo; y no todos acaban parejos
         let fin = m - 1; for (let j = m >> 1; j < m; j++) if (hay(lee(A.uv, j, s, 0), lee(A.uv, j, s, 1)) < 0.05) { fin = Math.max(1, j - 0.3); break; } fin *= 1 - 0.22 * r() * r();
-        const ini = Math.min(0.4 * fin, r() * r() * 0.009 / largos[k] * (m - 1));                    // ni todos nacen en la misma raya: la orilla del pelo no es un corte de tijera
+        const ini = Math.min(0.4 * fin, r() * r() * 0.014 / largos[k] * (m - 1));                    // ni todos nacen en la misma raya: la orilla del pelo no es un corte de tijera
         const suelto = r() < SUELTOS, alto = (r() - 0.35) * 0.0032 * (suelto ? 2.2 : 1), abre = (r() - 0.5) * (suelto ? 0.022 : 0.0035) * (0.25 + 0.75 * corto), sube = suelto ? r() * 0.013 * (0.2 + 0.8 * corto) : 0, onda = (0.0005 + r() * 0.0008) * corto, fase = r() * 6.28, vueltas = 5 + r() * 9, claro = 0.80 + 0.40 * r(), id = r() * 255 | 0, gr = 0.7 + 0.6 * r();
         const s2 = Math.min(1.06, Math.max(-0.06, s + (r() - 0.5) * 0.28)), prim = q;
         for (let i = 0; i < V; i++) {
@@ -107,18 +109,68 @@ export async function afina(raiz, { cabellos = 16000, tramos = 16, semilla = 7, 
         }
         raices.push(pos[prim * 3], pos[prim * 3 + 1], pos[prim * 3 + 2]);
         if (foto && !(tono[prim * 4] + tono[prim * 4 + 1] + tono[prim * 4 + 2])) tonoDeOtro(tono, prim, V);
+        const ahi = (prim + 4) * 4; rumbos.push(heb[ahi], heb[ahi + 1], heb[ahi + 2]); tonos.push(tono[ahi], tono[ahi + 1], tono[ahi + 2]);
       }
     }
-    const g = new THREE.BufferGeometry(), pon = (n, a, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, k, norm));
-    pon('position', pos, 3); pon('normal', nor, 4, true); pon('_hebra', heb, 4, true); pon('_tono', tono, 4, true); pon('_dato', dato, 4, true); pon('skinIndex', hue, 4); pon('skinWeight', pes, 4, true); g.setIndex(new THREE.BufferAttribute(ind, 1));
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.4, 0), 3);
-    const x = new THREE.SkinnedMesh(g, materialFibra(o.material, GROSOR * 1.3)); x.name = 'pelo_cabellos'; x.castShadow = false; x.receiveShadow = o.receiveShadow; x.frustumCulled = false;
-    x.position.copy(o.position); x.quaternion.copy(o.quaternion); x.scale.copy(o.scale); x.bind(o.skeleton, o.bindMatrix); o.parent.add(x);
+    siembra(o, { pos, nor, heb, tono, dato, hue, pes, ind }, 'pelo_cabellos');
     await respira(); const suave = curvas(geo, lista); for (const y of melenas) if (y.geometry === geo) { y.geometry = suave; y.material.userData.molde.fina = true; y.material.needsUpdate = true; } geo.dispose(); total += N;
     if (!color) { let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < nv; i += 41) { R += tono[i * 4]; G += tono[i * 4 + 1]; B += tono[i * 4 + 2]; n++; } color = new THREE.Color(...[R, G, B].map(c => (c / n / 255) ** 2 * 0.55)); }
   }
   if (color && raiz.userData.molde?.ficha?.sexo === 'm') await casco(raiz, raices, color, respira);
+  if (raices.length) total += await vello(raiz, { raices, rumbos, tonos }, Math.round(cabellos * VELLO * tramos / 4 * (raiz.userData.molde?.ficha?.sexo === 'm' ? 1 : 0.30)), azar(semilla + 1), respira);
   return total;
+}
+/** El nacimiento del pelo: pelitos cortos y delgados sembrados en la cabeza misma, tupidos donde hay melena y cada vez más ralos hacia la frente, la sien y la nuca.
+ *  Cada uno toma el rumbo y el tono de los cabellos que tiene junto. Con ellos la orilla deja de ser una raya y los claros ya no se ven pintados. */
+async function vello(raiz, { raices, rumbos, tonos }, cuantos, r, respira) {
+  const L = 0.007, celdas = new Map(), de = v => Math.floor(v / L), llave = (i, j, k) => (i + 500) * 4e6 + (j + 500) * 2e3 + k + 500; const hombre = raiz.userData.molde?.ficha?.sexo === 'm', desde = hombre ? 0.10 : 0.26, hasta = hombre ? 0.45 : 0.75; let cabeza = null;      // los ojos y la boca son piezas aparte con el mismo material: la cabeza es la más grande
+  raiz.traverse(o => { const m = o.material?.userData?.molde; if (o.isSkinnedMesh && m?.tipo === 'piel' && m.fina && o.material.name === 'cabeza' && o.geometry.index && o.geometry.index.count > (cabeza?.geometry.index.count || 0)) cabeza = o; }); if (!cabeza) return 0;
+  for (let i = 0; i < raices.length; i += 3) { const k = llave(de(raices[i]), de(raices[i + 1]), de(raices[i + 2])), c = celdas.get(k) || celdas.set(k, [0, 0, 0, 0, 0, 0, 0]).get(k); c[0]++; for (let e = 0; e < 3; e++) { c[1 + e] += rumbos[i + e] / 127; c[4 + e] += tonos[i + e]; } }
+  await respira();
+  // cuánto pelo hay junto a cada punto de la cabeza (en una bola de 2 cm), hacia dónde va y de qué color es
+  const A = cabeza.geometry.attributes, I = cabeza.geometry.index, n = A.position.count, campo = new Float32Array(n * 10), W = 3; let tope = 0;
+  for (let i = 0; i < n; i++) {
+    if (!(i & 63)) await respira(); if (A._zona && A._zona.getX(i) < 0.5) continue; const u = A.uv.getX(i), lado = Math.min(u, 1 - u), v = A.uv.getY(i); if (lado > 0.08 && lado < 0.2 && v > 0.34 && v < 0.61) continue;      // en la oreja no
+    const x = de(A.position.getX(i)), y = de(A.position.getY(i)), z = de(A.position.getZ(i)), c = i * 10;
+    for (let a = -W; a <= W; a++) for (let b = -W; b <= W; b++) for (let d = -W; d <= W; d++) { const q = a * a + b * b + d * d, g = q <= W * W && celdas.get(llave(x + a, y + b, z + d)); if (g) { const w = (1 - q / (W * W + 1)) ** 2; for (let e = 0; e < 7; e++) campo[c + e] += g[e] * w; campo[c + 7] += g[0] * w * a; campo[c + 8] += g[0] * w * b; campo[c + 9] += g[0] * w * d; } }
+    tope = Math.max(tope, campo[c]);
+  }
+  if (!tope) return 0;
+  // la orilla manda: donde ya hay mucho pelo encima no hacen tanta falta
+  const medio = []; for (let i = 0; i < n; i++) if (campo[i * 10] > 0) medio.push(campo[i * 10]); medio.sort((a, b) => a - b); const lleno = medio[medio.length * (hombre ? 0.6 : 0.7) | 0] || 1, falta = v => { const u = v / lleno; return u < desde ? 0 : u < hasta ? ((u - desde) / (hasta - desde)) ** 1.5 : Math.max(0.3, 1 - (u - hasta) * 0.8); };
+  const P = A.position, tri = [], acum = []; let suma = 0;
+  for (let i = 0; i < I.count; i += 3) {
+    if (!(i & 255)) await respira(); const a = I.getX(i), b = I.getX(i + 1), c = I.getX(i + 2), h = (falta(campo[a * 10]) + falta(campo[b * 10]) + falta(campo[c * 10])) / 3; if (!h || !campo[a * 10] || !campo[b * 10] || !campo[c * 10]) continue;
+    const ux = P.getX(b) - P.getX(a), uy = P.getY(b) - P.getY(a), uz = P.getZ(b) - P.getZ(a), vx = P.getX(c) - P.getX(a), vy = P.getY(c) - P.getY(a), vz = P.getZ(c) - P.getZ(a); suma += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) * h; tri.push(a, b, c); acum.push(suma);
+  }
+  if (!acum.length) return 0;
+  const T = 4, V = T + 1, nv = cuantos * V * 2, pos = new Float32Array(nv * 3), heb = new Int8Array(nv * 4), nor = new Int8Array(nv * 4), tono = new Uint8Array(nv * 4), dato = new Uint8Array(nv * 4), hue = new Uint8Array(nv * 4), pes = new Uint8Array(nv * 4), ind = new Uint32Array(cuantos * T * 6); let q = 0, qi = 0;
+  const p = [0, 0, 0], g = [0, 0, 0], N = [0, 0, 0], k = new Float32Array(10);
+  for (let h = 0; h < cuantos; h++) {
+    if (!(h & 31)) await respira(); const x = r() * suma; let lo = 0, hi = acum.length - 1; while (lo < hi) { const m = lo + hi >> 1; if (acum[m] < x) lo = m + 1; else hi = m; }
+    let s = r(), t = r(); if (s + t > 1) { s = 1 - s; t = 1 - t; } const v = [tri[lo * 3], tri[lo * 3 + 1], tri[lo * 3 + 2]], w = [1 - s - t, s, t], jefe = v[w[1] > w[0] ? (w[2] > w[1] ? 2 : 1) : w[2] > w[0] ? 2 : 0];
+    for (let e = 0; e < 3; e++) { p[e] = w[0] * P.getComponent(v[0], e) + w[1] * P.getComponent(v[1], e) + w[2] * P.getComponent(v[2], e); N[e] = w[0] * A.normal.getComponent(v[0], e) + w[1] * A.normal.getComponent(v[1], e) + w[2] * A.normal.getComponent(v[2], e); }
+    for (let e = 0; e < 10; e++) k[e] = w[0] * campo[v[0] * 10 + e] + w[1] * campo[v[1] * 10 + e] + w[2] * campo[v[2] * 10 + e];
+    const tupe = Math.min(1, k[0] / lleno), ln = 1 / (Math.hypot(N[0], N[1], N[2]) || 1); for (let e = 0; e < 3; e++) { N[e] *= ln; g[e] = k[1 + e] / k[0] + 1.6 * k[7 + e] / k[0] / W; }      // como sus vecinos y, en la orilla, hacia donde está la melena: nunca hacia la cara
+    let dn = g[0] * N[0] + g[1] * N[1] + g[2] * N[2]; for (let e = 0; e < 3; e++) g[e] -= N[e] * dn; let lg = Math.hypot(g[0], g[1], g[2]); if (lg < 0.05) { g[0] = 0; g[1] = -1; g[2] = 0; lg = 1; } for (let e = 0; e < 3; e++) g[e] /= lg;
+    const lx = g[1] * N[2] - g[2] * N[1], ly = g[2] * N[0] - g[0] * N[2], lz = g[0] * N[1] - g[1] * N[0], chueco = (r() - 0.5) * 0.4, curva = (r() - 0.5) * 0.6, largo = (0.006 + 0.012 * tupe) * (0.6 + 0.8 * r()), para = 0.08 + 0.16 * r(), piel = (hombre ? 0.42 : 0.62) * (1 - tupe) ** 1.2, gr = (0.22 + 0.35 * tupe) * (0.8 + 0.4 * r()), id = r() * 120 | 0, claro = (hombre ? 0.85 : 1.05) + 0.35 * r();
+    for (let i = 0; i < V; i++) {
+      const f = i / T, d = largo * f, b = d * (chueco + curva * f), a = largo * para * (f - 0.55 * f * f) + 0.0002, c1 = chueco + 2 * curva * f, c2 = para * (1 - 1.1 * f), lt = 1 / Math.hypot(1, c1, c2), px = p[0] + g[0] * d + lx * b + N[0] * a, py = p[1] + g[1] * d + ly * b + N[1] * a, pz = p[2] + g[2] * d + lz * b + N[2] * a;
+      for (let l = 0; l < 2; l++) {
+        const v3 = q * 3, v4 = q * 4; pos[v3] = px; pos[v3 + 1] = py; pos[v3 + 2] = pz; heb[v4] = (g[0] + lx * c1 + N[0] * c2) * lt * 127; heb[v4 + 1] = (g[1] + ly * c1 + N[1] * c2) * lt * 127; heb[v4 + 2] = (g[2] + lz * c1 + N[2] * c2) * lt * 127;
+        for (let e = 0; e < 3; e++) { nor[v4 + e] = N[e] * 127; tono[v4 + e] = Math.min(255, k[4 + e] / k[0] * claro * (1 - piel) + CLARO[e] * piel); } tono[v4 + 3] = id;
+        dato[v4] = l ? 255 : 0; dato[v4 + 1] = 255 * gr / 1.3 * (1 - 0.9 * f); dato[v4 + 2] = 235; dato[v4 + 3] = f * 255; for (let e = 0; e < 4; e++) { hue[v4 + e] = A.skinIndex.getComponent(jefe, e); pes[v4 + e] = Math.round(A.skinWeight.getComponent(jefe, e) * 255); } q++;
+      }
+      if (i) { const d0 = q - 4; ind[qi++] = d0; ind[qi++] = d0 + 1; ind[qi++] = d0 + 2; ind[qi++] = d0 + 1; ind[qi++] = d0 + 3; ind[qi++] = d0 + 2; }
+    }
+  }
+  siembra(cabeza, { pos, nor, heb, tono, dato, hue, pes, ind }, 'pelo_cabellos'); return cuantos;
+}
+/** Una malla de cabellos lista, colgada del mismo esqueleto que `o`. */
+function siembra(o, { pos, nor, heb, tono, dato, hue, pes, ind }, nombre) {
+  const g = new THREE.BufferGeometry(), pon = (n, a, k, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, k, norm));
+  pon('position', pos, 3); pon('normal', nor, 4, true); pon('_hebra', heb, 4, true); pon('_tono', tono, 4, true); pon('_dato', dato, 4, true); pon('skinIndex', hue, 4); pon('skinWeight', pes, 4, true); g.setIndex(new THREE.BufferAttribute(ind, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.4, 0), 3);
+  const x = new THREE.SkinnedMesh(g, materialFibra(o.material, GROSOR * 1.3)); x.name = nombre; x.castShadow = false; x.receiveShadow = o.receiveShadow; x.frustumCulled = false; x.position.copy(o.position); x.quaternion.copy(o.quaternion); x.scale.copy(o.scale); x.bind(o.skeleton, o.bindMatrix); o.parent.add(x); return x;
 }
 /** El cuero cabelludo toma el tono del pelo donde nacen cabellos: entre mechón y mechón no se ve la cabeza pelona. En la orilla (raíces de un solo lado) no llega: la frente se queda limpia. */
 async function casco(raiz, raices, color, respira) {

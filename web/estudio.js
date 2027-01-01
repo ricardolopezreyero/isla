@@ -2,7 +2,7 @@
 // El estudio de fotos de la portada: al escoger un avatar se ve en grande, vivo (respira, parpadea y te mira), con luz de estudio y con la mejor calidad que hay:
 // el pelo cabello por cabello y la piel y los ojos de cerca (mundo/js/gente/pelo_fino.js). Se gira con el dedo, el ratón o las flechas; se acerca con dos dedos, la rueda o + y −.
 //   const e = await monta(contenedor); await e.muestra('v56'); e.descansa(true)       descansa: deja de dibujar mientras no se ve
-//   e.retrata('v56', { ancho, alto }) → la foto para el selector (la usa herramientas/estudio/minis.cjs)
+//   e.retrata('v56', { ancho, alto }) → la foto para el selector (la usa herramientas/estudio/minis.cjs); metros, gira y baja: de más cerca, de lado o más abajo (cerca.cjs)
 // Se baja hasta que alguien está por escoger su avatar. Lo que baja se queda en el aparato (mundo/js/nucleo/alacena.js) y sirve igual al entrar a la isla.
 import * as THREE from 'three';
 import { afina } from '/mundo/js/gente/pelo_fino.js';
@@ -74,10 +74,14 @@ export async function monta(caja) {
     return true;
   }
   /** La foto para el selector: tres cuartos, de la coronilla al pecho. Devuelve un webp en texto (data URL). */
-  async function retrata(id, { ancho = 480, alto: px = 720, calidadFoto = 0.88 } = {}) {
-    duerme = true; anda(); caja.style.width = ancho + 'px'; caja.style.height = px + 'px'; r.setPixelRatio(2); mide(); await muestra(id, { fino: PELO.alta }); giro = vaGiro = -0.36; alto = vaAlto = 0.54; sube = vaSube = 0; tocado = 1;
-    pinta(0); await new Promise(ok => setTimeout(ok, 250)); for (let i = 0; i < 3; i++) pinta(0.016); const f = document.createElement('canvas'); f.width = ancho; f.height = px; const g = f.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(lienzo, 0, 0, ancho, px); return f.toDataURL('image/webp', calidadFoto);
+  async function retrata(id, { ancho = 480, alto: px = 720, calidadFoto = 0.88, metros = 0.54, gira = -0.36, baja = 0 } = {}) {
+    duerme = true; anda(); caja.style.width = ancho + 'px'; caja.style.height = px + 'px'; r.setPixelRatio(2); mide(); await muestra(id, { fino: PELO.alta }); giro = vaGiro = gira; alto = vaAlto = metros; sube = vaSube = -baja; tocado = 1;
+    pinta(0); await new Promise(ok => setTimeout(ok, 250)); const c = yo.obj.cara; if (c) { c.parpadea = c.cambia = Infinity; c.ve = true; c.v.sonrisa = c.pide.sonrisa = 0.32; }      // en la foto nadie sale parpadeando: ve a la cámara y sonríe apenas
+    for (let i = 0; i < 12; i++) { pinta(0.016); await new Promise(ok => setTimeout(ok, 25)); } pinta(0);
+    const f = document.createElement('canvas'); f.width = ancho; f.height = px; const g = f.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(lienzo, 0, 0, ancho, px); return f.toDataURL('image/webp', calidadFoto);
   }
+  /** Milisegundos que tarda un cuadro de lo que se ve (espera a que la gráfica termine). Para comparar antes y después: herramientas/estudio/cerca.cjs con VE='estudio.cuesta()'. */
+  function cuesta(n = 60) { const gl = r.getContext(), p = new Uint8Array(4), t = []; for (let i = 0; i < n; i++) { const a = performance.now(); pinta(0.016); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); t.push(performance.now() - a); } t.sort((a, b) => a - b); return { ms: +t[n >> 1].toFixed(2), tri: r.info.render.triangles, veces: r.info.render.calls }; }
   mide();
-  return { muestra, retrata, acerca, descansa(si) { duerme = si; anda(); }, get quien() { return yo?.id || null; }, get cabellos() { let n = 0; yo?.obj.traverse(m => { if (m.name === 'pelo_cabellos') n++; }); return n; }, suelta() { turno++; duerme = true; anda(); if (yo) { escena.remove(yo.obj); suelta(yo.obj); yo = null; } } };
+  return { muestra, retrata, acerca, cuesta, descansa(si) { duerme = si; anda(); }, get quien() { return yo?.id || null; }, get cabellos() { let n = 0; yo?.obj.traverse(m => { if (m.name === 'pelo_cabellos') n++; }); return n; }, suelta() { turno++; duerme = true; anda(); if (yo) { escena.remove(yo.obj); suelta(yo.obj); yo = null; } } };
 }
