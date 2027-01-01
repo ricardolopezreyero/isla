@@ -19,9 +19,9 @@ for (const p of M.piezas.filter(p => p.tipo === 'ala')) va({ id: p.id, cat: 'hos
 for (const p of M.piezas.filter(p => p.tipo === 'villa')) va({ id: p.id, cat: 'hospedaje', grupo: 'Villas con alberca', nombre: p.nombre, texto: 'Dos niveles, alberca infinita privada, terraza de teca y comedor bajo pérgola.', mxn: v.mxn, unidad: v.unidad, foto: `./fotos/${p.id}.webp`, horas: v.horas, cupo: v.cupo });
 for (const a of OTROS) va(a);
 
-// ── Los avatares de la versión 7: `mujeres` y `hombres` dicen de qué número a qué número van (v71, v72…, h401…); su foto vive en el Avatar, junto a ellos ──
-const A = P.avatares, FOTO_AV = id => `https://avatar.capitaltorreon.com/isla/2/mini/${id}.webp`, numero = { v: n => String(n).slice(1), h: n => n - 400 };
-for (const [l, grupo, uno, tramos] of [['v', 'Mujeres', 'Mujer', A.mujeres], ['h', 'Hombres', 'Hombre', A.hombres]]) for (const [de, hasta] of tramos) for (let n = de; n <= hasta; n++) va({ id: `av_${l}${n}`, cat: 'avatares', grupo, nombre: `${uno} 7.${numero[l](n)}`, texto: 'Camina, platica y gesticula contigo en la isla. Persona inventada: no es nadie real.', mxn: A.mxn, unidad: A.unidad, foto: FOTO_AV(`${l}${n}`), unico: true });
+// ── Los avatares de la versión 7: `mujeres` y `hombres` dicen de qué número a qué número van (la 7.12 es v712; el «Hombre 7.12», h412); su foto vive en el Avatar, junto a ellos ──
+const A = P.avatares, FOTO_AV = id => `https://avatar.capitaltorreon.com/isla/2/mini/${id}.webp`, ID_AV = { v: n => `v7${n}`, h: n => `h${400 + n}` };
+for (const [l, grupo, uno, tramos] of [['v', 'Mujeres', 'Mujer', A.mujeres], ['h', 'Hombres', 'Hombre', A.hombres]]) for (const [de, hasta] of tramos) for (let n = de; n <= hasta; n++) va({ id: `av_${ID_AV[l](n)}`, cat: 'avatares', grupo, nombre: `${uno} 7.${n}`, texto: 'Camina, platica y gesticula contigo en la isla. Persona inventada: no es nadie real.', mxn: A.mxn, unidad: A.unidad, foto: FOTO_AV(ID_AV[l](n)), unico: true });
 
 // ── La carta: el nombre y la descripción son los del menú; la foto, del mismo plato que te sirven ──
 const de = new Map(Object.entries(C).map(([id, c]) => [plano(c.nombre), id])), puestos = new Set(), plato = (id, grupo, nombre, texto) => { puestos.add(id); va({ id: 'c_' + id, cat: 'alimentos', grupo, nombre, texto, mxn: P.platillos[id], unidad: '', foto: `./fotos/c_${id}.webp` }); };

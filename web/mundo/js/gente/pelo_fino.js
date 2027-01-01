@@ -14,18 +14,22 @@ const PIEZA = 4;                                    // ms de trabajo antes de de
 
 function azar(s) { let a = s >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
-/** Las cintas de una melena, de la raíz a la punta: [[izquierda, derecha], …] (números de vértice). Las que venían partidas se vuelven a unir. */
+/** Las cintas de una melena, de la raíz a la punta: [[izquierda, derecha], …] (números de vértice). Las que venían partidas se vuelven a unir.
+ *  Lo que no es cinta (trenzas, rizos muy cerrados) va en `.enteras`, triángulo por triángulo: eso se queda como vino, sin cabellos sueltos. */
 export function cintas(geo) {
   const P = geo.attributes.position, U = geo.attributes.uv, I = geo.index, n = P.count, padre = new Int32Array(n).map((_, i) => i), igual = new Map();
   const jefe = i => { while (padre[i] !== i) i = padre[i] = padre[padre[i]]; return i; }, une = (a, b) => { padre[jefe(a)] = jefe(b); };
   for (let i = 0; i < I.count; i += 3) { une(I.getX(i), I.getX(i + 1)); une(I.getX(i + 1), I.getX(i + 2)); }
   for (let i = 0; i < n; i++) { const k = `${Math.round(P.getX(i) * 2e4)},${Math.round(P.getY(i) * 2e4)},${Math.round(P.getZ(i) * 2e4)},${Math.round(U.getX(i) * 500)},${Math.round(U.getY(i) * 500)}`; if (igual.has(k)) une(i, igual.get(k)); else igual.set(k, i); }
   const grupos = new Map(); for (let i = 0; i < n; i++) { const j = jefe(i); grupos.has(j) ? grupos.get(j).push(i) : grupos.set(j, [i]); }
-  const sal = [];
-  for (const l of grupos.values()) {
+  const sal = [], enteras = sal.enteras = [], area = (a, b, c) => { const x = P.getX(a), y = P.getY(a), z = P.getZ(a), ux = P.getX(b) - x, uy = P.getY(b) - y, uz = P.getZ(b) - z, vx = P.getX(c) - x, vy = P.getY(c) - y, vz = P.getZ(c) - z; return Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx); };
+  const suyos = new Map(); for (let i = 0; i < I.count; i += 3) { const j = jefe(I.getX(i)); suyos.has(j) ? suyos.get(j).push(i) : suyos.set(j, [i]); }
+  for (const [j0, l] of grupos) {
     let u0 = Infinity, u1 = -Infinity; for (const i of l) { const u = U.getX(i); u0 = Math.min(u0, u); u1 = Math.max(u1, u); } if (u1 - u0 < 1e-4) continue;
     const pisos = new Map(); for (const i of l) { const k = Math.round(U.getY(i) * 500), p = pisos.get(k) || pisos.set(k, [-1, -1]).get(k); p[U.getX(i) > (u0 + u1) / 2 ? 1 : 0] = i; }
-    const c = [...pisos.entries()].sort((a, b) => a[0] - b[0]).map(x => x[1]).filter(p => p[0] >= 0 && p[1] >= 0); if (c.length > 1) sal.push(c);
+    const c = [...pisos.entries()].sort((a, b) => a[0] - b[0]).map(x => x[1]).filter(p => p[0] >= 0 && p[1] >= 0), mios = suyos.get(j0) || [];
+    let era = 0, es = 0; for (const i of mios) era += area(I.getX(i), I.getX(i + 1), I.getX(i + 2)); for (let i = 1; i < c.length; i++) es += area(c[i - 1][0], c[i - 1][1], c[i][0]) + area(c[i - 1][1], c[i][1], c[i][0]);
+    if (c.length > 1 && es > era * 0.6 && es < era * 1.7) sal.push(c); else for (const i of mios) enteras.push(I.getX(i), I.getX(i + 1), I.getX(i + 2));
   }
   return sal;
 }
@@ -33,7 +37,15 @@ export function cintas(geo) {
 /** El dibujo del pelo en chiquito: de qué color es y dónde hay pelo y dónde hueco. */
 function dibujo(mapa, w = 128, h = 128) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
-  try { g.drawImage(mapa.image, 0, 0, w, h); return { w, h, d: g.getImageData(0, 0, w, h).data }; } catch { return null; }
+  try { g.drawImage(mapa.image, 0, 0, w, h); const d = g.getImageData(0, 0, w, h).data; rellena(d, w, h); return { w, h, d }; } catch { return null; }
+}
+/** Donde el dibujo no tiene pelo, el color llega en negro: se llena con el del pelo más cercano (si no, a las rubias les salían cabellos negros). El hueco sigue siendo hueco. */
+function rellena(d, w, h) {
+  const hay = new Uint8Array(w * h); let faltan = 0; for (let i = 0; i < w * h; i++) { hay[i] = d[i * 4 + 3] > 40 ? 1 : 0; faltan += 1 - hay[i]; } if (faltan === w * h) return;
+  for (let v = 1; faltan && v < w + h; v++) for (let i = 0; i < w * h; i++) {
+    if (hay[i]) continue; const x = i % w, j = x && hay[i - 1] && hay[i - 1] <= v ? i - 1 : x < w - 1 && hay[i + 1] && hay[i + 1] <= v ? i + 1 : i >= w && hay[i - w] && hay[i - w] <= v ? i - w : i < w * (h - 1) && hay[i + w] && hay[i + w] <= v ? i + w : -1;
+    if (j >= 0) { for (let e = 0; e < 3; e++) d[i * 4 + e] = d[j * 4 + e]; hay[i] = Math.min(255, v + 1); faltan--; }
+  }
 }
 
 /**
@@ -135,6 +147,7 @@ function tonoDeOtro(tono, prim, V) { for (let i = 1; i < V; i++) { const s = (pr
 function curvas(geo, lista) {
   const A = geo.attributes, nombres = Object.keys(A), MAS = 3, larga = c => c.length > 2 ? (c.length - 1) * MAS + 1 : c.length;
   let nv = 0, ni = 0; for (const c of lista) { const l = larga(c); nv += l * 2; ni += (l - 1) * 6; }
+  const E = lista.enteras || [], nueva = new Map(); for (const i of E) if (!nueva.has(i)) nueva.set(i, nv + nueva.size); nv += nueva.size; ni += E.length;
   const g = new THREE.BufferGeometry(), sal = {}; for (const n of nombres) sal[n] = new A[n].array.constructor(nv * A[n].itemSize);
   const ind = new Uint32Array(ni); let q = 0, qi = 0;
   for (const c of lista) {
@@ -150,5 +163,7 @@ function curvas(geo, lista) {
       if (z) z[(q - 2) * 3 + 1] = z[(q - 1) * 3 + 1] = L > 2 ? Math.min(1, lejos / 0.012) : 1;
     }
   }
+  for (const [i, v] of nueva) { for (const n of nombres) { const z = A[n].itemSize, B = A[n].array; for (let e = 0; e < z; e++) sal[n][v * z + e] = B[i * z + e]; } if (sal._zona) sal._zona[v * 3 + 1] = 1; }
+  for (const i of E) ind[qi++] = nueva.get(i);
   for (const n of nombres) g.setAttribute(n, new THREE.BufferAttribute(sal[n], A[n].itemSize, A[n].normalized)); g.setIndex(new THREE.BufferAttribute(ind, 1)); g.userData = { ...geo.userData }; return g;
 }
