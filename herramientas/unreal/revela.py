@@ -10,6 +10,10 @@ z = np.nan_to_num(np.fromfile(D + 'brillo.half', np.float16).reshape(F['H'] * 2,
 b = F['bruma']
 if lum(np.array(F['horizonte'], np.float32)) < .12: v = np.nan_to_num(np.fromfile(D + 'brillo.half', np.float16).reshape(F['H'] * 2, F['W'] * 2, 4)[::-1][..., 2].astype(np.float32)); v = cv2.resize((v < 3).astype(np.float32), (W, H), interpolation=cv2.INTER_AREA)[..., None]; a = a * (1 - v) + cv2.resize(g, (W, H), interpolation=cv2.INTER_AREA) * v      # de noche, el cielo es el de la isla: sus estrellas y su Vía Láctea
 if b['color'] and b['dens'] and not (F['pos'][1] < 0 and b['dens'] > .01): d = np.where(z > 4, 2 ** (z - 12), 0); a = a + (np.array(b['color'], np.float32) - a) * (1 - np.exp(-(b['dens'] * d) ** 2))[..., None]
+if F['pos'][1] < 0 and b['dens'] and b['dens'] > .01:                        # bajo el agua: de cerca, la luz de Unreal; a lo lejos (y donde sólo hay agua), la foto de la isla con sus peces
+    G = cv2.resize(g, (W, H), interpolation=cv2.INTER_AREA); d = np.where(z > 4, 2 ** (z - 12), 1e3); w = np.exp(-(b['dens'] * d * 1.3) ** 2)
+    for o in (np.array(b['color'], np.float32), a[H // 20, W // 20].copy(), a[H // 20, -W // 20].copy()): w = w * np.clip((np.abs(a - o).max(2) / max(o.max(), 1e-3) - .04) / .08, 0, 1)
+    w = cv2.GaussianBlur(w.astype(np.float32), (0, 0), 2)[..., None]; a = a * (G.mean() / max(a.mean(), 1e-4)) ** .5; a = a * w + G * (1 - w)
 fu = D + 'fuego.half'
 if os.path.exists(fu): a = a + np.clip(cv2.resize(np.nan_to_num(np.fromfile(fu, np.float16).reshape(F['H'], F['W'], 4)[::-1][..., :3].astype(np.float32), posinf=30), (W, H), interpolation=cv2.INTER_AREA), 0, 30)
 tono = lambda im: np.exp(np.log(np.clip(cv2.resize(im, (120, 68), interpolation=cv2.INTER_AREA), 1e-3, 3)).reshape(-1, 3).mean(0)); q = tono(g) / tono(a); q = (q / lum(q)) ** .55; a = a * np.clip(q, .6, 1.6).astype(np.float32)   # el mismo ambiente de color que la foto de la isla

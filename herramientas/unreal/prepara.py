@@ -8,14 +8,14 @@ F = json.load(open(D + 'foto.json')); W, H = F['W'], F['H']; mats = [dict(dict(n
 lee = lambda n, k: np.nan_to_num(np.fromfile(D + n + '.half', np.float16).reshape(H * k, W * k, 4)[::-1], nan=0, posinf=6e4, neginf=0)
 def exr(n, a): OpenEXR.File({'compression': OpenEXR.NO_COMPRESSION, 'type': OpenEXR.scanlineimage}, {'RGBA': np.ascontiguousarray(a.astype(np.float16))}).write(O + n + '.exr')
 C, N, B, L = (lee(n, 2) for n in ('color', 'relieve', 'brillo', 'luz'))
-zlog = B[..., 2].copy(); met = B[..., 1].copy(); N[..., 3] = B[..., 0]; C[..., 3] = met; L[..., 3] = zlog; exr('color', C); exr('relieve', N); exr('luz', L)
+zlog = B[..., 2].copy(); met = B[..., 1].copy(); N[..., 3] = B[..., 0]; C[..., 3] = met; L[..., 3] = zlog; exr('color', C); exr('relieve', N); Y = N.astype(np.float32); Y[..., :3] = Y[..., :3] * .35 + [0, 1, 0]; Y[..., :3] /= np.maximum(np.linalg.norm(Y[..., :3], axis=2, keepdims=True), 1e-3); exr('relieve_pasto', Y); del Y; exr('luz', L)
 BUZO = F['pos'][1] < 0 and (F['bruma']['dens'] or 0) > .01           # retrato bajo el agua
 
 VID = re.compile(r'^(vidrio(_corre|_baranda|_interior|_color)?|cristal|bebidas_claro|utileria_vidrio)$')
 def clase(i, n):
     m = mats[i]; k = m['n']
     if n == 'Mar': return 'mar'
-    if BUZO: return 'coral' if not m['corte'] and (not m['tr'] or n == 'Fondo marino') and 'Sky' not in k and re.match(r'^(arrecife|peces|Fondo|Terreno|rocas)', n) else None      # abajo del agua cada cosa trae su propio programa: su color sale de la vista completa
+    if BUZO: return 'coral' if not m['corte'] and (not m['tr'] or n == 'Fondo marino') and 'Sky' not in k and re.match(r'^(arrecife|Fondo|Terreno|rocas)', n) and not re.match(r'^arrecife:(abanico|gorgonia|muricea|pluma|sargazo|coralNegro|pasto|coleccion|medusa)', n) else None      # abajo del agua cada cosa trae su propio programa: su color sale de la vista completa. Peces y abanicos son láminas recortadas: se quedan como los dibuja la isla (revela.py)
     if 'Shader' in m['t'] or k == 'SkyShader': return None
     if k.startswith('agua_'): return 'agua'
     if VID.match(k): return 'vidrio'

@@ -130,7 +130,7 @@ def lugar():
     if not w.get_path_name().startswith(MAPA): dice('nivel', unreal.EditorLoadingAndSavingUtils.save_map(w, MAPA))
 def orden(S, d):
     """Todo lo de una foto: mallas, imágenes, sol, cielo, lámparas, cámara."""
-    i = S['id'].replace('-', '_'); G = f'/Game/Foto/{i}_{int(time.time()) % 100000}'; f = lambda x: f'{d}/{x}'; trae([f(x) for x in ('color.exr', 'relieve.exr', 'luz.exr', 'mar.exr', 'olas.exr')] + sorted(glob.glob(f('recorte_*.png'))), G)
+    i = S['id'].replace('-', '_'); G = f'/Game/Foto/{i}_{int(time.time()) % 100000}'; f = lambda x: f'{d}/{x}'; trae([f(x) for x in ('color.exr', 'relieve.exr', 'luz.exr', 'mar.exr', 'olas.exr')] + [x for x in [f('relieve_pasto.exr')] if 'pasto' in S['clases'] and os.path.exists(x)] + sorted(glob.glob(f('recorte_*.png'))), G)
     H = dict(compression_settings=unreal.TextureCompressionSettings.TC_HDR, filter=unreal.TextureFilter.TF_NEAREST); T = {k: imagen(f'{G}/{n}', **H) for k, n in dict(TC='color', TN='relieve', TL='luz', TM='mar', TO='olas').items()}
     for a in AS().get_all_level_actors():
         if not isinstance(a, unreal.PostProcessVolume): AS().destroy_actor(a)
@@ -147,7 +147,7 @@ def orden(S, d):
         if not q: continue
         if k == 'solido': m = inst('MI_' + k, 'M_Solido', **P3)
         elif k in ('mar', 'agua'): m = inst('MI_' + k, 'M_Agua', TM=T['TM'], TO=T['TO'], Mar=1. if k == 'mar' else 0.)
-        elif k == 'pasto': m = inst('MI_' + k, 'M_Hoja', **P3, Entera=1., Pasa=1., Cara=1.)
+        elif k == 'pasto': m = inst('MI_' + k, 'M_Hoja', **dict(P3, TN=imagen(f'{G}/relieve_pasto', **H) if os.path.exists(f('relieve_pasto.exr')) else T['TN']), Entera=1., Pasa=1., Cara=1.)      # cada hoja mira casi hacia arriba: el césped sale parejo, sin manchas negras
         elif k == 'coral': m = inst('MI_' + k, 'M_Coral', TM=T['TM'], Bruma=unreal.LinearColor(*S['buzo'][:3], 0), Densa=S['buzo'][3], Claro=S['buzo'][4])
         elif k == 'vidrio': m = unreal.load_asset('/Game/Base/M_Vidrio')
         elif k == 'velo': m = unreal.load_asset('/Game/Base/M_Velo')
