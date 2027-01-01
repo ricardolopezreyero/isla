@@ -17,6 +17,7 @@ export const RUTINAS = [
   { donde: 'horizonte', zonas: ['cine'], quien: /mayordom/, pasos: [[7.0, 2]] },                                                                 // la sala de cine vive a media luz
   { donde: 'spa', zonas: ['recepcion', 'masajes', 'aguas'], quien: /recepcionista del spa|terapeuta/, pasos: [[7.2, 0], [18.8, 1], [22.0, 2]] },
   { donde: 'cabina_spa', zonas: ['cabina'], quien: /terapeuta/, pasos: [[7.3, 0], [18.9, 2]] },
+  { donde: 'tienda_moda', zonas: ['moda0', 'moda1', 'moda2', 'moda3'], quien: /recepcionista|concierge|anfitri/, pasos: [[7.2, 0], [18.8, 1], [23.5, 2]] },
   { donde: 'tienda', zonas: ['tienda'], quien: /recepcionista|concierge/, pasos: [[7.4, 0], [19.1, 1], [22.5, 2]] },
   { donde: 'club_nautico', zonas: ['club', 'mirador'], quien: /capit|marin|buceo|deportes/, pasos: [[6.9, 0], [19.2, 1], [23.5, 2]] },
   { donde: 'club_playa', zonas: ['bar'], quien: /bartender|mozo|moza/, pasos: [[7.0, 0], [19.1, 1], [2.5, 2]] },

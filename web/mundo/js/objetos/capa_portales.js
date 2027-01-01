@@ -1,6 +1,6 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
 // Los mapas gigantes: la isla en relieve, a escala, con sus lugares marcados con pines de oro. Se le apunta a un lugar (o se toca con el dedo) y se
-// viaja ahí con todo y avatar. Hay uno en el Muelle de Bienvenida y cuatro más por la isla: dónde, en data/mundo.json (piezas «mapa_…»); el marco,
+// viaja ahí con todo y avatar. Hay uno en el Muelle de Bienvenida uno afuera de la tienda Casa Marea y cuatro más por la isla: dónde, en data/mundo.json (piezas «mapa_…»); el marco,
 // en herramientas/estudio/llegada.py (ancla «portal»). A dónde llevan: nucleo/lugares.js. Lo que ahí dice `secreto` aquí no existe.
 //   mira()       el lugar al que apunta el centro de la vista (lo enciende y lo entrega a interfaz/ui.js, como capa_botones)
 //   toca(x, y)   el que está bajo el dedo: viaja
@@ -45,6 +45,7 @@ export async function monta(mundo) {
   const anclas = await anclasMundo('portal'); if (!anclas.length) return {};
   const baja = mundo.calidad.nombre === 'baja', L = anclas[0].lado, lado = baja ? 1024 : 2048, k = lado / L, K = L / (2 * VISTA.media);        // k: pixeles por metro de mapa · K: metros de mapa por metro de isla
   const lugares = LUGARES.filter(l => !l.secreto).map(l => { const p = l.punto(); return { l, nombre: l.nombre, e: Math.min(p.e, VISTA.e + VISTA.media - 90), n: p.n }; });       // la pista queda fuera del marco: su pin va en la orilla, donde termina la calzada
+  for (const a of lugares) for (const b of lugares) { if (a === b) break; const de = a.e - b.e, dn = a.n - b.n, d = Math.hypot(de, dn) || 1, falta = 0.15 / K - d; if (falta > 0) { a.e += de / d * falta; a.n += dn / d * falta; } }      // dos lugares vecinos (el muelle y su tienda): sus pines se abren para poder tocar cada uno
   const map = pintaMapa(lado, { ...VISTA, fino: baja ? 384 : 640, claro: true }), g = map.g; await respira();
   for (const p of lugares) { p.x = map.X(p.e); p.y = map.Y(p.n); }
 

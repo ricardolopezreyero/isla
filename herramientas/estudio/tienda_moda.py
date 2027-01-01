@@ -220,7 +220,7 @@ def probadores(P, C, piso, n=3, tela="terciopelo", mat="nogal", forro="tela_aren
         P.ancla("asiento", a + 0.20, 0.66, 0.52, rz=-PI / 2, tipo="banco")
         for y in (0.45, 0.66, 0.87): P.caja(a + 0.004, a + 0.016, y - 0.018, y + 0.018, 1.62, 1.72, "laton", sin="x"); P.caja(a + 0.016, a + 0.075, y - 0.008, y + 0.008, 1.64, 1.656, "laton", sin="x"); P.caja(a + 0.063, a + 0.075, y - 0.008, y + 0.008, 1.656, 1.69, "laton", sin="z")
         K.focos(P, [(c, 0.62), (c, 1.25)], tope, d=0.12)
-        K._onda(P, b - 0.46, b - 0.03, f - 0.045, 0.02, tope - 0.22, "x", tela, 5, 0.075, k=5, filas=4); K._tubo(P, a, b, f - 0.045, tope - 0.235, 0.012, "laton", seg=6, tapas=False)
+        K._onda(P, b - 0.46, b - 0.03, f - 0.045, 0.02, tope - 0.22, "x", tela, 5, 0.075, k=4, filas=2); K._tubo(P, a, b, f - 0.045, tope - 0.235, 0.012, "laton", seg=6, tapas=False)
         P.caja(b - 0.44, b - 0.05, f - 0.115, f + 0.022, 1.02, 1.06, "laton", sin=""); C.caja(b - 0.42, b, f - 0.10, f, 0, 2.2, "teca", sin="z")
         P.ancla("probador", c + 0.12, 0.98, 0.0, rz=0, piso=piso)
 
@@ -254,7 +254,7 @@ def frentes(P, x0, x1, y, z0, z1, n, filas=1, mat="nogal"):
 
 def tiesto(P, x, y, z, r, alto, planta, h, mat="ceramica"):
     """Maceta torneada de pocas caras; la planta la pone el conjunto «jardin_maceta», a escala de `h`."""
-    K.tubo_perfil(P, x, y, z, alto, r, ((0, 0.64), (0.82, 0.95), (1.0, 1.0), (1.0, 0.90), (0.90, 0.88)), mat, seg=18); P.disco(x, y, z + alto * 0.91, r * 0.89, "tierra", seg=12); K.sombra(P, x - r * 0.6, x + r * 0.6, y - r * 0.6, y + r * 0.6, z, m=r * 0.6)
+    K.tubo_perfil(P, x, y, z, alto, r, ((0, 0.64), (0.82, 0.95), (1.0, 1.0), (1.0, 0.90), (0.90, 0.88)), mat, seg=14); P.disco(x, y, z + alto * 0.91, r * 0.89, "tierra", seg=12); K.sombra(P, x - r * 0.6, x + r * 0.6, y - r * 0.6, y + r * 0.6, z, m=r * 0.6)
     K.conjunto(P, "jardin_maceta", x, y, z + alto * 0.90, rz=(x * 5.1 + y * 2.3) % (2 * PI), var=planta, esc=round(h / 1.9, 2))
 
 
@@ -289,7 +289,8 @@ def letrero(P, texto, alto, gordo=0.13, hondo=0.05, mat="laton", aire=0.34, atra
     for c in texto:
         if c == " ": u += 0.62 + aire; continue
         ancho, trazos = L[c]
-        for t in trazos:
+        for j, t in enumerate(trazos):
+            f = hondo - 0.006 * j                                                                              # el travesaño, un pelo atrás: dos caras en el mismo plano parpadean
             q = [((u + a) * alto, b * alto) for a, b in t]; n = len(q); iz, de = [], []; w = g * alto
             for i, (a, b) in enumerate(q):                                                                     # orillas del trazo, a inglete en los quiebres
                 d0 = (a - q[i - 1][0], b - q[i - 1][1]) if i else None; d1 = (q[i + 1][0] - a, q[i + 1][1] - b) if i < n - 1 else None
@@ -297,8 +298,8 @@ def letrero(P, texto, alto, gordo=0.13, hondo=0.05, mat="laton", aire=0.34, atra
                 nx, nz = -(d0[1] + d1[1]), d0[0] + d1[0]; l = math.hypot(nx, nz) or 1; nx, nz = nx / l, nz / l; k = w / max(0.45, nx * -d0[1] + nz * d0[0]); iz.append((a + nx * k, b + nz * k)); de.append((a - nx * k, b - nz * k))
             v = lambda p, y: (-p[0], y, p[1])
             for i in range(n - 1):
-                a, b, c2, d = iz[i], iz[i + 1], de[i + 1], de[i]; P.quad(v(a, hondo), v(b, hondo), v(c2, hondo), v(d, hondo), mat); P.quad(v(a, 0), v(b, 0), v(b, hondo), v(a, hondo), mat); P.quad(v(c2, 0), v(d, 0), v(d, hondo), v(c2, hondo), mat)
-            for a, d, o in ((iz[0], de[0], 1), (iz[-1], de[-1], -1)): r = [v(d, 0), v(a, 0), v(a, hondo), v(d, hondo)]; P.quad(*(r if o > 0 else r[::-1]), mat)
+                a, b, c2, d = iz[i], iz[i + 1], de[i + 1], de[i]; P.quad(v(a, f), v(b, f), v(c2, f), v(d, f), mat); P.quad(v(a, 0), v(b, 0), v(b, f), v(a, f), mat); P.quad(v(c2, 0), v(d, 0), v(d, f), v(c2, f), mat)
+            for a, d, o in ((iz[0], de[0], 1), (iz[-1], de[-1], -1)): r = [v(d, 0), v(a, 0), v(a, f), v(d, f)]; P.quad(*(r if o > 0 else r[::-1]), mat)
         u += ancho + aire
     return total * alto
 
@@ -417,9 +418,9 @@ def _obra(s):
     for z in (7.05, 11.05, 15.05):                                                                             # fajas que marcan cada losa por fuera
         for l in (-1, 1): K.derecha(D, X + 0.012, -Y, Y, z, z + 0.05, "laton") if l > 0 else K.izquierda(D, -X - 0.012, -Y, Y, z, z + 0.05, "laton")
         K.atras(D, -X, X, -Y - 0.012, z, z + 0.05, "laton"); z > 8 and [K.frente(D, a, b, Y + 0.012, z, z + 0.05, "laton") for a, b in ((-X, -8.72), (8.72, X))]
-    for l in (-1, 1):                                                                                          # tableros de duela en los costados y atrás, con su marco
+    for l in (-1, 1):                                                                                          # tableros de duela en los costados y atrás, con su marco (al girarse a cada lado, lo de adelante queda al revés)
         for z0, z1 in ((7.55, 10.75), (11.55, 14.75), (15.55, 19.15)):
-            a, b = -6.4, 3.7; g = B.inicio(); K.frente(B, a, b, 0.016, z0, z1, "lambrin"); D_ = D.inicio()
+            a, b = (-6.4, 3.7) if l < 0 else (-3.7, 6.4); g = B.inicio(); K.frente(B, a, b, 0.016, z0, z1, "lambrin"); D_ = D.inicio()
             for p, q, r, t in ((a, b, z0 - 0.05, z0), (a, b, z1, z1 + 0.05), (a - 0.05, a, z0 - 0.05, z1 + 0.05), (b, b + 0.05, z0 - 0.05, z1 + 0.05)): D.caja(p, q, 0, 0.05, r, t, "bronce", sin="y")
             B.mueve_desde(g, (l * X, 0, 0), -l * PI / 2); D.mueve_desde(D_, (l * X, 0, 0), -l * PI / 2)
             K.atras(B, min(l * 4.3, l * 9.5), max(l * 4.3, l * 9.5), -Y - 0.016, z0, z1, "lambrin")
@@ -469,6 +470,7 @@ def _fachada(s):
         for p, q, r, t in ((a, a + 0.05, z + 0.02, 10.32), (b - 0.05, b, z + 0.02, 10.32), (a, b, z + 0.02, z + 0.09), (a, b, 10.26, 10.32)): D.caja(p, q, F - 0.07, F - 0.02, r, t, "laton")
         x = o * 1.72; D.cilindro(x, F - 0.13, z + 0.75, z + 1.75, 0.018, "laton", seg=8); [D.caja(x - 0.008, x + 0.008, F - 0.13, F - 0.06, q, q + 0.02, "laton") for q in (z + 0.85, z + 1.63)]
     D.bloque(-1.72, 1.72, F - 0.10, Y + 0.22, 10.44, 10.64, "laton", r=0.015); D.piso(-1.45, 1.45, F + 0.02, Y + 0.05, 10.438, "luz_indirecta", abajo=True); L.piso(-1.5, 1.5, F - 0.02, Y + 0.02, z + 0.003, "laton")
+    for a_, q in ((2.3, z), (1.25, T)): C.caja(-a_, a_, F - 0.05, Y + 0.02, q - 0.3, q, "teca", sin="")                    # los dos umbrales se pisan: la puerta y la de la terraza
     s.F[1].ancla("entrada", 0, F + M / 2, z, rz=0, ancho=3.0, piso=1)
     # ── Marquesina: por arriba, terraza del piso 2 ──
     a, y1 = 6.3, 10.55; B.caja(-a, a, Y - 0.01, y1, 10.72, T - 0.06, "travertino", sin="yZz"); B.piso(-a, a, Y, y1, 10.72, "lambrin", abajo=True); B.caja(-a - 0.12, a + 0.12, y1 - 0.02, y1 + 0.13, 10.56, 11.50, "travertino")
@@ -625,7 +627,7 @@ def _piso3(s):
     i = 3; _comun(s, i, "interior", "casetones"); P = s.F[i]; z = Z[i]; ne = dict(mat="laca_negra", espalda="capitone", alto=2.90)
     for o, sx in ((1, "f"), (-1, "m")):
         for x in (3.05, 4.75): s.pon(i, o * x, 6.45, 0, pedestal, i, sx, piedra="marmol_verde")
-        s.pon(i, o * 3.15, 0.05, 0, pedestal, i, sx, piedra="marmol_verde")
+        s.pon(i, o * 4.05, 0.35, 0, pedestal, i, sx, piedra="marmol_verde")
     s.pon(i, 8.55, 6.45, G(20), pedestal, i, "f", piedra="marmol_verde"); s.pon(i, -8.55, 6.45, G(-20), pedestal, i, "m", piedra="marmol_verde")
     # mujeres
     s.pon(i, W, 1.20, DE, perchero_muro, 2.5, i, "f", **ne); s.pon(i, W, 3.33, DE, repisas, 1.6, i, "f", mat="laca_negra", espalda="capitone", alto=2.90, tapa="marmol_verde"); s.pon(i, 6.3, 3.75, 0, perchero_isla, 2.3, i, "f", base="marmol_verde"); s.pon(i, 6.3, 1.45, 0, perchero_isla, 2.3, i, "f", base="marmol_verde"); s.pon(i, 6.3, -0.75, 0, mesa, 1.9, 0.9, i, "f", piedra="marmol_verde")
@@ -639,7 +641,7 @@ def _piso3(s):
     P.cilindro(xe, -4.55, z, z + 0.14, 0.95, "marmol_verde", seg=36); P.cilindro(xe, -4.55, z + 0.14, z + 0.155, 0.86, "moqueta", seg=36); _aro(P, xe, -4.55, z + 0.10, 0.96, "laton", 0.012, 0.03, 32, True); s.C.cilindro(xe, -4.55, z, z + 0.15, 0.95, "teca", seg=18)
     s.pon(i, -W, -3.2, IZ, perchero_muro, 3.0, i, "m", **ne); K.sillon(P, -4.45, -2.1, z, rz=G(120), tela="terciopelo"); s.topa(-4.85, -4.05, -2.5, -1.7, z, z + 0.8); K.mesa_lateral(P, -4.4, -1.25, z, vestir="B"); s.topa(-4.6, -4.2, -1.45, -1.05, z, z + 0.7)
     tiesto(P, -4.2, -6.9, z, 0.34, 0.6, "C", 2.1, "ceramica"); s.topa(-4.45, -3.95, -7.2, -6.6, z, z + 1.0)
-    s.pon(i, W, -0.85, DE, cuadro, "J"); K.pedestal(P, -9.45, -6.95, z, var="A", mat="laca_negra"); s.topa(-9.65, -9.25, -7.15, -6.75, z, z + 1.3); K.pedestal(P, 3.95, -1.35, z, var="C", mat="laca_negra"); s.topa(3.75, 4.15, -1.55, -1.15, z, z + 1.3)
+    s.pon(i, W, -0.85, DE, cuadro, "J"); K.pedestal(P, -9.45, -6.95, z, var="A", mat="laca_negra"); s.topa(-9.65, -9.25, -7.15, -6.75, z, z + 1.3)
     # el gran salón: candil, tapete, dos sofás frente a frente y el bar de champaña junto al ventanal
     K.tapete(P, -2.3, 2.3, 0.35, 4.35, z); candil(s.D, 0, 2.3, TECHO, "moda3")
     for o in (-1, 1): K.sillon(P, o * 1.55, 1.55, z, rz=o * PI / 2, tela="terciopelo"); K.sillon(P, o * 1.55, 2.85, z, rz=o * PI / 2, tela="terciopelo"); s.topa(o * 1.55 - 0.42, o * 1.55 + 0.42, 1.1, 3.3, z, z + 0.8)
