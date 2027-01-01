@@ -35,7 +35,7 @@ export function telas() {
   })().catch(err => { mosaicos = null; throw err; });
 }
 // cómo se porta cada tela: [rugosidad, cuánto metal parece, cuánto se le ve el hilo, pelusa a contraluz]
-const TACTO = { lino: [0.88, 0, 0.78, 0.18], algodon: [0.86, 0, 0.58, 0.16], punto: [0.90, 0, 0.72, 0.24], mezclilla: [0.84, 0, 0.82, 0.10], saten: [0.50, 0, 0.26, 0.40], lycra: [0.64, 0, 0.40, 0.24], lana: [0.92, 0, 0.62, 0.22], encaje: [0.70, 0, 0.9, 0.12], pique: [0.88, 0, 0.66, 0.16], terciopelo: [0.95, 0, 0.3, 1.1], cuero: [0.44, 0, 0.35, 0.06] };
+const TACTO = { lino: [0.88, 0, 0.78, 0.18], algodon: [0.86, 0, 0.58, 0.16], punto: [0.90, 0, 0.72, 0.24], mezclilla: [0.84, 0, 0.82, 0.10], saten: [0.62, 0, 0.30, 0.34], lycra: [0.64, 0, 0.40, 0.24], lana: [0.92, 0, 0.62, 0.22], encaje: [0.70, 0, 0.9, 0.12], pique: [0.88, 0, 0.66, 0.16], terciopelo: [0.95, 0, 0.3, 1.1], cuero: [0.44, 0, 0.35, 0.06] };
 // las que llevan algo cosido que brilla: lentejuelas y cristales (arriba de .3 de metal, cada piecita voltea para su lado)
 const BRILLO = { lentejuela: [0.26, 0.55, 0.1, 0.1], pedreria: [0.34, 0.42, 0.2, 0.2] };
 const metrosDe = (lista, n) => { const i = lista.findIndex(x => x[0] === n); return i < 0 ? [0, 0.3] : [i, lista[i][1]]; };
