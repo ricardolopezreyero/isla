@@ -58,7 +58,7 @@ export function creaControl(mundo) {
 
   // ── Los menús ──
   /** Lo que está abierto encima de todo, o null si se está caminando. `suave`: hay menú, pero el mundo sigue caminando (el chat). */
-  const ARRIBA = ['.pl-visor:not(.oculto)', '#ui > .mapa:not(.oculto)', '#ui > .ayuda:not(.oculto)', '.obra'], SUAVES = ['.pl-aviso[data-pide]', '.pl-panel:not(.oculto)', '.ch-panel:not(.oculto)'];
+  const ARRIBA = ['.pl-visor:not(.oculto)', '#ui > .mapa:not(.oculto)', '#ui > .ayuda:not(.oculto)', '.obra'], SUAVES = ['.pl-aviso[data-pide]', '.ll-globo.conBotones:not(.oculto)', '.pl-panel:not(.oculto)', '.ch-panel:not(.oculto)'];
   let barraAbierta = false, tMenu = 0, menu = null, suave = false;
   function miraMenu() { menu = null; suave = false; for (const s of ARRIBA) { const e = document.querySelector(s); if (e && visible(e)) { menu = e; return; } } if (barraAbierta) { menu = document.getElementById('ui'); return; } for (const s of SUAVES) { const e = document.querySelector(s); if (e && visible(e)) { menu = e; suave = true; return; } } }
   const PICABLE = 'button, .pl-caja, select, textarea, input:not([type=file]):not([type=hidden])', medio = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };

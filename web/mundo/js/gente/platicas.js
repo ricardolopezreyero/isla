@@ -4,6 +4,7 @@
 //                          lugar    playa · alberca · mesa · calle · spa · marina · mirador · jardin · lobby
 //                          hora     manana · tarde · noche · dia (cuando no es de noche)
 //                          quiénes  pareja · equipo (los dos trabajan aquí) · servicio (A trabaja aquí, B es huésped) · huespedes · tres
+//                          oficio   limpieza · actividades (como servicio, pero sólo si A trabaja en eso)
 //                          juego    voli · disco · ajedrez · domino · guitarra · picnic · pintura · foto · estrellas · cata · yoga · baile · castillo · conchas · atardecer
 //                          manera   A=bromista · B=gruñón (están en platicas_caracter.js)
 //   A [gesto] texto      quién habla, qué hace al decirlo (opcional; los nombres son los de gestos.js) y qué dice
@@ -562,6 +563,7 @@ export const PLATICAS = (GUION.trim() + '\n\n' + GUION_CARACTER.trim() + '\n\n' 
   const lineas = renglones.map(l => { const m = /^([ABC]) (?:\[([\w:]+)\] )?(.+)$/.exec(l); if (!m) throw new Error('Plática mal escrita: ' + l); return { q: m[1].charCodeAt(0) - 65, gesto: m[2] ? APODOS[m[2]] || m[2] : null, texto: m[3] }; });
   return { id, pide: cabeza.replace(/^#\s*/, '').split(/\s+/), lineas };
 });
+const OFICIO = { limpieza: /camarista|ama de llaves|lavander|limpi|moz[oa]/, actividades: /gu[ií]a|instruct|entrenador|bi[oó]log|acu[aá]tic|deport/ };
 const JUEGOS = new Set(['voli', 'disco', 'ajedrez', 'domino', 'guitarra', 'picnic', 'pintura', 'foto', 'estrellas', 'cata', 'yoga', 'baile', 'castillo', 'conchas', 'atardecer']);
 
 const minus = t => t[0].toLowerCase() + t.slice(1), sinUn = t => t.replace(/^(un|una|unos|unas|el|la|los|las) /, '');
@@ -582,8 +584,9 @@ export function platicaPara(personas, aqui, vez) {
   const h = aqui.hora, noche = h >= 19.2 || h < 5, eq = personas.map(p => p.rol === 'equipo'), n = personas.length;
   const es = (q, como) => (personas[q]?.caracter || '').slice(0, 4) === como.slice(0, 4);
   const cumple = c => c[1] === '=' ? es(c.charCodeAt(0) - 65, c.slice(2)) : c === aqui.lugar || c === aqui.juego || (c === 'noche' ? noche : c === 'dia' ? !noche : c === 'manana' ? h >= 5 && h < 12 : c === 'tarde' ? h >= 16 && h < 19.8
-    : c === 'pareja' ? !!aqui.pareja : c === 'equipo' ? eq[0] && eq[1] : c === 'servicio' ? eq[0] && !eq[1] : c === 'huespedes' ? !eq[0] && !eq[1] : c === 'tres' ? n >= 3 : false);
-  const buenas = PLATICAS.filter(p => p.pide.every(cumple)); if (!buenas.length) return null;
+    : c === 'pareja' ? !!aqui.pareja : c === 'equipo' ? eq[0] && eq[1] : c === 'servicio' ? eq[0] && !eq[1] : OFICIO[c] ? eq[0] && !eq[1] && OFICIO[c].test(personas[0].oficio.toLowerCase()) : c === 'huespedes' ? !eq[0] && !eq[1] : c === 'tres' ? n >= 3 : false);
+  let buenas = PLATICAS.filter(p => p.pide.every(cumple)); if (!buenas.length) return null;
+  const delOficio = buenas.filter(p => OFICIO[p.pide[0]]); if (delOficio.length) buenas = delOficio;
   const suyas = buenas.filter(p => p.pide.some(c => JUEGOS.has(c))), suModo = buenas.filter(p => p.pide.some(c => c[1] === '='));
   const de = suyas.length && vez % 4 ? suyas : suModo.length && vez % 2 ? suModo : buenas;                    // quien está jugando habla casi siempre del juego; y la mitad de las veces se le nota su manera de ser
   const p = de[(Math.imul(vez + 1, 0x9E3779B1) >>> 12) % de.length];                                         // revuelto: brincando de 5 en 5 había pláticas a las que nunca les tocaba

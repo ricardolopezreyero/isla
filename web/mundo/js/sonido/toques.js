@@ -86,6 +86,7 @@ export function toques({ SR, TAU, lim, blanco, rosa, pasa, cose, nivela, chirrid
     riego(r) { const o = hoja(1.8); roce(o, r, 0.03, 1.7, 'bp', 3200, 0.5, 0.3, loma); for (let k = 0; k < 90; k++) chirrido(o, 0.1 + r() * 1.5, 1400 + r() * 2200, 900 + r() * 900, 0.012 + r() * 0.015, 0.2 + r() * 0.3, { cae: 5 }); return listo(o, 0.05, 0.5); },
     // Campanas y lo que se toca
     campanilla(r) { const o = hoja(2.2); for (let k = 0; k < 7; k++) vibra(o, k * 0.085 + r() * 0.02, 2350 * (k % 2 ? 1.004 : 1), 0.4 * (1 - k * 0.07), [[1, 1, 0.5], [2.76, 0.45, 0.25], [5.4, 0.2, 0.10]]); return listo(o, 0.06, 0.6); },
+    toca_puerta(r) { const o = hoja(1.1); for (const [t, f] of [[0.02, 1], [0.24, 0.85], [0.46, 1]]) { golpe(o, r, t, 210, 0.9 * f, 0.05); golpe(o, r, t, 620, 0.3 * f, 0.02); } return listo(o, 0.06, 0.6); },   // tres nudillazos en madera
     timbre(r) { const o = hoja(2.4); golpe(o, r, 0, 1200, 0.3, 0.02); vibra(o, 0.004, 1975, 0.8, [[1, 1, 0.7], [2.01, 0.35, 0.4], [3.9, 0.3, 0.2], [6.2, 0.12, 0.08]]); return listo(o, 0.06, 0.65); },
     cuenco(r) { const o = hoja(7); golpe(o, r, 0, 240, 0.3, 0.05); vibra(o, 0.004, 236, 0.8, [[1, 1, 3.0], [1.006, 0.7, 3.0], [2.83, 0.5, 1.7], [5.4, 0.2, 0.8]], 0.25); return listo(o, 0.09, 0.6); },
     piano(r) { const o = hoja(2.6), f = 261.63; for (let k = 1; k < 9; k++) vibra(o, 0, f * k * (1 + 0.0004 * k * k), 0.9 / k ** 1.25, [[1, 1, 1.0 / k ** 0.55]]); roce(o, r, 0, 0.03, 'lp', 900, 0.7, 0.4, u => (1 - u) ** 2); return listo(o, 0.09, 0.7); },

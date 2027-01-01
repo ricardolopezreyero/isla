@@ -7,15 +7,15 @@
 import * as THREE from 'three';
 import { haz, suelta } from './gestos.js';
 import { AGUA, aguaComun } from './rutinas.js';
+import { creaPaso, JUSTO } from './paso.js';
 import { creaSenda } from './senda.js';
 import { estados } from '../nucleo/estados.js';
 
-const _RLR = 'Ricardo López Reyero', PASO = 1.5, LLEGA = 0.24, JUSTO = 0.07, FRENTE = 0.50, PACIENCIA = 40, BUSCA = 18, A_LA_VEZ = 2;
+const _RLR = 'Ricardo López Reyero', FRENTE = 0.50, PACIENCIA = 40, BUSCA = 18, A_LA_VEZ = 2;
 
 export async function monta(mundo) {
-  const { capas, jugador } = mundo, cola = [], viajes = [], senda = creaSenda(mundo), hechas = { luz: 0, agua: 0, solas: 0 };
+  const { capas, jugador } = mundo, cola = [], viajes = [], senda = creaSenda(mundo), { camina, sigue, voltea } = creaPaso(mundo), hechas = { luz: 0, agua: 0, solas: 0 };
   const _a = new THREE.Vector3(), _b = new THREE.Vector3(); let espera = 5, barre = 60;
-  const suelo = (x, z, y) => jugador._suelo(x, z, y + 0.55);
 
   /** Quién va: de su oficio y lo más cerca posible; si no hay, cualquiera del equipo que esté ahí. Nunca quien está ocupado contigo. */
   function quien(pos, oficio) {
@@ -33,20 +33,6 @@ export async function monta(mundo) {
     const o = quien(pos, oficio), G = capas.gente; if (!o) return alTocar(null);
     const casa = o.pos.clone(), giro = 180 - THREE.MathUtils.radToDeg(o.giro), quieto = o.quieto; if (!G.acompana(o)) return alTocar(null);
     viajes.push({ o, casa, giro, quieto, pos, meta: pos.clone().addScaledVector(frente, FRENTE), alTocar, modo: 'piensa', puntos: null, i: 0, t: 0, quietoT: 0, lado: 1, antes: 1e9 });
-  }
-  /** Un paso hacia (x, z) sin atravesar muros. Si algo estorba, rodea por un lado y luego por el otro (los muros ya los sorteó senda.js). true = ya llegó. */
-  function camina(V, x, z, dt, cerca = LLEGA) {
-    const o = V.o; let dx = x - o.pos.x, dz = z - o.pos.z; const d = Math.hypot(dx, dz); if (d < cerca || (d < LLEGA && V.quietoT > 0.6)) { o.anda = false; return true; }
-    if (d < V.antes - 0.05) { V.antes = d; V.quietoT = 0; } else if ((V.quietoT += dt) > 1.1) { V.rodea = 1.3; V.lado = -V.lado; V.quietoT = 0; V.antes = d; }
-    dx /= d; dz /= d; if (V.rodea > 0) { V.rodea -= dt; const l = V.lado, vx = dx * 0.25 - dz * l, vz = dz * 0.25 + dx * l; dx = vx; dz = vz; }
-    const paso = Math.min(d, PASO * dt), c = mundo.colisiones.empuja(o.pos.x + dx * paso, o.pos.y, o.pos.z + dz * paso, 0.28, 1.7), y = suelo(c.x, c.z, o.pos.y);
-    o.anda = true; o.vel += (PASO - o.vel) * Math.min(1, dt * 4); o.pos.x = c.x; o.pos.z = c.z; o.pos.y += (y - o.pos.y) * Math.min(1, dt * 12);
-    let g = Math.atan2(dx, dz) - o.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); o.giro += g * Math.min(1, dt * 7); return false;
-  }
-  /** Sigue los puntos que dio senda.js; `sentido` −1 = de regreso. true = ya llegó. */
-  function sigue(V, dt, sentido) {
-    const p = V.puntos, n = p.length / 3; if (V.i < 0 || V.i >= n) return true; const k = V.i * 3;
-    if (camina(V, p[k], p[k + 2], dt, sentido > 0 && V.i === n - 1 ? JUSTO : LLEGA)) { V.i += sentido; V.antes = 1e9; V.quietoT = 0; if (V.i < 0 || V.i >= n) return true; V.o.anda = true; } return false;
   }
   function vuelve(V) { V.modo = 'vuelve'; V.t = 0; V.antes = 1e9; if (V.puntos) V.i = Math.max(0, V.puntos.length / 3 - 2); }
   function toca(V) { if (V.tocado) return; V.tocado = true; try { V.alTocar(V.o); } catch (err) { console.error('[rondas]', err); } }
@@ -87,7 +73,7 @@ export async function monta(mundo) {
         if (V.modo === 'piensa') { if (!V.pidio) { if (senda.ocupada) { V.t = 0; continue; } V.pidio = true; if (!senda.pide(o.pos, V.meta)) { V.modo = 'va'; continue; } } const p = senda.piensa(); if (p !== undefined) { V.puntos = p; V.i = 1; V.modo = 'va'; V.t = 0; } }
         else if (V.modo === 'va') { if (V.puntos ? sigue(V, paso, 1) : camina(V, V.meta.x, V.meta.z, paso, JUSTO)) { V.modo = 'toca'; V.t = 0; haz(o, 'toca_placa', { punto: V.pos }); } else if (V.t > PACIENCIA) { V.lejos = true; const f = V.alTocar; V.alTocar = () => f(null); toca(V); vuelve(V); } }
         else if (V.modo === 'toca') {
-          let g = Math.atan2(V.pos.x - o.pos.x, V.pos.z - o.pos.z) - o.giro; g = Math.atan2(Math.sin(g), Math.cos(g)); o.giro += g * Math.min(1, dt * 9);
+          voltea(o, V.pos.x, V.pos.z, dt);
           if (V.t > 0.62) toca(V); if (V.t > 1.5) vuelve(V);
         } else if (V.puntos && V.i > 0 ? (sigue(V, paso, -1), false) : camina(V, V.casa.x, V.casa.z, paso)) { V.modo = 'casa'; termina(V, i); } else if (V.t > PACIENCIA) { if (V.casa.distanceTo(mundo.camara.position) > 12) V.modo = 'casa'; termina(V, i); }
       }

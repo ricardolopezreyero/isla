@@ -322,6 +322,24 @@ Se ve en `/catalogo/?ver=<id>`, con un control para ir bajando el nivel (`&queda
 | Cómo suena arrancar, morder, pelar y partir | `sonido/toques.js` |
 
 El tiempo es de reloj de verdad: irse lejos o dormir la pestaña no lo detiene. Para probar sin esperar: `mundo.capas.frutales.reloj.adelanta(213)`. La isla sin frutales, para comparar: `?sinfrutales=1`. Lo que arranca un visitante **no lo ven los demás** todavía; quien lo conecte escucha `frutales.al('arrancar', f)` (árbol, fruta y hora) y aplica lo ajeno con `frutales.arranca(árbol, fruta, hora)`.
+### Llamar a alguien: mesero, limpieza y actividades
+
+Con «Llamar» (tecla **R**), el timbre de una mesita, la campanilla de la villa o el teléfono del cuarto, alguien que trabaja en la isla llega caminando hasta donde esté la persona, hace lo que se le pide y regresa a su lugar.
+
+| Para cambiar | Archivo | Se prueba con |
+|---|---|---|
+| Quién acude, qué dice y qué ofrece cada servicio | `gente/llamadas.js` (`SERVICIOS`, `DICE`; un renglón por opción) | `llama.cjs` |
+| Cómo llega, cuánto espera, la mesita plegable, dejar en orden, llevarte a una actividad | `gente/capa_llamadas.js` (números al principio) | `llama.cjs` |
+| Cada cuánto el equipo atiende a otros huéspedes, y qué hace | `gente/atiende.js` (`HACE`, `CADA`) | `llama.cjs 2` |
+| La hoja, el aviso «Viene…» y el globo con botones | `interfaz/llama.js`, estilos `.ll-*` en `mundo.css` | `llama.cjs 1` |
+| Lo que platica la limpieza o el guía con un huésped | `gente/platicas_servicio.js` (`# limpieza`, `# actividades`) | `platicas.mjs` |
+| Por dónde camina alguien cuando no hay vereda | `gente/senda.js` (`explora`: busca del visitante hacia afuera, así siempre hay paso) y `gente/paso.js` (el caminador, el mismo de las rondas) | `llama.cjs`, `agua_y_luz.cjs` |
+
+- **Nadie aparece enfrente.** Si alguien del oficio está a menos de 16 m, viene desde ahí; si no, entra por un punto que la persona no ve. En un cuarto cerrado toca la puerta antes.
+- **No hay gente nueva:** acude quien ya trabaja en la isla y está libre.
+- **Lo que se contrata en «Contratar»** llega a la mesa de junto; si no hay mesa, lo lleva un mesero con una mesita (máximo tres puestas; se recogen al alejarse 22 m). Si no se pudo entregar, se guarda como siempre.
+- **Sin molestar:** alguien se acerca solo si llevas un rato quieto, una vez cada 7 minutos, y el doble si dices que no. En la hoja se puede pedir que nadie se acerque.
+
 ### Llaves, apagadores y servicio
 
 - **Un solo lugar se acuerda de todo:** `nucleo/estados.js`. Cada llave, apagador y lámpara tiene un id que no cambia (`r:suite:0`, `z:lobby:lobby`) y un número. Las capas sólo dibujan lo que ahí dice; por eso sigue igual al alejarse, al volver y al recargar. Se olvida a las 24 horas.

@@ -161,6 +161,11 @@ export function creaServicio(U) {
   return {
     obras: { entrega, prueba, levanta, pica, rocia },
     get mano() { return mano; }, puestas, aviso, busca,
+    /** Alguien te la da en la mano (gente/capa_llamadas.js): `sale` es de dónde viene. Si traías otra cosa, se la lleva. */
+    async da(que, sale, v = 'A') {
+      const c = COSAS[que]; if (!c || mano?.da === que) return false; if (mano) { guarda(mano.g); mano = null; } const de = sale.clone(), vs = mundo.capas.objetos?.indice?.['servicio_mano_' + c.que]?.variantes || ['A'], var_ = que !== 'cobija' && vs.includes(v) ? v : 'A', g = await trae(c.que, var_);
+      if (mano) { guarda(g); return false; } mano = { da: que, var: var_, g, de: null, t: -0.2, sale: de }; U.toca('cojin', de, 0.35); return true;
+    },
     actualiza(dt) {
       t += dt;
       if (mano) { mano.t += dt; const u = tramo(mano.t, 0, 0.75); mano.g.visible = mano.t > 0; if (mano.t > 0) enMano(mano.g, COSAS[mano.da], mano.t >= 1 ? 1 : u, mano.sale, t); if (mundo.jugador.libre) mano.g.visible = false; }

@@ -113,8 +113,8 @@ export function montaUI(mundo) {
   const gratis = '<p class="pista gratis" hidden><b>Entrar es gratis.</b> Y por apertura, todo lo de adentro también: villas, yates, comida y experiencias con 100 % de descuento.</p>';
   const conControl = '<p class="pista">¿Tienes un control de PlayStation, Xbox o Nintendo? Conéctalo y aprieta un botón: toda la isla se puede jugar así.</p>';
   ayuda.innerHTML = tactil
-    ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien.</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`
-    : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>T</kbd> chat · <kbd>X</kbd> contratar · <kbd>N</kbd> sonido · <kbd>O</kbd> ajustes · <kbd>Esc</kbd> soltar el ratón</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`;
+    ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien, o «Llamar» para que venga un mesero.</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`
+    : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>T</kbd> chat · <kbd>R</kbd> llamar a un mesero, limpieza o actividades · <kbd>X</kbd> contratar · <kbd>N</kbd> sonido · <kbd>O</kbd> ajustes · <kbd>Esc</kbd> soltar el ratón</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`;
   raiz.append(ayuda); if (mundo.comienzo?.de === 'guardado') { ayuda.classList.add('oculto'); const s = el('div', 'dicho ve sigues', 'Sigues donde te quedaste'); raiz.append(s); setTimeout(() => s.classList.remove('ve'), 5200); setTimeout(() => s.remove(), 6200); }
   const entra = () => { ayuda.classList.add('oculto'); if (!tactil) mundo.renderer.domElement.requestPointerLock?.(); };
   ayuda.querySelector('button').onclick = entra;
@@ -205,6 +205,7 @@ export function montaUI(mundo) {
 
   boton('Mapa', 'M', () => mapa.classList.contains('oculto') ? abre(mapa) : cierra());
   boton('Contratar', 'X', () => mundo.contrata.alterna()).classList.add('oro');
+  boton('Llamar', 'R', () => mundo.capas.llamadas?.alterna());
   boton('Hora', 'H', () => hora.classList.toggle('abierta'));
   const bVuelo = boton('Volar', 'F', () => { jugador.libre = !jugador.libre; bVuelo.classList.toggle('on', jugador.libre); if (jugador.libre) jugador.pos.y += 1.7; });
   boton('Vista', 'V', () => mundo.capas.yo?.cambiaVista?.());
@@ -223,6 +224,7 @@ export function montaUI(mundo) {
     else if (e.code === 'KeyH') hora.classList.toggle('abierta');
     else if (e.code === 'KeyF') bVuelo.click();
     else if (e.code === 'KeyE') usa();
+    else if (e.code === 'KeyR' && !e.ctrlKey && !e.metaKey && !e.repeat) mundo.capas.llamadas?.alterna();
     else if (e.code === 'KeyO') mundo.ajustes.alterna();
     else if (e.code === 'KeyK' && !e.ctrlKey && !e.metaKey) compartir.codigo();
     else if (e.code === 'KeyG' && !e.ctrlKey && !e.metaKey && !e.repeat) compartir.foto();

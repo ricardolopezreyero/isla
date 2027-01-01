@@ -40,6 +40,7 @@ export const CAPAS = [
   { nombre: 'bebidas', sombra: 'no', despues: true, texto: '', ruta: 'objetos/capa_bebidas.js' },
   { nombre: 'usos', sombra: 'no', despues: true, texto: 'Dejando todo listo para usarse…', ruta: 'objetos/capa_usos.js' },
   { nombre: 'platillos', sombra: 'no', despues: true, texto: '', ruta: 'objetos/capa_platillos.js' },
+  { nombre: 'llamadas', sombra: 'no', despues: true, texto: '', ruta: 'gente/capa_llamadas.js' },
   { nombre: 'vanos', sombra: 'no', despues: true, texto: '', ruta: 'objetos/capa_vanos.js' },
   { nombre: 'frutales', sombra: 'no', afuera: true, despues: true, texto: '', ruta: 'naturaleza/capa_frutales.js' },
   { nombre: 'buceo', sombra: 'no', despues: true, texto: '', ruta: 'mar/capa_buceo.js' },
