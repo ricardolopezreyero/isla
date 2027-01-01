@@ -100,8 +100,8 @@ class Obra:
                 if une and abs(une[-1][1] - t[0]) < 1e-6: une[-1][1] = t[1]
                 else: une.append(t)
             for a, b in une:
-                cara(P, a, b, g, c, d, afuera); dentro(P, a, b, g - 0.02 * lado, c, d, "travertino")                # la segunda, dentro del muro, detiene el sol: con una sola cara a 30 cm se cuela una raya de luz junto al zoclo
-                dentro(s.L, a, b, f, c, d, adentro) if adentro else None
+                cara(P, a, b, g, c, d, afuera); t = (W if eje == "x" else F) + M - 0.04; dentro(P, max(a, -t), min(b, t), g - 0.02 * lado, c, d, "travertino")                # la segunda, dentro del muro, detiene el sol: con una sola cara a 30 cm se cuela una raya de luz junto al zoclo
+                t -= M - 0.04; dentro(s.L, max(a, -t), min(b, t), f, c, d, adentro) if adentro else None      # el forro llega a la esquina de adentro: si sale a la fachada, de noche se ve su canto
                 l, h = sorted((f, g)); s.C.caja(*((a, b, l, h) if eje == "x" else (l, h, a, b)), c, d, "teca", sin="zZ")
         for a, b, c, d, *_ in vanos:                                                                           # mochetas
             l, h = sorted((f, g))
@@ -298,9 +298,10 @@ def letrero(P, texto, alto, gordo=0.13, hondo=0.05, mat="laton", aire=0.34):
                 un = lambda d: (d[0] / math.hypot(*d), d[1] / math.hypot(*d)); d0, d1 = un(d0) if d0 else None, un(d1) if d1 else None; d0, d1 = d0 or d1, d1 or d0
                 nx, nz = -(d0[1] + d1[1]), d0[0] + d1[0]; l = math.hypot(nx, nz) or 1; nx, nz = nx / l, nz / l; k = w / max(0.45, nx * -d0[1] + nz * d0[0]); iz.append((a + nx * k, b + nz * k)); de.append((a - nx * k, b - nz * k))
             v = lambda p, y: (-p[0], y, p[1])
+            cara = lambda p0, p1, p2, p3, m: P.quad(p3, p2, p1, p0, m)                                         # al voltear x para que se lea de frente, las caras también se voltean
             for i in range(n - 1):
-                a, b, c2, d = iz[i], iz[i + 1], de[i + 1], de[i]; P.quad(v(a, f), v(b, f), v(c2, f), v(d, f), mat); P.quad(v(a, 0), v(b, 0), v(b, f), v(a, f), mat); P.quad(v(c2, 0), v(d, 0), v(d, f), v(c2, f), mat)
-            for a, d, o in ((iz[0], de[0], 1), (iz[-1], de[-1], -1)): r = [v(d, 0), v(a, 0), v(a, f), v(d, f)]; P.quad(*(r if o > 0 else r[::-1]), mat)
+                a, b, c2, d = iz[i], iz[i + 1], de[i + 1], de[i]; cara(v(a, f), v(b, f), v(c2, f), v(d, f), mat); cara(v(a, 0), v(b, 0), v(b, f), v(a, f), mat); cara(v(c2, 0), v(d, 0), v(d, f), v(c2, f), mat)
+            for a, d, o in ((iz[0], de[0], 1), (iz[-1], de[-1], -1)): r = [v(d, 0), v(a, 0), v(a, f), v(d, f)]; cara(*(r if o > 0 else r[::-1]), mat)
         u += ancho + aire
     return total * alto
 
@@ -434,7 +435,7 @@ def _obra(s):
     for i in range(4):
         _losa(L, Z[i], pisos[i], hueco="escalera" if i else "foso"); _losa(L, (Z[i + 1] - LOSA) if i < 3 else TECHO, "plafon", abajo=True, hueco="escalera" if i < 3 else "todo")
         _losa(C, Z[i], "teca", hueco="escalera" if i else "foso")
-    _losa(B, AZOTEA - 0.03, "travertino", abajo=True, hueco="todo", x=W + M, y=F + M)                         # dentro de la losa, nadie la ve: detiene el sol (ver `pared`)
+    for z, h in ((Z[1], "escalera"), (Z[2], "escalera"), (Z[3], "escalera"), (AZOTEA, "todo")): _losa(B, z - 0.03, "travertino", abajo=True, hueco=h, x=W + M - 0.04, y=F + M - 0.04)                         # dentro de cada losa, nadie la ve: detiene el sol (ver `pared`)
     # ── Cornisa y azotea ──
     for a, b, c, d in ((-X - 0.75, X + 0.75, Y, Y + 1.0), (-X - 0.75, X + 0.75, -Y - 0.75, -Y), (-X - 0.75, -X, -Y, Y), (X, X + 0.75, -Y, Y)): B.caja(a, b, c, d, TECHO + 0.10, AZOTEA + 0.22, "travertino"); D.piso(a + 0.06, b - 0.06, c + 0.04, d - 0.06, TECHO + 0.095, "teca", abajo=True)
     for p, q in (((-X - 0.78, X + 0.78, Y + 1.0, Y + 1.03), 0), ((-X - 0.78, X + 0.78, -Y - 0.78, -Y - 0.75), 0), ((-X - 0.78, -X - 0.75, -Y - 0.75, Y + 1.0), 0), ((X + 0.75, X + 0.78, -Y - 0.75, Y + 1.0), 0)): D.caja(*p, TECHO + 0.30, TECHO + 0.36, "laton")
@@ -481,7 +482,7 @@ def _fachada(s):
     for k in range(6): K.luminaria(D, "oculta", -5.0 + 2.0 * k, 9.3, 10.70, alto=3.45, dibuja=False, zona="terraza")
     K.focos(D, [(-5.0 + 2.0 * k, 9.3) for k in range(6)], 10.72, d=0.16)
     D.caja(-4.3, 4.3, y1 + 0.13, y1 + 0.165, 10.66, 11.40, "nogal", sin="y"); [D.caja(-4.32, 4.32, y1 + 0.13, y1 + 0.185, a_, a_ + 0.02, "laton", sin="y") for a_ in (10.64, 11.40)]      # tablero oscuro: el latón se lee a cualquier hora
-    g = D.inicio(); letrero(D, NOMBRE, 0.50, gordo=0.155); D.mueve_desde(g, (0, y1 + 0.20, 10.78), 0); g = D.inicio(); letrero(D, NOMBRE, 0.50, gordo=0.25, hondo=0.008, mat="luz_cortesia"); D.mueve_desde(g, (0, y1 + 0.168, 10.78), 0)      # y detrás, su halo: de noche se lee a contraluz
+    g = D.inicio(); letrero(D, NOMBRE, 0.50, gordo=0.155); D.mueve_desde(g, (0, y1 + 0.20, 10.78), 0); g = D.inicio(); letrero(D, NOMBRE, 0.50, gordo=0.27, hondo=0.008, mat="luz_cortesia"); D.mueve_desde(g, (0, y1 + 0.168, 10.78), 0)      # y detrás, su halo: de noche se lee a contraluz
     g = D.inicio(); D.caja(-4.2, 4.2, 0, 0.05, 0, 0.018, "luz_cortesia", sin="y"); D.mueve_desde(g, (0, y1 + 0.165, 10.675), 0)
     C.caja(-a - 0.12, a + 0.12, Y, y1 + 0.13, 10.56, T, "teca", sin=""); r = [(-a, Y + 0.02), (-a, y1 + 0.05), (a, y1 + 0.05), (a, Y + 0.02)]; s.baranda(r, T + 0.20, D, poste=2.0, alto=0.90); _faja(C, r, T, T + 1.15, "teca", suave=False)
     for p, q in zip(r, r[1:]):                                                                                  # postes a cada 1.6 m
