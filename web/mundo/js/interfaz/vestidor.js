@@ -76,7 +76,7 @@ export function montaVestidor(mundo) {
   const TIPOS = [[/^noche_(petalo|escarlata|champan|vespero|caribe|encajes|cachemir|trampantojo|destellos|rosa_carmesi|media_capa|flecos|crepusculo|plata|flor_durazno|macrame|drapeado_carmin|rosa_de_seda|medianoche_oro|nocturno)$/, 'Noche · gran gala'], [/^noche_(sirena|espalda|panel|cuentas)/, 'Noche · sirena y brillo'], [/^noche_plumas/, 'Noche · plumas'], [/^noche_(princesa|cascada|volantes|imperio)/, 'Noche · falda amplia'], [/^noche_(corse|gran_mono|peplum|cuadrado)/, 'Noche · corsé y moño'], [/^noche_(capa|griego|jacquard)/, 'Noche · capa y manga'], [/^noche_/, 'Noche · escotes'], [/^(calzon|trusa|boxer)/, 'Calzones y bóxers'], [/^(bralette|camiseta)/, 'Tops y camisetas'], [/^(pijama|camison|bata)/, 'Para dormir'], [/^calcetines/, 'Calcetines'], [/^(sandalia|balerina|alpargata|mocasin|zapato)/, 'Zapatos'], [/^(jeans|pantalon|chino)/, 'Pantalones'], [/^(short|bermuda)/, 'Shorts'], [/^falda/, 'Faldas'], [/^lycra/, 'Playeras de nadar'], [/^(playera|polo|camisa|blusa|sueter|guayabera)/, 'Camisas y playeras'], [/^bikini_(olan|retro|crochet)/, 'Gala de playa · dos piezas'], [/^(bikini|tankini)/, 'De dos piezas'], [/^traje_(entero|cruzado)/, 'De una pieza'], [/^(bano_(un_hombro|halter|cinturon|fruncido|olan|surf)|vestido_bano)/, 'Gala de playa · una pieza'], [/^bano_/, 'Gala de playa · shorts'], [/^(caftan|salida_crochet|conjunto_pareo|tunica)/, 'Caftanes, pareos y túnicas'], [/^(vestido)/, 'Vestidos'], [/^(traje|smoking|saco|sastre|chaleco|conjunto|palazzo)/, 'Trajes y conjuntos']];
   const tipo = p => TIPOS.find(t => t[0].test(p.k))?.[1] || 'Otros';
   function toma(id) { cual = id; grupo = ''; dice = ''; if (c.R && c.sePrueba(id) && !c.esMia(id)) c.prueba(id); else if (c.R && c.sePrueba(id) && c.esMia(id)) ponte(() => c.pon(id)); pinta(true); }
-  const miraEspejo = () => { const t = mundo.capas.tienda; if (!t?.espejo()) return; espejo = mundo.calidad.nombre !== 'baja'; acomoda(); };
+  const miraEspejo = () => { const t = mundo.capas.tienda; if (!t?.espejo()) return; espejo = true; acomoda(); };
   const ir = p => { pantalla = p; dice = ''; pinta(true); };
 
   // ── La bolsa, la caja y la salida ──
@@ -112,7 +112,7 @@ export function montaVestidor(mundo) {
     bolsa() { sigue = null; fuera.clear(); return abre(bolsa); },
     salida(f) { sigue = f; fuera.clear(); return abre(bolsa); },
     /** Frente al espejo del probador: se ve ahí, y la hoja dice lo que trae. */
-    async probador() { await abre(c.pendiente().length ? bolsa : closet); espejo = mundo.calidad.nombre !== 'baja'; acomoda(); },
+    async probador() { await abre(c.pendiente().length ? bolsa : closet); espejo = true; acomoda(); },
     alterna() { abierta() ? mundo.hoja(null) : c.pendiente().length ? api.bolsa() : api.closet(); },
   };
   return api;
