@@ -51,7 +51,7 @@ class Patron:
 # ── Pliegues ───────────────────────────────────────────────────────────────────────────────────────────────────────
 def pliegues(P, r, azar):
     """La lista de arrugas de esta prenda: (pieza, u, v, rumbo en grados, medio largo, medio ancho, alto). `suelta`: qué tanto se arruga (0 a 1.5)."""
-    h, s = P.c.h, r.get("suelta", 0.7); L = []; a = lambda x, y: azar.uniform(x, y)
+    h, s = P.c.h, r.get("suelta", 0.7); L = []; a = lambda x, y: azar.uniform(min(x, y), max(x, y))
     if s <= 0: return L
     def pon(k, u, v, g, l, w, al): L.append((k, u, v, np.radians(g), l, w, al * s))
     tiene_torso = r.get("holgura") and not r.get("solo_abajo"); R = lambda y: np.interp(y, P.Y, P.R)
@@ -180,23 +180,45 @@ def cuello_camisa(p, t, M, alto=0.030, hoja=0.044, punta=0.022, pico=0.030, abre
     return tira(np.array(A), -1)
 
 
-def solapa(p, t, M, y0, ancho=0.075, n=44, chal=False, muesca=0.72):
-    """La solapa: sigue la orilla del escote del saco desde el botón (altura y0) hasta la nuca y se dobla hacia afuera."""
-    l = lazo(p, t, lambda q: q[:, 1].mean()); q = p[l]; c = np.array([0, q[:, 1].mean(), M.c.H["cuello"][2]]); S = []
+def solapa(p, t, M, y0, ancho=0.075, n=44, chal=False, muesca=0.72, pasos=8):
+    """La solapa: sigue la orilla del escote del saco desde el botón (altura y0) hasta la nuca y se recuesta en el saco, caminando sobre la tela."""
+    l = lazo(p, t, lambda q: q[:, 1].mean()); q = p[l]; c = M.c.H["cuello"]; S = []
     for lado in (1, -1):
-        k = q[(q[:, 0] * lado > -0.002) & (q[:, 1] > y0)]; a = np.argsort(-np.arctan2(abs(k[:, 0]), k[:, 2] - c[2]) * 0 + k[:, 1] * 0 + _avance(k, M)); k = k[a]; k = remuestrea(k, n, False); s = np.linspace(0, 1, n); y = np.array([0, 1, 0])
-        out = k - [0, 0, 0]; f = np.c_[np.sign(lado) * np.ones(n), np.zeros(n), np.zeros(n)]; atras = suave(0.62, 0.86, s)[:, None]; rad = k - [0, 0, M.c.H["cuello"][2]]; rad[:, 1] = 0; rad /= np.linalg.norm(rad, axis=1, keepdims=True) + 1e-9
-        w = ancho * np.clip(s / 0.16, 0, 1) ** 0.8 * (1 - 0.25 * suave(0.6, 0.8, s));
-        if not chal: w = w * (1 - 0.55 * np.exp(-((s - muesca) / 0.030) ** 2)) * (1 + 0.28 * np.exp(-((s - muesca + 0.085) / 0.06) ** 2))
-        baja = np.array([0.0, -1.0, 0.0]); dirn = f * (1 - atras) + baja * atras + np.array([0, 0.25, 0]) * (1 - atras); F = [k - rad * 0.002, k + rad * 0.004 + y * 0.006 * atras]
-        for g in (0.33, 0.66, 1.0): x = k + dirn * (w * g)[:, None]; F.append(x)
-        F = np.array(F); Q = F[2:].reshape(-1, 3); d, i = M.kprenda.query(Q); nn = M.nprenda[i]; Q = M.pprenda[i] + (Q - M.pprenda[i]) - nn * ((Q - M.pprenda[i]) * nn).sum(1, keepdims=True) + nn * 0.0055; F[2:] = Q.reshape(3, n, 3); S.append(tira(F, lado * -1))
+        k = q[(q[:, 0] * lado > -0.002) & (q[:, 1] > y0)]; k = remuestrea(k[np.argsort(_avance(k, M))], n, False); k = suaviza_linea(k, 3); s = np.linspace(0, 1, n); d = np.gradient(k, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
+        w = ancho * np.clip(s / 0.16, 0, 1) ** 0.8 * (1 - 0.45 * suave(0.6, 0.85, s))
+        if not chal: w = w * (1 - 0.50 * np.exp(-((s - muesca) / 0.026) ** 2)) * (1 + 0.24 * np.exp(-((s - muesca + 0.085) / 0.06) ** 2))
+        fuera = k - [0, 0, c[2]]; fuera[:, 1] *= 0.0; x, F, u = k.copy(), [], None
+        for g in range(pasos + 1):
+            dist, i = M.kprenda.query(x, 6); nn = M.nprenda[i].mean(1); nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-9; base = M.pprenda[i[:, 0]]; x = x - nn * ((x - base) * nn).sum(1, keepdims=True)
+            if u is None:
+                u = np.cross(nn, d); u *= 1 if (u * fuera).sum() > 0 else -1; u = np.apply_along_axis(lambda v: np.convolve(np.pad(v, 4, "edge"), np.ones(9) / 9, "valid"), 0, u); F += [k - nn * 0.003, k + nn * 0.004]
+            else: F.append(x + nn * (0.0065 - 0.0025 * g / pasos))
+            v = u - nn * (u * nn).sum(1, keepdims=True); v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-9; u = v; x = x + v * (w / pasos)[:, None]
+        F.append(x - nn * 0.001 - v * (w / pasos)[:, None]); S.append(tira(np.array(F), -lado))
     return S
+
+
+def suaviza_linea(k, veces):
+    for _ in range(veces): k = np.vstack([k[:1], k[1:-1] * 0.5 + (k[:-2] + k[2:]) * 0.25, k[-1:]])
+    return k
 
 
 def _avance(k, M):
     """Orden a lo largo de la solapa: sube por el frente y luego va a la nuca."""
     return k[:, 1] - np.where(k[:, 2] < M.c.H["cuello"][2] + 0.02, -(M.c.H["cuello"][2] + 0.02 - k[:, 2]) * 3, 0)
+
+
+def frente(M, t, x, y):
+    """Qué tan al frente está la tela en ese punto."""
+    p = t["p"]; k = np.flatnonzero((np.hypot(p[:, 0] - x, p[:, 1] - y) < 0.02) & (p[:, 2] > M.c.torso.centro(y)[1])); return float(np.percentile(p[k, 2], 80)) if len(k) else float(M.c.torso.centro(y)[1] + 0.1)
+
+
+def corbata(M, t, y0, y1, n=22):
+    """La corbata: su nudo y la pala, recargada en la camisa."""
+    Y = np.linspace(y0 - 0.014, y1, n); s = np.linspace(0, 1, n); w = 0.013 + 0.030 * s ** 0.8; Z = np.array([frente(M, t, 0, y) for y in Y]); Z = np.convolve(np.pad(Z, 3, "edge"), np.ones(7) / 7, "valid") + 0.004; C = (-1, -0.96, -0.4, 0, 0.4, 0.96, 1); al = (-0.004, 0.0015, 0.003, 0.0035, 0.003, 0.0015, -0.004)
+    F = np.stack([np.stack([w * c, Y, Z + a], 1) for c, a in zip(C, al)], 0); z0 = frente(M, t, 0, y0) + 0.006; K = []
+    for y, a, g in ((y0 + 0.018, 0.019, 0.000), (y0 + 0.014, 0.020, 0.009), (y0, 0.0165, 0.0115), (y0 - 0.015, 0.0125, 0.009), (y0 - 0.019, 0.012, 0.000)): K.append([[a * np.sin(v), y, z0 - 0.004 + g * np.cos(v)] for v in np.linspace(-np.pi / 2, np.pi / 2, 9)])
+    return [tira(F, -1), tira(np.array(K), -1)]
 
 
 def tubo(q, r, lados=6, cerrado=True):

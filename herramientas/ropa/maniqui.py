@@ -33,6 +33,30 @@ def pies(M):
     return np.vstack([p, p * [-1, 1, 1]]), np.vstack([t, t[:, ::-1] + len(p)])
 
 
+def horma(M, tipo):
+    """Un par de zapatos (o calcetines) alrededor del pie: la parte de arriba, cortada según el tipo, y su suela hasta el piso."""
+    from cose import doblez, menos, sin_dobleces
+    c = M.c; a = 0.0025; h, pu = c.H["pie_i"], c.H["punta_i"]; x, y, z = np.arange(h[0] - 0.085, h[0] + 0.11, a), np.arange(-0.010, 0.245, a), np.arange(-0.16, 0.22, a); X = np.stack(np.meshgrid(x, y, z, indexing="ij"), -1); d = c.piel(X.reshape(-1, 3), "todo", 4).reshape(X.shape[:3]); e = np.array([pu[0] - h[0], pu[2] - h[2]]); e /= np.linalg.norm(e)
+    largo = lambda q: (q[:, 0] - h[0]) * e[0] + (q[:, 2] - h[2]) * e[1]; lado = lambda q: (q[:, 0] - h[0]) * e[1] - (q[:, 2] - h[2]) * e[0]; W = largo(X.reshape(-1, 3)).reshape(d.shape); dentro = (d < 0) & (X[..., 1] < 0.0675); w0, w1 = W[dentro].min(), W[dentro].max()      # talón y punta
+    malla = lambda F: (lambda p, t: suelda(p + [x[0], y[0], z[0]], t))(*marching_cubes(F, 0.0, spacing=(a,) * 3)[:2]); gordo = gaussian_filter(d, 3.2 if tipo != "calcetin" else 1.6)                                                    # los dedos quedan juntos, como dentro de un zapato
+    p, t = malla(np.minimum(gordo, gaussian_filter(d, 1.0) + 0.0005) - (0.0036 if tipo != "calcetin" else 0.0026)); p = alisa(p, t, 8); s = lambda q: (largo(q) - w0) / (w1 - w0); R = []
+    arriba = dict(balerina=(0.74, 0.073, 0.054), mocasin=(0.56, 0.084, 0.068), alpargata=(0.60, 0.076, 0.060), zapato=(0.44, 0.090, 0.074)).get(tipo)
+    if arriba: v, tal, med = arriba; g = lambda q: np.where(s(q) > v - 0.10, 0.02 + 0 * s(q), 0) * 0 + (med + (tal - med) * suave(0.34, 0.06, s(q)) + 0.16 * suave(v - 0.13, v + 0.05, s(q) + 0.35 * np.minimum(0, 0) )) - q[:, 1]; p, t = corta(p, t, g(p)); p, t = corta(p, t, p[:, 1] - 0.018)
+    elif tipo == "sandalia": p, t = corta(p, t, np.maximum(0.072 - abs(s(p) - 0.79), 0.066 - abs(s(p) - 0.47)) * 0.25); p, t = corta(p, t, p[:, 1] - 0.018)
+    else: p, t = corta(p, t, 0.222 - p[:, 1])
+    if tipo != "calcetin" and arriba: p, t = corta(p, t, 0.152 - p[:, 1])
+    p, t = limpia(p, t, 0.0006); p = alisa(p, t, 3); p, t = sin_dobleces(p, t); p, t = menos(p, t, 1300, 0.004); n = normales(p, t); R.append((p, t, B.TELA)); q, tt, _ = doblez(p, t, n, 0.008, 0.0024); R.append((q, tt, B.VIVO if tipo != "calcetin" else B.TELA))
+    if tipo != "calcetin":
+        pla = gaussian_filter(np.where(X[..., 1] < 0.0575, d, 9).min(1), 2.0) - (0.0055 if tipo != "sandalia" else 0.007); al = 0.023 if tipo != "sandalia" else 0.019; F = np.maximum(np.broadcast_to(pla[:, None, :], d.shape), np.maximum(-X[..., 1], X[..., 1] - al)); q, tt = malla(gaussian_filter(F, 0.7)); q = alisa(q, tt, 4); q, tt = menos(q, tt, 700, 0.006); R.append((q, tt, B.PIEL))
+    if tipo == "zapato":                                                                                  # agujetas: cuatro cruces sobre el empeine
+        kd = cKDTree(p); pu_ = lambda u, v: p[np.argmin(abs(s(p) - u) * 0.3 + abs(lado(p) - v) - 0.15 * p[:, 1])] + n[np.argmin(abs(s(p) - u) * 0.3 + abs(lado(p) - v) - 0.15 * p[:, 1])] * 0.0016
+        for u in (0.47, 0.52, 0.57): A_, C_ = pu_(u, -0.014), pu_(u, 0.014); m = pu_(u, 0.0) + [0, 0.001, 0]; R.append((*B.tubo(np.array([A_, (A_ + m) / 2 + [0, .001, 0], m, (C_ + m) / 2 + [0, .001, 0], C_]), 0.0016, 5, False), B.VIVO))
+    if tipo == "mocasin": b = (abs(s(p) - 0.60) < 0.045) & (p[:, 1] > 0.0375); q, tt = usa(p + n * 0.0016, t[b[t].all(1)]); R.append((q, tt, B.VIVO))
+    L = []
+    for q, tt, sl in R: L += [(q, tt, sl), (q * [-1, 1, 1], tt[:, ::-1], sl)]
+    return L
+
+
 def hace(s):
     from cose import cuatro, escribe, menos, sombra, SAL
     M = Malla3(s); c, h = M.c, M.c.h; p, t = M.superficie(M.D); p = alisa(p, t, 4)
@@ -74,6 +98,8 @@ def tapa(M, cu, telas, D):
     for i in (0, 3):
         p, n = cu[i], cu[i + 2]; d = kb.query(p)[0]; s = np.zeros(len(p), bool)
         for v in np.flatnonzero(d > 0.012): r = arb.ray_cast(Vector(p[v] - n[v] * 0.003), Vector(n[v]), 0.35)[3]; s[v] = r is not None and d[v] > 0.014 + 1.1 * max(0, r - 0.006)
+        fa = [c["r"] for c in telas if c.get("r", {}).get("falda")]
+        if fa: a, b_ = max(r["bajo"] for r in fa) + 0.06, max(min(r.get("arriba") or 9, M.c.h["cintura"]) for r in fa); s |= (p[:, 1] > a) & (p[:, 1] < b_ - 0.03) & (d > 0.045) & ~M.es_manga(p)      # bajo la falda la pierna no se dibuja, salvo cerca de la bastilla: al caminar no la atraviesa
         L.append(base64.b64encode(np.packbits(s, bitorder="little").tobytes()).decode())
     return L
 

@@ -34,7 +34,7 @@ function telas() {
   })().catch(err => { mosaicos = null; throw err; });
 }
 // cómo se porta cada tela: [rugosidad, cuánto metal parece, cuánto se le ve el hilo, pelusa a contraluz]
-const TACTO = { lino: [0.88, 0, 0.55, 0.18], algodon: [0.86, 0, 0.45, 0.16], punto: [0.90, 0, 0.55, 0.22], mezclilla: [0.84, 0, 0.60, 0.10], saten: [0.34, 0.12, 0.20, 0.30], lycra: [0.46, 0.0, 0.25, 0.14], lana: [0.92, 0, 0.50, 0.20], encaje: [0.74, 0, 0.9, 0.12], pique: [0.88, 0, 0.5, 0.16], terciopelo: [0.95, 0, 0.3, 0.9] };
+const TACTO = { lino: [0.88, 0, 0.55, 0.18], algodon: [0.86, 0, 0.45, 0.16], punto: [0.90, 0, 0.55, 0.22], mezclilla: [0.84, 0, 0.60, 0.10], saten: [0.50, 0.04, 0.22, 0.42], lycra: [0.60, 0, 0.30, 0.16], lana: [0.92, 0, 0.50, 0.20], encaje: [0.74, 0, 0.9, 0.12], pique: [0.88, 0, 0.5, 0.16], terciopelo: [0.95, 0, 0.3, 0.9], cuero: [0.44, 0, 0.35, 0.06] };
 const metrosDe = (lista, n) => { const i = lista.findIndex(x => x[0] === n); return i < 0 ? [0, 0.3] : [i, lista[i][1]]; };
 
 /** Los números de la tela de una prenda, listos para la gráfica. `p`: su renglón del catálogo. */
@@ -123,8 +123,8 @@ function arregla(m) {                                                           
 export function corte(sexo, k) {
   const clave = sexo + '/' + k;
   if (!cortes.has(clave)) cortes.set(clave, modelo(`./ropa/${clave}.glb`).then(g => {
-    const de = n => { let r = null; g.scene.traverse(o => { if (o.isMesh && o.name === n) r = o; }); return r; }, a = de('alta'), b = de('baja'), d = a.userData, rel = a.material.normalMap; if (rel) { rel.userData.comun = true; rel.colorSpace = THREE.NoColorSpace; rel.anisotropy = 4; }
-    return { alta: arregla(a), baja: arregla(b), relieve: rel, tapa: d.tapa?.map(bits), manga: d.manga || 0 };
+    const de = n => { let r = null; g.scene.traverse(o => { if (o.isMesh && o.name === n) r = o; }); return r; }, a = de('alta'), b = de('baja'), h = de('percha'), d = (a || h).userData, rel = (a || h).material.normalMap; if (rel) { rel.userData.comun = true; rel.colorSpace = THREE.NoColorSpace; rel.anisotropy = 4; }
+    return { alta: a && arregla(a), baja: b && arregla(b), percha: h && arregla(h), relieve: rel, tapa: d.tapa?.map(bits), manga: d.manga || 0 };
   }).catch(e => { cortes.delete(clave); throw e; }));
   return cortes.get(clave);
 }
@@ -133,6 +133,12 @@ function piel(sexo) {
     const r = {}; g.scene.traverse(o => { if (!o.isMesh) return; const q = o.geometry, c = q.attributes.color, n = c.count, z = new Float32Array(n * 3), t = new Float32Array(n * 3); for (let i = 0; i < n; i++) { z[i * 3] = 0.55; z[i * 3 + 2] = c.getW(i); t[i * 3] = c.getX(i); t[i * 3 + 1] = c.getY(i); t[i * 3 + 2] = c.getZ(i); } q.setAttribute('_zona', new THREE.BufferAttribute(z, 3)); q.setAttribute('color', new THREE.BufferAttribute(t, 3)); q.deleteAttribute('uv1'); q.userData.comun = true; r[o.name] = q; if (o.userData.brazo) r.brazo = o.userData.brazo; }); return r;
   }).catch(e => { pieles.delete(sexo); throw e; }));
   return pieles.get(sexo);
+}
+/** La blusa por dentro de la falda: de la cintura para abajo no se dibuja, y antes de llegar se pega al cuerpo. `y`: a qué altura empieza la falda. */
+function fajada(g, y) {
+  const p = g.attributes.position, n = g.attributes.normal, q = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const b = p.getY(i), manga = Math.abs(p.getX(i)) > 0.27, u = manga ? 0 : Math.min(1, Math.max(0, (y + 0.085 - b) / 0.085)), k = u * u * (3 - 2 * u) * 0.030; q[i * 3] = p.getX(i) - n.getX(i) * k; q[i * 3 + 1] = b; q[i * 3 + 2] = p.getZ(i) - n.getZ(i) * k; }
+  const r = recorta(g, v => p.getY(v) < y - 0.012 && Math.abs(p.getX(v)) < 0.27); r.setAttribute('position', new THREE.BufferAttribute(q, 3)); return r;
 }
 /** La misma malla con sólo los triángulos que se ven: los que tienen sus tres puntos tapados se van. */
 function recorta(g, tapados) {
@@ -145,11 +151,12 @@ function recorta(g, tapados) {
  * null para dejarle lo suyo y 'nada' para pies descalzos. Devuelve { mallas, quita() }; no toca lo que no cambia. Un vestido o un traje van en `arriba` y ocupan también abajo.
  */
 export async function viste(raiz, ficha, puesto, { ligera = false, capa = null, sombra = true } = {}) {
-  const c = await catalogo(), M = await telas(), s = ficha.sexo, cual = ligera ? 'baja' : 'alta', ids = [...new Set(LUGARES.map(l => puesto[l]).filter(x => x && x !== 'nada'))], van = ids.map(id => c.prendas.get(id)).filter(p => p && p.s === s), quedan = new Set(LUGARES);
+  const c = await catalogo(), M = await telas(), s = ficha.sexo, cual = ligera ? 'baja' : 'alta', ids = [...new Set(LUGARES.map(l => puesto[l]).filter(x => x && x !== 'nada'))], van = ids.map(id => c.prendas.get(id)).filter(p => p && p.s === s && !c.cortes[s][p.k].sola), quedan = new Set(LUGARES);
   for (const p of van) for (const l of c.cortes[s][p.k].ocupa) quedan.delete(l); if (puesto.pies === 'nada') quedan.delete('pies');
   const suyas = [], de = []; raiz.traverse(m => { if (m.isSkinnedMesh) suyas.push(m); }); const cu = suyas.find(m => m.material.name === 'cuerpo' && m.userData.piel), sk = (cu || suyas[0]).skeleton;
   const mallas = [], geos = [], pone = (g, mat, n) => { const m = new THREE.SkinnedMesh(g, mat); m.name = n; m.bind(sk, (cu || suyas[0]).bindMatrix); m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = true; if (capa !== null) m.layers.set(capa); mallas.push(m); return m; };
-  const cs = await Promise.all(van.map(p => corte(s, p.k))), tapas = cs.map(k => k.tapa?.[ligera ? 1 : 0]); van.forEach((p, i) => pone(cs[i][cual], materialRopa(p, M, { relieve: cs[i].relieve }), 'ropa'));
+  const cs = await Promise.all(van.map(p => corte(s, p.k))), tapas = cs.map(k => k.tapa?.[ligera ? 1 : 0]), faja = Math.min(...van.map(p => c.cortes[s][p.k].mete || 9));
+  van.forEach((p, i) => { let g = cs[i][cual]; if (faja < 9 && !c.cortes[s][p.k].mete && c.cortes[s][p.k].ocupa[0] === 'arriba') geos.push(g = fajada(g, faja)); pone(g, materialRopa(p, M, { relieve: cs[i].relieve }), 'ropa'); });
   for (const l of quedan) { const t = c.suya[s][l]; if (t) tapas.push(bits(t[ligera ? 1 : 0])); }
   if (van.length || !quedan.has('pies')) {
     const P = await piel(s), g = recorta(P[cual], v => { for (const t of tapas) if (t && t[v >> 3] >> (v & 7) & 1) return true; return false; }), mat = new THREE.MeshStandardMaterial({ name: 'cuerpo', vertexColors: true, roughness: 0.62 }); mat.color.copy(PIEL[s]); const f = ficha.piel || BLANCO; mat.color.r *= f[0]; mat.color.g *= f[1]; mat.color.b *= f[2];

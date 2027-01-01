@@ -32,6 +32,11 @@ class Malla3:
         """¿Ese punto es del brazo (y no del costado)?"""
         return abs(q[:, 0]) > 0.135 + 0.7 * np.maximum(0, s.c.h["hombro"] - q[:, 1])
 
+    def pone(s, t):
+        """La tela sobre la que se recargan cuellos, solapas y corbatas."""
+        from scipy.spatial import cKDTree
+        s.pprenda, s.nprenda = t["p"], t["n"]; s.kprenda = cKDTree(t["p"])
+
     def superficie(s, F, X0=0):
         """La superficie donde el campo vale cero, en las dos mitades."""
         F = np.concatenate([F[:0:-1], F], 0); F = gaussian_filter(F, 0.9); p, t, n, _ = marching_cubes(F, 0.0, spacing=(PASO,) * 3); p += [-s.x[-1], s.y[0], s.z[0]]; return suelda(p.astype(float), t)
@@ -117,7 +122,7 @@ def campo(M, r):
     if r.get("recta"): ra, th = c.torso.polar(X, Y, Z); H = (ra - c.torso.radio(th, np.broadcast_to(y, ra.shape), cuelga(c.torso, r.get("recta_desde", h["axila"] - 0.06), r["recta"]))).astype(np.float32); H = np.where(y > c.torso.Y[-1], 0.3, H)
     D = M.D if r.get("manga") is not None else M.U; es_tela = 1 - suave(h["axila"] - 0.10, h["axila"] + 0.02, y)
     # arriba: holgura por altura, y por el brazo la de la manga
-    e = np.interp(M.y, *zip(*sorted(r["holgura"])))[None, :, None]; sup = D + ((M.V if pegada else np.minimum(D, H)) - D) * (es_tela if not pegada or r.get("manga") is not None else 1)
+    e = np.interp(M.y, *zip(*sorted(r["holgura"])))[None, :, None]; sup = D + ((np.minimum(D, M.V) if pegada and r.get("manga") is not None else M.V if pegada else np.minimum(D, H)) - D) * (es_tela if not pegada or r.get("manga") is not None else 1)
     if r.get("manga") is not None:
         L = c.largo_brazo; a0, a1 = r["manga_h"]; em = a0 + (a1 - a0) * np.clip(M.T / max(0.05, r["manga"] * L), 0, 1); q = suave(-0.02, 0.07, M.T) * suave(0.10, 0.17, np.broadcast_to(X, M.T.shape)); e = e * (1 - q) + em * q
     F = sup - e

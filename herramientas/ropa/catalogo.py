@@ -21,9 +21,9 @@ def prendas():
     D = json.loads((RAIZ / "data/ropa.json").read_text()); L = []
     for c in D["cortes"]:
         for v in c["telas"]:
-            p = dict(id=f"{c['sexo']}_{plano(v[0])}", n=v[0], s=c["sexo"], c=c["cat"], k=c["corte"], p=v[6] if len(v) > 6 and isinstance(v[6], int) else c["mxn"], t=v[1], e=v[2], A=v[3])
+            p = dict(id=f"{c['sexo']}_{plano(v[0])}", n=v[0], s=c["sexo"], c=c["cat"], k=c["corte"], p=c["mxn"], t=v[1], e=v[2], A=v[3])
             for k, i in (("B", 4), ("C", 5)):
-                if len(v) > i and v[i]: p[k] = v[i]
+                if len(v) > i and isinstance(v[i], str): p[k] = v[i]
             p.update(c.get("todas", {})); p.update(v[-1] if isinstance(v[-1], dict) else {}); L.append(p)
     return D, L
 
@@ -42,12 +42,12 @@ def suya():
 
 def main():
     from prendas import CORTES
-    D, L = prendas(); C = {s: {c["id"]: {"ocupa": c["ocupa"]} for c in CORTES(s)} for s in "fm"}; mal = []; ids = Counter(p["id"] for p in L); mal += [f"repetida: {i}" for i, n in ids.items() if n > 1]; T = json.loads((RAIZ / "data/ropa_telas.json").read_text())
+    D, L = prendas(); C = {s: {c["id"]: {"ocupa": c["ocupa"], **({"sola": 1} if c.get("sola") else {}), **({"mete": float(c["mete"])} if c.get("mete") else {})} for c in CORTES(s)} for s in "fm"}; mal = []; ids = Counter(p["id"] for p in L); mal += [f"repetida: {i}" for i, n in ids.items() if n > 1]; T = json.loads((RAIZ / "data/ropa_telas.json").read_text())
     for p in L:
         if p["k"] not in C[p["s"]]: mal.append(f"{p['id']}: no hay corte {p['k']}")
         elif not (RAIZ / f"web/mundo/ropa/{p['s']}/{p['k']}.glb").exists(): mal.append(f"{p['id']}: falta coser {p['s']}/{p['k']}")
         if p["e"] not in T["estampados"]: mal.append(f"{p['id']}: no hay estampado {p['e']}")
-        if p["t"] not in T["tramas"]: mal.append(f"{p['id']}: no hay tela {p['t']}")
+        if p["t"] not in (*T["tramas"], "cuero"): mal.append(f"{p['id']}: no hay tela {p['t']}")
     cu = Counter((p["c"], p["s"]) for p in L); print("prendas:", len(L), dict(sorted((f"{a} {b}", n) for (a, b), n in cu.items())))
     for c in D["categorias"]:
         if sum(cu[(c, s)] for s in "fm") < 100: mal.append(f"{c}: sólo hay {sum(cu[(c, s)] for s in 'fm')} (van 100)")

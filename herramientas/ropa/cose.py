@@ -139,7 +139,7 @@ def pesos(M, p, r):
     """A qué hueso sigue cada punto. La falda reparte entre las dos piernas para no partirse al caminar."""
     W = M.c.pesos(p); H = M.c.huesos; i = {h: H.index(h) for h in ("pelvis", "muslo_i", "muslo_d", "pierna_i", "pierna_d")}
     if r.get("falda"):
-        h = M.c.h; yc = h["cadera"]; a = suave(-0.10, 0.10, p[:, 0]); baja = suave(yc + 0.02, yc - 0.30, p[:, 1]) * 0.82; q = suave(yc + 0.05, yc - 0.03, p[:, 1]); ro = 0.55 * suave(h["rodilla"] + 0.05, h["rodilla"] - 0.20, p[:, 1]); V = np.zeros_like(W); V[:, i["pelvis"]] = 1 - baja
+        h = M.c.h; yc = h["cadera"]; a = suave(-0.050, 0.050, p[:, 0]); baja = suave(yc + 0.03, yc - 0.17, p[:, 1]) * 0.97; q = suave(yc + 0.05, yc - 0.03, p[:, 1]); ro = 0.72 * suave(h["rodilla"] + 0.05, h["rodilla"] - 0.20, p[:, 1]); V = np.zeros_like(W); V[:, i["pelvis"]] = 1 - baja
         for s, m in (("i", a), ("d", 1 - a)): V[:, i["muslo_" + s]] = baja * m * (1 - ro); V[:, i["pierna_" + s]] = baja * m * ro
         W = W * (1 - q)[:, None] + V * q[:, None]
     if not r.get("manga"): W[:, M.c.es_brazo] *= (0.35 + 0.65 * suave(0.014, 0.006, abs(M.c.piel(p))))[:, None]; W /= W.sum(1, keepdims=True)      # lo que va pegado (un tirante) se mueve igual que la piel
@@ -157,31 +157,52 @@ def cose(M, D, lado=1024, tris=6500, tris_lig=1500):
         p, t, P = capa(M, r, azar); n = normales(p, t); g = n; A_ = vecinos(len(p), t)
         for _ in range(6): g = g + A_ @ g; g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
         p = derecha(p, t, g, cKDTree(p), 20); n = normales(p, t); n = np.where(((n * g).sum(1) < 0.45)[:, None], g, n); telas.append(dict(r=r, p=p, t=t, n=n, g=g, P=P))          # g: hacia dónde mira la tela sin contar arruguitas
-    M.pprenda, M.nprenda = telas[-1]["p"], telas[-1]["n"]; M.kprenda = cKDTree(M.pprenda); ad = D["adornos"](M, telas) if D.get("adornos") else []
-    area = [np.linalg.norm(np.cross(c["p"][c["t"][:, 1]] - c["p"][c["t"][:, 0]], c["p"][c["t"][:, 2]] - c["p"][c["t"][:, 0]]), axis=1).sum() for c in telas]; sal = {}; quedan = tris - min(tris * 0.45, sum(len(a[1]) for a in ad))
-    def version(total):
+    if telas: M.pone(telas[-1])
+    ad = D["adornos"](M, telas) if D.get("adornos") else []
+    esconde(telas)                                                                                                                              # después de los adornos, que se cosen a las orillas de verdad
+    area = [np.linalg.norm(np.cross(c["p"][c["t"][:, 1]] - c["p"][c["t"][:, 0]], c["p"][c["t"][:, 2]] - c["p"][c["t"][:, 0]]), axis=1).sum() for c in telas]; sal = {}; quedan = tris - min(tris * 0.45, sum(len(a[1]) for a in ad)); rec = telas[-1]["r"] if telas else {}
+    def version(total, minimo=500, error=0.004):
         pz = {}
         for i, c in enumerate(telas):
-            p, t = menos(c["p"], c["t"], max(500, total * area[i] / sum(area))); kd = cKDTree(c["p"]); p = derecha(p, t, c["g"], kd); n = c["g"][kd.query(p)[1]]; k = c["P"].piezas(p[t].mean(1)); b = c["p"][orilla(c["t"])]
+            p, t = menos(c["p"], c["t"], max(minimo, total * area[i] / sum(area)), error); kd = cKDTree(c["p"]); p = derecha(p, t, c["g"], kd); n = c["g"][kd.query(p)[1]]; k = c["P"].piezas(p[t].mean(1)); b = c["p"][orilla(c["t"])]
             b = np.vstack([b[:, 0] * (1 - s) + b[:, 1] * s for s in (0, 0.5)]) if len(b) else b
             for j in np.unique(k): q, tt, nn, orig = usa(p, t[k == j], n, np.arange(len(p))); um = np.c_[c["P"].medidas(q, np.full(len(q), j))]; pz[(i, int(j))] = dict(p=q, t=tt, n=nn, um=um, kd=kd, nf=c["n"], kb=cKDTree(b) if len(b) else None, trazos=c["r"].get("trazos", []), r=c["r"], entera=(p, t, n))
         return pz
-    alta, baja = version(quedan), version(tris_lig); A = Atlas([(c, np.minimum(z["um"].min(0), baja[c]["um"].min(0) if c in baja else 9), np.maximum(z["um"].max(0), baja[c]["um"].max(0) if c in baja else -9)) for c, z in alta.items()], lado)
-    for v in (alta, baja):
+    alta, baja, col = version(quedan), version(tris_lig), version(520, 90, 0.015); A = Atlas([(c, np.minimum(z["um"].min(0), baja[c]["um"].min(0) if c in baja else 9), np.maximum(z["um"].max(0), baja[c]["um"].max(0) if c in baja else -9)) for c, z in alta.items()], lado)
+    for v in (alta, baja, col):
         for c in [c for c in v if c not in A.en]: del v[c]
         for c, z in v.items(): z["uv"] = A.uv(c, *z["um"].T)
-    im = hornea(A, alta); solo = [(c["p"], c["t"]) for c in telas]; groso = [menos(*s, 2500) for s in solo]; cuerpo = D.get("maniqui")
-    def junta(v, con):
+    im = hornea(A, alta) if telas else None; solo = [(c["p"], c["t"]) for c in telas]; groso = [menos(*s, 2500) for s in solo]; cuerpo = D.get("maniqui")
+    def junta(v, con, dobla=True):
         L = []
         for c, z in v.items(): L.append((z["p"], z["t"], z["n"], z["uv"], z["um"], np.full(len(z["p"]), z["r"].get("slot", B.TELA)), z["r"]))
-        for i in {c[0] for c in v}:                                                                                             # el doblez de la orilla, liso
+        for i in {c[0] for c in v} if dobla else ():                                                                                             # el doblez de la orilla, liso
             z = next(z for c, z in v.items() if c[0] == i); p, t, n = z["entera"]; q, tt, o = doblez(p, t, n, z["r"].get("dobla", 0.005 if z["r"].get("pegada") else 0.010), 0.0011 if z["r"].get("pegada") else 0.0022); 
             if len(tt): k = z["r"]; P = telas[i]["P"]; um = np.c_[P.medidas(q, P.piezas(q))]; nn = n[o].copy(); nn[len(o) // 3:] *= 0.2; L.append((q, tt, normales(q, tt) * 0.5 + nn * 0.5, np.full((len(q), 2), 3.5 / A.lado), um, np.full(len(q), k.get("slot", B.TELA)), k))
         for a in ad if con else [(*(menos(a[0], a[1], max(24, len(a[1]) // 4), 0.02)), *a[2:]) for a in ad if len(a[1]) > 90]:
-            p, t, slot = a[:3]; L.append((p, t, normales(p, t), np.full((len(p), 2), 3.5 / A.lado), np.c_[p[:, 0] + p[:, 2], p[:, 1]], np.full(len(p), slot), telas[-1]["r"]))
+            p, t, slot = a[:3]; L.append((p, t, normales(p, t), np.full((len(p), 2), 3.5 / A.lado), np.c_[p[:, 0] + p[:, 2], p[:, 1]], np.full(len(p), slot), rec))
         p = np.vstack([x[0] for x in L]); n = np.vstack([x[2] for x in L]); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-9; k = np.r_[0, np.cumsum([len(x[0]) for x in L])]; t = np.vstack([x[1] + a for x, a in zip(L, k)]); W = np.vstack([pesos(M, x[0], x[6]) for x in L]); J, w = cuatro(W)
         ao = sombra(p, n, groso + ([cuerpo] if cuerpo else [])); return dict(p=p, t=t, n=n, uv=np.vstack([x[3] for x in L]), um=np.vstack([x[4] for x in L]), c=np.c_[np.clip(ao, 0, 1) * 255, np.concatenate([x[5] for x in L]) * 40, np.zeros((len(p), 2))].astype(np.uint8), J=J, w=w)
-    return dict(alta=junta(alta, True), baja=junta(baja, False), im=im, esc=A.esc, telas=telas)
+    R = dict(alta=junta(alta, True), baja=junta(baja, False), percha=junta(col, False, False), im=im, esc=A.esc, telas=telas or [dict(p=np.vstack([a[0] for a in ad]), t=np.vstack([a[1] + k for a, k in zip(ad, np.r_[0, np.cumsum([len(a[0]) for a in ad])])]))])
+    if telas: cuelga_en_gancho(M, R["percha"], D)
+    return R
+
+
+def esconde(telas, margen=0.045):
+    """Lo que queda debajo de otra prenda no se dibuja: así la camisa nunca se asoma por el chaleco. Se deja una ceja en la orilla."""
+    for i in range(len(telas) - 1):
+        a = telas[i]; tapado = np.zeros(len(a["p"]), bool)
+        for b in telas[i + 1:]:
+            kd = cKDTree(b["p"]); d, k = kd.query(a["p"], distance_upper_bound=margen * 0.9); v = np.isfinite(d); k = np.where(v, k, 0); v &= ((b["p"][k] - a["p"]) * a["g"]).sum(1) > 0.0008; o = cKDTree(b["p"][np.unique(orilla(b["t"]))]).query(a["p"])[0]; tapado |= v & (o > margen) & ((b["g"][k] * a["g"]).sum(1) > 0.3)
+        t = a["t"][~tapado[a["t"]].all(1)]; v, j = np.unique(t, return_inverse=True); a["t"] = j.reshape(-1, 3)
+        for c in ("p", "n", "g"): a[c] = a[c][v]
+
+
+def cuelga_en_gancho(M, m, D):
+    """La versión para la tienda: brazos caídos y la prenda casi plana, como cuelga de un gancho."""
+    p = m["p"].copy(); A = M.c.H["brazo_i"]; u = M.c.H["antebrazo_i"] - A; an = np.arctan2(u[0], -u[1]); k = M.es_manga(p) if any(c.get("manga") for c in D["capas"]) else np.zeros(len(p), bool); t = M.c.manga(p)[0]; g = -(an - 0.10) * suave(-0.03, 0.05, t) * k * np.sign(p[:, 0])
+    dx, dy = p[:, 0] - np.sign(p[:, 0]) * A[0], p[:, 1] - A[1]; c, s = np.cos(g), np.sin(g); p[:, 0] = np.where(k, np.sign(p[:, 0]) * A[0] + dx * c - dy * s, p[:, 0]); p[:, 1] = np.where(k, A[1] + dx * s + dy * c, p[:, 1]); zc = M.c.torso.centro(np.clip(p[:, 1], M.c.h["cadera"], M.c.h["axila"]))[1]; p[:, 2] = (p[:, 2] - zc) * 0.42
+    m["p"], m["n"] = p, normales(p, m["t"])
 
 
 def escribe(f, mallas, im=None, extra=None, calidad=86):
@@ -201,16 +222,32 @@ def escribe(f, mallas, im=None, extra=None, calidad=86):
     b.extend(b"\0" * (-len(b) % 4)); g["buffers"][0]["byteLength"] = len(b); js = json.dumps(g, separators=(",", ":"), ensure_ascii=False).encode(); js += b" " * (-len(js) % 4); f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(struct.pack("<4sIIII", b"glTF", 2, 28 + len(js) + len(b), len(js), 0x4E4F534A) + js + struct.pack("<II", len(b), 0x004E4942) + b); glb.comprime(f); return f.stat().st_size
 
 
-def main():
+def manga(M, D): return round(max([0] + [(c.get("manga") or 0) * M.c.largo_brazo for c in D["capas"]]), 3)
+
+
+def hace(a):
+    """Cose unas cuantas prendas del mismo cuerpo (cada proceso lleva las suyas)."""
+    from maniqui import abre, tapa
     from prendas import CORTES
-    pide = [a for a in sys.argv[1:] if not a.startswith("--")]; otra = "--otra_vez" in sys.argv or bool(pide)
+    s, ids = a; M, cu, mal = Malla3(s), abre(s), []
+    for D in CORTES(s):
+        if D["id"] not in ids: continue
+        t0 = time.time()
+        try: D["maniqui"] = menos(cu[0] - cu[2] * 0.006, cu[1], 6000, 0.002); R = cose(M, D, D.get("lado", 1024), D.get("tris", 6500)); kb = escribe(SAL / s / (D["id"] + ".glb"), {k: R[k] for k in (("percha",) if D.get("sola") else ("alta", "baja", "percha"))}, R["im"], {**({} if D.get("sola") else {"tapa": tapa(M, cu, R["telas"], D)}), "manga": manga(M, D)}); print(s, D["id"], kb // 1024, "KB ·", " y ".join(str(len(R[k]["t"])) for k in ("alta", "baja", "percha")), "triángulos ·", round(time.time() - t0, 1), "s", flush=True)
+        except Exception as e: import traceback; mal.append(f"{s} {D['id']}: {e}\n" + "".join(traceback.format_tb(e.__traceback__)[-2:]))
+    return mal
+
+
+def main():
+    from multiprocessing import get_context
+    from prendas import CORTES
+    pide = [a for a in sys.argv[1:] if not a.startswith("--")]; otra = "--otra_vez" in sys.argv or bool(pide); T = []
     for s in "fm":
-        L = [D for D in CORTES(s) if (not pide or D["id"] in pide) and (otra or not (SAL / s / (D["id"] + ".glb")).exists())]
-        if not L: continue
-        M = Malla3(s); from maniqui import tapa, abre
-        cu = abre(s)
-        for D in L:
-            t0 = time.time(); q = menos(cu[0] - cu[2] * 0.006, cu[1], 6000, 0.002); D["maniqui"] = q; R = cose(M, D, D.get("lado", 1024), D.get("tris", 6500)); kb = escribe(SAL / s / (D["id"] + ".glb"), {"alta": R["alta"], "baja": R["baja"]}, R["im"], {"tapa": tapa(M, cu, R["telas"], D), **D.get("ficha", {})}); print(s, D["id"], kb // 1024, "KB ·", len(R["alta"]["t"]), "y", len(R["baja"]["t"]), "triángulos ·", round(time.time() - t0, 1), "s", flush=True)
+        L = [D["id"] for D in CORTES(s) if (not pide or D["id"] in pide) and (otra or not (SAL / s / (D["id"] + ".glb")).exists())]; Malla3(s) if L else None; T += [(s, L[i::4]) for i in range(4) if L[i::4]]
+    if len(T) == 1: mal = [hace(T[0])]
+    else:
+        with get_context("spawn").Pool(3) as P: mal = P.map(hace, T, 1)
+    mal = sum(mal, []); print("\n".join("✗ " + m for m in mal) or "✓ todo cosido"); sys.exit(bool(mal))
 
 
 if __name__ == "__main__": main()

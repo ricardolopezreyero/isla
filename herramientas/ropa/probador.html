@@ -11,7 +11,7 @@ const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true
 const e = new THREE.Scene(); e.background = new THREE.Color('#c3ccd2');
 { const s = new THREE.Scene(); s.background = new THREE.Color('#dfe8ef'); const caja = (c, i, x, y, z, a) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, a, a), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); s.add(m); }; caja('#fff', 6, 6, 8, 5, 4); caja('#ffe6c4', 3, -9, 3, 2, 5); caja('#8a7a64', .8, 0, -12, 0, 14); e.environment = new THREE.PMREMGenerator(r).fromScene(s, .04).texture; }
 const sol = new THREE.DirectionalLight('#fff1dc', 2.6); sol.position.set(2.5, 4, 3.5); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -4, right: 4, top: 3, bottom: -1 }); sol.shadow.normalBias = .015; e.add(sol);
-const piso = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#b9bdbf', roughness: 1 })); piso.rotation.x = -Math.PI / 2; piso.position.y = -.018; piso.receiveShadow = true; e.add(piso);
+const piso = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#b9bdbf', roughness: 1 })); piso.rotation.x = -Math.PI / 2;  piso.receiveShadow = true; e.add(piso);
 const cam = new THREE.PerspectiveCamera(20, W / H, .1, 60); let gente = [];
 // quienes: [{ id, puesto, giro, ligera, paso, x }]
 window.viste = async (quienes, { alto = 1, lejos = 9, cx = 0 } = {}) => {
