@@ -16,6 +16,9 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "isla", "database_id": "33c4e9bc-e84e-4cea-ac80-8979bb9b4e20", "migrations_dir": "migraciones" }
   ],
+  // El buzón de la casa: por ahí llegan a soporte@ las sugerencias de Ajustes, y el resumen de cada mes (src/comentarios.js). El reloj pasa cada hora
+  "services": [{ "binding": "CORREO", "service": "correo-capitaltorreon" }],
+  "triggers": { "crons": ["12 * * * *"] },
   // Los visitantes en vivo y su chat privado (src/plaza.js). Con SQLite caben en lo gratis: 100 mil peticiones al día y 5 GB
   "durable_objects": { "bindings": [{ "name": "PLAZA", "class_name": "Plaza" }, { "name": "BAUL", "class_name": "Baul" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Plaza", "Baul"] }],

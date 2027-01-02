@@ -49,6 +49,7 @@ corre "La lista de precios está al día y todo tiene su foto" node herramientas
 corre "Contratar: el servidor y el libro" node herramientas/pruebas/cuentas.mjs
 corre "Lo que se contrata llega a la mesa, y cada lugar tiene su precio" node herramientas/pruebas/servir.cjs
 corre "Contratar en pantalla, y la facturación" node herramientas/pruebas/contrata.mjs
+corre "Sugerencias y comentarios: la hoja, los correos y el resumen del mes" node herramientas/pruebas/comentarios.mjs
 corre "Emojis, reacciones, buscar y teclear" node herramientas/pruebas/comodo.mjs
 corre "Los GIF" node herramientas/pruebas/gif.mjs
 corre "La galería: filtros, abrir, pasar y automático" node herramientas/pruebas/galeria.cjs

@@ -208,6 +208,8 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 | La foto de un platillo o una bebida · de una villa, un ala o un yate | `herramientas/fotos_precios.cjs` · `herramientas/fotos_lugares.cjs` | `node herramientas/fotos_precios.cjs carta c_ramen` · `… lugares villa_12` |
 | La hoja de Contratar, la ficha y el recibo | `interfaz/contrata.js` | `contrata.mjs` |
 | La facturación y la tarjeta, en Ajustes | `interfaz/facturacion.js` | `contrata.mjs` |
+| Las preguntas de Sugerencias y comentarios, o lo que contesta al mandarlas | `nucleo/preguntas.js` (agregar una pregunta también pide su columna: migración nueva) | `comentarios.mjs` |
+| A dónde llegan, cuántos correos por hora y por día, el resumen del día 1 | `src/comentarios.js` (sale por el buzón de la casa, enlace `CORREO` en `wrangler.jsonc`) | `comentarios.mjs` |
 | Quién puede contratar qué, cuántos lugares a la vez, cuántas compras al día | `TOPE` en `src/cuentas.js` | `cuentas.mjs` |
 | El tablero de Ricardo | sección «Cuentas de la isla» de `web/proyecciones/` (lee el `libro`) | `cuentas.mjs` |
 

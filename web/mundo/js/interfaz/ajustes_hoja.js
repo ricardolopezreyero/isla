@@ -1,6 +1,6 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// La hoja de Ajustes: tus avatares, lo que has contratado y tu tarjeta (facturacion.js), la plática (tu nombre, oír los audios, tu código), tu privacidad y los controles de juegos.
-//   montaAjustes(mundo) → mundo.ajustes = { abre('controles' | 'avatares' | 'facturacion' | 'tarjeta' | 'platica' | 'privacidad' | 'codigo'), cierra(), alterna(), abierta }      La abre interfaz/ui.js, tecla O.
+// La hoja de Ajustes: tus avatares, lo que has contratado y tu tarjeta (facturacion.js), la plática (tu nombre, oír los audios, tu código), tu privacidad, los controles de juegos y las sugerencias (sugerencias.js).
+//   montaAjustes(mundo) → mundo.ajustes = { abre('controles' | 'avatares' | 'facturacion' | 'tarjeta' | 'platica' | 'privacidad' | 'sugerencias' | 'codigo'), cierra(), alterna(), abierta }      La abre interfaz/ui.js, tecla O.
 // Aquí sólo se pregunta y se muestra: lo que se elige vive en nucleo/gustos.js, los botones en nucleo/control.js y la plática en social/platica.js.
 import { gustos } from '../nucleo/gustos.js';
 import { respuesta, responde } from '../nucleo/llegada.js';
@@ -10,6 +10,7 @@ import { GENERADOR } from '../nucleo/red.js';
 import { cuanto, vacia } from '../nucleo/alacena.js';
 import { escribiendo } from '../social/caja.js';
 import { creaFacturacion } from './facturacion.js';
+import { creaSugerencias } from './sugerencias.js';
 
 const _RLR = 'Ricardo López Reyero';
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt !== undefined) e.textContent = txt; return e; };
@@ -18,7 +19,7 @@ const FALLO = { 'nombre-ocupado': 'Ese nombre ya lo tiene alguien. Prueba con ot
 
 export function montaAjustes(mundo) {
   const h = el('section', 'mapa ajustes oculto'), hoja = el('div', 'hoja'), cierra = el('button', 'cierra', '×'), caja = el('div', 'aj'); cierra.type = 'button'; cierra.setAttribute('aria-label', 'Cerrar Ajustes'); h.setAttribute('aria-label', 'Ajustes'); hoja.append(cierra, el('h2', '', 'Ajustes'), caja); h.append(hoja);
-  const cuentas = creaFacturacion(mundo, () => api.refresca()); let clase = null, verCodigo = false, seVa = false, armario = null, donde = caja;
+  const cuentas = creaFacturacion(mundo, () => api.refresca()), sugiere = creaSugerencias(() => { pinta(); caja.querySelector('[data-id=sugerencias]')?.scrollIntoView({ block: 'start' }); }); let clase = null, verCodigo = false, seVa = false, armario = null, donde = caja;
   const bot = (txt, f, c = '') => { const b = el('button', c, txt); b.type = 'button'; b.onclick = f; return b; }, seccion = (id, titulo) => { const s = el('section', 'aj-parte'); s.dataset.id = id; s.append(el('h3', '', titulo)); donde.append(s); return s; };
   const nota = (s, txt) => { const p = el('p', 'aj-nota', txt); s.append(p); return p; };
   /** Un renglón que se prende y se apaga. */
@@ -87,8 +88,8 @@ export function montaAjustes(mundo) {
   }
   const lee = k => { try { return localStorage.getItem(k); } catch { return null; } };
   /** Arriba de todo, para llegar de un toque a cada parte: en el celular la hoja es larga. */
-  function indice() { const n = el('nav', 'aj-indice'); for (const [id, t] of [['avatares', 'Avatares'], ['facturacion', 'Facturación'], ['tarjeta', 'Tarjeta'], ['platica', 'Plática'], ['privacidad', 'Privacidad'], ['controles', 'Controles']]) n.append(bot(t, () => caja.querySelector(`[data-id=${id}]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }))); return n; }
-  function pinta() { const y = hoja.scrollTop; caja.textContent = ''; donde = el('div'); caja.append(indice(), donde); avatares(); platica(); privacidad(); donde = el('div'); caja.append(donde); cuentas.pinta(seccion('facturacion', 'Facturación')); cuentas.tarjeta(seccion('tarjeta', 'Tarjeta')); controles(); hoja.scrollTop = y; if (mundo.control) mundo.control.alCambiar = () => { if (api.abierta && !clase && !h.contains(document.activeElement?.closest?.('form'))) pinta(); }; }
+  function indice() { const n = el('nav', 'aj-indice'); for (const [id, t] of [['avatares', 'Avatares'], ['sugerencias', 'Sugerencias'], ['facturacion', 'Facturación'], ['tarjeta', 'Tarjeta'], ['platica', 'Plática'], ['privacidad', 'Privacidad'], ['controles', 'Controles']]) n.append(bot(t, () => caja.querySelector(`[data-id=${id}]`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }))); return n; }
+  function pinta() { const y = hoja.scrollTop; caja.textContent = ''; donde = el('div'); caja.append(indice(), donde); avatares(); platica(); privacidad(); donde = el('div'); caja.append(donde); sugiere.pinta(seccion('sugerencias', 'Sugerencias y comentarios')); cuentas.pinta(seccion('facturacion', 'Facturación')); cuentas.tarjeta(seccion('tarjeta', 'Tarjeta')); controles(); hoja.scrollTop = y; if (mundo.control) mundo.control.alCambiar = () => { if (api.abierta && !clase && !h.contains(document.activeElement?.closest?.('form'))) pinta(); }; }
 
   h.addEventListener('keydown', e => { if (escribiendo(e) && e.key !== 'Escape') e.stopPropagation(); });
   const api = mundo.ajustes = {

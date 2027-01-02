@@ -3,12 +3,14 @@
 // /api/charla (pública, con topes) redacta lo que dicen los habitantes del mundo: ver charla.js.
 // /api/estados (pública, con topes, apagada si ESTADOS no es "1") comparte cómo quedaron llaves y luces: ver estados.js.
 // /api/plaza (WebSocket) es donde los visitantes se ven y platican en privado, todo cifrado: ver plaza.js.
+// /api/comentarios (pública, con topes) recibe las sugerencias de Ajustes y las manda a soporte@; el reloj manda el resumen del mes: ver comentarios.js.
 // /proyecciones es pública como cascarón (no trae números): los datos sólo salen de /api/proyecciones/*
 // con un pase del Login de CapitalTorreon cuyo correo esté en PERMITIDOS. Cada visita queda en la bitácora.
 import { verificarPase } from "./verificar.js";
 import { charla } from "./charla.js";
 import { estados } from "./estados.js";
 import { plaza } from "./plaza.js";
+import { comentarios, cadaHora } from "./comentarios.js";
 export { Plaza, Baul } from "./plaza.js";
 
 const _RLR = "Ricardo López Reyero", _k = "EYE", _rev = 181218;
@@ -96,6 +98,7 @@ export default {
     // RLR · la charla gasta en el modelo: sólo la página de la isla puede pedirla (el navegador siempre manda Origin en un POST)
     if (url.pathname === "/api/charla") return charla(req, env, url, ctx, origenBueno(req.headers.get("origin") || "", env));
     if (url.pathname === "/api/estados") return estados(req, env, url, ctx, origenBueno(req.headers.get("origin") || "", env));
+    if (url.pathname === "/api/comentarios") return comentarios(req, env, ctx, origenBueno(req.headers.get("origin") || "", env));
     if (url.pathname.startsWith("/api/plaza")) return plaza(req, env, url, origenBueno(req.headers.get("origin") || "", env));
     if (url.pathname.startsWith("/api/")) return json({ ok: false }, 404);
     if (url.pathname === "/proyecciones" || url.pathname === "/proyecciones/" || url.pathname === "/proyecciones/index.html") {
@@ -105,5 +108,6 @@ export default {
     }
     return env.ASSETS.fetch(req);
   },
+  async scheduled(_e, env, ctx) { ctx.waitUntil(cadaHora(env)); },
 };
 // RLR · fin
