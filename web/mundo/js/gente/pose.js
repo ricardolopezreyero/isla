@@ -123,6 +123,20 @@ export function giraHueso(hueso, eje, angulo) {
   hueso.updateWorldMatrix(true, false); hueso.getWorldQuaternion(_qw); _qw.premultiply(_q.setFromAxisAngle(eje, angulo));
   hueso.parent.getWorldQuaternion(_qp).invert(); hueso.quaternion.copy(_qp.multiply(_qw));
 }
+const _inv = new THREE.Matrix4(), _w = new THREE.Vector3(), _w2 = new THREE.Vector3(), _ej = new THREE.Vector3();
+/**
+ * Abre los brazos lo justo para que las manos queden por fuera de la ropa que trae: con falda amplia, más; con pantalón, casi nada.
+ * `anchos`: lo que midió medida.js. Va después del clip y antes de sentarse o gesticular; quien la usa devuelve la pose limpia en el siguiente cuadro.
+ */
+export function separaBrazos(obj, h, anchos) {
+  if (!anchos || !h.mano_i || !h.mano_d) return; obj.updateWorldMatrix(true, false); _inv.copy(obj.matrixWorld).invert(); _ej.set(0, 0, 1).transformDirection(obj.matrixWorld);
+  for (const [l, s] of LADOS) {
+    const mano = h['mano_' + l]; mano.updateWorldMatrix(true, false); _w.setFromMatrixPosition(mano.matrixWorld).applyMatrix4(_inv); if (_w.y > 1.02) continue;
+    _w2.setFromMatrixPosition(h['antebrazo_' + l].matrixWorld).applyMatrix4(_inv); _w2.sub(_w).multiplyScalar(-0.5).add(_w); let falta = 0;      // _w: la muñeca · _w2: la punta de los dedos
+    for (let n = 0; n < 2; n++) { const p = n ? _w2 : _w, f = Math.min(8, Math.max(0, (p.y - 0.66) / 0.04)), k = Math.min(7, f | 0), a = anchos[k] + (anchos[k + 1] - anchos[k]) * (f - k), z = Math.min(1, Math.abs(p.z) / 0.34); if (a) falta = Math.max(falta, a * Math.sqrt(1 - z * z) + 0.032 - Math.abs(p.x)); }
+    if (falta > 0) giraHueso(h['brazo_' + l], _ej, -s * Math.min(0.42, falta / 0.58));
+  }
+}
 /** Pone un hueso con esta orientación del mundo (con `peso`). */
 export function orienta(hueso, q, peso = 1) {
   hueso.updateWorldMatrix(true, false); hueso.getWorldQuaternion(_qs); _qs.slerp(q, peso);

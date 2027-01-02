@@ -12,7 +12,9 @@ Mundo 3D caminable en el navegador (three.js, WebGL, sin compilar), publicado en
 5. **Lo repetido se dibuja una vez** (`nucleo/lotes.js` o `InstancedMesh`). Una sola luz con sombra: el sol.
 6. **Se mide, no se estima.** Antes y después, con `herramientas/pruebas/`. Un celular emulado no es un celular: decirlo.
 7. **No se borra lo viejo:** se archiva en `archivo/`.
-8. Si lo bonito y lo rápido chocan, se le dice a Ricardo con una propuesta; no se decide en silencio.
+8. **Aquí no hay tallas.** Toda la ropa se acopla sola y perfecta al cuerpo de quien la trae —más busto, más alto, más chaparro—: nunca chica, nunca grande, y una prenda nunca atraviesa a otra. Lo hace `gente/medida.js` y lo vigila `pruebas/ajuste.cjs`.
+9. **Cuando se diseña o se viste a un avatar, mira a los ojos** de quien lo está viendo: nunca de lado (`cara.fija`).
+10. Si lo bonito y lo rápido chocan, se le dice a Ricardo con una propuesta; no se decide en silencio.
 
 ## Estilo
 - Español en nombres, comentarios y textos. Cada archivo empieza con `RLR · Isla La Encantada — Ricardo López Reyero` y dice para qué sirve y cómo se corre. En Python además `_RLR = "Ricardo López Reyero"`.

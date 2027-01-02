@@ -212,7 +212,7 @@ export class Multitud {
     const puesto = o.puesto || '', turno = v.turno = (v.turno || 0) + 1; if ((v.puesto || '') === puesto) return; const raiz = { traverse: f => v.mallas.slice().forEach(f), add: m => { v.mallas.push(m); if (o.completo === v) o.obj.add(m); } };
     try {
       const r = puesto ? await vistePrendas(raiz, this.fichas.get(o.archivo), leeRopa(puesto), { ligera: v.cual === LIGERA, sombra: v.mallas[0].castShadow }) : null; if (r?.mallas.length) { const g = new THREE.Group(); g.add(...r.mallas); await this.mundo.estrena(g); }
-      if (v.turno !== turno) return r?.quita(); if (v.ropa) { const de = new Set(v.ropa.mallas); v.ropa.quita(); v.mallas = v.mallas.filter(m => !de.has(m)); } v.ropa = r; v.puesto = puesto; r?.pon();
+      if (v.turno !== turno) return r?.quita(); if (v.ropa) { const de = new Set(v.ropa.mallas); v.ropa.quita(); v.mallas = v.mallas.filter(m => !de.has(m)); } v.ropa = r; v.puesto = puesto; r?.pon(); v.anchos = null;
     } catch (err) { console.error('[gente] su ropa', err); }
   }
   _guarda(o) {
