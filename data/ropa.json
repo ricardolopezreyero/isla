@@ -132,7 +132,7 @@
     ["Alpargata Salvia", "lino", "liso", "#a3b199", {"V": "#a3b199", "L": "#d8c6a4"}],
     ["Alpargata Vichy Rojo", "algodon", "vichy", "#f6f3ea", "#b3202c", {"V": "#b3202c", "L": "#d8c6a4"}],
     ["Alpargata Florecita", "algodon", "florecita", "#eee6d6", "#b8674a", {"V": "#b8674a", "L": "#d8c6a4"}]]},
-  {"sexo": "m", "cat": "casual", "corte": "playera", "mxn": 19, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "playera", "cuello": 0.55, "mxn": 19, "telas": [
     ["Playera Arena", "punto", "liso", "#d9c7a5"],
     ["Playera Blanca Clásica", "punto", "liso", "#f5f3ed"],
     ["Playera Azul Profundo", "punto", "liso", "#1f3b57"],
@@ -143,7 +143,7 @@
     ["Playera Terracota", "punto", "liso", "#b8674a"],
     ["Playera Azul Cielo", "punto", "liso", "#9fbdd4"],
     ["Playera Raya Verde", "punto", "marinera", "#f6f3ea", "#22402f"]]},
-  {"sexo": "m", "cat": "casual", "corte": "polo", "mxn": 29, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "polo", "cuello": 1, "mxn": 29, "telas": [
     ["Polo Marino", "pique", "liso", "#1d3550"],
     ["Polo Blanco", "pique", "liso", "#f5f3ec"],
     ["Polo Menta", "pique", "liso", "#a8c9b4"],
@@ -154,7 +154,7 @@
     ["Polo Vino", "pique", "liso", "#571c27", {"V": "#eee6d6"}],
     ["Polo Arena", "pique", "liso", "#d8c6a4", {"V": "#4b2c19"}],
     ["Polo Verde Bosque", "pique", "liso", "#22402f", {"V": "#eee6d6"}]]},
-  {"sexo": "m", "cat": "casual", "corte": "camisa_lino", "mxn": 39, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "camisa_lino", "cuello": 1, "mxn": 39, "telas": [
     ["Camisa Cielo", "lino", "raya_fina", "#f2f1ec", "#7fa3c4"],
     ["Camisa Lino Nieve", "lino", "liso", "#f7f5ee"],
     ["Camisa Lino Salvia", "lino", "liso", "#a3b199"],
@@ -165,7 +165,7 @@
     ["Camisa Lino Rosa de Él", "lino", "liso", "#e2b6ae"],
     ["Camisa Lino Marina", "lino", "liso", "#1b2a42"],
     ["Camisa Raya Verde", "lino", "raya_fina", "#f6f3ea", "#22402f"]]},
-  {"sexo": "m", "cat": "casual", "corte": "camisa_corta", "mxn": 35, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "camisa_corta", "cuello": 1, "mxn": 35, "telas": [
     ["Camisa Hibisco Noche", "algodon", "hibisco", "#1f3a4c", "#d9775a", "#7fae93"],
     ["Camisa Palmar", "algodon", "palma", "#f2ead7", "#2d6a58", "#85a98d"],
     ["Camisa Monstera", "algodon", "monstera", "#e9e3cf", "#3d7355", "#9dbb8b"],
@@ -178,7 +178,7 @@
     ["Camisa Geométrica", "algodon", "geometrico", "#e9e0cd", "#1d4a58", "#c99a3a"],
     ["Camisa Hibisco Coral", "algodon", "hibisco", "#e7d8bd", "#e08066", "#22402f"],
     ["Camisa Palmar Negra", "algodon", "palma", "#17171a", "#6f7f5d", "#d8c6a4"]]},
-  {"sexo": "m", "cat": "casual", "corte": "sueter", "mxn": 45, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "sueter", "cuello": 0.55, "mxn": 45, "telas": [
     ["Suéter Marfil", "punto", "liso", "#ece2cd"],
     ["Suéter Azul Marino", "punto", "liso", "#1e2f45"],
     ["Suéter Raya Ancha", "punto", "raya_ancha", "#e9dfca", "#35556f"],
@@ -471,7 +471,7 @@
     ["Franja Grafito", "lycra", "liso", "#3b3f46", {"V": "#9fc0cf"}],
     ["Franja Coral", "lycra", "liso", "#d9694f", {"V": "#f4ead6"}],
     ["Franja Laguna", "lycra", "liso", "#1f6f7a", {"V": "#e9c98a"}]]},
-  {"sexo": "m", "cat": "bano", "corte": "camisa_playa", "mxn": 59, "telas": [
+  {"sexo": "m", "cat": "bano", "corte": "camisa_playa", "solapa": 1, "mxn": 59, "telas": [
     ["Camisa de Playa Crema", "lino", "liso", "#f1e8d3", {"V": "#2f6d8a"}],
     ["Camisa de Playa Negra", "lino", "liso", "#1b1b1e", {"V": "#d8c08a"}],
     ["Camisa de Playa Cielo", "lino", "liso", "#a5c6db", {"V": "#f5f0e4"}],
@@ -539,7 +539,7 @@
     ["Palazzo Cobalto", "saten", "liso", "#274a7d", {"V": "#274a7d", "M": "#bd974f"}],
     ["Palazzo Champaña", "saten", "liso", "#d9c3a0", {"V": "#d9c3a0", "M": "#bd974f"}],
     ["Palazzo Fucsia", "saten", "liso", "#b52866", {"V": "#b52866", "M": "#bd974f"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "sastre", "mxn": 159, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "sastre", "solapa": 1, "mxn": 159, "telas": [
     ["Sastre Blanco", "lana", "liso", "#f2eee4", {"F": "#e8dcc8", "M": "#c0a062"}],
     ["Sastre Negro", "lana", "liso", "#17181b", {"F": "#f0ebe2", "M": "#25262a"}],
     ["Sastre Rosa Viejo", "lana", "liso", "#c89a90", {"F": "#f3ebe0", "M": "#b98a5a"}],
@@ -559,7 +559,7 @@
     ["Balerina Azul Hielo", "saten", "liso", "#9fbdd4", {"V": "#f6f3ea", "L": "#9a9ea1"}],
     ["Balerina Terciopelo Botella", "terciopelo", "liso", "#123a2c", {"V": "#123a2c", "L": "#35221a"}],
     ["Balerina Roja", "saten", "liso", "#b3202c", {"V": "#b3202c", "L": "#35221a"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "traje", "mxn": 249, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "traje", "cuello": 1, "solapa": 1, "mxn": 249, "telas": [
     ["Traje Azul Marino", "lana", "liso", "#18263c", {"V": "#7a1f2b", "F": "#f4f2ec", "M": "#1a2030", "L": "#2a1a10"}],
     ["Traje Carbón", "lana", "liso", "#33363a", {"V": "#2b4a6b", "F": "#f4f2ec", "M": "#1c1d1f"}],
     ["Traje Negro", "lana", "liso", "#141518", {"V": "#1d1e22", "F": "#f6f4ef", "M": "#141518"}],
@@ -578,7 +578,7 @@
     ["Traje Salvia", "lino", "liso", "#93a28a", {"V": "#35221a", "F": "#f6f3ea", "M": "#4b2c19"}],
     ["Traje Rosa Palo", "lino", "liso", "#d5b0a5", {"V": "#1b2a42", "F": "#f6f3ea", "M": "#4b2c19"}],
     ["Traje Petróleo", "lana", "liso", "#1d4a58", {"V": "#bd974f", "F": "#f6f3ea", "M": "#121a30"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "smoking", "mxn": 299, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "smoking", "cuello": 1, "solapa": 1, "mxn": 299, "telas": [
     ["Smoking Negro", "lana", "liso", "#111215", {"V": "#1c1d22", "F": "#f7f5f0", "M": "#111215"}],
     ["Smoking Medianoche", "lana", "liso", "#121a30", {"V": "#0e0f14", "F": "#f7f5f0", "M": "#0e0f14"}],
     ["Smoking Marfil", "lana", "liso", "#efe9da", {"V": "#16171b", "F": "#f9f7f2", "M": "#16171b"}],
@@ -589,7 +589,7 @@
     ["Smoking Terciopelo Negro", "terciopelo", "liso", "#17171a", {"V": "#0c0c0e", "F": "#f6f3ea", "M": "#17171a"}],
     ["Smoking Champaña", "saten", "liso", "#d9c3a0", {"V": "#17171a", "F": "#f6f3ea", "M": "#17171a"}],
     ["Smoking Brocado Marfil", "saten", "brocado", "#eee6d6", "#bd974f", {"V": "#17171a", "F": "#f6f3ea", "M": "#bd974f"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "guayabera", "mxn": 59, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "guayabera", "cuello": 1, "mxn": 59, "telas": [
     ["Guayabera Blanca", "lino", "liso", "#f7f5ee"],
     ["Guayabera Hueso", "lino", "liso", "#e9dfc8"],
     ["Guayabera Azul Cielo", "lino", "liso", "#a9c4d6"],
@@ -601,7 +601,7 @@
     ["Guayabera Coral", "lino", "liso", "#e08066"],
     ["Guayabera Verde Bosque", "lino", "liso", "#22402f"],
     ["Guayabera Terracota", "lino", "liso", "#b8674a"]]},
-  {"sexo": "m", "cat": "elegante", "corte": "saco_lino", "mxn": 179, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "saco_lino", "cuello": 1, "solapa": 1, "mxn": 179, "telas": [
     ["Saco Lino Marino", "lino", "liso", "#223650", {"F": "#f6f4ee", "M": "#6a4a2c"}],
     ["Saco Lino Arena", "lino", "liso", "#cbb48b", {"F": "#f6f4ee", "M": "#6a4a2c"}],
     ["Saco Lino Blanco", "lino", "liso", "#f2eee4", {"F": "#9fbccd", "M": "#a5845c"}],
@@ -613,7 +613,7 @@
     ["Saco Cuadro Celeste", "lino", "cuadros", "#dfe6ea", "#8fb0c6", "#dfe6ea", {"F": "#f6f3ea", "M": "#4b2c19"}],
     ["Saco Lino Oliva", "lino", "liso", "#5c6242", {"F": "#f6f3ea", "M": "#4b2c19"}],
     ["Saco Lino Rosa", "lino", "liso", "#e2b6ae", {"F": "#f6f3ea", "M": "#4b2c19"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "chaleco", "mxn": 149, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "chaleco", "cuello": 1, "mxn": 149, "telas": [
     ["Chaleco Gris Gales", "lana", "gales", "#8f8e8a", "#414243", {"V": "#6f2530", "F": "#f5f3ee", "M": "#2d2d2e"}],
     ["Chaleco Marino", "lana", "liso", "#1b2a42", {"V": "#b4683f", "F": "#f5f3ee", "M": "#131b2a"}],
     ["Chaleco Espiga Arena", "lana", "espiga", "#b79f7a", "#8d7553", {"V": "#2b4f4a", "F": "#f5f1e6", "M": "#4a3320"}],
@@ -622,7 +622,7 @@
     ["Chaleco Vino", "lana", "liso", "#571c27", {"V": "#bd974f", "F": "#f6f3ea", "M": "#35221a"}],
     ["Chaleco Azul Humo", "lana", "liso", "#5f7890", {"V": "#1b2a42", "F": "#f6f3ea", "M": "#1b2a42"}],
     ["Chaleco Brocado Plata", "saten", "brocado", "#35383c", "#b9bcc2", {"V": "#b9bcc2", "F": "#f6f3ea", "M": "#b9bcc2"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "conjunto_vestir", "mxn": 99, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "conjunto_vestir", "cuello": 1, "mxn": 99, "telas": [
     ["Vestir Blanco y Marino", "algodon", "liso", "#1f2d44", {"V": "#f6f4ef", "M": "#e9e4d8"}],
     ["Vestir Azul y Gris", "algodon", "liso", "#5d6266", {"V": "#9db9cf", "M": "#e9e4d8"}],
     ["Vestir Negro", "algodon", "liso", "#17181b", {"V": "#1f2024", "M": "#2c2d31"}],
@@ -1123,7 +1123,7 @@
     ["Sudadera Coral", "algodon", "liso", "#e08066"],
     ["Sudadera Verde Agua", "algodon", "liso", "#b7d3c2"],
     ["Sudadera Marina", "algodon", "liso", "#1b2a42"]]},
-  {"sexo": "f", "cat": "casual", "corte": "blazer", "mxn": 119, "telas": [
+  {"sexo": "f", "cat": "casual", "corte": "blazer", "solapa": 1, "mxn": 119, "telas": [
     ["Blazer Arena", "lino", "liso", "#d8c6a4", {"V": "#d8c6a4", "F": "#f6f3ea", "M": "#4b2c19"}],
     ["Blazer Blanco", "lino", "liso", "#f6f3ea", {"V": "#f6f3ea", "F": "#f6f3ea", "M": "#bd974f"}],
     ["Blazer Marino Botón Oro", "lana", "liso", "#1b2a42", {"V": "#1b2a42", "F": "#f6f3ea", "M": "#bd974f"}],
@@ -1156,34 +1156,34 @@
     ["Vestido Corto Rosas", "algodon", "rosas", "#eee6d6", "#8c1727", "#22402f", {"V": "#8c1727"}],
     ["Vestido Corto Azulejo", "algodon", "azulejo", "#f6f3ea", "#274a7d", "#e9c65c", {"V": "#274a7d"}],
     ["Vestido Corto Negro", "lino", "liso", "#17171a", {"V": "#17171a"}]]},
-  {"sexo": "m", "cat": "casual", "corte": "chaqueta", "mxn": 79, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "chaqueta", "cuello": 1, "mxn": 79, "telas": [
     ["Chaqueta Mezclilla Índigo", "mezclilla", "deslave", "#2b3f63", "#6f8bb0", {"M": "#b88a56"}],
     ["Chaqueta Mezclilla Carbón", "mezclilla", "deslave", "#2b2c30", "#55575c", {"M": "#b9bcc2"}],
     ["Chaqueta Ante Tabaco", "terciopelo", "liso", "#7b5236", {"M": "#4b2c19"}],
     ["Chaqueta Arena de Él", "algodon", "liso", "#d8c6a4", {"M": "#4b2c19"}],
     ["Chaqueta Oliva de Él", "algodon", "liso", "#5c6242", {"M": "#4b2c19"}],
     ["Chaqueta Marina", "algodon", "liso", "#1b2a42", {"M": "#b9bcc2"}]]},
-  {"sexo": "m", "cat": "casual", "corte": "cardigan", "mxn": 59, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "cardigan", "cuello": 0.55, "mxn": 59, "telas": [
     ["Cárdigan Gris", "punto", "jaspe", "#85888b", "#6f7275", {"V": "#35383c", "F": "#f6f3ea", "M": "#35383c"}],
     ["Cárdigan Azul Marino", "punto", "liso", "#1b2a42", {"V": "#1b2a42", "F": "#f6f3ea", "M": "#4b2c19"}],
     ["Cárdigan Camel de Él", "punto", "liso", "#b88a56", {"V": "#a5794a", "F": "#f6f3ea", "M": "#4b2c19"}],
     ["Cárdigan Verde Bosque", "punto", "liso", "#22402f", {"V": "#22402f", "F": "#eee6d6", "M": "#4b2c19"}],
     ["Cárdigan Crudo", "punto", "liso", "#e9e0cd", {"V": "#e9e0cd", "F": "#f6f3ea", "M": "#4b2c19"}]]},
-  {"sexo": "m", "cat": "casual", "corte": "sudadera", "mxn": 45, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "sudadera", "cuello": 0.55, "mxn": 45, "telas": [
     ["Sudadera Gris Clásica", "algodon", "jaspe", "#a2a5a8", "#8d9093"],
     ["Sudadera Azul Noche", "algodon", "liso", "#121a30"],
     ["Sudadera Negra", "algodon", "liso", "#17171a"],
     ["Sudadera Cruda", "algodon", "liso", "#e9e0cd"],
     ["Sudadera Verde Seco", "algodon", "liso", "#5c6242"],
     ["Sudadera Ladrillo", "algodon", "liso", "#9c4a34"]]},
-  {"sexo": "m", "cat": "casual", "corte": "blazer", "mxn": 129, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "blazer", "cuello": 1, "solapa": 1, "mxn": 129, "telas": [
     ["Blazer Marino de Él", "lino", "liso", "#1b2a42", {"V": "#1b2a42", "F": "#f6f3ea", "M": "#bd974f"}],
     ["Blazer Arena de Él", "lino", "liso", "#d8c6a4", {"V": "#d8c6a4", "F": "#f6f3ea", "M": "#4b2c19"}],
     ["Blazer Gris Espiga", "lana", "espiga", "#8c8f92", "#6c6f72", {"V": "#9a9ea1", "F": "#f6f3ea", "M": "#35383c"}],
     ["Blazer Ladrillo", "lino", "liso", "#9c4a34", {"V": "#9c4a34", "F": "#eee6d6", "M": "#35221a"}],
     ["Blazer Cuadro Azul", "lana", "cuadros", "#2d4566", "#5d7897", "#1b2a42", {"V": "#1b2a42", "F": "#f6f3ea", "M": "#35221a"}],
     ["Blazer Salvia de Él", "lino", "liso", "#8d9c84", {"V": "#a3b199", "F": "#f6f3ea", "M": "#4b2c19"}]]},
-  {"sexo": "m", "cat": "casual", "corte": "sobrecamisa", "mxn": 65, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "sobrecamisa", "cuello": 1, "mxn": 65, "telas": [
     ["Sobrecamisa Arena", "algodon", "liso", "#d8c6a4", {"M": "#4b2c19"}],
     ["Sobrecamisa Marina", "algodon", "liso", "#1b2a42", {"M": "#17171a"}],
     ["Sobrecamisa Oliva", "algodon", "liso", "#5c6242", {"M": "#4b2c19"}],
@@ -1191,7 +1191,7 @@
     ["Sobrecamisa Cuadros Bosque", "lana", "cuadros", "#2c4a3a", "#15201b", "#c9b28a", {"M": "#17171a"}],
     ["Sobrecamisa Mezclilla", "mezclilla", "deslave", "#48648c", "#8fa9c6", {"M": "#b88a56"}],
     ["Sobrecamisa Ante Camel", "terciopelo", "liso", "#b88a56", {"M": "#4b2c19"}]]},
-  {"sexo": "m", "cat": "casual", "corte": "henley", "mxn": 35, "telas": [
+  {"sexo": "m", "cat": "casual", "corte": "henley", "cuello": 0.55, "mxn": 35, "telas": [
     ["Henley Blanco", "punto", "liso", "#f6f3ea", {"M": "#b88a56"}],
     ["Henley Gris", "punto", "jaspe", "#9fa3a6", "#898d91", {"M": "#35383c"}],
     ["Henley Marino", "punto", "liso", "#1b2a42", {"M": "#1b2a42"}],
@@ -1205,7 +1205,7 @@
     ["Pantalón Lino Salvia", "lino", "liso", "#8d9c84", {"V": "#e9e0cd"}],
     ["Pantalón Lino Negro", "lino", "liso", "#17171a", {"V": "#17171a"}],
     ["Pantalón Lino Raya", "lino", "raya_fina", "#f6f3ea", "#6f93ae", {"V": "#f6f3ea"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "traje_cruzado", "mxn": 279, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "traje_cruzado", "cuello": 1, "solapa": 1, "mxn": 279, "telas": [
     ["Cruzado Azul Marino", "lana", "liso", "#1b2a42", {"V": "#7a1f2b", "F": "#f6f3ea", "M": "#121a30"}],
     ["Cruzado Negro", "lana", "liso", "#17171a", {"V": "#b9bcc2", "F": "#f6f3ea", "M": "#17171a"}],
     ["Cruzado Gris Carbón", "lana", "liso", "#35383c", {"V": "#1d4a58", "F": "#f6f3ea", "M": "#17171a"}],
@@ -1216,13 +1216,13 @@
     ["Cruzado Chocolate", "lana", "liso", "#3d281e", {"V": "#b8674a", "F": "#eee6d6", "M": "#35221a"}],
     ["Cruzado Gales Gris", "lana", "gales", "#9a9892", "#45464a", {"V": "#1b2a42", "F": "#f6f3ea", "M": "#35383c"}],
     ["Cruzado Azul Humo", "lana", "liso", "#5f7890", {"V": "#1b2a42", "F": "#f6f3ea", "M": "#1b2a42"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "smoking_cruzado", "mxn": 329, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "smoking_cruzado", "cuello": 1, "solapa": 1, "mxn": 329, "telas": [
     ["Smoking Cruzado Negro", "lana", "liso", "#17171a", {"V": "#0c0c0e", "F": "#f6f3ea", "M": "#17171a"}],
     ["Smoking Cruzado Marfil", "lana", "liso", "#efe9da", {"V": "#17171a", "F": "#f6f3ea", "M": "#17171a"}],
     ["Smoking Cruzado Terciopelo Noche", "terciopelo", "liso", "#121a30", {"V": "#0c0c0e", "F": "#f6f3ea", "M": "#17171a"}],
     ["Smoking Cruzado Terciopelo Ciruela", "terciopelo", "liso", "#4a2340", {"V": "#0c0c0e", "F": "#f6f3ea", "M": "#17171a"}],
     ["Smoking Cruzado Brocado Oro", "saten", "brocado", "#1c1a18", "#bd974f", {"V": "#0c0c0e", "F": "#f6f3ea", "M": "#bd974f"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "traje_tres", "mxn": 349, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "traje_tres", "cuello": 1, "solapa": 1, "mxn": 349, "telas": [
     ["Tres Piezas Marino", "lana", "liso", "#1b2a42", {"V": "#bd974f", "F": "#f6f3ea", "M": "#121a30"}],
     ["Tres Piezas Gris Gales", "lana", "gales", "#8d8c87", "#3c3d3e", {"V": "#571c27", "F": "#f6f3ea", "M": "#35383c"}],
     ["Tres Piezas Negro", "lana", "liso", "#17171a", {"V": "#8c1727", "F": "#f6f3ea", "M": "#17171a"}],
@@ -1233,7 +1233,7 @@
     ["Tres Piezas Verde Bosque", "lana", "liso", "#22402f", {"V": "#bd974f", "F": "#eee6d6", "M": "#35221a"}],
     ["Tres Piezas Gris Perla", "lana", "liso", "#a9adb0", {"V": "#b3a6cb", "F": "#f6f3ea", "M": "#9a9ea1"}],
     ["Tres Piezas Diplomático", "lana", "diplomatica", "#35383c", "#c9ced6", {"V": "#571c27", "F": "#f6f3ea", "M": "#17171a"}]]},
-  {"sexo": "m", "cat": "elegante", "corte": "saco_mao", "mxn": 229, "telas": [
+  {"sexo": "m", "cat": "elegante", "corte": "saco_mao", "cuello": 1, "mxn": 229, "telas": [
     ["Cuello Alto Negro", "lana", "liso", "#17171a", {"F": "#f6f3ea", "M": "#17171a"}],
     ["Cuello Alto Marfil", "lino", "liso", "#eee6d6", {"F": "#bd974f", "M": "#bd974f"}],
     ["Cuello Alto Noche", "terciopelo", "liso", "#121a30", {"F": "#b9bcc2", "M": "#b9bcc2"}],
@@ -1241,7 +1241,7 @@
     ["Cuello Alto Gris", "lana", "liso", "#9a9ea1", {"F": "#f6f3ea", "M": "#35383c"}],
     ["Cuello Alto Vino", "terciopelo", "liso", "#571c27", {"F": "#bd974f", "M": "#bd974f"}],
     ["Cuello Alto Blanco", "lino", "liso", "#f6f3ea", {"F": "#9fbdd4", "M": "#b9bcc2"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "smoking_dama", "mxn": 189, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "smoking_dama", "solapa": 1, "mxn": 189, "telas": [
     ["Esmoquin Blanco de Ella", "lana", "liso", "#f6f3ea", {"V": "#efe9da", "F": "#f6f3ea", "M": "#bd974f"}],
     ["Esmoquin Negro de Ella", "lana", "liso", "#17171a", {"V": "#0c0c0e", "F": "#17171a", "M": "#17171a"}],
     ["Esmoquin Rubí", "lana", "liso", "#8c1727", {"V": "#5f0f1b", "F": "#8c1727", "M": "#17171a"}],

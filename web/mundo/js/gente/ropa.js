@@ -9,6 +9,7 @@
 // No hay tallas: cada prenda se acomoda a la figura de quien se la pone (medida.js), y entre dos prendas la de adentro siempre va por dentro.
 import * as THREE from 'three';
 import { modelo, respira, tabla } from '../nucleo/carga.js';
+import { alCuello as cierraCuello, entrepierna, porDentro, solapa } from './costura.js';
 import { esFalda, FALDA_CUERPO, FALDA_PARS, pareja, piernas, sinForro } from './falda.js';
 import { cuerpoBase } from './generador.js';
 import { aLaMedida, altoEn, campo, orilla, talle } from './medida.js';
@@ -83,6 +84,7 @@ const MAPA_F = /* glsl */`
   #else
     gRel = vec3( 0.5, 0.5, 0.4 );
   #endif
+  gRel = mix( gRel, vec3( 0.502, 0.502, 0.344 + 0.6 * step( 0.5, gRel.z ) ), vDato.b );      // vDato.b: aquí va liso (la cara de adentro del muslo, costura.js)
   float vivo = step( 0.5, gRel.z ), q = clamp( ( gRel.z - 0.6 * vivo ) / 0.4, 0.0, 1.0 ), costura = min( 1.0, q / 0.82 ), hilo = smoothstep( 0.90, 0.97, q );      // abajo de .82, sombra de la costura; arriba, el hilo de la puntada
   vec3 est = texture( uEst, vec3( vMetro.x * uTela.y, - vMetro.y * uTela.y, uTela.x ) ).rgb;
   gHilo = 1.0 - smoothstep( 1.4, 4.5, length( vViewPosition ) ); gTrama = texture( uHilo, vec3( vMetro.x * uTela.w, - vMetro.y * uTela.w, uTela.z ) );
@@ -193,15 +195,18 @@ export async function viste(raiz, ficha, puesto, { ligera = false, capa = null, 
   const cs = await Promise.all(van.map(p => corte(s, p.k))), tapas = cs.map(k => k.tapa?.[ligera ? 1 : 0]), K = van.map(p => c.cortes[s][p.k]), fuera = Math.min(...K.map(k => k.fuera || 9)), faja = fuera < 9 ? 9 : Math.min(...K.map(k => k.mete || 9));      // una sudadera o un saco no se fajan, ni con falda alta
   // A la medida de quien se la pone. Primero el orden de las capas: lo que se faja va por dentro del pantalón; si no, el pantalón se recoge debajo de la orilla de lo de arriba
   const base = await cuerpoBase(s, ligera), cam = await campo(suyas, base), iA = K.findIndex(k => k.ocupa[0] === 'arriba'), iB = K.findIndex(k => k.ocupa[0] === 'abajo'), dos = iA >= 0 && K[iA].ocupa.includes('abajo'), pegada = base.find(m => m.material.name === 'camisa').geometry;
-  const P = van.length || puesto.pies === 'nada' ? await piel(s) : null, entero = P && aLaMedida(P[cual], cam), falda = entero && K.some(k => k.ocupa.includes('abajo')) ? piernas(entero, sk, (cu || suyas[0]).bindMatrix) : null; if (entero && entero !== P[cual]) geos.push(entero);
+  const P = van.length || puesto.pies === 'nada' ? await piel(s) : null; if (P) entrepierna(P[cual], sk); const entero = P && aLaMedida(P[cual], cam), falda = entero && K.some(k => k.ocupa.includes('abajo')) ? piernas(entero, sk, (cu || suyas[0]).bindMatrix) : null; if (entero && entero !== P[cual]) geos.push(entero);
   const borde = dos || faja < 9 ? 0 : iA >= 0 ? (fuera < 9 ? fuera : orilla(cs[iA][cual])) : iB >= 0 ? orilla(pegada) : 0;
+  let cuello = null;                                                                        // lo que tapa un cuello cerrado (costura.js)
   for (let i = 0; i < van.length; i++) {
-    const p = van[i], k = K[i], o = cs[i][cual], esF = falda && esFalda(cs[i].alta, sk); if (esF) { pareja(o, sk); if (k.vuelo) sinForro(o); } let g = o; if (i === iB && borde) geos.push(g = recogida(g, borde - 0.01)); else if (i === iA && faja < 9 && !k.mete) geos.push(g = fajada(g, faja));
-    const t = i === iA && !k.suelto ? talle(o, base, dos ? 0.98 : 0) : null, h = aLaMedida(g, cam, t); if (h !== g) geos.push(h); const q = pone(h, materialRopa(p, M, { relieve: cs[i].relieve, falda: esF ? k.vuelo ? { ...falda, uVuelo: { value: k.vuelo } } : falda : null }), 'ropa'); if (esF && sombra) q.customDepthMaterial = sombraFalda(falda); await respira();
+    const p = van[i], k = K[i], o = cs[i][cual], esF = falda && esFalda(cs[i].alta, sk); if (esF) { pareja(o, sk); if (k.vuelo) sinForro(o); } else if (k.ocupa.includes('abajo')) entrepierna(o, sk); if (k.ocupa.includes('arriba')) { porDentro(o, sk, k.solapa); if (k.solapa && !k.cuello) solapa(o, sk); } let g = o; if (i === iB && borde) geos.push(g = recogida(g, borde - 0.01)); else if (i === iA && faja < 9 && !k.mete) geos.push(g = fajada(g, faja));
+    const t = i === iA && !k.suelto ? talle(o, base, dos ? 0.98 : 0) : null, h0 = aLaMedida(g, cam, t), h = k.cuello ? cierraCuello(h0, suyas, entero, sk, k.cuello) : h0, _s = k.solapa && k.cuello && h !== h0 && solapa(h, sk); for (const x of new Set([h0, h])) if (x !== g) geos.push(x); const q = pone(h, materialRopa(p, M, { relieve: cs[i].relieve, falda: esF ? k.vuelo ? { ...falda, uVuelo: { value: k.vuelo } } : falda : null }), 'ropa'); cuello ||= h.userData.bajoCuello; if (esF && sombra) q.customDepthMaterial = sombraFalda(falda); await respira();
   }
   for (const l of quedan) { const t = c.suya[s][l]; if (t) tapas.push(bits(t[ligera ? 1 : 0])); }
   if (van.length || !quedan.has('pies')) {
-    const y = entero.attributes.position, iF = ligera || !falda ? -1 : K.findIndex((k, i) => k.ocupa.includes('abajo') && cs[i][cual].userData.pareja), hasta = iF < 0 ? -1 : bajo(cs[iF][cual]) + 0.14, ab = iF < 0 ? null : K[iF].abre, sube = ab ? falda.uRodilla.value + ab[2] + 0.07 : 0, g = recorta(entero, v => { if (y.getY(v) < hasta && (y.getY(v) < hasta - 0.14 || Math.abs(y.getX(v)) > 0.07) || ab && y.getY(v) < sube && Math.abs(y.getX(v) - ab[0]) < ab[1] + 0.05 && (y.getY(v) < falda.uRodilla.value - 0.13 || y.getZ(v) > falda.uOvalo.value[Math.min(23, Math.round(y.getY(v) / 0.04))].y)) return false; for (const t of tapas) if (t && t[v >> 3] >> (v & 7) & 1) return true; return false; }), mat = new THREE.MeshStandardMaterial({ name: 'cuerpo', vertexColors: true, roughness: 0.62 }); mat.color.copy(PIEL[s]); const f = ficha.piel || BLANCO; mat.color.r *= f[0]; mat.color.g *= f[1]; mat.color.b *= f[2];
+    const y = entero.attributes.position, iF = ligera || !falda ? -1 : K.findIndex((k, i) => k.ocupa.includes('abajo') && cs[i][cual].userData.pareja), hasta = iF < 0 ? -1 : bajo(cs[iF][cual]) + 0.14, ab = iF < 0 ? null : K[iF].abre, sube = ab ? falda.uRodilla.value + ab[2] + 0.07 : 0, iC = falda ? K.findIndex((k, i) => k.ocupa.includes('abajo') && !cs[i][cual].userData.pareja) : -1, orilla = iC < 0 ? 9 : bajo(cs[iC][cual]),
+      g = recorta(entero, v => { if (cuello?.(y.getX(v), y.getY(v), y.getZ(v))) return true; if (orilla > 0.5 && orilla < 0.7 && y.getY(v) > orilla - 0.005 && y.getY(v) < 0.8 && Math.abs(y.getX(v)) < 0.055) return true;      // short largo: la cara de adentro del muslo, tapada hasta la orilla
+       if (y.getY(v) < hasta && (y.getY(v) < hasta - 0.14 || Math.abs(y.getX(v)) > 0.07) || ab && y.getY(v) < sube && Math.abs(y.getX(v) - ab[0]) < ab[1] + 0.05 && (y.getY(v) < falda.uRodilla.value - 0.13 || y.getZ(v) > falda.uOvalo.value[Math.min(23, Math.round(y.getY(v) / 0.04))].y)) return false; for (const t of tapas) if (t && t[v >> 3] >> (v & 7) & 1) return true; return false; }), mat = new THREE.MeshStandardMaterial({ name: 'cuerpo', vertexColors: true, roughness: 0.62 }); mat.color.copy(PIEL[s]); const f = ficha.piel || BLANCO; mat.color.r *= f[0]; mat.color.g *= f[1]; mat.color.b *= f[2];
     geos.push(g); alCuello(g, raiz, mat.color); const m = pone(g, mat, 'piel_ropa'), caja = new THREE.Group(); caja.add(m); preparaModelo({ scene: caja }, ficha, { sombras: sombra }); caja.remove(m);
   }
   /** Lo suyo que se queda puesto también entra en orden: su blusa se faja en la falda nueva, su pantalón se recoge debajo de la playera nueva. `todo`: el cuerpo ligero, con su ropa en una pieza. */
@@ -213,7 +218,7 @@ export async function viste(raiz, ficha, puesto, { ligera = false, capa = null, 
   return {
     mallas, quedan,
     /** Ya preparadas las mallas (mundo.estrena), se enseñan y se guarda lo que traía. */
-    pon() { for (const m of suyas) { const l = m.userData.lugar; if (l === 'todo' && quedan.size < 3) cambia(m, porCapas(deLoSuyo(m.geometry, quedan), true)); else if (l && l !== 'todo' && !quedan.has(l)) { m.visible = false; de.push(m); } else if (m.material.name === 'camisa' || m.material.name === 'pantalon') cambia(m, porCapas(m.geometry, false, l)); } for (const m of mallas) raiz.add(m); if (cu && (manga || !quedan.has('pies'))) cambia(cu, sinManga(cu.geometry, sk, manga, !quedan.has('pies'))); },
+    pon() { for (const m of suyas) { const l = m.userData.lugar; if (l === 'todo' && quedan.size < 3) cambia(m, porCapas(deLoSuyo(m.geometry, quedan), true)); else if (l && l !== 'todo' && !quedan.has(l)) { m.visible = false; de.push(m); } else if (m.material.name === 'camisa' || m.material.name === 'pantalon') cambia(m, porCapas(m.geometry, false, l)); else if (cuello && m.material.name === 'cabeza') { const q = m.geometry.attributes.position; cambia(m, recorta(m.geometry, v => cuello(q.getX(v), q.getY(v), q.getZ(v)))); } } for (const m of mallas) raiz.add(m); if (cu && (manga || !quedan.has('pies'))) cambia(cu, sinManga(cu.geometry, sk, manga, !quedan.has('pies'))); },
     quita() { for (const m of mallas) { m.removeFromParent(); m.material.dispose(); m.customDepthMaterial?.dispose(); } for (const g of geos) g.dispose(); for (const m of de) { m.visible = true; if (m.userData.entera) { m.geometry = m.userData.entera; delete m.userData.entera; } } },
   };
 }
