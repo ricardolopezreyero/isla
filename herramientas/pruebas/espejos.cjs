@@ -52,21 +52,22 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
     dice(!malos.length, `${hechos} espejos distintos: ${hechos - malos.length} reflejan y uno se ve en ellos`); for (const r of malos) console.log('     ' + JSON.stringify(r));
   }
 
-  if (pide('gente')) for (const [cual, tope] of [['lobby', 20], ['yate*', 5], ['horizonte', 10]]) for (const n of [1, 2, 3, 4, 5, 10, 20].filter(k => k <= tope)) {
+  if (pide('gente')) for (const [cual, tope] of [['tienda_moda', 20], ['yate_insignia*', 10], ['muelle_llegada*', 5], ['horizonte', 5]]) for (const n of [1, 2, 3, 4, 5, 10, 20].filter(k => k <= tope)) {
     await p.evaluate(async ({ cual, n }) => {
       const E = PR.E.espejos, q = id => mundo.D.piezas.find(x => x.id === id)?.tipo || id, e = PR.e = E.filter(x => cual.endsWith('*') ? x.nuevo && q(x.de) === cual.slice(0, -1) : q(x.de) === cual).sort((a, b) => b.ancho * b.alto - a.ancho * a.alto)[0], G = mundo.capas.gente;
       for (const o of PR.van || []) G.despide(o); const arch = [...G.multitud.fichas.keys()].filter(k => !G.multitud.fichas.get(k).uniforme); PR.van = []; for (let i = 0; i < n; i++) { const o = G.visita(arch[(i * 7) % arch.length]); if (o) PR.van.push(o); }
-      const fondo = PR.libre(e), d = PR.d = Math.min(1.5, fondo); PR.frente(e, d); // cada quien en su propia rendija del espejo (nadie atrás de uno ni de otro: a ése lo taparía, como en la vida) y en tres filas
-      const T = n + (n % 2 ? 2 : 1), sitios = [...Array(T).keys()].map(k => ((k + 0.5) / T - 0.5) * 0.9 * e.ancho).filter(u => Math.abs(u) > 1e-6).sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, n); if (n < 3) for (let k = 0; k < n; k++) sitios[k] = (k ? -1 : 1) * Math.min(0.3, e.ancho * 0.33);
+      const fondo = PR.libre(e), d = PR.d = Math.min(n > 5 ? 2.4 : 1.5, fondo), W = Math.min(e.ancho, 1.5 * d); PR.frente(e, d);
+      // cada quien en su propia rendija del espejo (nadie atrás de uno ni de otro: a ése lo taparía, como en la vida) y en tres filas
+      const T = n + (n % 2 ? 2 : 1), sitios = [...Array(T).keys()].map(k => ((k + 0.5) / T - 0.5) * 0.9 * W).filter(u => Math.abs(u) > 1e-6).sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, n); if (n < 3) for (let k = 0; k < n; k++) sitios[k] = (k ? -1 : 1) * Math.min(0.3, W * 0.33);
       PR.van.forEach((o, i) => { const m = d + 0.8 + (i >> 1) % 3 * 0.7, lado = sitios[i] * (d + m) / d; const x = e.pos.x + e.frente.x * m + e.frente.z * lado, z = e.pos.z + e.frente.z * m - e.frente.x * lado; o.pos.set(x, mundo.jugador.pos.y, z); o.giro = Math.atan2(-e.frente.x, -e.frente.z); o.anda = false; o.vel = 0; });
     }, { cual, n });
     for (let k = 0; k < 30; k++) { await p.evaluate(async () => { PR.pasos(5); await new Promise(r => setTimeout(r, 80)); }); if (await p.evaluate(() => PR.van.every(o => o.completo))) break; }
     const r = await p.evaluate(() => {
       const e = PR.e, M = mundo.capas.gente.multitud; PR.pasos(3); const sal = [];
       for (const o of PR.van) {
-        mundo.paso(0); const A = PR.lee(), y = o.pos.y, hueso = o.huesos?.cabeza, v = new mundo.THREE.Vector3(); (hueso || o.obj).updateWorldMatrix(true, false); v.setFromMatrixPosition((hueso || o.obj).matrixWorld); if (!hueso) v.y += 1.6;
+        PR.pasos(4, 0); const A = PR.lee(), y = o.pos.y, hueso = o.huesos?.cabeza, v = new mundo.THREE.Vector3(); (hueso || o.obj).updateWorldMatrix(true, false); v.setFromMatrixPosition((hueso || o.obj).matrixWorld); if (!hueso) v.y += 1.6;
         const cad = new mundo.THREE.Vector3().copy(o.pos); cad.y = v.y - 0.12; const toca = PR.reflejo(e, v, A), L = PR.luna(e, A);
-        o.pos.y = -9000; const m = o.obj.position.y; o.obj.position.y = -9000; o.obj.updateMatrixWorld(true); M.ve(o, false); const ve = o.visible; o.visible = false; mundo.paso(0); const B = PR.lee(); o.pos.y = y; o.obj.position.y = m; o.visible = ve; if (ve) M.ve(o, true); PR.pasos(2, 0.05);
+        o.pos.y = -9000; const m = o.obj.position.y; o.obj.position.y = -9000; o.obj.updateMatrixWorld(true); M.ve(o, false); const ve = o.visible; o.visible = false; PR.pasos(4, 0); const B = PR.lee(); o.pos.y = y; o.obj.position.y = m; o.visible = ve; if (ve) M.ve(o, true); PR.pasos(2, 0.05);
         const k = PR.cambia(A, B, L, 30), caja = [toca[0] - 22, toca[1] - 30, toca[0] + 22, toca[1] + 26].map(Math.round), c = PR.cambia(A, B, [Math.max(L[0], caja[0]), Math.max(L[1], caja[1]), Math.min(L[2], caja[2]), Math.min(L[3], caja[3])], 30);
         sal.push({ n: k.n, cara: c.n, completo: !!o.completo, cual: o.completo?.cual, dentro: toca[0] > L[0] && toca[0] < L[2] && toca[1] > L[1] && toca[1] < L[3] });
       }
@@ -80,9 +81,9 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
   if (pide('costo')) {
     const r = await p.evaluate(async () => {
       const gl = mundo.renderer.getContext(), px = new Uint8Array(4), mide = n => { PR.pasos(6, 1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const t = performance.now(); let peor = 0; for (let i = 0; i < n; i++) { const a = performance.now(); mundo.paso(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); peor = Math.max(peor, performance.now() - a); } return [+((performance.now() - t) / n).toFixed(1), +peor.toFixed(0)]; };
-      const sal = []; for (const t of ['lobby', 'restaurante', 'yate', 'tienda_moda', 'villa']) { const e = PR.E.espejos.filter(x => mundo.D.piezas.find(q => q.id === x.de)?.tipo === t).sort((a, b) => b.ancho * b.alto - a.ancho * a.alto)[0]; if (!e) continue; PR.frente(e, Math.min(2, PR.libre(e))); for (let k = 0; k < 12; k++) { PR.pasos(3); await new Promise(r => setTimeout(r, 60)); } const con = mide(40), c = PR.E.cuenta, f = PR.E.dibuja; PR.E.dibuja = () => {}; for (const x of PR.E.cristales) x.visible = false; const sin = mide(40); PR.E.dibuja = f; sal.push({ t, con, sin, c }); } return sal;
+      const sal = []; for (const t of ['lobby', 'restaurante', 'yate', 'tienda_moda', 'villa']) { const e = PR.E.espejos.filter(x => mundo.D.piezas.find(q => q.id === x.de)?.tipo === t).sort((a, b) => b.ancho * b.alto - a.ancho * a.alto)[0]; if (!e) continue; PR.frente(e, Math.min(2, PR.libre(e))); for (let k = 0; k < 12; k++) { PR.pasos(3); await new Promise(r => setTimeout(r, 60)); } const v = PR.E.vigia, a = n => { v.nivel = n; v.lento = 1 / 45; v.holgado = v.prisa = 0; return mide(40); }, con = a(v.minimo), turno = a(3), c = { ...PR.E.cuenta }, f = PR.E.dibuja; PR.E.dibuja = () => {}; for (const x of PR.E.cristales) x.visible = false; const sin = mide(40); PR.E.dibuja = f; sal.push({ t, con, turno, sin, c }); } return sal;
     });
-    for (const q of r) console.log(`     ${q.t}: ${q.con[0]} ms por cuadro con espejos (${q.c.vivos} a la vez, ritmo ${q.c.ritmo}), ${q.sin[0]} sin ellos · peor cuadro ${q.con[1]} ms`);
+    for (const q of r) console.log(`     ${q.t}: ${q.con[0]} ms por cuadro con espejos (${q.c.vivos} a la vez), ${q.turno[0]} turnándose, ${q.sin[0]} sin ellos · peor cuadro ${q.con[1]} ms`);
   }
 
   for (const sitio1 of sitio) {
