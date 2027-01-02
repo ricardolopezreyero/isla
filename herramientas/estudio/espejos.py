@@ -72,7 +72,8 @@ class Lugar:
 
 def de_aqui():
     """Los espejos de data/mundo.json, con sus medidas: [(modelo, e)]."""
-    return [(m, e) for e in json.loads((RAIZ / "data/mundo.json").read_text("utf-8")).get("espejos", []) for m in ([e["en"]] if isinstance(e["en"], str) else e["en"]) if not m.startswith("casa")]
+    tipo = {p["id"]: p["tipo"] for p in json.loads((RAIZ / "web/mundo/datos/plano.json").read_text("utf-8"))["piezas"]}
+    return [(m if m not in tipo else tipo[m], e) for e in json.loads((RAIZ / "data/mundo.json").read_text("utf-8")).get("espejos", []) for m in ([e["en"]] if isinstance(e["en"], str) else e["en"]) if not m.startswith("casa")]
 
 
 if __name__ == "__main__":

@@ -9,7 +9,7 @@
 // `ritmo` cuida al equipo: si los cuadros se alargan, el espejo principal sigue en cada cuadro y los demás se turnan; lo último que baja es la nitidez.
 import * as THREE from 'three';
 
-const CASILLA = 24, OTRA_VEZ = 0.35, RAYOS = 5;                    // segundos que vale lo que dijo un rayo · espejos que se preguntan por cuadro
+const CASILLA = 24, OTRA_VEZ = 0.35, RAYOS = 5, MUEBLE = 0.62;      // segundos que vale lo que dijo un rayo · espejos que se preguntan por cuadro · lo más que sale el mueble de un espejo
 const ASOMA = [[0, 0], [-0.4, 0], [0.4, 0], [0, 0.42], [0, -0.42]];      // de la luna: en medio, a los lados, arriba y abajo
 const RITMOS = [{ cada: 1, escala: 1 }, { cada: 2, escala: 1 }, { cada: 3, escala: 0.85 }, { cada: 4, escala: 0.7 }];
 const _pv = new THREE.Matrix4(), _ojo = new THREE.Vector3(), _b = new THREE.Vector3(), mayor = (a, b) => b.nota - a.nota;
@@ -44,7 +44,8 @@ export class Vigia {
       _b.set(e.pos.x + e.frente.z * l + e.frente.x * 0.08, e.pos.y + q[1] * e.alto, e.pos.z - e.frente.x * l + e.frente.z * 0.08);
       if (!this.col || !this.col.tapado(_ojo, _b, 0.05, true)) { e.claro = k; return true; }
     }
-    return false;
+    // el mueble que lo carga (un tocador, un lavabo) se toca como un solo bulto y se comería la luna: se pregunta otra vez desde el canto de ese mueble
+    _b.copy(e.pos).addScaledVector(e.frente, MUEBLE); return (_ojo.x - _b.x) * e.frente.x + (_ojo.z - _b.z) * e.frente.z > 0.05 && !this.col.tapado(_ojo, _b, 0.05, true);
   }
 
   /** Los espejos que toca encender ahora: primero los que se ven, del que más llena al que menos; luego los de la espalda. A lo más `cupo`. */

@@ -18,7 +18,7 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
       pasos(n, dt = 0.05) { for (let i = 0; i < n; i++) mundo.paso(dt); },
       /** Se para frente al espejo, a `d` metros y corrido `lado`, viéndolo de frente. */
       frente(e, d, lado = 0) { const j = mundo.jugador, x = e.pos.x + e.frente.x * d + e.frente.z * lado, z = e.pos.z + e.frente.z * d - e.frente.x * lado, y = j._suelo(x, z, e.pos.y - e.alto / 2 + 0.6); j.libre = false; j.nadando = false; j.pos.set(x, y, z); j.vel?.set(0, 0); j.velY = 0; j.enSuelo = true; j.rumbo = Math.atan2(-e.frente.x, e.frente.z); j.incl = 0; j._camara(true); const ojo = mundo.camara.position.y; if (e.pos.y + e.alto / 2 < ojo - 0.1) { j.incl = Math.atan2(e.pos.y - ojo, d); j._camara(true); } },
-      libre(e) { const o = V.copy(e.pos).addScaledVector(e.frente, 0.1).clone(), b = new T.Vector3(); o.y = e.alto < 1 ? o.y : Math.max(o.y - 0.3, e.pos.y - e.alto / 2 + 0.2); for (let d = 3.2; d > 0.7; d -= 0.2) { b.copy(o).addScaledVector(e.frente, d + 0.35); if (!mundo.colisiones.tapado(o, b, 0.02)) return d; } return 0.7; },
+      libre(e) { const sienta = e.alto < 1, o = V.copy(e.pos).addScaledVector(e.frente, sienta ? 0.62 : 0.1).clone(), b = new T.Vector3(); o.y = e.alto < 1 ? o.y : Math.max(o.y - 0.3, e.pos.y - e.alto / 2 + 0.2); const menos = sienta ? 1.4 : 0.7; for (let d = 3.2; d > menos; d -= 0.2) { b.copy(e.pos).addScaledVector(e.frente, d + 0.35).setY(o.y); if (!mundo.colisiones.tapado(o, b, 0.02)) return d; } return menos; },
       /** La luna en la pantalla, en pixeles: [x0, y0, x1, y1] (y hacia arriba). */
       luna(e, { w, h }) { const r = [1e9, 1e9, -1e9, -1e9]; for (const i of [-1, 1]) for (const k of [-1, 1]) { V.copy(e.pos); V.x += e.frente.z * e.ancho / 2 * i; V.z -= e.frente.x * e.ancho / 2 * i; V.y += e.alto / 2 * k; V.project(mundo.camara); const x = (V.x + 1) / 2 * w, y = (V.y + 1) / 2 * h; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } return [Math.max(0, r[0] | 0), Math.max(0, r[1] | 0), Math.min(w, r[2] | 0), Math.min(h, r[3] | 0)]; },
       /** Qué cambió entre dos imágenes dentro de un rectángulo: cuántos pixeles y su caja. */
@@ -31,18 +31,21 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
   const quieto = () => p.evaluate(async () => { PR.pasos(4); await new Promise(r => setTimeout(r, 60)); });
 
   if (pide('todos') || foto) {
-    const n = await p.evaluate(solo => { const visto = new Set(), idx = new Map(); PR.lista = []; for (const e of PR.E.espejos) { const q = mundo.D.piezas.find(x => x.id === e.de), k = (q ? q.tipo + (q.variante || 0) : e.de.replace(/\d/, '')) + (e.nuevo ? '*' : ''), c = idx.get(k + e.de) || 0; idx.set(k + e.de, c + 1); if (c > 5 && !e.nuevo) continue; const u = k + c; if (visto.has(u) || solo && !u.includes(solo)) continue; visto.add(u); PR.lista.push([u, e]); } return PR.lista.length; }, solo);
+    const n = await p.evaluate(solo => { const visto = new Set(), idx = new Map(); PR.lista = []; for (const e of PR.E.espejos) { const q = mundo.D.piezas.find(x => x.id === e.de), k = (q ? q.tipo + (q.variante || 0) : e.de) + (e.nuevo ? '*' : ''), c = idx.get(k + e.de) || 0; idx.set(k + e.de, c + 1); if (c > 5 && q?.tipo === 'ala') continue; const u = k + c; if (visto.has(u) || solo && !u.includes(solo)) continue; visto.add(u); PR.lista.push([u, e]); } return PR.lista.length; }, solo);
     const malos = []; let sinYo = 0, hechos = 0;
     for (let i = 0; i < n; i++) {
       await p.evaluate(i => { const e = PR.lista[i][1]; PR.d = Math.min(PR.libre(e), e.ancho > 2 ? 3 : 2); PR.frente(e, PR.d); }, i);
       if (!pide('todos') && !(await p.evaluate(i => PR.lista[i][1].nuevo, i))) continue;
+      let r; for (const lado of [0, 0.35, -0.35]) {      // si alguien quedó parado en medio, se hace a un lado, como cualquiera
+      if (lado) await p.evaluate(([i, l]) => PR.frente(PR.lista[i][1], PR.d, l), [i, lado]);
       for (let k = 0; k < 3; k++) await quieto();
-      const r = await p.evaluate(i => {
+      r = await p.evaluate(i => {
         const [u, e] = PR.lista[i], yo = mundo.capas.yo; PR.pasos(4); const c = e.cristal, A = PR.lee(), L = PR.luna(e, A); const obj = []; mundo.raiz.traverse(o => { if (o.visible && (o.layers.mask & 2) && !(o.layers.mask & 1)) obj.push(o); });
-        for (const o of obj) o.userData.__m = o.layers.mask, o.layers.mask = 0; mundo.paso(0); const B = PR.lee(); for (const o of obj) o.layers.mask = o.userData.__m; mundo.paso(0); const C = PR.lee();
+        for (const o of obj) o.userData.__m = o.layers.mask, o.layers.mask = 0; PR.pasos(4, 0); const B = PR.lee(); for (const o of obj) o.layers.mask = o.userData.__m; PR.pasos(4, 0); const C = PR.lee();
         const yoEn = PR.cambia(A, B, L), ruido = PR.cambia(A, C, L);
         return { u, de: e.de, d: +PR.d.toFixed(1), vivo: !!c?.visible, fresco: !!c?.fresco, llena: +e.llena.toFixed(3), px: yoEn.n, ruido: ruido.n, obj: obj.length, L, cam: mundo.camara.position.toArray().map(v => +v.toFixed(1)), libre: e.libre };
-      }, i); hechos++;
+      }, i); if (r.vivo && r.fresco && r.px > 150 && r.px > r.ruido * 1.5) break; }
+      hechos++;
       const alto = r.L[3] - r.L[1], area = Math.max(1, (r.L[2] - r.L[0]) * alto), bien = r.vivo && r.fresco, yo = r.px > 150 && r.px > r.ruido * 1.5; if (!yo) sinYo++;
       if (!bien || !yo) malos.push(r); if (foto) { fs.mkdirSync(foto, { recursive: true }); await p.evaluate(() => mundo.paso(0)); await p.screenshot({ path: path.join(foto, `${r.u.replace('*', '_n')}.jpg`), type: 'jpeg', quality: 80 }); }
     }
