@@ -40,6 +40,7 @@ export async function monta(mundo) {
 
   const api = {
     espejos: vigia.todos, vigia, cristales,
+    cara: { fuerza: 0, x: 0, z: 1 },      // la luz que un espejo cercano le devuelve a quien se ve en él (gente/capa_yo.js la suma a la de tocador)
     /** Cuánto cuestan y cuántos hay prendidos (para el panel y las pruebas). */
     get cuenta() { return { hay: vigia.todos.length, cerca: vigia.cerca.length, vivos: cristales.filter(c => c.visible).length, ritmo: vigia.nivel, ms: +ms.toFixed(2) }; },
     /** Otra capa puede declarar un espejo: pos (centro, Vector3), rumbo en grados (hacia dónde mira), ancho, alto y forma. */
@@ -86,6 +87,8 @@ export async function monta(mundo) {
         if (!c.fresco || principal || captura || (cuadro + k) % r.cada === 0) { c.visible = false; if (!c.dibuja(renderer, raiz, camara, principal || captura ? Math.max(0.8, r.escala) : r.escala)) { c.fresco = false; c.vida = 0; continue; } }
         c.visible = true; c.vida = captura ? 1 : Math.min(1, c.vida + dt / ENTRA); c.material.uniforms.uVida.value = c.vida;
       }
+      let m = null; for (const e of van) if (e.llena > 0.04 && (!m || e.llena > m.llena)) m = e;
+      const u = api.cara; u.fuerza = 0; if (m) { const d = Math.hypot(m.pos.x - camara.position.x, m.pos.z - camara.position.z); u.fuerza = Math.max(0, Math.min(1, (4 - d) / 2)); u.x = -m.frente.x; u.z = -m.frente.z; }
       if (k) ms += (performance.now() - t0 - ms) * 0.05;
     },
     desmonta() { for (const c of cristales) c.dispose(); },

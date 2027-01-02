@@ -4,7 +4,7 @@
 // todos   se para frente a cada espejo distinto de la isla (uno de cada modelo) y comprueba que el vigía lo prende, que su imagen es nueva, y que el propio avatar sale en él.
 // gente   con 1, 2, 3, 4, 5, 10 y 20 personas a la espalda: quita y pone a cada una y mide en la pantalla que salga en el espejo y justo donde manda la geometría.
 // costo   milisegundos por cuadro con los espejos prendidos y apagados, y cuántas veces se congela al llegar.
-// foto=…  además guarda una imagen de cada espejo de data/mundo.json (para verlos). busca: dónde cabe uno de pie en la casa o pieza dada (busca=casa1).
+// foto=…  además guarda una imagen de cada espejo de data/mundo.json (para verlos). busca: dónde cabe uno de pie en la casa o pieza dada (busca=casa1, o lo más cerca de un punto de ella: busca=casa1@0,3 → [x, y, piso, rz, metros libres]).
 const { abre } = require('./navegador.cjs'), fs = require('fs'), path = require('path');
 const _RLR = 'Ricardo López Reyero', args = process.argv.slice(2), nivel = args.find(a => /^(alta|media|baja)$/.test(a)) || 'media', foto = args.find(a => a.startsWith('foto='))?.slice(5), pide = q => args.includes(q) || !args.some(a => /^(todos|gente|costo|foto=|busca=)/.test(a)), sitio = args.filter(a => a.startsWith('busca=')).map(a => a.slice(6)), solo = args.find(a => a.startsWith('solo='))?.slice(5);
 const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
@@ -81,7 +81,8 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
     for (const q of r) console.log(`     ${q.t}: ${q.con[0]} ms por cuadro con espejos (${q.c.vivos} a la vez, ritmo ${q.c.ritmo}), ${q.sin[0]} sin ellos · peor cuadro ${q.con[1]} ms`);
   }
 
-  for (const s of sitio) {
+  for (const sitio1 of sitio) {
+    const [s, cerca = '0,0'] = sitio1.split('@'), [cx, cy] = cerca.split(',').map(Number);
     const r = await p.evaluate(async s => {
       const { CASAS } = await import('./js/edificios/capa_casas.js'), c0 = CASAS.find(c => c.id === s); mundo.CASA = () => ({ ...c0, h: mundo.altura(c0.e, c0.n) });
       const T = mundo.THREE, q = mundo.D.piezas.find(x => x.id === s || x.tipo === s), C = mundo.colisiones, j = mundo.jugador, [id, R] = [s, q ? 16 : 7], a = new T.Vector3(), b = new T.Vector3(), sal = [];
@@ -93,7 +94,7 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
           if (!bien) continue; a.set(X, h + 0.9, Z); b.set(X - fx * 0.75, h + 0.9, Z - fz * 0.75); const a2 = a.clone().setY(h + 0.35), b2 = b.clone().setY(h + 0.35), atras = C.tapado(a, b, 0.01) || C.tapado(a2, b2, 0.01); a.y = h + 1.6; b.set(X, h + 2.6, Z); if (C.tapado(a, b, 0.01)) continue; const e1 = C.empuja(X, h, Z, 0.3, 1.9), pega = Math.hypot(e1.x - X, e1.z - Z); if (pega > 0.05) continue;
           if (atras) sal.push([+x.toFixed(1), +y.toFixed(1), +(h - base.h).toFixed(2), g, libre]); }
       } return sal;
-    }, s); console.log(s, r.length, JSON.stringify(r.slice(0, 60)));
+    }, s); console.log(sitio1, r.length, JSON.stringify(r.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy)).slice(0, 24)));
   }
   dice(!errores.length, errores.length ? 'errores: ' + errores.slice(0, 4).join(' | ') : 'sin errores'); await cierra(); process.exit(mal ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

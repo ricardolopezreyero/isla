@@ -18,6 +18,7 @@ import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, alto
 export const CAPA_CUERPO = 1;
 const VISTAS = ['primera', 'detras', 'frente', 'lado', 'arriba'];
 const NOMBRE = { primera: 'Primera persona', detras: 'Por detrás', frente: 'De frente', lado: 'De lado', arriba: 'Desde arriba' };
+const LUNA = 0.45;               // luz que un espejo le devuelve a quien se ve en él, de día (de noche, la mitad)
 const ASIENTO_OJOS = 0.74;        // altura de los ojos sobre el asiento
 
 export async function monta(mundo) {
@@ -176,7 +177,8 @@ export async function monta(mundo) {
       _f.set(sr * ci, Math.sin(jugador.incl), -cr * ci); _fh.set(sr, 0, -cr);
 
       // Mientras se ve (en el clóset o frente al espejo) le da una luz pareja de camerino, de frente y un poco de arriba; a pleno sol casi no hace falta
-      { const u = TOCADOR.value, meta = vitrina ? (mundo.capas.tienda?.dentro ? 1.5 : 0.7) : 0, r = vitrina?.hueco.espejo ? jugador.rumbo : vitrina?.rumbo; u.w += (meta - u.w) * Math.min(1, dt * 5); if (vitrina) { u.x = Math.sin(r); u.y = 0.45; u.z = -Math.cos(r); } }
+      // y frente a cualquier espejo de la isla, un poco: la que la luna le devuelve a la cara
+      { const u = TOCADOR.value, luna = mundo.capas.espejos?.cara, meta = vitrina ? (mundo.capas.tienda?.dentro ? 1.5 : 0.7) : luna ? luna.fuerza * LUNA * (1 - 0.5 * (mundo.amb.noche ?? 0)) : 0, r = vitrina?.hueco.espejo ? jugador.rumbo : vitrina?.rumbo; u.w += (meta - u.w) * Math.min(1, dt * 5); if (!vitrina && luna?.fuerza) { u.x = luna.x; u.y = 0.25; u.z = luna.z; } if (vitrina) { u.x = Math.sin(r); u.y = 0.45; u.z = -Math.cos(r); } }
       // ── El cuerpo ──
       const o = yo.obj;
       if (o) {

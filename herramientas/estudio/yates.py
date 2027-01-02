@@ -813,6 +813,8 @@ def nivel_bajo(s):
     # ── Vestíbulo de los camarotes, al pie de la escalera (se ve desde arriba: va con las escaleras) ──
     F = s.piso(3)
     s.cuarto(-w, w, ym1 + 0.1, ty0, z, alto, "vestibulo", piso="duela", raso=False, focos=[(x, ym1 + 0.6) for x in (-w * 0.6, 0, w * 0.6)])
+    F.piso(-pas, pas, ym1 - 0.005, ym1 + 0.105, z + 0.016, "nogal"); K.izquierda(F, pas, ym1, ym1 + 0.1, z, z + alto, "nogal"); K.derecha(F, -pas, ym1, ym1 + 0.1, z, z + alto, "nogal")      # el paso del pasillo al vestíbulo: umbral, jambas
+    hoja(F, [(-pas, ym1, z + alto - 0.012), (-pas, ym1 + 0.1, z + alto - 0.012), (pas, ym1 + 0.1, z + alto - 0.012), (pas, ym1, z + alto - 0.012)], [(0, 1, 2, 3)], "plafon", suave=False)                                                                       # y cielo
     for lado in (1, -1): (K.izquierda if lado > 0 else K.derecha)(F, lado * w, ym1 + 0.1, ty0, z, z + alto, "nogal"); s.C.caja(min(lado * w, lado * (w + 0.05)), max(lado * w, lado * (w + 0.05)), ym1, ty0, z, z + alto, "teca", sin="zZ")
     s.mueble(F, K.consola, w - 0.02, _entre(ym1 + 0.1, ty0), z + 0.012, rz=PI / 2, largo=0.9); K.apagador(F, -pas - h + 0.02 - 0.3, ym1 + 0.10, z, rz=0.0, zona="vestibulo"); K.apagador(F, pas + 0.02, ym1 - 0.4, z, rz=PI / 2, zona="pasillo")
     # ── Escalera hacia arriba ──
