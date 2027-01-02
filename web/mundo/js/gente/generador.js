@@ -49,6 +49,9 @@ function prenda(nombre) {
   return prendas.get(nombre);
 }
 
+/** Las mallas del cuerpo sobre el que se corta toda la ropa (gente/medida.js mide a cada quien contra él). */
+export const cuerpoBase = (sexo, ligera = false) => prenda((sexo === 'm' ? 'cuerpo_h' : 'cuerpo') + (ligera ? LIGERA : ''));
+
 /** El cuerpo entero de una: su cabeza puesta sobre el cuerpo que comparten, con el tono de su piel. `cual`: '' completa, LIGERA. Sale como un glTF cualquiera. */
 export async function cuerpoDe(id, cual = '') {
   const ficha = (await generadas()).find(f => f.id === id); if (!ficha) throw new Error('no hay ficha de ' + id);

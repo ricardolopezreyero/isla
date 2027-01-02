@@ -13,7 +13,8 @@ import { afina } from './pelo_fino.js';
 import { viste as vistePrendas } from './ropa.js';
 import { ropaDe } from '../nucleo/closet.js';
 import { lee as leeRopa } from '../nucleo/ropero.js';
-import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis } from './pose.js';
+import { huesosDe, posaSentado, posaRecostado, INCLINA_RECOSTADO, posaNado, altoPelvis, giraCabeza, separaBrazos, guardaPose, devuelvePose } from './pose.js';
+import { anchos } from './medida.js';
 
 export const CAPA_CUERPO = 1;
 const VISTAS = ['primera', 'detras', 'frente', 'lado', 'arriba'];
@@ -57,10 +58,10 @@ export async function monta(mundo) {
       n.mezcla.update(0);
     }
     n.pelvis = altoPelvis(obj, n.huesos); await mundo.estrena(obj); if (mio !== turno) return suelta3D(obj);                    // ya se escogió otro
-    const era = yo.obj; Object.assign(yo, n, { obj, ficha, prendas, trae: prendas ? trae : '' }); mundo.escena.add(obj); if (era) { mundo.escena.remove(era); suelta3D(era); } const q = ropaDe(ficha.id); if (q !== yo.trae && quiere === null) cambiaRopa(q);
+    const era = yo.obj; Object.assign(yo, n, { brazos: null, limpia: null, obj, ficha, prendas, trae: prendas ? trae : '' }); mundo.escena.add(obj); if (era) { mundo.escena.remove(era); suelta3D(era); } const q = ropaDe(ficha.id); if (q !== yo.trae && quiere === null) cambiaRopa(q);
   };
   /** Se cambia de ropa sin soltar el cuerpo: lo que traía se queda puesto hasta que lo nuevo está listo. Si se cambia varias veces seguidas, sólo cuenta la última. */
-  let quiere = null, cambiando = null; const cambiaRopa = t => { quiere = t || ''; return cambiando ||= (async () => { try { while (yo.obj && quiere !== null && quiere !== yo.trae) { const obj = yo.obj, t = quiere; const q = t ? await vistePrendas(obj, yo.ficha, leeRopa(t), { capa: CAPA_CUERPO, sombra: true }) : null; if (q) { const g = new THREE.Group(); g.add(...q.mallas); g.traverse(m => m.layers.set(CAPA_CUERPO)); await mundo.estrena(g); } if (obj !== yo.obj || quiere !== t) { q?.quita(); if (obj !== yo.obj) break; continue; } yo.prendas?.quita(); q?.pon(); yo.prendas = q; yo.trae = t; } } finally { cambiando = null; quiere = null; } })(); };
+  let quiere = null, cambiando = null; const cambiaRopa = t => { quiere = t || ''; return cambiando ||= (async () => { try { while (yo.obj && quiere !== null && quiere !== yo.trae) { const obj = yo.obj, t = quiere; const q = t ? await vistePrendas(obj, yo.ficha, leeRopa(t), { capa: CAPA_CUERPO, sombra: true }) : null; if (q?.mallas.length) { const g = new THREE.Group(); g.add(...q.mallas); g.traverse(m => m.layers.set(CAPA_CUERPO)); await mundo.estrena(g); } if (obj !== yo.obj || quiere !== t) { q?.quita(); if (obj !== yo.obj) break; continue; } yo.prendas?.quita(); q?.pon(); yo.prendas = q; yo.trae = t; } } finally { cambiando = null; quiere = null; } })(); };
   viste(pide).catch(err => console.error('[yo] no pude cargar el cuerpo', pide, err));
 
   // Rótulo breve al cambiar de vista
@@ -189,7 +190,8 @@ export async function monta(mundo) {
           const w = yo.caminar.getEffectiveWeight() + (anda - yo.caminar.getEffectiveWeight()) * Math.min(1, dt * 8);
           yo.caminar.setEffectiveWeight(w); yo.quieto.setEffectiveWeight(1 - w);
           yo.caminar.timeScale = nadando ? 1.5 : THREE.MathUtils.clamp(v / yo.velocidad, 0.5, 2.3);
-          yo.mezcla.update(dt);
+          const B = yo.brazos ||= ['brazo_i', 'brazo_d', 'cuello', 'cabeza'].map(k => yo.huesos[k]).filter(Boolean); if (yo.limpia) devuelvePose(B, yo.limpia); else yo.limpia = new Float32Array(B.length * 4 + 3);      // el clip sigue desde su pose
+          yo.mezcla.update(dt); guardaPose(B, yo.limpia);
         }
         if (sentado) {
           if (sentado.relajado >= 1) {                                // camastro: el cuerpo entero se recuesta
@@ -211,6 +213,11 @@ export async function monta(mundo) {
           o.position.copy(jugador.pos);
           o.rotation.set(0, Math.PI - (vitrina ? (vitrina.hueco.espejo ? jugador.rumbo - 0.25 : vitrina.rumbo) + vitrina.giro : jugador.rumbo), 0);
         }
+        if (!sentado && !nadando) {
+          if (yo.anchosDe !== (yo.prendas || o)) { const l = []; o.traverse(m => l.push(m)); yo.anchos = anchos(l); yo.anchosDe = yo.prendas || o; } separaBrazos(o, yo.huesos, yo.anchos);
+          if (vitrina) { const g = Math.PI - vitrina.rumbo - o.rotation.y, a = Math.atan2(Math.sin(g), Math.cos(g)); yo.voltea = (yo.voltea || 0) + ((Math.abs(a) < 1.5 ? THREE.MathUtils.clamp(a, -0.9, 0.9) * 0.75 : 0) - (yo.voltea || 0)) * Math.min(1, dt * 6); giraCabeza(yo.huesos, yo.voltea); } else yo.voltea = 0;      // mientras escoge ropa, voltea hacia quien la ve (la cámara todavía no se acomoda en este cuadro: se usa el rumbo de la vitrina)
+        }
+        if (o.cara) o.cara.fija = !!vitrina;
         yo.modo = sentado ? 'sentado' : 'pie'; mueveFino(yo, dt);
       }
 

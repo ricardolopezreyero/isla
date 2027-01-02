@@ -772,12 +772,12 @@ function avivaCara(cara, camara) {
   if (lejos > G.lejos) { if (c.vivo) { c.vivo = false; for (const k in v) v[k] = 0; escribe(c); } return; }
   c.vivo = true;
   const yaw = Math.atan2(_pv.x, _pv.z), cab = Math.atan2(_pv.y, Math.hypot(_pv.x, _pv.z));
-  // contacto visual: a ratos, como la gente
-  if (t > c.cambia) { c.ve = r() < 0.72; c.cambia = t + (c.ve ? 2.5 + r() * 4 : 0.8 + r() * 1.6); if (!c.ve) { c.lx = (r() - 0.5) * 0.5; c.ly = (r() - 0.45) * 0.16; } }
-  const defrente = lejos < G.contacto && Math.abs(yaw) < 0.75 && Math.abs(cab) < 0.5 && _pv.z > 0;
+  // contacto visual: a ratos, como la gente; con `fija` (mientras se escoge la ropa o se diseña a la persona) no quita la vista de la cámara
+  if (c.fija) c.ve = true; else if (t > c.cambia) { c.ve = r() < 0.72; c.cambia = t + (c.ve ? 2.5 + r() * 4 : 0.8 + r() * 1.6); if (!c.ve) { c.lx = (r() - 0.5) * 0.5; c.ly = (r() - 0.45) * 0.16; } }
+  const defrente = lejos < G.contacto && Math.abs(yaw) < (c.fija ? 1.05 : 0.75) && Math.abs(cab) < 0.5 && _pv.z > 0;
   let px = 0, py = 0;
-  if (defrente && c.ve) { px = THREE.MathUtils.clamp(yaw, -0.38, 0.38); py = THREE.MathUtils.clamp(cab, -0.10, 0.18); } else { px = c.lx; py = c.ly; }
-  if (t > c.salto) { c.salto = t + 0.35 + r() * 1.5; const k = defrente && c.ve ? 0.022 : 0.06; c.sx = (r() - 0.5) * k; c.sy = (r() - 0.5) * k * 0.7; }
+  if (defrente && c.ve) { px = THREE.MathUtils.clamp(yaw, c.fija ? -0.55 : -0.38, c.fija ? 0.55 : 0.38); py = THREE.MathUtils.clamp(cab, -0.10, 0.18); } else { px = c.lx; py = c.ly; }
+  if (t > c.salto) { c.salto = t + 0.35 + r() * 1.5; const k = c.fija ? 0.008 : defrente && c.ve ? 0.022 : 0.06; c.sx = (r() - 0.5) * k; c.sy = (r() - 0.5) * k * 0.7; }
   const U12 = 12 * Math.PI / 180;
   v.mira_x = sigue(v.mira_x, (px + c.sx) / U12, 26, dt); v.mira_y = sigue(v.mira_y, (py + c.sy) / U12, 26, dt);
   // parpadeo: baja rápido, sube más lento; a veces doble

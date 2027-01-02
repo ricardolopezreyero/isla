@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { cuerpoDe, generadas, LIGERA } from './js/gente/generador.js';
 import { adelantaDetalle, moldea } from './js/gente/molde_gente.js';
 import * as ROPA from './js/gente/ropa.js';
+import { anchos } from './js/gente/medida.js';
+import { huesosDe, separaBrazos } from './js/gente/pose.js';
 const q = new URLSearchParams(location.search), W = +q.get('an') || 1600, H = +q.get('al') || 900;
 const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); r.setSize(W, H); r.toneMapping = THREE.AgXToneMapping; r.toneMappingExposure = 1.15; r.shadowMap.enabled = true; document.body.append(r.domElement);
 const e = new THREE.Scene(); e.background = new THREE.Color('#c3ccd2');
@@ -13,12 +15,16 @@ const e = new THREE.Scene(); e.background = new THREE.Color('#c3ccd2');
 const sol = new THREE.DirectionalLight('#fff1dc', 2.6); sol.position.set(2.5, 4, 3.5); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -4, right: 4, top: 3, bottom: -1 }); sol.shadow.normalBias = .015; e.add(sol);
 const piso = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: '#b9bdbf', roughness: 1 })); piso.rotation.x = -Math.PI / 2;  piso.receiveShadow = true; e.add(piso);
 const cam = new THREE.PerspectiveCamera(20, W / H, .1, 60); let gente = [];
-// quienes: [{ id, puesto, giro, ligera, paso, x }]
+// Otro cuerpo, para probar que la ropa se acomoda: { busto, cintura, cadera, pierna } (.2 = 20 % más), talla (1.1 = 10 % más alto). Mueve los puntos de la piel y de la ropa de diario; las prendas deben seguirlos solas
+const ca = (y, c, s) => Math.exp(-(((y - c) / s) ** 2)), TRONCO = x => Math.min(1, Math.max(0, (0.27 - Math.abs(x)) / 0.07));
+window.figura = (d, x, y, z) => { const w = TRONCO(x), kx = (d.cadera || 0) * ca(y, .93, .13) + (d.cintura || 0) * ca(y, 1.09, .085) + (d.pierna || 0) * ca(y, .70, .15) + .35 * (d.busto || 0) * ca(y, 1.25, .07), kz = z > 0 ? (d.busto || 0) * ca(y, 1.25, .075) + .5 * (d.cintura || 0) * ca(y, 1.09, .085) : (d.cadera || 0) * ca(y, .92, .085); return [x * (1 + kx * w), y, z * (1 + kz * w)]; };
+window.conForma = (o, d) => o.traverse(m => { if (!m.isSkinnedMesh || !/^(cuerpo|camisa|pantalon)$/.test(m.material.name)) return; const g = m.geometry.clone(), p = g.attributes.position, q = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) q.set(window.figura(d, p.getX(i), p.getY(i), p.getZ(i)), i * 3); g.setAttribute('position', new THREE.BufferAttribute(q, 3)); m.geometry = g; });
+// quienes: [{ id, puesto, giro, ligera, paso, x, forma }]
 window.viste = async (quienes, { alto = 1, lejos = 9, cx = 0 } = {}) => {
   for (const g of gente) e.remove(g); gente = []; await adelantaDetalle(); const L = await generadas();
   for (const w of quienes) {
-    const f = L.find(x => x.id === w.id), g = await cuerpoDe(f.id, w.ligera ? LIGERA : ''); moldea(g, f, { camisa: f.tintables.camisa, abajo: f.tintables.pantalon, peloFino: !w.ligera }); const o = g.scene; if (w.puesto) (await ROPA.viste(o, f, w.puesto, { ligera: !!w.ligera })).pon();
-    o.position.x = w.x; o.rotation.y = (w.giro || 0) * Math.PI / 180; const m = new THREE.AnimationMixer(o), c = g.animations.find(c => c.name === (w.paso === undefined ? 'quieto' : 'caminar')) || g.animations[0]; m.clipAction(c).play(); m.setTime(w.paso ?? 0); e.add(o); gente.push(o);
+    const f = L.find(x => x.id === w.id), g = await cuerpoDe(f.id, w.ligera ? LIGERA : ''); moldea(g, f, { camisa: f.tintables.camisa, abajo: f.tintables.pantalon, peloFino: !w.ligera }); const o = g.scene; if (w.forma) { window.conForma(o, w.forma); o.scale.setScalar(w.forma.talla || 1); } if (w.puesto) (await ROPA.viste(o, f, w.puesto, { ligera: !!w.ligera })).pon();
+    o.position.x = w.x; o.rotation.y = (w.giro || 0) * Math.PI / 180; const m = new THREE.AnimationMixer(o), c = g.animations.find(c => c.name === (w.paso === undefined ? 'quieto' : 'caminar')) || g.animations[0]; m.clipAction(c).play(); m.setTime(w.paso ?? 0); e.add(o); gente.push(o); { const l = []; o.traverse(x => l.push(x)); separaBrazos(o, huesosDe(o), anchos(l)); if (o.cara) o.cara.fija = true; }
   }
   cam.position.set(cx, alto + .25, lejos); cam.lookAt(cx, alto, 0); r.render(e, cam); r.render(e, cam); return { tri: r.info.render.triangles, dib: r.info.render.calls };
 };
