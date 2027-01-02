@@ -18,7 +18,7 @@ export const FORMA = { recto: 0, arco: 1, redondo: 2 };
 export class Espejo extends THREE.Mesh {
   constructor({ tope = 1280, muestras = 0, tinte = 0xe2e8e6, capas = 0, directo = false } = {}) {
     const destino = new THREE.WebGLRenderTarget(64, 64, { samples: muestras, type: directo ? THREE.UnsignedByteType : THREE.HalfFloatType });
-    if (directo) { destino.isXRRenderTarget = true; destino.texture.colorSpace = THREE.SRGBColorSpace; }      // así three le da el mismo revelado que a la pantalla
+    if (directo) { destino.isXRRenderTarget = true; destino.texture.colorSpace = THREE.SRGBColorSpace; destino.texture.internalFormat = 'RGBA8'; }      // así three le da el mismo revelado que a la pantalla (RGBA8 a fuerzas: si la imagen y su suavizado no son del mismo tipo, la gráfica no los junta y el espejo sale negro)
     const matriz = new THREE.Matrix4();
     super(LUNA, new THREE.ShaderMaterial({
       name: 'Espejo', defines: directo ? { DIRECTO: 1 } : {},
