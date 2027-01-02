@@ -34,7 +34,8 @@ export async function monta(caja) {
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.35 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
   const mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad, q: new URLSearchParams(), amb: {} };
 
-  let yo = null, turno = 0, giro = -0.42, vaGiro = -0.42, alto = INICIO, vaAlto = INICIO, sube = 0, vaSube = 0, corre = false, duerme = false, tocado = 0;
+  let yo = null, turno = 0, giro = -0.42, vaGiro = -0.42, alto = caja.clientWidth > caja.clientHeight * 1.3 ? 0.6 : INICIO, vaAlto = alto,      // en celular la caja es ancha y bajita: más de cerca
+     sube = 0, vaSube = 0, corre = false, duerme = false, tocado = 0;
   const mide = () => { const w = caja.clientWidth || 1, h = caja.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; new ResizeObserver(() => { mide(); if (!corre) pinta(0); }).observe(caja);
   /** Dónde se para la cámara: la coronilla siempre queda arriba, con un poco de aire; de lejos cabe el cuerpo entero y de cerca, sólo la cara. */
   function encuadra() {
