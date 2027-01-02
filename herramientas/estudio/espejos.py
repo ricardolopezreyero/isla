@@ -20,13 +20,14 @@ NO_TAPA = MU.FALSO | MU.VIEJO
 class Lugar:
     """Un edificio listo para preguntarle con rayos."""
     def __init__(self, nombre):
-        idx = json.loads((MU.MOD / "indice.json").read_text("utf-8")); objs = json.loads((MU.MOD / "objetos/indice.json").read_text("utf-8")); objs = objs.get("objetos", objs)
+        idx = json.loads((MU.MOD / "indice.json").read_text("utf-8")); objs = json.loads((MU.MOD / "objetos/indice.json").read_text("utf-8")); objs = objs.get("conjuntos", objs)
         self.an = idx[nombre].get("anclas", {}); V, F, Q, self.mat, n = [], [], [], [], 0
         for m, v, f in MU.escena(nombre, idx, objs):
             if m in NO_TAPA or "agua" in m: continue
             self.mat.append(m); Q.append(np.full(len(f), len(self.mat) - 1)); V.append(v); F.append(f + n); n += len(v)
         self.V, self.F, self.q = np.concatenate(V).astype(np.float32), np.concatenate(F).astype(np.int32), np.concatenate(Q)
         self.sc = MU.rs.EmbreeScene(); MU.TriangleMesh(self.sc, self.V, self.F); self.muro = np.array([not m.startswith(NO_ES_MURO) for m in self.mat])
+        arte = json.loads((MU.WEB / "datos/arte.json").read_text("utf-8")); self.cuadros, self.pedestales = arte["cuadros"].get(nombre, []), arte["pedestales"].get(nombre, [])      # lo que cuelga y se para por su cuenta (capa_arte)
 
     def rayo(self, o, d, L=40.0):
         o = np.atleast_2d(np.float32(o)); d = np.broadcast_to(np.float32(d), o.shape).copy(); r = self.sc.run(o, d, dists=np.full(len(o), L, np.float32), query="INTERSECT", output=1)
@@ -41,8 +42,15 @@ class Lugar:
             if np.abs(d - 0.5).max() > 0.045: return False, 0, f"el muro no es parejo ({d.min() - 0.5:+.2f} a {d.max() - 0.5:+.2f} m)"
             if not self.muro[self.q[p]].all(): return False, 0, "no es muro: " + ", ".join(sorted({self.mat[i] for i in self.q[p] if not self.muro[i]}))
             if MU.en_puerta(self.an, (x, y, z)): return False, 0, "es una puerta"
-        d, _ = self.rayo(P + n * 0.06, n, 12.0); libre = float(np.sort(d)[max(1, len(d) // 12)])
+        d, _ = self.rayo(P + n * 0.06, n, 12.0); libre = float(np.sort(d)[2])      # nada enfrente: ni un perchero, ni un mueble, ni una escultura
+        for px, py, pz, *_ in self.pedestales:
+            q = np.float32([px - x, py - y]); ad, la = float(q @ n[:2]), abs(float(q @ u[:2]))
+            if abs(pz - z) < 2 and -0.3 < ad < 2.2 and la < w / 2 + 0.45: return False, ad, "hay una escultura enfrente"
+        for cx, cy, cz, cr, q, t, *_ in [] if pie else self.cuadros + [[q["x"], q["y"], q["z"], q.get("rz", 0), q["ancho"] / q["alto"], q["alto"]] for q in self.an.get("espejo", [])]:      # ni un cuadro ni otro espejo ahí mismo
+            if abs((cr - rz + 180) % 360 - 180) < 20 and math.hypot(cx - x, cy - y) < (q * t + w) / 2 + 0.12 and abs(cz - z) < (t + h) / 2 + 0.05: return False, 0, f"se encima con lo que cuelga en {cx}, {cy}, {cz}"
         if libre < 1.15: return False, libre, f"sólo quedan {libre:.2f} m enfrente"
+        for q in [] if pie else self.an.get("apagador", []) + self.an.get("mando", []):
+            if abs((q.get("rz", 0) - rz + 180) % 360 - 180) < 20 and abs(float(np.float32([q["x"] - x, q["y"] - y]) @ u[:2])) < w / 2 + 0.16 and abs(float(np.float32([q["x"] - x, q["y"] - y]) @ n[:2])) < 0.15 and abs(q["z"] - z) < h / 2 + 0.1: return False, 0, "ahí hay un apagador"
         return True, libre, ""
 
     def busca(self, cerca, w, h, R=3.5, abajo=0.12, cuantos=6):
@@ -69,12 +77,10 @@ def de_aqui():
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["revisa"]:
-        casas, mal, arte = {}, 0, json.loads((MU.WEB / "datos/arte.json").read_text("utf-8"))["cuadros"]
+        casas, mal = {}, 0
         for m, e in de_aqui():
             L = casas.setdefault(m, None) or casas.__setitem__(m, Lugar(m)) or casas[m]; s = -1 if m == "villa_b" else 1
             si, libre, por = L.cabe(e["x"] * s, e["y"], e["z"], e["rz"] * s, e["ancho"], e["alto"], e.get("pie", False))
-            for cx, cy, cz, cr, a, h, *_ in ([] if e.get("pie") else arte.get(m, [])) + [[q["x"], q["y"], q["z"], q.get("rz", 0), q["ancho"] / q["alto"], q["alto"]] for q in L.an.get("espejo", [])]:      # ni un cuadro ni otro espejo ahí mismo
-                if abs((cr - e["rz"] * s + 180) % 360 - 180) < 20 and math.hypot(cx - e["x"] * s, cy - e["y"]) < (a * h + e["ancho"]) / 2 + 0.12 and abs(cz - e["z"]) < (h + e["alto"]) / 2 + 0.05: si, por = False, f"se encima con lo que cuelga en {cx}, {cy}, {cz}"
             mal += not si
             print(("✓" if si else "✗"), m, e["x"], e["y"], e["z"], f"{libre:.1f} m enfrente", por)
         sys.exit(1 if mal else 0)

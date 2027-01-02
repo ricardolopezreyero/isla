@@ -17,8 +17,8 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
       E, lee() { const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight, a = new Uint8Array(w * h * 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, a); return { a, w, h }; },
       pasos(n, dt = 0.05) { for (let i = 0; i < n; i++) mundo.paso(dt); },
       /** Se para frente al espejo, a `d` metros y corrido `lado`, viéndolo de frente. */
-      frente(e, d, lado = 0) { const j = mundo.jugador, x = e.pos.x + e.frente.x * d + e.frente.z * lado, z = e.pos.z + e.frente.z * d - e.frente.x * lado, y = j._suelo(x, z, e.pos.y + Math.min(0, 0.9 - e.alto / 2)); j.libre = false; j.nadando = false; j.pos.set(x, y, z); j.vel?.set(0, 0); j.velY = 0; j.enSuelo = true; j.rumbo = Math.atan2(-e.frente.x, e.frente.z); j.incl = 0; j._camara(true); },
-      libre(e) { const o = V.copy(e.pos).addScaledVector(e.frente, 0.1).clone(), b = new T.Vector3(); o.y = Math.max(o.y - 0.3, e.pos.y - e.alto / 2 + 0.2); for (let d = 3.2; d > 0.7; d -= 0.2) { b.copy(o).addScaledVector(e.frente, d + 0.35); if (!mundo.colisiones.tapado(o, b, 0.02)) return d; } return 0.7; },
+      frente(e, d, lado = 0) { const j = mundo.jugador, x = e.pos.x + e.frente.x * d + e.frente.z * lado, z = e.pos.z + e.frente.z * d - e.frente.x * lado, y = j._suelo(x, z, e.pos.y - e.alto / 2 + 0.6); j.libre = false; j.nadando = false; j.pos.set(x, y, z); j.vel?.set(0, 0); j.velY = 0; j.enSuelo = true; j.rumbo = Math.atan2(-e.frente.x, e.frente.z); j.incl = 0; j._camara(true); const ojo = mundo.camara.position.y; if (e.pos.y + e.alto / 2 < ojo - 0.1) { j.incl = Math.atan2(e.pos.y - ojo, d); j._camara(true); } },
+      libre(e) { const o = V.copy(e.pos).addScaledVector(e.frente, 0.1).clone(), b = new T.Vector3(); o.y = e.alto < 1 ? o.y : Math.max(o.y - 0.3, e.pos.y - e.alto / 2 + 0.2); for (let d = 3.2; d > 0.7; d -= 0.2) { b.copy(o).addScaledVector(e.frente, d + 0.35); if (!mundo.colisiones.tapado(o, b, 0.02)) return d; } return 0.7; },
       /** La luna en la pantalla, en pixeles: [x0, y0, x1, y1] (y hacia arriba). */
       luna(e, { w, h }) { const r = [1e9, 1e9, -1e9, -1e9]; for (const i of [-1, 1]) for (const k of [-1, 1]) { V.copy(e.pos); V.x += e.frente.z * e.ancho / 2 * i; V.z -= e.frente.x * e.ancho / 2 * i; V.y += e.alto / 2 * k; V.project(mundo.camara); const x = (V.x + 1) / 2 * w, y = (V.y + 1) / 2 * h; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } return [Math.max(0, r[0] | 0), Math.max(0, r[1] | 0), Math.min(w, r[2] | 0), Math.min(h, r[3] | 0)]; },
       /** Qué cambió entre dos imágenes dentro de un rectángulo: cuántos pixeles y su caja. */
@@ -27,6 +27,7 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
       reflejo(e, q, { w, h }) { const d = (q.x - e.pos.x) * e.frente.x + (q.z - e.pos.z) * e.frente.z; V.set(q.x - 2 * d * e.frente.x, q.y, q.z - 2 * d * e.frente.z).project(mundo.camara); return [(V.x + 1) / 2 * w, (V.y + 1) / 2 * h]; },
     };
   });
+  await p.evaluate(async () => { for (let i = 0; i < 60 && !mundo.capas.yo?.obj && i < 60; i++) { PR.pasos(2); await new Promise(r => setTimeout(r, 100)); } });
   const quieto = () => p.evaluate(async () => { PR.pasos(4); await new Promise(r => setTimeout(r, 60)); });
 
   if (pide('todos') || foto) {
