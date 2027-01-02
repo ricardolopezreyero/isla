@@ -34,7 +34,8 @@ export async function monta(caja) {
   const piso = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.ShadowMaterial({ opacity: 0.35 })); piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; escena.add(piso);
   const mundo = { THREE, camara: cam, renderer: r, raiz: escena, escena, reloj: { t: 0 }, calidad, q: new URLSearchParams(), amb: {} };
 
-  let yo = null, turno = 0, giro = -0.42, vaGiro = -0.42, alto = INICIO, vaAlto = INICIO, sube = 0, vaSube = 0, corre = false, duerme = false, tocado = 0;
+  let yo = null, turno = 0, giro = -0.42, vaGiro = -0.42, alto = caja.clientWidth > caja.clientHeight * 1.3 ? 0.6 : INICIO, vaAlto = alto,      // en celular la caja es ancha y bajita: más de cerca
+     sube = 0, vaSube = 0, corre = false, duerme = false, tocado = 0;
   const mide = () => { const w = caja.clientWidth || 1, h = caja.clientHeight || 1; r.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }; new ResizeObserver(() => { mide(); if (!corre) pinta(0); }).observe(caja);
   /** Dónde se para la cámara: la coronilla siempre queda arriba, con un poco de aire; de lejos cabe el cuerpo entero y de cerca, sólo la cara. */
   function encuadra() {
@@ -61,17 +62,18 @@ export async function monta(caja) {
   lienzo.addEventListener('wheel', e => { e.preventDefault(); acerca(Math.exp(THREE.MathUtils.clamp(e.deltaY, -80, 80) * 0.0022)); }, { passive: false });
   lienzo.addEventListener('keydown', e => { const g = { ArrowLeft: -0.25, ArrowRight: 0.25 }[e.key], z = { '+': 0.85, '=': 0.85, ArrowUp: 0.85, '-': 1.18, ArrowDown: 1.18 }[e.key]; if (g) { vaGiro += g; tocado = 1; } else if (z) acerca(z); else return; e.preventDefault(); });
 
-  /** Trae a alguien al estudio. `alLlegar`: ya se ve (el pelo fino le nace un momento después). Devuelve false si mientras tanto se pidió a otro. */
-  async function muestra(id, { fino = PELO[calidad.nombre], alLlegar } = {}) {
-    const mio = ++turno, ficha = (await generadas()).find(f => f.id === id); if (!ficha) throw new Error('no hay ficha de ' + id);
-    const g = await cuerpoDe(id), obj = g.scene; if (mio !== turno) { suelta(obj); return false; }
+  /** Trae a alguien al estudio. `alPaso(cuál, dato)`: terminó 'cara', 'cuerpo', 'ropa', 'luz' o 'pelo' (con cuántos cabellos). `alLlegar`: ya se ve (el pelo fino le nace un momento después). Devuelve false si mientras tanto se pidió a otro. */
+  async function muestra(id, { fino = PELO[calidad.nombre], alLlegar, alPaso = () => {} } = {}) {
+    const mio = ++turno, paso = (c, n) => { if (mio === turno) alPaso(c, n); }, respira = () => new Promise(ok => setTimeout(ok, 0)), ficha = (await generadas()).find(f => f.id === id); if (!ficha) throw new Error('no hay ficha de ' + id);
+    const g = await cuerpoDe(id, '', paso), obj = g.scene; if (mio !== turno) { suelta(obj); return false; }
     moldea(g, ficha, { mundo, anisotropia: 8, camisa: ficha.tintables.camisa, abajo: ficha.tintables.pantalon }); obj.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.castShadow = m.receiveShadow = true; } });
+    paso('ropa'); await respira(); if (mio !== turno) { suelta(obj); return false; }
     const mezcla = new THREE.AnimationMixer(obj), clip = g.animations.find(c => c.name === 'quieto') || g.animations[0]; if (clip) { mezcla.clipAction(clip).play(); mezcla.update(0.4); }
     obj.updateMatrixWorld(true); const c = new THREE.Box3(); obj.traverse(m => { if (m.isSkinnedMesh) { m.computeBoundingBox(); c.union(m.boundingBox.clone().applyMatrix4(m.matrixWorld)); } });
     await r.compileAsync(obj, cam, escena).catch(() => {}); if (mio !== turno) { suelta(obj); return false; }
-    if (yo) { escena.remove(yo.obj); suelta(yo.obj); } yo = { id, obj, mezcla, talla: c.max.y }; escena.add(obj); lienzo.setAttribute('aria-label', 'Avatar en grande. Flechas a los lados: girar. Más y menos: acercar y alejar.'); if (!caja.clientWidth) mide(); anda(); alLlegar?.();
+    if (yo) { escena.remove(yo.obj); suelta(yo.obj); } yo = { id, obj, mezcla, talla: c.max.y }; escena.add(obj); lienzo.setAttribute('aria-label', 'Avatar en grande. Flechas a los lados: girar. Más y menos: acercar y alejar.'); if (!caja.clientWidth) mide(); anda(); paso('luz'); alLlegar?.();
     if (fino) { await afina(obj, fino); if (mio !== turno) return false; obj.traverse(m => { if (m.isMesh) { m.frustumCulled = false; m.receiveShadow = true; } }); }
-    return true;
+    paso('pelo'); return true;
   }
   /** La foto para el selector: tres cuartos, de la coronilla al pecho. Devuelve un webp en texto (data URL). */
   async function retrata(id, { ancho = 480, alto: px = 720, calidadFoto = 0.88, metros = 0.54, gira = -0.36, baja = 0 } = {}) {
@@ -83,5 +85,5 @@ export async function monta(caja) {
   /** Milisegundos que tarda un cuadro de lo que se ve (espera a que la gráfica termine). Para comparar antes y después: herramientas/estudio/cerca.cjs con VE='estudio.cuesta()'. */
   function cuesta(n = 60) { const gl = r.getContext(), p = new Uint8Array(4), t = []; for (let i = 0; i < n; i++) { const a = performance.now(); pinta(0.016); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); t.push(performance.now() - a); } t.sort((a, b) => a - b); return { ms: +t[n >> 1].toFixed(2), tri: r.info.render.triangles, veces: r.info.render.calls }; }
   mide();
-  return { muestra, retrata, acerca, cuesta, descansa(si) { duerme = si; anda(); }, get quien() { return yo?.id || null; }, get cabellos() { let n = 0; yo?.obj.traverse(m => { if (m.name === 'pelo_cabellos') n++; }); return n; }, suelta() { turno++; duerme = true; anda(); if (yo) { escena.remove(yo.obj); suelta(yo.obj); yo = null; } } };
+  return { muestra, cabellosDe: PELO[calidad.nombre].cabellos, retrata, acerca, cuesta, descansa(si) { duerme = si; anda(); }, get quien() { return yo?.id || null; }, get cabellos() { let n = 0; yo?.obj.traverse(m => { if (m.name === 'pelo_cabellos') n++; }); return n; }, suelta() { turno++; duerme = true; anda(); if (yo) { escena.remove(yo.obj); suelta(yo.obj); yo = null; } } };
 }
