@@ -52,7 +52,8 @@ export class Espejo extends THREE.Mesh {
   /** Lo pone en el lugar de un espejo del mundo. */
   ponEn(e) {
     this.de = e; this.fresco = false;
-    this.position.copy(e.pos).addScaledVector(e.frente, 0.004); this.rotation.set(0, Math.atan2(e.frente.x, e.frente.z), 0); this.scale.set(e.ancho, e.alto, 1);
+    // 12 mm al frente de la luna del modelo: los lugares vienen redondeados al centímetro y con menos, en algún muro en diagonal, quedaba atrás de ella
+    this.position.copy(e.pos).addScaledVector(e.frente, 0.012); this.rotation.set(0, Math.atan2(e.frente.x, e.frente.z), 0); this.scale.set(e.ancho, e.alto, 1);
     this.material.uniforms.uLuna.value.set(e.ancho, e.alto, e.forma || 0); this.updateMatrix(); this.updateMatrixWorld(true);
   }
 
