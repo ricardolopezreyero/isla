@@ -2,7 +2,8 @@
 // De dónde llega la gente: si viene dentro de otra app (TikTok, Instagram…), la salida a su navegador, y el aviso a TikTok de quien llegó de ahí y aceptó.
 // Lo usan la portada (web/index.html), la invitación a guardar tu lugar (interfaz/guarda_lugar.js) y Ajustes → Tu privacidad.
 //   enApp() → 'TikTok' | 'Instagram' | … | ''        ahí Google no deja iniciar sesión: se entra como invitado
-//   salida(avatar) → { android, liga }               la isla en su navegador, con la campaña que lo trajo y el avatar que escogió
+//   salida(avatar, { sitio, ropa }) → { android, liga }      la isla en su navegador, con la campaña que lo trajo, el avatar que escogió, lo que trae puesto y el punto donde está
+//   trae(consulta) → { avatar, sitio, ropa }          lo mismo, del otro lado: la portada lo apunta y lo quita de la dirección
 //   deTikTok() · respuesta() → 'si' | 'no' | '' · responde(si) · avisa(...eventos) → promesa que siempre termina, en segundo y medio a lo más
 // Lo que promete el aviso de privacidad y aquí se cumple (lo vigila pruebas/de_tiktok.mjs):
 //   · De TikTok no se baja nada hasta que quien llegó de ahí palomea la casilla (que lo dice) y toca «Entrar». Quien dijo «No avisarle», en la casilla o en Ajustes, se queda en «no».
@@ -24,8 +25,14 @@ export const deTikTok = () => enApp() === 'TikTok' || q().has('ttclid') || /^tik
 export const respuesta = () => lee(GUARDA);
 export function responde(si) { pon(GUARDA, si ? 'si' : 'no'); apunta(); if (!si) { try { window.ttq?.disableCookie?.(); window.ttq?.revokeConsent?.(); } catch { /* ya no estaba */ } } else prende(); }
 
-export function salida(avatar = '') {
-  const u = new URL('/', location.origin), c = campana(); for (const [k, v] of c) u.searchParams.set(k, v); if (/^[vh]\d{1,4}$/.test(avatar)) u.searchParams.set('avatar', avatar);
+const LLEVA = ['e', 'n', 'h', 'rumbo', 'hora'], esAvatar = a => /^[vh]\d{1,4}$/.test(a || ''), esRopa = r => /^[a-z0-9_]{0,60}(\|[a-z0-9_]{0,60}){2}$/.test(r || '');
+export function trae(consulta) {
+  const s = new URLSearchParams(consulta), n = (s.get('sitio') || '').split('_').map(x => x === '' ? NaN : Number(x)), ok = n.length === LLEVA.length && n.every(x => Number.isFinite(x) && Math.abs(x) < 9000);
+  return { avatar: esAvatar(s.get('avatar')) ? s.get('avatar') : '', ropa: esRopa(s.get('ropa')) ? s.get('ropa') : '', sitio: ok ? Object.fromEntries(LLEVA.map((k, i) => [k, n[i]])) : null };
+}
+export function salida(avatar = '', { sitio = '', ropa = '' } = {}) {
+  const u = new URL('/', location.origin), c = campana(); for (const [k, v] of c) u.searchParams.set(k, v); if (esAvatar(avatar)) { u.searchParams.set('avatar', avatar); if (esRopa(ropa)) u.searchParams.set('ropa', ropa); }
+  try { const s = JSON.parse(sitio); if (!s.m && LLEVA.every(k => Number.isFinite(s[k]))) u.searchParams.set('sitio', LLEVA.map(k => s[k]).join('_')); } catch { /* todavía no camina: entra por el muelle */ }
   return { android: /Android/i.test(navigator.userAgent || ''), liga: u.href, abre: `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;end` };
 }
 

@@ -25,7 +25,7 @@
 <link rel="icon" href="/img/icono.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="/letras/inter.woff2" crossorigin>
 <link rel="stylesheet" href="/letras/letras.css">
-<link rel="modulepreload" href="/mundo/js/nucleo/llegada.js"><link rel="modulepreload" href="/mundo/js/nucleo/acuerdo.js"><link rel="modulepreload" href="/mundo/js/nucleo/primeros.js">
+<link rel="modulepreload" href="/mundo/js/nucleo/llegada.js"><link rel="modulepreload" href="/mundo/js/nucleo/acuerdo.js"><link rel="modulepreload" href="/mundo/js/nucleo/primeros.js"><link rel="modulepreload" href="/mundo/js/nucleo/recibe.js">
 <link rel="preload" as="image" href="img/06-panoramica-isla.webp">
 <script type="importmap">{"imports":{"three":"/mundo/lib/three/build/three.module.js","three/addons/":"/mundo/lib/three/addons/"}}</script>
 <style>
@@ -460,12 +460,15 @@ aplicar();
   let trato = null, palomeado = false; import("/mundo/js/nucleo/acuerdo.js").then(m => { trato = m; permiso(); });
   // De dónde llega: dentro de TikTok, Instagram… Google no deja iniciar sesión, así que se entra como invitado. Avisarle a TikTok de quien llegó de ahí va en la casilla que se palomea, y ahí mismo se puede decir que no
   let llego = null; import("/mundo/js/nucleo/llegada.js").then(m => {
-    llego = m; m.apunta(); const app = m.enApp(), a = q.get("avatar"); if (!elegido && /^[vh]\d{1,4}$/.test(a || "")) elegido = a; if (a) { const u = new URL(location.href); u.searchParams.delete("avatar"); history.replaceState(null, "", u); }      // no se le enseña a nadie qué avatar trae
+    llego = m; m.apunta(); const app = m.enApp(), t = m.trae(location.search); if (!elegido && t.avatar) { elegido = t.avatar; if (t.ropa) pon("isla-ropa", JSON.stringify({ a: t.avatar, r: t.ropa, falta: 1, traida: 1 })); if (t.sitio && !lee("isla-sitio")) pon("isla-sitio", JSON.stringify(t.sitio)); }      // viene de TikTok a su navegador: con su avatar, su ropa y su lugar
+    if (["avatar", "ropa", "sitio"].some(k => q.has(k))) { const u = new URL(location.href); for (const k of ["avatar", "ropa", "sitio"]) u.searchParams.delete(k); history.replaceState(null, "", u); }                                 // no se le enseña a nadie qué trae ni dónde estaba
     if (app) { invitado = true; const d = document.querySelector(".de-app"); d.hidden = false; d.textContent = "Gratis y sin registrarte."; document.body.classList.toggle("en-app", !lee("ct_sesion")); pinta(); }
     if (m.respuesta() === "si") m.prende(); tiktok();
   }).catch(() => {});
   const tiktok = () => document.querySelectorAll(".acepta .tk").forEach(t => { t.hidden = !llego || !llego.deTikTok() || llego.respuesta() === "no"; });
   document.querySelectorAll(".no-tk").forEach(b => { b.onclick = e => { e.preventDefault(); llego.responde(false); tiktok(); }; });
+  // De qué video viene, para recibirlo con lo mismo que le prometieron allá (la tabla: mundo/js/nucleo/recibe.js)
+  let video = null; import("/mundo/js/nucleo/recibe.js").then(m => { video = q.get("utm_content") ? m.recibimiento() : null; if (video && puerta.dataset.paso === "elige" && !estrena) $("hola").textContent = video.portada; }).catch(() => {});
   const puede = () => !!trato && (trato.aceptado() || palomeado);
   function permiso() {
     for (const l of document.querySelectorAll(".acepta")) { l.hidden = !trato || trato.aceptado(); l.querySelector("input").checked = palomeado; if (palomeado) l.classList.remove("falta"); }
@@ -498,16 +501,18 @@ aplicar();
     puerta.dataset.paso = paso;
     document.body.dataset.paso = paso;
     const n = dentro ? nombre() : "";
-    $("hola").textContent = (n ? n + ", elige" : "Elige") + " cómo te ves en la isla";
+    $("hola").textContent = video ? video.portada : (n ? n + ", elige" : "Elige") + " cómo te ves en la isla";
     $("hola2").textContent = n ? "Te esperan en la isla, " + n : "Te esperan en la isla";
     if (paso === "listo") { $("miMini").src = MINI(elegido); pintaMios(); }
     $("suNombre").hidden = !estrena; if (estrena) $("hola").textContent = "¿Cómo se ve tu nuevo avatar?";
     if (paso === "elige") lista(); permiso(); enGrande();
     for (const a of [$("entrar"), $("entrar2")]) a.href = sigue;
-    if (dentro) { recuerdaNombre(); precarga(); }
+    if (paso === "elige" && !estudio) primeroElla(); if (dentro) { recuerdaNombre(); precarga(); }
   }
   // El que escogiste, en grande y en 3D. Se baja sólo aquí; si el equipo no puede con él, se queda su foto
   let estudio = null, seVe = null;
+  // Primero baja quien se está viendo y después la isla: si bajan juntas, con internet de celular el avatar tarda casi veinte segundos en armarse
+  let turno = null, abrePaso = null, tope = 0; const primeroElla = () => { clearTimeout(tope); tope = setTimeout(sigueLaIsla, 9000); turno ||= new Promise(ok => { abrePaso = ok; }); }, sigueLaIsla = () => { clearTimeout(tope); abrePaso && abrePaso(); turno = abrePaso = null; };
   // Lo que se va haciendo al armarlo, en orden. Cada paso se palomea cuando de verdad terminó; mientras, la luz avanza despacio hacia el siguiente
   const PASOS = [["cara", "Generando su cara…"], ["cuerpo", "Adecuando su cuerpo…"], ["ropa", "Acomodando su ropa…"], ["luz", "Poniendo la luz…"], ["pelo", "Peinando cabello por cabello…"]];
   function arma(caja, dice) {
@@ -521,13 +526,13 @@ aplicar();
     return (p, cuantos) => { if (p) { ya.add(p); pinta(); } if (cuantos && !ya.has("pelo")) dice.textContent = `Peinando ${cuantos.toLocaleString("es-MX")} cabellos, uno por uno…`; arma.reloj = reloj; };
   }
   async function enGrande() {
-    const caja = $("estudio"), dice = caja.querySelector("p"), fotos = caja.querySelectorAll("img"), aqui = puerta.dataset.paso === "elige"; if (!aqui) { if (estudio) (await estudio)?.descansa(true); return; }
+    const caja = $("estudio"), dice = caja.querySelector("p"), fotos = caja.querySelectorAll("img"), aqui = puerta.dataset.paso === "elige"; if (!aqui) { sigueLaIsla(); if (estudio) (await estudio)?.descansa(true); return; }
     const id = cuerpos.some(c => c.id === elegido) ? elegido : (cuerpos.find(c => c.sexo === sexo) || {}).id; if (!id) return; const listo = () => { dice.textContent = elegido === id ? "Gíralo · acércate" : "Escoge uno y míralo en grande"; };
-    if (seVe === id) { const e = await estudio; e?.descansa(false); if (caja.classList.contains("hecho")) listo(); return; } seVe = id; fotos.forEach(f => { f.src = MINI(id); }); const paso = arma(caja, dice);
+    if (seVe === id) { const e = await estudio; e?.descansa(false); if (caja.classList.contains("hecho")) listo(); return; } seVe = id; fotos.forEach(f => { f.src = MINI(id); }); const paso = arma(caja, dice); primeroElla();
     try {
       const e = await (estudio ||= import("/estudio.js").then(m => m.monta(caja))); e.descansa(false); if (seVe !== id) return;
-      if (await e.muestra(id, { alPaso: p => { if (seVe === id) paso(p); }, alLlegar() { if (seVe !== id) return; caja.classList.add("vivo"); paso("", e.cabellosDe); } }) && seVe === id) { caja.classList.add("hecho"); listo(); }
-    } catch (err) { console.warn("[estudio]", err); if (seVe === id) { dice.textContent = ""; caja.classList.add("foto"); caja.style.setProperty("--va", "100%"); } }
+      if (await e.muestra(id, { alPaso: p => { if (seVe === id) paso(p); }, alLlegar() { if (seVe !== id) return; caja.classList.add("vivo"); paso("", e.cabellosDe); sigueLaIsla(); } }) && seVe === id) { caja.classList.add("hecho"); listo(); }
+    } catch (err) { console.warn("[estudio]", err); if (seVe === id) { sigueLaIsla(); dice.textContent = ""; caja.classList.add("foto"); caja.style.setProperty("--va", "100%"); } }
   }
   $("estudio").addEventListener("click", async e => { const b = e.target.closest("button[data-k]"); if (b && estudio) (await estudio)?.acerca(+b.dataset.k); });
   // Mientras eliges avatar, la isla se va bajando en segundo plano (lista: herramientas/precarga.cjs)
@@ -538,7 +543,7 @@ aplicar();
       // una lista por calidad: la que aguanta este aparato (se mide aquí, una vez al mes); lo bajado se queda guardado en él
       const [{ eligeCalidad }, alacena] = await Promise.all([import("/mundo/js/nucleo/ajustes.js"), import("/mundo/js/nucleo/alacena.js")]);
       const l = await (await fetch("/mundo/datos/precarga.json")).json(), { total, archivos } = l[eligeCalidad(new URLSearchParams(sigue.split("?")[1] || "")).nombre] || l.alta, cola = archivos.slice(); let van = 0;
-      const obrero = async () => { while (cola.length) { const [u, n] = cola.shift(); try { const dir = new URL(u, location.origin).href; if (!(await alacena.busca(dir))) { const r = await fetch(dir, { priority: "low" }); if (r.ok) alacena.guarda(dir, await r.blob()); } } catch (e) {} van += n; avance(van / total); } };
+      const obrero = async () => { while (cola.length) { await turno; const [u, n] = cola.shift() || []; if (!u) break; try { const dir = new URL(u, location.origin).href; if (!(await alacena.busca(dir))) { const r = await fetch(dir, { priority: "low" }); if (r.ok) alacena.guarda(dir, await r.blob()); } } catch (e) {} van += n; avance(van / total); } };
       await Promise.all(Array.from({ length: 6 }, obrero)); avance(1);
     } catch (e) { avance(1); }
   }
@@ -554,7 +559,7 @@ aplicar();
     for (let i = 0; !cuerpos.length && i < 3; i++) {     // las de uniforme trabajan en la isla: no se eligen
       try { cuerpos = (await (await fetch(AVATAR + "gente.json", { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => !p.uniforme).map(p => ({ id: p.id, sexo: p.sexo, cabello: p.cabello, largo: p.largo, version: p.version || 0, tono: p.tintables && p.tintables.camisa, piel: p.piel, turno: revuelve(p.id) })).sort((a, b) => b.version - a.version || a.turno - b.turno); cuerpos = (await import("/mundo/js/nucleo/primeros.js")).ordena(cuerpos); } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     }
-    if (!cuerpos.length) { elegido = /^[vh]\d+$/.test(elegido) ? elegido : "v51"; document.querySelector(".sexo").hidden = true; $("entrar").setAttribute("aria-disabled", !puede()); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
+    if (!cuerpos.length) { sigueLaIsla(); elegido = /^[vh]\d+$/.test(elegido) ? elegido : "v51"; document.querySelector(".sexo").hidden = true; $("entrar").setAttribute("aria-disabled", !puede()); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
     document.querySelector(".sexo").hidden = new Set(cuerpos.map(c => c.sexo)).size < 2;                                                    // «Mujer / Hombre» sale sola en cuanto haya de los dos
     if (!cuerpos.some(c => c.sexo === sexo)) sexo = cuerpos[0].sexo; if (!cuerpos.some(c => c.id === elegido)) elegido = null;
     if (!elegido && !estrena) elegido = sugiere();                    // ya viene uno puesto: para entrar basta un toque; quien quiera, escoge

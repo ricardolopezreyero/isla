@@ -169,6 +169,7 @@ export async function monta(mundo) {
     if (compania.paseo?.o === c.o) compania.para();
     abierta = null; c.o.atento = false; clearTimeout(c.boca); gesto(c.o.obj, { habla: false }); tBurbuja = 0; burbuja.classList.add('oculto');
     sordo();
+    if (c.e.turnos > 1) mundo.gano?.('platica');      // ya conoce a alguien: buen momento para ofrecerle guardar su lugar (interfaz/guarda_lugar.js)
     if (c.e.turnos > 0) { memoria.p[c.p.id] = (memoria.p[c.p.id] || 0) + 1; if (c.e.visitante) memoria.v = c.e.visitante; guarda(); }
     panel.classList.add('oculto'); entrada.e.blur(); abrePaletas(false);
   }

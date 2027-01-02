@@ -1,5 +1,5 @@
 // RLR · Isla La Encantada — Ricardo López Reyero
-// Compartir la isla sin pensarle: dos botones que siempre están arriba a la derecha.
+// Compartir la isla sin pensarle: dos botones arriba a la derecha, sólo con su dibujo. El código sale desde la segunda visita y la foto desde la tercera (nucleo/visitas.js); con su tecla, siempre.
 //   «Código QR» (tecla K)  tu invitación: el código para que lo escaneen, la liga para copiarla o mandarla, y cuántas personas han llegado con ella.
 //   «Descargar» (tecla G)  la pantalla tal cual está en ese momento, con el chat si está abierto, más nítida que como se ve y con tu código QR de marca de agua.
 // La liga es /?de=CÓDIGO (el código lo da src/plaza.js y es de cada avatar). La portada apunta quién invitó y la plaza lo cuenta una sola vez.
@@ -10,6 +10,7 @@ import { enWorker } from '../social/gif.js';
 import { gustos } from '../nucleo/gustos.js';
 import { mide, pinta } from '../social/pintor.js';
 import { pintaQR, qr } from '../social/qr.js';
+import { nuevo, toca } from '../nucleo/visitas.js';
 
 const _RLR = 'Ricardo López Reyero', CASA = 'https://isla.capitaltorreon.com', LARGO = { alta: 3840, media: 3200, baja: 2560 };
 const el = (t, c, txt) => { const e = document.createElement(t); if (c) e.className = c; if (txt) e.textContent = txt; return e; };
@@ -23,7 +24,7 @@ export function montaComparte(mundo, raiz) {
   const tactil = matchMedia('(pointer: coarse)').matches, plaza = () => mundo.capas.visitantes?.p, api = mundo.compartir = { codigo: abreCodigo, foto: toma, ultima: null, get liga() { return `${CASA}/${plaza()?.codigo ? '?de=' + plaza().codigo : ''}`; } };
   const enQR = () => api.liga.replace('.com/?', '.com?');                                                                   // la misma liga, una letra más corta: el código sale con cuadritos más grandes
   // ── Los dos botones ──
-  const barra = el('nav', 'comparte'), boton = (ic, txt, tecla, f, cls) => { const b = el('button', cls); b.type = 'button'; b.innerHTML = `${ic}<span>${txt}</span>${tactil ? '' : `<kbd>${tecla}</kbd>`}`; b.setAttribute('aria-label', txt); b.onclick = e => { e.stopPropagation(); b.blur(); f(); }; barra.append(b); return b; };
+  const barra = el('nav', 'comparte'), boton = (ic, txt, tecla, f, cls) => { const b = el('button', cls); b.type = 'button'; b.innerHTML = ic; b.title = tactil ? txt : `${txt} (${tecla})`; b.setAttribute('aria-label', txt); if (nuevo(txt)) b.classList.add('nuevo'); b.hidden = !toca(txt); b.onclick = e => { e.stopPropagation(); b.blur(); f(); }; barra.append(b); return b; };
   barra.setAttribute('aria-label', 'Compartir'); boton(IC.qr, 'Código QR', 'K', abreCodigo, 'c-qr'); const bFoto = boton(IC.baja, 'Descargar', 'G', toma, 'c-baja'); raiz.append(barra);
   const arriba = raiz.querySelector('.barra'), acomoda = () => { if (arriba && barra.offsetWidth) arriba.style.setProperty('--comparte', barra.offsetWidth + 26 + 'px'); }; acomoda(); addEventListener('resize', acomoda); document.fonts?.ready.then(acomoda);
 
