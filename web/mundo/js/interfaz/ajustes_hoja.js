@@ -3,6 +3,7 @@
 //   montaAjustes(mundo) → mundo.ajustes = { abre('controles' | 'avatares' | 'facturacion' | 'tarjeta' | 'platica' | 'privacidad' | 'codigo'), cierra(), alterna(), abierta }      La abre interfaz/ui.js, tecla O.
 // Aquí sólo se pregunta y se muestra: lo que se elige vive en nucleo/gustos.js, los botones en nucleo/control.js y la plática en social/platica.js.
 import { gustos } from '../nucleo/gustos.js';
+import { respuesta, responde } from '../nucleo/llegada.js';
 import { ACCIONES } from '../nucleo/control.js';
 import { generadas } from '../gente/generador.js';
 import { GENERADOR } from '../nucleo/red.js';
@@ -73,6 +74,7 @@ export function montaAjustes(mundo) {
   function privacidad() {
     const p = mundo.capas.visitantes?.p, s = seccion('privacidad', 'Tu privacidad'), liga = (a, txt) => { const x = el('a', '', txt); x.href = a; x.target = '_blank'; x.rel = 'noopener'; return x; };
     const l = el('p', 'aj-ligas'); l.append(liga('/privacidad/', 'Aviso de privacidad'), liga('/terminos/', 'Términos y reglas')); s.append(l);
+    if (respuesta()) { const f = el('div', 'aj-fila'), si = respuesta() === 'si'; f.append(el('span', '', si ? 'Le avisamos a TikTok que visitaste la isla y si entraste.' : 'A TikTok no le avisamos nada de ti.'), bot(si ? 'Ya no avisarle' : 'Sí avisarle', () => { responde(!si); pinta(); })); s.append(f); }
     const g = el('div', 'aj-fila'), pesa = el('span', '', ''), quita = bot('Vaciar', async () => { quita.disabled = true; await vacia(); pesa.textContent = 'Listo: ya no hay nada de la isla guardado en este aparato.'; quita.remove(); }); g.hidden = true; g.append(pesa, quita); s.append(g);
     cuanto().then(n => { if (n > 1e5) { pesa.textContent = `La isla guarda ${Math.max(1, Math.round(n / 1e6))} MB en este aparato para abrir más rápido.`; g.hidden = false; } });
     const r = el('p', '', '¿Alguien te molesta? Bloquéalo desde su plática. Si es grave, escríbenos: '); r.append(liga('mailto:' + CORREO, CORREO)); s.append(r); if (!p?.yo) return;
