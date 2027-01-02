@@ -83,18 +83,18 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
 
   for (const sitio1 of sitio) {
     const [s, cerca = '0,0'] = sitio1.split('@'), [cx, cy] = cerca.split(',').map(Number);
-    const r = await p.evaluate(async s => {
+    const r = await p.evaluate(async ([s, cx, cy]) => {
       const { CASAS } = await import('./js/edificios/capa_casas.js'), c0 = CASAS.find(c => c.id === s); mundo.CASA = () => ({ ...c0, h: mundo.altura(c0.e, c0.n) });
-      const T = mundo.THREE, q = mundo.D.piezas.find(x => x.id === s || x.tipo === s), C = mundo.colisiones, j = mundo.jugador, [id, R] = [s, q ? 16 : 7], a = new T.Vector3(), b = new T.Vector3(), sal = [];
+      const T = mundo.THREE, q = mundo.D.piezas.find(x => x.id === s || x.tipo === s), C = mundo.colisiones, j = mundo.jugador, [id, R] = [s, q ? 9 : 7], a = new T.Vector3(), b = new T.Vector3(), sal = [];
       const base = q ? { e: q.e, n: q.n, h: q.h, mira: q.mira } : mundo.CASA(s), m = base.mira * Math.PI / 180, aM = (x, y) => [base.e + x * Math.cos(m) + y * Math.sin(m), -(base.n - x * Math.sin(m) + y * Math.cos(m))];
-      for (let x = -R; x <= R; x += 0.5) for (let y = -R; y <= R; y += 0.5) {
+      for (let x = cx - R; x <= cx + R; x += 0.5) for (let y = cy - R; y <= cy + R; y += 0.5) {
         const [X, Z] = aM(x, y), h = C.piso(X, base.h + (base.alto || 2) + 1.2, Z); if (h === null || Math.abs(h - base.h - (base.alto || 0)) > 2.5) continue;
         for (let g = 0; g < 360; g += 45) { const r = m - g * Math.PI / 180, fx = Math.sin(r), fz = -Math.cos(r); let bien = true, libre = 9;
           for (const u of [-0.5, 0, 0.5]) { const ux = X + fz * u, uz = Z - fx * u; for (const k of [0.15, 0.9, 1.9]) { a.set(ux, h + k, uz); b.set(ux + fx * 3, h + k, uz + fz * 3); if (C.tapado(a, b, 0.01)) { b.set(ux + fx * 1.7, h + k, uz + fz * 1.7); if (C.tapado(a, b, 0.01)) { bien = false; break; } libre = 2; } } const p0 = C.piso(ux, h + 0.5, uz), p1 = C.piso(ux + fx * 1.4, h + 0.5, uz + fz * 1.4); if (p0 === null || p1 === null || Math.abs(p0 - h) > 0.03 || Math.abs(p1 - h) > 0.05) bien = false; if (!bien) break; }
           if (!bien) continue; a.set(X, h + 0.9, Z); b.set(X - fx * 0.75, h + 0.9, Z - fz * 0.75); const a2 = a.clone().setY(h + 0.35), b2 = b.clone().setY(h + 0.35), atras = C.tapado(a, b, 0.01) || C.tapado(a2, b2, 0.01); a.y = h + 1.6; b.set(X, h + 2.6, Z); if (C.tapado(a, b, 0.01)) continue; const e1 = C.empuja(X, h, Z, 0.3, 1.9), pega = Math.hypot(e1.x - X, e1.z - Z); if (pega > 0.05) continue;
           if (atras) sal.push([+x.toFixed(1), +y.toFixed(1), +(h - base.h).toFixed(2), g, libre]); }
       } return sal;
-    }, s); console.log(sitio1, r.length, JSON.stringify(r.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy)).slice(0, 24)));
+    }, [s, cx, cy]); console.log(sitio1, r.length, JSON.stringify(r.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy)).slice(0, 24)));
   }
   dice(!errores.length, errores.length ? 'errores: ' + errores.slice(0, 4).join(' | ') : 'sin errores'); await cierra(); process.exit(mal ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
