@@ -3,7 +3,7 @@
 // Lo usan la portada (web/index.html), la invitación a guardar tu lugar (interfaz/guarda_lugar.js) y Ajustes → Tu privacidad.
 //   enApp() → 'TikTok' | 'Instagram' | … | ''        ahí Google no deja iniciar sesión: se entra como invitado
 //   salida(avatar) → { android, liga }               la isla en su navegador, con la campaña que lo trajo y el avatar que escogió
-//   deTikTok() · respuesta() → 'si' | 'no' | '' · responde(si) · avisa(evento) → promesa que siempre termina, en menos de un segundo
+//   deTikTok() · respuesta() → 'si' | 'no' | '' · responde(si) · avisa(...eventos) → promesa que siempre termina, en menos de un segundo
 // Lo que promete el aviso de privacidad y aquí se cumple (lo vigila pruebas/de_tiktok.mjs):
 //   · Sin un «sí», de TikTok no se baja nada. Se le pregunta sólo a quien llega de TikTok.
 //   · El píxel vive sólo en la portada: nunca en /mundo/, donde se platica. Y no se prende si la dirección trae un código de invitación.
@@ -38,8 +38,8 @@ export function prende() {
   t._i = { [PIXEL]: Object.assign([], { _u: url }) }; t._t = { [PIXEL]: +new Date() }; t._o = { [PIXEL]: {} }; for (const m of t.methods) t.setAndDefer(t._i[PIXEL], m);
   const s = document.createElement('script'); s.async = true; s.src = `${url}?sdkid=${PIXEL}&lib=ttq`; document.head.append(s); t.page(); return true;
 }
-/** Le dice a TikTok qué pasó: CustomizeProduct (escogió avatar) · StartTrial (entró como invitado) · CompleteRegistration (entró con su cuenta). Cada cosa, una vez por aparato. */
-export async function avisa(evento) {
-  const ya = lee('isla-tt-avisos').split(' '); if (ya.includes(evento) || !prende()) return false; pon('isla-tt-avisos', [...ya.filter(Boolean), evento].join(' '));
-  window.ttq.track(evento, { contents: [{ content_id: 'isla', content_type: 'product', content_name: 'Isla La Encantada' }] }); await new Promise(r => setTimeout(r, 800)); return true;
+/** Le dice a TikTok qué pasó: CustomizeProduct (escogió avatar) · CompleteRegistration (aceptó los términos y entró, con o sin cuenta: es lo que buscan los anuncios) · StartTrial (además, entró como invitado). Cada cosa, una vez por aparato. */
+export async function avisa(...eventos) {
+  const ya = lee('isla-tt-avisos').split(' ').filter(Boolean), van = eventos.filter(e => !ya.includes(e)); if (!van.length || !prende()) return false; pon('isla-tt-avisos', [...ya, ...van].join(' '));
+  for (const e of van) window.ttq.track(e, { contents: [{ content_id: 'isla', content_type: 'product', content_name: 'Isla La Encantada' }] }); await new Promise(r => setTimeout(r, 800)); return true;
 }
