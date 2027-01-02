@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { DESPUES } from './despues.js';
 
 MeshoptDecoder.useWorkers?.(Math.min(3, Math.max(1, (navigator.hardwareConcurrency || 4) - 2)));   // se descomprime fuera del hilo que dibuja
 const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tablas = new Map(), imagenes = new Map();
@@ -61,9 +62,11 @@ async function sube(t) {
   }
   if (t.generateMipmaps) { await respira(); pone(); gl.generateMipmap(gl.TEXTURE_2D); }
 }
-export const abreTelon = () => { abierto = true; }, telonAbierto = () => abierto;
+/** Lo que puede esperar al vuelo (nucleo/despues.js) se pide hasta que ya llegó todo lo demás. */
+let sueltaYa; const yaPuede = new Promise(s => { sueltaYa = s; }); export const luego = url => mundo?.vuela && DESPUES.test(url) ? yaPuede : null;
+export const abreTelon = () => { abierto = true; sueltaYa(); }, telonAbierto = () => abierto;
 /** Espera a que estén en la gráfica las texturas ya pedidas, a lo más `tope` segundos (con internet lento se entra y van llegando). */
-export const texturasListas = tope => Promise.race([Promise.all([...imagenes.values()].map(f => f.llega)).then(() => new Promise(r => setTimeout(r, 0))).then(() => fila), new Promise(r => setTimeout(r, tope * 1000))]);
+export const texturasListas = tope => Promise.race([Promise.all([...imagenes.values()].map(f => f.espera ? null : f.llega)).then(() => new Promise(r => setTimeout(r, 0))).then(() => fila), new Promise(r => setTimeout(r, tope * 1000))]);
 
 const subidas = new WeakSet();
 export async function estrena(objeto) {
@@ -101,17 +104,27 @@ export async function estrenaPorPartes(raiz, tope) {
   return { faltan, listo: sigue(Infinity) };
 }
 
+const LISOS = new Map();
+/** Mientras llega la imagen, un solo punto: relieve plano o un color de en medio. Sin él, la gráfica pone negro, y un relieve negro voltea la luz. */
+function liso(t, url, color) {
+  const de = color ? 'color' : /_r\.\w+$/.test(url) ? 'rugoso' : 'relieve', gl = tarjeta.getContext();
+  if (!LISOS.has(de)) { const x = gl.createTexture(); tarjeta.state.bindTexture(gl.TEXTURE_2D, x); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); tarjeta.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array({ color: [110, 104, 92, 255], rugoso: [255, 200, 0, 255], relieve: [128, 128, 255, 255] }[de])); LISOS.set(de, x); }
+  tarjeta.properties.get(t).__webglTexture = LISOS.get(de);
+}
+
 /** color: false en relieves y rugosidades · m: metros que cubre una repetición · volteada: false si el modelo cuenta la V de arriba abajo · repite: false para láminas */
 export function textura(url, { color = true, m = 1, volteada = true, repite = true, anisotropia = aniso } = {}) {
   const dir = new URL(url, document.baseURI).href, prensada = ktx2 && CON_KTX2.test(dir), clave = dir + volteada;
   let f = imagenes.get(clave);
-  if (!f) { f = { fuente: null, llega: null }; imagenes.set(clave, f); f.llega = (prensada ? ktx2.loadAsync(dir.replace(/\.\w+$/, '.ktx2')) : imagen(dir, volteada)).catch(err => { console.error('[textura]', url, err); return null; }); }
+  if (!f) { f = { fuente: null, llega: null, espera: luego(dir) }; imagenes.set(clave, f); const pide = () => (prensada ? ktx2.loadAsync(dir.replace(/\.\w+$/, '.ktx2')) : imagen(dir, volteada)).catch(err => { console.error('[textura]', url, err); return null; }); f.llega = f.espera ? f.espera.then(pide) : pide(); }
   const t = prensada ? new THREE.CompressedTexture([], 1, 1) : new THREE.Texture();
   f.fuente ??= t.source; t.source = f.fuente;                                       // misma imagen, misma memoria: la gráfica la guarda una sola vez
   t.name = url.split('/').pop(); t.flipY = false; t.generateMipmaps = !prensada; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = anisotropia;
   if (repite) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.setScalar(1 / m); if (color) t.colorSpace = THREE.SRGBColorSpace;
+  if (f.espera) liso(t, url, color);
   t.userData.llega = f.llega.then(x => x && enTurno(() => {
+    if (f.espera) delete tarjeta.properties.get(t).__webglTexture;
     if (prensada) { t.mipmaps = x.mipmaps; t.format = x.format; t.type = x.type; }
     if (!f.puesta) { f.puesta = true; f.fuente.data = prensada ? { width: x.image.width, height: x.image.height } : x; f.fuente.needsUpdate = true; }
     t.version++; return prensada || !tarjeta ? tarjeta?.initTexture(t) : sube(t);

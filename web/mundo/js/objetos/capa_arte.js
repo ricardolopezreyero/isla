@@ -8,7 +8,7 @@
 //     sombra de los huecos que cada pieza trae medidos en sus vértices.
 // Acercarse a una obra enseña su cédula; E (o el botón) la abre en grande.
 import * as THREE from 'three';
-import { modelo as cargaGLB, tabla } from '../nucleo/carga.js';
+import { modelo as cargaGLB, tabla, luego, respira } from '../nucleo/carga.js';
 import { D } from '../nucleo/datos.js';
 import { imagenDe } from '../nucleo/red.js';
 import { indiceModelos, modeloDe, aLocal, cuartoEn } from '../nucleo/anclas.js';
@@ -262,10 +262,14 @@ export async function monta(mundo) {
 
   // ── Cuadros ──
   const nL = Math.min(obras.length || 1, tope), CH = col?.chico || 128, lejos = capas(CH, nL), cerca = capas(nivel.lado, nivel.cerca), pintor = lienzo(nivel.lado);
-  if (obras.length) imagenDe(RUTA + 'lejos.webp').then(im => {
-    const g = lienzo(im.width, im.height); g.drawImage(im, 0, 0); const px = g.getImageData(0, 0, im.width, im.height).data, F = col.fila;
-    for (let k = 0; k < nL; k++) for (let y = 0; y < CH; y++) { const o = ((Math.floor(k / F) * CH + y) * im.width + (k % F) * CH) * 4; lejos.image.data.set(px.subarray(o, o + CH * 4), (k * CH + y) * CH * 4); }
-    lejos.needsUpdate = true;
+  lejos.needsUpdate = true; mundo.renderer.initTexture(lejos);                       // el lugar, desde ahora; las miniaturas entran por renglones de la hoja, uno por cuadro
+  if (obras.length) Promise.resolve(luego(RUTA + 'lejos.webp')).then(() => imagenDe(RUTA + 'lejos.webp')).then(async im => {
+    const F = col.fila, g = lienzo(im.width, CH); lejos.generateMipmaps = false;
+    for (let de = 0; de < nL; de += F) {
+      await respira(); g.drawImage(im, 0, -de / F * CH); const px = g.getImageData(0, 0, im.width, CH).data, hasta = Math.min(nL, de + F); if (hasta === nL) lejos.generateMipmaps = true;
+      for (let k = de; k < hasta; k++) { for (let y = 0; y < CH; y++) { const o = (y * im.width + (k - de) * CH) * 4; lejos.image.data.set(px.subarray(o, o + CH * 4), (k * CH + y) * CH * 4); } lejos.addLayerUpdate(k); }
+      lejos.needsUpdate = true; mundo.renderer.initTexture(lejos);
+    }
   }).catch(e => console.error('[arte] miniaturas', e));
   Object.assign(u, { uLejos: { value: lejos }, uCerca: { value: cerca }, uMarco: { value: NOMBRES.map(n => new THREE.Vector4(...MARCOS[n][0], MARCOS[n][1])) }, uMarco2: { value: NOMBRES.map(n => new THREE.Vector4(MARCOS[n][2], MARCOS[n][3], 0, 0)) } });
   const N = nivel.cuantos, attr = n => { const a = new THREE.InstancedBufferAttribute(new Float32Array(N * n), n); a.setUsage(THREE.DynamicDrawUsage); return a; };

@@ -101,7 +101,7 @@ async function inicia() {
   mundo.techos = techos(calidad.nombre);                    // otra capa puede sumar los suyos: mundo.techos.agrega(volumen, e, n, h, mira)
   if (!q.has('sinhorno')) mundo.horno = mundo.techos.horno = new Horneada(renderer, calidad.nombre);   // la luz ya calculada de cada edificio
   mundo.revelado = conRevelado ? new Revelado(renderer, camara, q) : null; mundo.estrena = estrena; instalaViaje(mundo);
-  await preparaCarga(mundo);
+  mundo.vuela = tocaLlegada(q, mundo.comienzo); await preparaCarga(mundo);
   estados.abre(q); mundo.estados = estados;                 // cómo quedó cada llave, apagador y lámpara
   const montador = mundo.montador = new Montador(mundo, CAPAS);
   mundo.cuadro = 0; mundo.sombras = new Sombras(mundo);     // el mapa de sombras se redibuja por partes, sólo lo que cambió
@@ -173,7 +173,7 @@ async function inicia() {
   for (let k = 1; k <= 8; k++) { jugador.rumbo = rumbo + k * Math.PI / 4; paso(0); avance('Encendiendo el atardecer…', 0.9 + k / 80); await new Promise(r => setTimeout(r, 0)); }
   jugador.rumbo = rumbo; paso(0);
   abreTelon(); mundo.corre(true);
-  if (tocaLlegada(q, mundo.comienzo)) entrada = mundo.entrada = llegada(mundo);
+  if (mundo.vuela) entrada = mundo.entrada = llegada(mundo);
   avance('Listo', 1); abrePantalla(q.has('captura') || (navigator.webdriver && !entrada)); window.__listo = true; adelantaResto(); entraAlMundo();
 
   // Segunda tanda, ya caminando (y ya que se llegó: el vuelo va sin tropiezos): cada capa se arma escondida, compila y aparece

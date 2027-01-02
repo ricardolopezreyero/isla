@@ -77,7 +77,7 @@ export async function siembra(mundo, nombre, matrices, { sombra = true, recibe =
   const n = matrices.length, lotes = Lotes.de(mundo), ficha = (await indiceModelos())[nombre]; if (!n) return { actualiza() {} };
   let cuales = null;                                                                      // las partes que van en su archivo: ahora, o después de abrir
   if (entra && ficha?.partes) {
-    const d = distanciaDe(entra, matrices, porCaja ? ficha.caja : null) - margen, ya = ficha.partes.filter(q => d < (q === 'det' ? radioDet : Math.min(radioFino, radioDet)));
+    const d = distanciaDe(entra, matrices, porCaja ? ficha.caja : null) - margen, ya = ficha.partes.filter(q => d < (q === 'det' ? radioDet : mundo.vuela ? -margen : Math.min(radioFino, radioDet)));      // quien llega volando no está adentro de nada: lo de adentro, después
     cuales = resto ? ficha.partes.filter(q => !ya.includes(q)) : ya;
   }
   if (resto && !cuales?.length) return { actualiza() {} };

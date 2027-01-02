@@ -50,6 +50,7 @@ corre "La puerta pide aceptar, y en Ajustes uno se puede ir" node herramientas/p
 corre "Los primeros pasos en celular" node herramientas/pruebas/pasos.cjs
 corre "Los avatares de la portada, variados" node herramientas/pruebas/primeros.mjs
 corre "Recibimientos, botones por visita y guarda tu lugar" node herramientas/pruebas/recibe.cjs
+corre "Lo que espera al vuelo" node herramientas/pruebas/despues.cjs
 corre "Quien llega de TikTok: invitado, permiso y nada sin su sí" node herramientas/pruebas/de_tiktok.mjs
 corre "La lista de precios está al día y todo tiene su foto" node herramientas/precios.mjs revisa
 corre "Contratar: el servidor y el libro" node herramientas/pruebas/cuentas.mjs

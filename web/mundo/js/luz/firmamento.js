@@ -6,11 +6,8 @@
 // Ninguna estrella mide menos que un par de puntos de pantalla: por eso no hierven al girar. Cuántas hay, en nucleo/ajustes.js (estrellas).
 // El cielo gira con la hora: a las 22:00 el centro de la Vía Láctea queda al sur, sobre el mar de la playa.
 import * as THREE from 'three';
-import { imagenDe } from '../nucleo/red.js';
+import { textura } from '../nucleo/carga.js';
 import { sorteo } from '../nucleo/sorteo.js';
-
-/** Textura que se entrega ya y se llena cuando llega su imagen. */
-const laminaDe = url => { const t = new THREE.Texture(); imagenDe(url).then(i => { t.image = i; t.needsUpdate = true; }).catch(err => console.error('[firmamento]', url, err)); return t; };
 
 const RADIO = 50000;             // a qué distancia se pinta la bóveda (dentro del plano lejano de la cámara)
 const suave = (a, b, x) => { const t = THREE.MathUtils.clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -116,9 +113,7 @@ export class Firmamento {
   _cuantas() { const si = this.uA.value > 0.003; for (const c of this.capas) c.g.instanceCount = si ? c.n : 1; }
 
   _viaLactea() {
-    const tex = laminaDe('./tex/via_lactea.jpg');
-    tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; this.texVia = tex;
-    tex.wrapS = THREE.RepeatWrapping;
+    const tex = this.texVia = textura('./tex/via_lactea.jpg', { anisotropia: 1 }); tex.wrapT = THREE.ClampToEdgeWrapping;
     const m = new THREE.ShaderMaterial({
       side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { tVia: { value: tex }, uA: this.uA, uVia: this.uVia, uFugaz: this.uFugaz = { value: new THREE.Vector4() }, uCola: this.uCola = { value: new THREE.Vector3() } },
