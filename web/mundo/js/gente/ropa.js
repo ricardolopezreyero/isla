@@ -6,8 +6,11 @@
 //   materialRopa(prenda, { relieve, varias })       la tela de una prenda; con `varias`, la misma para muchas a la vez (la tienda)
 // Los cortes (ropa/<sexo>/<corte>.glb) los hace herramientas/ropa/cose.py: traen la prenda completa, la ligera, su relieve y qué piel tapan.
 // La piel que la prenda deja ver (ropa/<sexo>/piel.glb) se recorta cada vez: donde hay tela no hay piel.
+// No hay tallas: cada prenda se acomoda a la figura de quien se la pone (medida.js), y entre dos prendas la de adentro siempre va por dentro.
 import * as THREE from 'three';
 import { modelo, respira, tabla } from '../nucleo/carga.js';
+import { cuerpoBase } from './generador.js';
+import { aLaMedida, altoEn, campo, orilla, talle } from './medida.js';
 import { preparaModelo, TOCADOR, TOCADOR_F } from './molde_gente.js';
 
 export const CATEGORIAS = { interior: 'Ropa interior', casual: 'Casual', bano: 'Traje de baño', elegante: 'Elegante' };
@@ -151,15 +154,16 @@ export function brazosCaidos(g, s) {
   for (let i = 0; i < q.count; i++) { const l = Math.sign(q.getX(i)), dx = Math.abs(q.getX(i)) - hx, dy = q.getY(i) - hy, t = dx * C - dy * S; if (t < -0.03 || Math.abs(dx * S + dy * C) > 0.13) continue; const u = Math.min(1, Math.max(0, (t + 0.03) / 0.17)), a = -cae * u * u * (3 - 2 * u), co = Math.cos(a), se = Math.sin(a); q.setXY(i, l * (hx + dx * co - dy * se), hy + dx * se + dy * co); const nx = n.getX(i) * l, ny = n.getY(i); n.setXY(i, l * (nx * co - ny * se), nx * se + ny * co); } return r;
 }
 /** La blusa por dentro de la falda: de la cintura para abajo no se dibuja, y antes de llegar se pega al cuerpo. `y`: a qué altura empieza la falda. */
-export function fajada(g, y) {
-  const p = g.attributes.position, n = g.attributes.normal, q = new Float32Array(p.count * 3);
-  for (let i = 0; i < p.count; i++) { const b = p.getY(i), manga = Math.abs(p.getX(i)) > 0.27, u = manga ? 0 : Math.min(1, Math.max(0, (y + 0.085 - b) / 0.085)), k = u * u * (3 - 2 * u) * 0.030; q[i * 3] = p.getX(i) - n.getX(i) * k; q[i * 3 + 1] = b; q[i * 3 + 2] = p.getZ(i) - n.getZ(i) * k; }
-  const r = recorta(g, v => p.getY(v) < y - 0.012 && Math.abs(p.getX(v)) < 0.27); r.setAttribute('position', new THREE.BufferAttribute(q, 3)); return r;
+export function fajada(g, y, es = () => true) {
+  const p = g.attributes.position, q = new Float32Array(p.array); let zc = 0, m = 0; const manga = i => Math.abs(p.getX(i)) > 0.27 || !es(i);
+  for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y) < 0.05 && !manga(i)) { zc += p.getZ(i); m++; } zc /= m || 1;
+  for (let i = 0; i < p.count; i++) { const u = manga(i) ? 0 : Math.min(1, Math.max(0, (y + 0.085 - p.getY(i)) / 0.085)); if (!u) continue; const x = p.getX(i), z = p.getZ(i) - zc, k = u * u * (3 - 2 * u) * 0.032 / (Math.hypot(x, z) + 0.01); q[i * 3] = x - x * k; q[i * 3 + 2] = zc + z - z * k; }      // hacia el centro del cuerpo: así los botones también se meten
+  const r = recorta(g, v => p.getY(v) < y - 0.012 && Math.abs(p.getX(v)) < 0.27 && es(v)); r.setAttribute('position', new THREE.BufferAttribute(q, 3)); return r;
 }
 /** Un pantalón o una falda debajo de algo que va por fuera: de la orilla `y` para arriba se pega al cuerpo, para no asomarse. */
-function recogida(g, y) {
-  const p = g.attributes.position, q = new Float32Array(p.array), r = new THREE.BufferGeometry(); let zc = 0, m = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > y) { zc += p.getZ(i); m++; } zc /= m || 1;
-  for (let i = 0; i < p.count; i++) { const u = Math.min(1, Math.max(0, (p.getY(i) - y) / 0.06)); if (!u) continue; const x = p.getX(i), z = p.getZ(i) - zc, k = u * u * (3 - 2 * u) * 0.028 / (Math.hypot(x, z) + 0.01); q[i * 3] = x - x * k; q[i * 3 + 2] = zc + z - z * k; }      // hacia el centro del cuerpo: la pretina doblada mira hacia adentro
+function recogida(g, y, es = () => true) {
+  const p = g.attributes.position, q = new Float32Array(p.array), r = new THREE.BufferGeometry(); let zc = 0, m = 0; for (let i = 0; i < p.count; i++) if (p.getY(i) > y && es(i)) { zc += p.getZ(i); m++; } zc /= m || 1;
+  for (let i = 0; i < p.count; i++) { const u = Math.min(1, Math.max(0, (p.getY(i) - y) / 0.06)); if (!u || !es(i)) continue; const x = p.getX(i), z = p.getZ(i) - zc, k = u * u * (3 - 2 * u) * 0.028 / (Math.hypot(x, z) + 0.01); q[i * 3] = x - x * k; q[i * 3 + 2] = zc + z - z * k; }      // hacia el centro del cuerpo: la pretina doblada mira hacia adentro
   for (const a in g.attributes) r.setAttribute(a, g.attributes[a]); r.setAttribute('position', new THREE.BufferAttribute(q, 3)); r.setIndex(g.index); r.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); return r;
 }
 /** La misma malla con sólo los triángulos que se ven: los que tienen sus tres puntos tapados se van. */
@@ -178,17 +182,28 @@ export async function viste(raiz, ficha, puesto, { ligera = false, capa = null, 
   const suyas = [], de = []; raiz.traverse(m => { if (m.isSkinnedMesh && m.name !== 'ropa' && m.name !== 'piel_ropa') suyas.push(m); }); const cu = suyas.find(m => m.material.name === 'cuerpo' && m.userData.piel), sk = (cu || suyas[0]).skeleton;
   const mallas = [], geos = [], pone = (g, mat, n) => { const m = new THREE.SkinnedMesh(g, mat); m.name = n; m.bind(sk, (cu || suyas[0]).bindMatrix); m.frustumCulled = false; m.castShadow = sombra; m.receiveShadow = true; if (capa !== null) m.layers.set(capa); mallas.push(m); return m; };
   const cs = await Promise.all(van.map(p => corte(s, p.k))), tapas = cs.map(k => k.tapa?.[ligera ? 1 : 0]), K = van.map(p => c.cortes[s][p.k]), faja = Math.min(...K.map(k => k.mete || 9)), fuera = Math.min(...K.map(k => k.fuera || 9));
-  van.forEach((p, i) => { let g = cs[i][cual]; if (fuera < 9) { if (K[i].ocupa[0] === 'abajo') geos.push(g = recogida(g, fuera)); } else if (faja < 9 && !K[i].mete && K[i].ocupa[0] === 'arriba') geos.push(g = fajada(g, faja)); pone(g, materialRopa(p, M, { relieve: cs[i].relieve }), 'ropa'); });
+  // A la medida de quien se la pone. Primero el orden de las capas: lo que se faja va por dentro del pantalón; si no, el pantalón se recoge debajo de la orilla de lo de arriba
+  const base = await cuerpoBase(s, ligera), cam = await campo(suyas, base), iA = K.findIndex(k => k.ocupa[0] === 'arriba'), iB = K.findIndex(k => k.ocupa[0] === 'abajo'), dos = iA >= 0 && K[iA].ocupa.includes('abajo'), pegada = base.find(m => m.material.name === 'camisa').geometry;
+  const borde = dos || faja < 9 ? 0 : iA >= 0 ? (fuera < 9 ? fuera : orilla(cs[iA][cual])) : iB >= 0 ? orilla(pegada) : 0;
+  for (let i = 0; i < van.length; i++) {
+    const p = van[i], k = K[i], o = cs[i][cual]; let g = o; if (i === iB && borde) geos.push(g = recogida(g, borde - 0.01)); else if (i === iA && faja < 9 && !k.mete) geos.push(g = fajada(g, faja));
+    const t = i === iA && !k.suelto ? talle(o, base, dos ? 0.98 : 0) : null, h = aLaMedida(g, cam, t); if (h !== g) geos.push(h); pone(h, materialRopa(p, M, { relieve: cs[i].relieve }), 'ropa'); await respira();
+  }
   for (const l of quedan) { const t = c.suya[s][l]; if (t) tapas.push(bits(t[ligera ? 1 : 0])); }
   if (van.length || !quedan.has('pies')) {
-    const P = await piel(s), g = recorta(P[cual], v => { for (const t of tapas) if (t && t[v >> 3] >> (v & 7) & 1) return true; return false; }), mat = new THREE.MeshStandardMaterial({ name: 'cuerpo', vertexColors: true, roughness: 0.62 }); mat.color.copy(PIEL[s]); const f = ficha.piel || BLANCO; mat.color.r *= f[0]; mat.color.g *= f[1]; mat.color.b *= f[2];
-    geos.push(g); alCuello(g, raiz, mat.color); const m = pone(g, mat, 'piel_ropa'), caja = new THREE.Group(); caja.add(m); preparaModelo({ scene: caja }, ficha, { sombras: sombra }); caja.remove(m);
+    const P = await piel(s), q = recorta(P[cual], v => { for (const t of tapas) if (t && t[v >> 3] >> (v & 7) & 1) return true; return false; }), g = aLaMedida(q, cam), mat = new THREE.MeshStandardMaterial({ name: 'cuerpo', vertexColors: true, roughness: 0.62 }); mat.color.copy(PIEL[s]); const f = ficha.piel || BLANCO; mat.color.r *= f[0]; mat.color.g *= f[1]; mat.color.b *= f[2];
+    geos.push(g); if (q !== g) geos.push(q); alCuello(g, raiz, mat.color); const m = pone(g, mat, 'piel_ropa'), caja = new THREE.Group(); caja.add(m); preparaModelo({ scene: caja }, ficha, { sombras: sombra }); caja.remove(m);
   }
+  /** Lo suyo que se queda puesto también entra en orden: su blusa se faja en la falda nueva, su pantalón se recoge debajo de la playera nueva. `todo`: el cuerpo ligero, con su ropa en una pieza. */
+  const porCapas = (g, todo, l) => {
+    const z = g.attributes._zona, de = (a, b) => todo ? v => { const y = z.getY(v); return y >= a && y < b; } : undefined;
+    if (iB >= 0 && faja < 9 && quedan.has('arriba') && (todo || l === 'arriba')) return fajada(g, altoEn(cam, faja), de(-1, 0.16)); if (iA >= 0 && borde && quedan.has('abajo') && (todo || l === 'abajo')) return recogida(g, altoEn(cam, borde - 0.01), de(0.16, 0.5)); return g;
+  };
   const manga = Math.max(0, ...cs.map(k => k.manga)), cambia = (m, g) => { if (g === m.geometry) return; geos.push(g); de.push(m); m.userData.entera = m.geometry; m.geometry = g; };
   return {
     mallas, quedan,
     /** Ya preparadas las mallas (mundo.estrena), se enseñan y se guarda lo que traía. */
-    pon() { for (const m of suyas) { const l = m.userData.lugar; if (l === 'todo' && quedan.size < 3) cambia(m, deLoSuyo(m.geometry, quedan)); else if (l && l !== 'todo' && !quedan.has(l)) { m.visible = false; de.push(m); } } for (const m of mallas) raiz.add(m); if (cu && (manga || !quedan.has('pies'))) cambia(cu, sinManga(cu.geometry, sk, manga, !quedan.has('pies'))); },
+    pon() { for (const m of suyas) { const l = m.userData.lugar; if (l === 'todo' && quedan.size < 3) cambia(m, porCapas(deLoSuyo(m.geometry, quedan), true)); else if (l && l !== 'todo' && !quedan.has(l)) { m.visible = false; de.push(m); } else if (m.material.name === 'camisa' || m.material.name === 'pantalon') cambia(m, porCapas(m.geometry, false, l)); } for (const m of mallas) raiz.add(m); if (cu && (manga || !quedan.has('pies'))) cambia(cu, sinManga(cu.geometry, sk, manga, !quedan.has('pies'))); },
     quita() { for (const m of mallas) { m.removeFromParent(); m.material.dispose(); } for (const g of geos) g.dispose(); for (const m of de) { m.visible = true; if (m.userData.entera) { m.geometry = m.userData.entera; delete m.userData.entera; } } },
   };
 }

@@ -18,7 +18,8 @@ import { anclasMundo, indiceModelos, aLocal, cuartoEn } from '../nucleo/anclas.j
 import { LUGARES } from '../nucleo/lugares.js';
 import { mueveFino } from './fino.js';
 import { generadas, repartidas } from './generador.js';
-import { huesosDe, altoPelvis, posaSentado, posaRecostado, posaNado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose } from './pose.js';
+import { huesosDe, altoPelvis, posaSentado, posaRecostado, posaNado, INCLINA_RECOSTADO, giraHueso, guardaPose, devuelvePose, separaBrazos } from './pose.js';
+import { anchos } from './medida.js';
 import { dotaGestos, aplicaGestos, haz, suelta } from './gestos.js';
 import { Utileria } from './utileria.js';
 import { creaVida } from './vida.js';
@@ -553,7 +554,7 @@ export async function monta(mundo) {
         if (o.sucia) devuelvePose(o.lista, o.limpia);              // el clip sigue desde su pose, no desde lo que las manos hicieron encima
         o.mezcla.update(dt * (o.accAnda ? o.ritmo * (1 - o.parado) + o.parado : o.ritmo));
         guardaPose(o.lista, o.limpia); o.sucia = true;
-        const cercaya = d2 < GESTOS2; if (cercaya) { obj.updateWorldMatrix(true, false); ponCaracter(o, t, o.accAnda ? 1 - o.parado : 0); }
+        const cercaya = d2 < GESTOS2; if (cercaya) { obj.updateWorldMatrix(true, false); ponCaracter(o, t, o.accAnda ? 1 - o.parado : 0); if (o.completo) separaBrazos(obj, o.huesos, o.completo.anchos ||= anchos(o.completo.mallas)); }
         // hacia dónde queda quien le habla (o quien pasa muy cerca): gira el cuerpo si está de pie, la cabeza si no
         const dx = cam.x - o.pos.x, dz = cam.z - o.pos.z, rumboA = Math.atan2(dx, dz);
         o.ve += ((o.atento ? (o.anda ? 0.55 : 1) : o.con ? 0 : o.mira ? 0.6 : 0) - o.ve) * Math.min(1, dt * 4);

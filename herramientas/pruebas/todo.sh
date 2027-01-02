@@ -20,6 +20,7 @@ corre "Cortinas, persianas y ventanales con sus dos botoneras" node herramientas
 corre "Los cajones y su tabla van parejos" python3 herramientas/objetos/cajones.py
 corre "De cualquier lugar se llega a cualquier otro" node herramientas/pruebas/paseos.cjs
 corre "Los yates se recorren enteros a pie" node herramientas/pruebas/yates.cjs
+corre "La ropa le queda a cualquier cuerpo" node herramientas/pruebas/ajuste.cjs
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
 corre "Ninguna luz mira al cielo" node herramientas/pruebas/luces.cjs baja
