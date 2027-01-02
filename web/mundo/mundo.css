@@ -104,7 +104,7 @@ button kbd { margin-left: 8px; }
 .platos span { display: block; margin-top: 3px; color: #ffffffa8; line-height: 1.45; font-size: 13px; }
 
 .ayuda { position: absolute; inset: 0; display: grid; place-items: center; background: radial-gradient(ellipse at center, #060b0c9c 0%, #060b0c55 70%, #060b0c2e 100%); backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px); text-align: center; padding: 20px; }
-.pasos { position: absolute; inset: auto 0 max(118px, 19%); display: flex; justify-content: space-between; padding: 0 7vw; pointer-events: none; opacity: 0; transition: opacity .8s ease; } .pasos.ve { opacity: 1; }
+.pasos { position: absolute; inset: auto 0 max(118px, 19%); display: flex; justify-content: space-between; padding: 0 7vw; pointer-events: none; opacity: 0; transition: opacity .8s ease; } .pasos.sale { opacity: 1; }
 .paso { display: grid; justify-items: center; gap: 14px; width: 36vw; max-width: 190px; text-align: center; transition: opacity .5s ease; } .paso.ya { opacity: 0; } .paso span { font: 600 15px/1.3 system-ui, sans-serif; color: #fff; text-shadow: 0 1px 4px #000c, 0 0 16px #0009; }
 .paso i { position: relative; width: 84px; height: 84px; border-radius: 50%; border: 2px solid #ffffffb0; background: #0d151740; } .paso i::after { content: ''; position: absolute; inset: 24px; border-radius: 50%; background: #fff; box-shadow: 0 2px 14px #0008; }
 .paso.camina i::after { animation: dedo-sube 1.9s ease-in-out infinite; } .paso.mira i::after { animation: dedo-lado 2.4s ease-in-out infinite; }

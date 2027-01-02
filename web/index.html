@@ -25,7 +25,7 @@
 <link rel="icon" href="/img/icono.svg" type="image/svg+xml">
 <link rel="preload" as="font" type="font/woff2" href="/letras/inter.woff2" crossorigin>
 <link rel="stylesheet" href="/letras/letras.css">
-<link rel="modulepreload" href="/mundo/js/nucleo/llegada.js"><link rel="modulepreload" href="/mundo/js/nucleo/acuerdo.js">
+<link rel="modulepreload" href="/mundo/js/nucleo/llegada.js"><link rel="modulepreload" href="/mundo/js/nucleo/acuerdo.js"><link rel="modulepreload" href="/mundo/js/nucleo/primeros.js">
 <link rel="preload" as="image" href="img/06-panoramica-isla.webp">
 <script type="importmap">{"imports":{"three":"/mundo/lib/three/build/three.module.js","three/addons/":"/mundo/lib/three/addons/"}}</script>
 <style>
@@ -88,7 +88,6 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 .puerta[data-paso=listo] .p-listo{display:flex;align-items:center;gap:18px}
 .puerta small{color:var(--tenue);font-size:13px}
 .puerta .hola{font:500 clamp(20px,2.6vw,26px)/1.2 var(--serif);color:var(--arena);margin:0 0 4px}
-.tt{position:fixed;z-index:30;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100vw - 28px));box-sizing:border-box;padding:14px 18px;border-radius:18px;background:rgba(11,26,36,.96);border:1px solid var(--linea);color:var(--arena);font:400 14.5px/1.45 var(--sans);box-shadow:0 18px 50px rgba(0,0,0,.45)}.tt[hidden]{display:none}.tt p{margin:0 0 10px}.tt a{color:var(--sol);text-underline-offset:3px}.tt div{display:flex;gap:10px}.tt b{display:block;margin-bottom:4px;font-size:17px}.tt button{flex:1;min-height:44px;border-radius:999px;border:1px solid var(--sol);background:none;color:var(--arena);font:600 15px var(--sans);cursor:pointer}
 .puerta .liga{background:none;border:0;padding:6px 0;color:var(--suave);font:500 14px var(--sans);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
 .p-entrar [data-login-ct]{min-width:min(320px,100%)}
 .sexo{display:flex;gap:6px;padding:4px;border-radius:999px;background:rgba(11,26,36,.6);border:1px solid var(--linea);backdrop-filter:blur(6px)}
@@ -119,13 +118,25 @@ h1 .nombre{display:block;font:italic 500 clamp(36px,6vw,76px)/1.05 var(--serif);
 /* tu avatar en grande, en 3D (estudio.js) */
 .estudio{display:none;position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--linea);background:radial-gradient(90% 60% at 50% 34%,#6d7a80 0%,#3d484e 48%,#171f24 100%);box-shadow:0 18px 50px #0008}
 .estudio canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline-offset:-4px;opacity:0;transition:opacity .5s ease}.estudio canvas:active{cursor:grabbing}.estudio.vivo canvas{opacity:1}
-.estudio img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:.55;filter:blur(5px);transition:opacity .5s ease}.estudio.vivo img,.estudio img:not([src]){opacity:0}
+.estudio img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:.42;filter:grayscale(1) blur(4px) brightness(.8);transition:opacity .5s ease}.estudio.vivo img,.estudio img:not([src]){opacity:0}
+/* mientras se arma: la luz baja y va revelando a la persona; cada paso se palomea cuando de verdad terminó (estudio.js, alPaso) */
+.estudio img.nitida{opacity:1;filter:none;clip-path:inset(0 0 calc(100% - var(--va,0%)) 0);transition:opacity .5s ease,clip-path var(--t,.5s) cubic-bezier(.12,.7,.25,1)}.estudio.vivo img.nitida{opacity:0}
+.estudio .luz{position:absolute;left:0;right:0;top:var(--va,0%);height:0;transition:top var(--t,.5s) cubic-bezier(.12,.7,.25,1),opacity .4s;pointer-events:none}.estudio .luz::before{content:"";position:absolute;inset:-46px 0 0;background:linear-gradient(transparent,rgba(242,179,91,.26));border-bottom:2px solid var(--sol);box-shadow:0 2px 18px rgba(242,179,91,.75);animation:luz 1.5s ease-in-out infinite alternate}
+@keyframes luz{from{opacity:.55;transform:translateY(-5px)}to{opacity:1;transform:translateY(7px)}}
+.estudio .arma{position:absolute;z-index:1;left:12px;top:12px;display:grid;gap:7px;margin:0;padding:0;list-style:none;font:600 13px/1.2 var(--sans);color:rgba(255,255,255,.5);text-shadow:0 1px 5px #000a;transition:opacity .6s ease .5s}
+.arma li{display:flex;align-items:center;gap:8px;transition:color .3s}.arma li::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.28)}
+.arma li.va{color:#fff}.arma li.va::before{border-color:rgba(242,179,91,.35);border-top-color:var(--sol);animation:vuelta .7s linear infinite}
+.arma li.ya{color:var(--arena)}.arma li.ya::before{content:"✓";border-color:var(--sol);background:var(--sol);color:#10202b;font:800 10px/14px var(--sans);text-align:center}
+@keyframes vuelta{to{transform:rotate(1turn)}}
+.estudio.hecho .arma,.estudio.vivo .luz,.estudio.foto :is(.arma,.luz){opacity:0}.estudio:not(.vivo) div button{visibility:hidden}.estudio::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 60% at 50% 45%,#fff3dc,transparent);opacity:0;pointer-events:none}.estudio.vivo::after{animation:brilla .9s ease-out}
+@keyframes brilla{0%{opacity:0}18%{opacity:.55}100%{opacity:0}}@media (prefers-reduced-motion:reduce){.estudio .luz::before,.arma li.va::before,.estudio.vivo::after{animation:none!important}}
 .estudio p,.estudio div{z-index:1}.estudio p{position:absolute;left:0;right:0;bottom:14px;margin:0;text-align:center;font:500 13px var(--sans);color:#fff;text-shadow:0 1px 6px #000;pointer-events:none}
 .estudio div{position:absolute;right:12px;top:12px;display:grid;gap:8px}.estudio div button{width:44px;height:44px;border-radius:50%;border:1px solid var(--linea);background:rgba(11,26,36,.6);color:#fff;font:500 22px/1 var(--sans);cursor:pointer}
 body[data-paso=elige] .estudio{display:block}
 body[data-paso=elige] .portada{gap:clamp(18px,3vw,48px)}
 @media (min-width:901px){body[data-paso=elige] .portada{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.estudio{height:min(78vh,820px);max-width:640px;width:100%;justify-self:end}.cuerpos{max-height:min(44vh,560px)}}
 /* En el celular, escoger cabe en una sola pantalla: tu avatar en grande, la tira para pasar el dedo y, siempre a la vista, el pie con la casilla y «Entrar» */
+.acepta .no-tk{padding:4px 0;border:0;background:none;color:var(--sol);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .acepta .quien{display:none;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:12.5px;opacity:.85;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 body.en-app .barra [data-login-ct]{display:none}
 @media (max-width:900px){
@@ -133,7 +144,7 @@ body.en-app .barra [data-login-ct]{display:none}
   body[data-paso=elige] .portada{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:10px;min-height:100svh;padding:66px 14px 190px}
   body[data-paso=elige] .portada>div:not(.foto){min-width:0;flex:none}body[data-paso=elige] .rotulo{display:none}body[data-paso=elige] .puerta{margin:0}
   .estudio{order:-1;height:clamp(140px,calc(100svh - 470px),560px);scroll-margin-top:66px;border-radius:18px}.estudio p{bottom:8px}
-  .estudio div{right:8px;top:8px}.estudio img{opacity:1;filter:none}body[data-paso=elige] .portada .foto::after{background:linear-gradient(180deg,rgba(11,26,36,.35),rgba(11,26,36,.8) 45%,rgba(11,26,36,.95))}
+  .estudio div{right:8px;top:8px}.estudio .arma{left:10px;top:10px;gap:6px;font-size:12.5px}body[data-paso=elige] .portada .foto::after{background:linear-gradient(180deg,rgba(11,26,36,.35),rgba(11,26,36,.8) 45%,rgba(11,26,36,.95))}
   .p-elige{position:relative;gap:8px!important}.p-elige .hola{font-size:23px;margin:0}.p-elige .de-app{margin-top:-6px}
   .sexo{padding:3px}.sexo button{min-height:38px;padding:6px 18px}
   .cuerpos{display:flex;gap:8px;max-height:none;padding:3px;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x proximity}.cuerpos button{flex:none;width:78px;scroll-snap-align:center}
@@ -281,7 +292,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
           <div class="cuerpos" id="cuerpos" role="listbox" aria-label="Avatares"></div>
           <label id="suNombre" hidden>Cómo se llama <input maxlength="20" autocomplete="off" placeholder="Su nombre"></label>
           <div class="pie">
-          <label class="acepta" hidden><input type="checkbox"> <span>Tengo 18 años o más y acepto los <a href="/terminos/" target="_blank">Términos</a> y el <a href="/privacidad/" target="_blank">Aviso de privacidad</a> <button type="button" class="quien">¿Quién usa mis datos?</button><small>Ricardo López Reyero (Ingeniería Digital), con domicilio en Pedro Camino 242-1, Ampliación Los Ángeles, 27100 Torreón, Coahuila, usa tu cuenta, tu avatar y tus pláticas (cifradas) sólo para que la isla funcione y sea segura. No pide datos sensibles ni los vende. En Ajustes puedes bloquear a alguien o borrar todo lo tuyo.</small></span></label>
+          <label class="acepta" hidden><input type="checkbox"> <span>Tengo 18 años o más y acepto los <a href="/terminos/" target="_blank">Términos</a> y el <a href="/privacidad/" target="_blank">Aviso de privacidad</a><span class="tk" hidden>, que incluye avisarle a TikTok que entraste</span>. <button type="button" class="quien">¿Quién usa mis datos?</button><small>Ricardo López Reyero (Ingeniería Digital), con domicilio en Pedro Camino 242-1, Ampliación Los Ángeles, 27100 Torreón, Coahuila, usa tu cuenta, tu avatar y tus pláticas (cifradas) sólo para que la isla funcione y sea segura. No pide datos sensibles ni los vende. En Ajustes puedes bloquear a alguien o borrar todo lo tuyo.<span class="tk" hidden> Como llegaste de TikTok, sabría que visitaste esta página, que escogiste avatar y que entraste; nunca tu nombre, tu correo ni tus pláticas. <button type="button" class="no-tk">No avisarle a TikTok</button></span></small></span></label>
           <a class="boton" id="entrar" href="/mundo/" aria-disabled="true">Elige un avatar</a>
           <small class="avance" aria-live="off"></small>
           </div>
@@ -291,7 +302,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
           <div>
             <p class="hola" id="hola2">Te esperan en la isla</p>
             <small>Por apertura, todo adentro tiene 100 % de descuento.</small>
-            <label class="acepta" hidden><input type="checkbox"> <span>Tengo 18 años o más y acepto los <a href="/terminos/" target="_blank">Términos</a> y el <a href="/privacidad/" target="_blank">Aviso de privacidad</a> <button type="button" class="quien">¿Quién usa mis datos?</button><small>Ricardo López Reyero (Ingeniería Digital), con domicilio en Pedro Camino 242-1, Ampliación Los Ángeles, 27100 Torreón, Coahuila, usa tu cuenta, tu avatar y tus pláticas (cifradas) sólo para que la isla funcione y sea segura. No pide datos sensibles ni los vende. En Ajustes puedes bloquear a alguien o borrar todo lo tuyo.</small></span></label>
+            <label class="acepta" hidden><input type="checkbox"> <span>Tengo 18 años o más y acepto los <a href="/terminos/" target="_blank">Términos</a> y el <a href="/privacidad/" target="_blank">Aviso de privacidad</a><span class="tk" hidden>, que incluye avisarle a TikTok que entraste</span>. <button type="button" class="quien">¿Quién usa mis datos?</button><small>Ricardo López Reyero (Ingeniería Digital), con domicilio en Pedro Camino 242-1, Ampliación Los Ángeles, 27100 Torreón, Coahuila, usa tu cuenta, tu avatar y tus pláticas (cifradas) sólo para que la isla funcione y sea segura. No pide datos sensibles ni los vende. En Ajustes puedes bloquear a alguien o borrar todo lo tuyo.<span class="tk" hidden> Como llegaste de TikTok, sabría que visitaste esta página, que escogiste avatar y que entraste; nunca tu nombre, tu correo ni tus pláticas. <button type="button" class="no-tk">No avisarle a TikTok</button></span></small></span></label>
             <a class="boton" id="entrar2" href="/mundo/">Entrar a la isla</a>
             <small class="avance" aria-live="off"></small>
             <div class="mios" role="group" aria-label="Con cuál de tus avatares entras" hidden></div>
@@ -301,9 +312,7 @@ footer a{font-size:14.5px;color:var(--suave);text-underline-offset:3px}
       </div>
       <p class="entra" style="margin-top:18px"><small><a href="/habitantes/" style="color:inherit;text-underline-offset:5px">Conoce a quienes viven y trabajan en la isla</a> — acércate a cualquiera y platica, escribiendo o hablando</small></p>
     </div>
-    <!-- RLR · sólo a quien llega de TikTok, y hasta que toca «Entrar»: se le pregunta antes de avisarle nada a TikTok (mundo/js/nucleo/llegada.js). Con cualquiera de las dos respuestas entra -->
-    <div class="tt" id="tt" role="region" aria-label="Permiso para avisarle a TikTok" hidden><p><b>¿Le avisamos a TikTok que entraste?</b>Sabría que visitaste la isla, que escogiste avatar y que entraste. Así se la enseña a más gente como tú. Nunca le mandamos tu nombre, tu correo ni tus pláticas. <a href="/privacidad/" target="_blank">Aviso</a></p><div><button type="button" data-si="1">Sí, y entrar</button><button type="button" data-si="">No, y entrar</button></div></div>
-    <div class="estudio" id="estudio"><img alt=""><p aria-live="polite">Escoge uno y míralo en grande</p><div><button type="button" data-k="0.8" aria-label="Acercar">+</button><button type="button" data-k="1.25" aria-label="Alejar">−</button></div></div>
+    <div class="estudio" id="estudio"><img alt=""><img alt="" class="nitida"><i class="luz"></i><ul class="arma" aria-hidden="true"><li data-p="cara">Cara</li><li data-p="cuerpo">Cuerpo</li><li data-p="ropa">Ropa</li><li data-p="luz">Luz</li><li data-p="pelo">Pelo</li></ul><p aria-live="polite">Escoge uno y míralo en grande</p><div><button type="button" data-k="0.8" aria-label="Acercar">+</button><button type="button" data-k="1.25" aria-label="Alejar">−</button></div></div>
     <button type="button" class="vistas" id="vistas" aria-label="Ver en grande cómo es la isla hoy, en 3D"><i></i><span>3D · así es hoy</span></button>
   </div>
 
@@ -449,13 +458,14 @@ aplicar();
 
   // Los términos y el aviso: se aceptan una vez, y otra si cambian (la versión vive en mundo/js/nucleo/acuerdo.js)
   let trato = null, palomeado = false; import("/mundo/js/nucleo/acuerdo.js").then(m => { trato = m; permiso(); });
-  // De dónde llega: dentro de TikTok, Instagram… Google no deja iniciar sesión, así que se entra como invitado; y a quien viene de TikTok se le pregunta si se le puede avisar
+  // De dónde llega: dentro de TikTok, Instagram… Google no deja iniciar sesión, así que se entra como invitado. Avisarle a TikTok de quien llegó de ahí va en la casilla que se palomea, y ahí mismo se puede decir que no
   let llego = null; import("/mundo/js/nucleo/llegada.js").then(m => {
     llego = m; m.apunta(); const app = m.enApp(), a = q.get("avatar"); if (!elegido && /^[vh]\d{1,4}$/.test(a || "")) elegido = a; if (a) { const u = new URL(location.href); u.searchParams.delete("avatar"); history.replaceState(null, "", u); }      // no se le enseña a nadie qué avatar trae
     if (app) { invitado = true; const d = document.querySelector(".de-app"); d.hidden = false; d.textContent = "Gratis y sin registrarte."; document.body.classList.toggle("en-app", !lee("ct_sesion")); pinta(); }
-    if (m.respuesta() === "si") m.prende();
+    if (m.respuesta() === "si") m.prende(); tiktok();
   }).catch(() => {});
-  $("tt").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; $("tt").hidden = true; llego.responde(!!b.dataset.si); entra(); });
+  const tiktok = () => document.querySelectorAll(".acepta .tk").forEach(t => { t.hidden = !llego || !llego.deTikTok() || llego.respuesta() === "no"; });
+  document.querySelectorAll(".no-tk").forEach(b => { b.onclick = e => { e.preventDefault(); llego.responde(false); tiktok(); }; });
   const puede = () => !!trato && (trato.aceptado() || palomeado);
   function permiso() {
     for (const l of document.querySelectorAll(".acepta")) { l.hidden = !trato || trato.aceptado(); l.querySelector("input").checked = palomeado; if (palomeado) l.classList.remove("falta"); }
@@ -481,9 +491,10 @@ aplicar();
     let m = {}; try { m = JSON.parse(lee("isla-charla") || "{}"); } catch (e) {}
     if (!m.v) { m.v = n; pon("isla-charla", JSON.stringify(m)); }
   }
+  let nuevo = false;                                     // vino sin avatar: se queda escogiendo aunque la página se vuelva a pintar (el inicio de sesión puede llegar tarde)
   function pinta() {
     const dentro = invitado || !!(window.LoginCT && LoginCT.quien && LoginCT.quien());
-    const paso = !dentro ? "entrar" : /^[vh]\d+$/.test(elegido) && !cambiando ? "listo" : "elige";
+    const paso = !dentro ? "entrar" : /^[vh]\d+$/.test(elegido) && !cambiando && !nuevo ? "listo" : "elige"; if (paso === "elige") nuevo = true;
     puerta.dataset.paso = paso;
     document.body.dataset.paso = paso;
     const n = dentro ? nombre() : "";
@@ -497,13 +508,26 @@ aplicar();
   }
   // El que escogiste, en grande y en 3D. Se baja sólo aquí; si el equipo no puede con él, se queda su foto
   let estudio = null, seVe = null;
+  // Lo que se va haciendo al armarlo, en orden. Cada paso se palomea cuando de verdad terminó; mientras, la luz avanza despacio hacia el siguiente
+  const PASOS = [["cara", "Generando su cara…"], ["cuerpo", "Adecuando su cuerpo…"], ["ropa", "Acomodando su ropa…"], ["luz", "Poniendo la luz…"], ["pelo", "Peinando cabello por cabello…"]];
+  function arma(caja, dice) {
+    const ya = new Set(), lis = [...caja.querySelectorAll(".arma li")]; let reloj = 0;
+    const va = (x, t) => { caja.style.setProperty("--t", t + "s"); caja.style.setProperty("--va", Math.round(x * 100) + "%"); };
+    const pinta = () => {
+      const n = PASOS.findIndex(([p]) => !ya.has(p)); lis.forEach((l, i) => { l.className = ya.has(PASOS[i][0]) ? "ya" : i === n ? "va" : ""; }); if (n >= 0) dice.textContent = PASOS[n][1];
+      const k = Math.min(1, ya.size / 4); va(k, .5); clearTimeout(reloj); if (k < 1) reloj = setTimeout(() => va(k + .2, 9), 500);
+    };
+    clearTimeout(arma.reloj); caja.classList.remove("vivo", "hecho", "foto"); va(0, 0); void caja.offsetWidth; pinta();
+    return (p, cuantos) => { if (p) { ya.add(p); pinta(); } if (cuantos && !ya.has("pelo")) dice.textContent = `Peinando ${cuantos.toLocaleString("es-MX")} cabellos, uno por uno…`; arma.reloj = reloj; };
+  }
   async function enGrande() {
-    const caja = $("estudio"), dice = caja.querySelector("p"), foto = caja.querySelector("img"), aqui = puerta.dataset.paso === "elige"; if (!aqui) { if (estudio) (await estudio)?.descansa(true); return; }
-    const id = cuerpos.some(c => c.id === elegido) ? elegido : (cuerpos.find(c => c.sexo === sexo) || {}).id; if (!id) return; if (seVe === id) { const e = await estudio; e?.descansa(false); if (caja.classList.contains("vivo") && elegido === id) dice.textContent = "Gíralo · acércate"; return; } seVe = id; caja.classList.remove("vivo"); foto.src = MINI(id); dice.textContent = "Ya viene…";
+    const caja = $("estudio"), dice = caja.querySelector("p"), fotos = caja.querySelectorAll("img"), aqui = puerta.dataset.paso === "elige"; if (!aqui) { if (estudio) (await estudio)?.descansa(true); return; }
+    const id = cuerpos.some(c => c.id === elegido) ? elegido : (cuerpos.find(c => c.sexo === sexo) || {}).id; if (!id) return; const listo = () => { dice.textContent = elegido === id ? "Gíralo · acércate" : "Escoge uno y míralo en grande"; };
+    if (seVe === id) { const e = await estudio; e?.descansa(false); if (caja.classList.contains("hecho")) listo(); return; } seVe = id; fotos.forEach(f => { f.src = MINI(id); }); const paso = arma(caja, dice);
     try {
       const e = await (estudio ||= import("/estudio.js").then(m => m.monta(caja))); e.descansa(false); if (seVe !== id) return;
-      await e.muestra(id, { alLlegar() { caja.classList.add("vivo"); dice.textContent = elegido === id ? "Gíralo · acércate" : "Escoge uno y míralo en grande"; } });
-    } catch (err) { console.warn("[estudio]", err); if (seVe === id) { dice.textContent = ""; foto.style.cssText = "opacity:1;filter:none"; } }
+      if (await e.muestra(id, { alPaso: p => { if (seVe === id) paso(p); }, alLlegar() { if (seVe !== id) return; caja.classList.add("vivo"); paso("", e.cabellosDe); } }) && seVe === id) { caja.classList.add("hecho"); listo(); }
+    } catch (err) { console.warn("[estudio]", err); if (seVe === id) { dice.textContent = ""; caja.classList.add("foto"); caja.style.setProperty("--va", "100%"); } }
   }
   $("estudio").addEventListener("click", async e => { const b = e.target.closest("button[data-k]"); if (b && estudio) (await estudio)?.acerca(+b.dataset.k); });
   // Mientras eliges avatar, la isla se va bajando en segundo plano (lista: herramientas/precarga.cjs)
@@ -521,14 +545,14 @@ aplicar();
   function avance(x) { document.querySelectorAll(".avance").forEach(a => { a.textContent = x >= 1 ? "La isla está lista" : "Preparando la isla… " + Math.floor(x * 100) + " %"; }); }
   // El orden es siempre el mismo, pero revuelto: así no salen juntas las que se hicieron el mismo día
   const revuelve = id => { let h = 2166136261; for (const c of id + "isla") h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 13; return Math.imul(h, 0x5bd1e995) >>> 0; };
-  const FILTROS = [["", "Todo"], [7, "Versión 7"], ["negro", "Negro"], ["castaño", "Castaño"], ["rubio", "Rubio"], ["rojo", "Rojo"], ["mechas", "Mechas"], ["corto", "Corto"], ["medio", "Medio"], ["largo", "Largo"], ["recogido", "Recogido"]];
+  const FILTROS = [["", "Todo"], ["negro", "Negro"], ["castaño", "Castaño"], ["rubio", "Rubio"], ["rojo", "Rojo"], ["mechas", "Mechas"], ["corto", "Corto"], ["medio", "Medio"], ["largo", "Largo"], ["recogido", "Recogido"]];
   let filtro = "", puesta = null;
-  const pasa = (c, f) => !f || c.cabello === f || c.largo === f || c.version === f;
+  const pasa = (c, f) => !f || c.cabello === f || c.largo === f;
   /** Uno de los primeros que se ven, distinto para cada quien: así no llegan todos con la misma cara. */
   const suerte = Math.random(), sugiere = () => { const l = cuerpos.filter(c => c.sexo === sexo).slice(0, 8); return l.length ? l[Math.floor(suerte * l.length)].id : null; };
   async function lista() {
     for (let i = 0; !cuerpos.length && i < 3; i++) {     // las de uniforme trabajan en la isla: no se eligen
-      try { cuerpos = (await (await fetch(AVATAR + "gente.json", { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => !p.uniforme).map(p => ({ id: p.id, sexo: p.sexo, cabello: p.cabello, largo: p.largo, version: p.version || 0, turno: revuelve(p.id) })).sort((a, b) => b.version - a.version || a.turno - b.turno); } catch (e) { await new Promise(r => setTimeout(r, 900)); }
+      try { cuerpos = (await (await fetch(AVATAR + "gente.json", { signal: AbortSignal.timeout(7000) })).json()).personas.filter(p => !p.uniforme).map(p => ({ id: p.id, sexo: p.sexo, cabello: p.cabello, largo: p.largo, version: p.version || 0, tono: p.tintables && p.tintables.camisa, piel: p.piel, turno: revuelve(p.id) })).sort((a, b) => b.version - a.version || a.turno - b.turno); cuerpos = (await import("/mundo/js/nucleo/primeros.js")).ordena(cuerpos); } catch (e) { await new Promise(r => setTimeout(r, 900)); }
     }
     if (!cuerpos.length) { elegido = /^[vh]\d+$/.test(elegido) ? elegido : "v51"; document.querySelector(".sexo").hidden = true; $("entrar").setAttribute("aria-disabled", !puede()); $("entrar").textContent = "Entrar a la isla"; return; }       // si hoy no contesta el Avatar, se entra igual
     document.querySelector(".sexo").hidden = new Set(cuerpos.map(c => c.sexo)).size < 2;                                                    // «Mujer / Hombre» sale sola en cuanto haya de los dos
@@ -554,14 +578,14 @@ aplicar();
   $("cuerpos").addEventListener("dblclick", e => { if (e.target.closest("button[data-id]")) $("entrar").click(); });
   $("senas").addEventListener("click", e => { const b = e.target.closest("button[data-f]"); if (!b) return; filtro = b.dataset.f; lista(); });
   document.querySelector(".sexo").addEventListener("click", e => { const b = e.target.closest("button[data-s]"); if (!b) return; sexo = b.dataset.s; if (!cuerpos.some(c => c.id === elegido && c.sexo === sexo)) elegido = null; lista(); });
-  // «Entrar»: revisa la casilla, apunta lo escogido, le pregunta una vez a quien viene de TikTok y abre la isla
+  // «Entrar»: revisa la casilla, apunta lo escogido y abre la isla. A TikTok se le avisa sólo de quien llegó de ahí, ya que aceptó
   let escogio = false, va = "";
   const guarda = e => {
     const b = e.currentTarget;
     if (b.getAttribute("aria-disabled") === "true") { e.preventDefault(); if (elegido && !puede()) document.querySelectorAll(".acepta").forEach(l => { l.classList.add("falta"); if (l.offsetParent) l.querySelector("input").focus(); }); return; }
     trato.acepta(); if (estrena) { pon("isla-estrena", $("suNombre").querySelector("input").value.trim()); quita("isla-usa"); } if (elegido) { pon("isla-yo", elegido); pon("isla-sexo", sexo); } recuerdaNombre();
     if (!llego || e.defaultPrevented || e.ctrlKey || e.metaKey || e.shiftKey) return; va = b.href;
-    if (!llego.respuesta() && llego.deTikTok()) { e.preventDefault(); $("tt").hidden = false; $("tt").querySelector("button").focus({ preventScroll: true }); } else if (llego.respuesta() === "si") { e.preventDefault(); entra(); }
+    if (!llego.respuesta() && llego.deTikTok()) llego.responde(true); if (llego.respuesta() === "si") { e.preventDefault(); entra(); }
   };
   function entra() {
     for (const b of [$("entrar"), $("entrar2")]) { b.textContent = "Entrando…"; b.setAttribute("aria-disabled", "true"); } const ve = () => { location.href = va; };

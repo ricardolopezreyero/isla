@@ -52,10 +52,10 @@ function prenda(nombre) {
 /** Las mallas del cuerpo sobre el que se corta toda la ropa (gente/medida.js mide a cada quien contra él). */
 export const cuerpoBase = (sexo, ligera = false) => prenda((sexo === 'm' ? 'cuerpo_h' : 'cuerpo') + (ligera ? LIGERA : ''));
 
-/** El cuerpo entero de una: su cabeza puesta sobre el cuerpo que comparten, con el tono de su piel. `cual`: '' completa, LIGERA. Sale como un glTF cualquiera. */
-export async function cuerpoDe(id, cual = '') {
+/** El cuerpo entero de una: su cabeza puesta sobre el cuerpo que comparten, con el tono de su piel. `cual`: '' completa, LIGERA. Sale como un glTF cualquiera. `alPaso('cara' | 'cuerpo')`: ya llegó esa parte. */
+export async function cuerpoDe(id, cual = '', alPaso = () => {}) {
   const ficha = (await generadas()).find(f => f.id === id); if (!ficha) throw new Error('no hay ficha de ' + id);
-  const [g, mallas, c] = await Promise.all([cargaGLB(`${GENERADOR}${id}${cual}.glb`), prenda(ficha.ropa + cual), clips(ficha.sexo)]);
+  const [g, mallas, c] = await Promise.all([cargaGLB(`${GENERADOR}${id}${cual}.glb`).then(x => (alPaso('cara'), x)), prenda(ficha.ropa + cual).then(x => (alPaso('cuerpo'), x)), clips(ficha.sexo)]);
   let huesos = null; g.scene.traverse(m => { huesos ||= m.isSkinnedMesh && m.skeleton; });
   for (const m of mallas) {
     const mat = m.material.clone(), n = new THREE.SkinnedMesh(m.geometry, mat); n.name = m.name; mat.userData = { comun: true, junta: !!cual && mat.name === 'camisa' };
