@@ -213,7 +213,7 @@ export async function monta(mundo) {
         }
         if (!sentado && !nadando) {
           if (yo.anchosDe !== (yo.prendas || o)) { const l = []; o.traverse(m => l.push(m)); yo.anchos = anchos(l); yo.anchosDe = yo.prendas || o; } separaBrazos(o, yo.huesos, yo.anchos);
-          if (vitrina) { const g = Math.atan2(cam.position.x - o.position.x, cam.position.z - o.position.z) - o.rotation.y, a = Math.atan2(Math.sin(g), Math.cos(g)); yo.voltea = (yo.voltea || 0) + ((Math.abs(a) < 1.5 ? THREE.MathUtils.clamp(a, -0.9, 0.9) * 0.75 : 0) - (yo.voltea || 0)) * Math.min(1, dt * 6); giraCabeza(yo.huesos, yo.voltea); } else yo.voltea = 0;      // mientras escoge ropa, se ve a los ojos
+          if (vitrina) { const g = Math.PI - vitrina.rumbo - o.rotation.y, a = Math.atan2(Math.sin(g), Math.cos(g)); yo.voltea = (yo.voltea || 0) + ((Math.abs(a) < 1.5 ? THREE.MathUtils.clamp(a, -0.9, 0.9) * 0.75 : 0) - (yo.voltea || 0)) * Math.min(1, dt * 6); giraCabeza(yo.huesos, yo.voltea); } else yo.voltea = 0;      // mientras escoge ropa, voltea hacia quien la ve (la cámara todavía no se acomoda en este cuadro: se usa el rumbo de la vitrina)
         }
         if (o.cara) o.cara.fija = !!vitrina;
         yo.modo = sentado ? 'sentado' : 'pie'; mueveFino(yo, dt);
