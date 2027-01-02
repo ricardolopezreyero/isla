@@ -42,8 +42,8 @@ def suya():
 
 def main():
     from prendas import CORTES
-    D, L = prendas(); sueltos = {(c["sexo"], c["corte"]) for c in D["cortes"] if c.get("suelto")}      # olanes, moños y capas: su vuelo es a propósito, no se entallan (gente/medida.js)
-    C = {s: {c["id"]: {"ocupa": c["ocupa"], **({"sola": 1} if c.get("sola") else {}), **{k: float(c[k]) for k in ("mete", "fuera") if c.get(k)}, **({"suelto": 1} if (s, c["id"]) in sueltos else {})} for c in CORTES(s)} for s in "fm"}; mal = []; ids = Counter(p["id"] for p in L); mal += [f"repetida: {i}" for i, n in ids.items() if n > 1]; T = json.loads((RAIZ / "data/ropa_telas.json").read_text())
+    D, L = prendas(); abren = {(c["sexo"], c["corte"]): c["abre"] for c in D["cortes"] if c.get("abre")}; sueltos = {(c["sexo"], c["corte"]) for c in D["cortes"] if c.get("suelto")}      # olanes, moños y capas: su vuelo es a propósito, no se entallan (gente/medida.js)
+    C = {s: {c["id"]: {"ocupa": c["ocupa"], **({"sola": 1} if c.get("sola") else {}), **{k: float(c[k]) for k in ("mete", "fuera", "vuelo") if c.get(k)}, **({"abre": abren[s, c["id"]]} if (s, c["id"]) in abren else {}), **({"suelto": 1} if (s, c["id"]) in sueltos else {})} for c in CORTES(s)} for s in "fm"}; mal = []; ids = Counter(p["id"] for p in L); mal += [f"repetida: {i}" for i, n in ids.items() if n > 1]; T = json.loads((RAIZ / "data/ropa_telas.json").read_text())
     for p in L:
         if p["k"] not in C[p["s"]]: mal.append(f"{p['id']}: no hay corte {p['k']}")
         elif not (RAIZ / f"web/mundo/ropa/{p['s']}/{p['k']}.glb").exists(): mal.append(f"{p['id']}: falta coser {p['s']}/{p['k']}")

@@ -37,7 +37,7 @@ const _f = new THREE.Vector3(), _l = new THREE.Vector3(), _v = new THREE.Vector3
  * `cruza`: 1 la derecha sobre la izquierda, −1 al revés · `abre`: qué tan separadas las rodillas · `atras`: los pies metidos bajo la silla.
  */
 export function posaSentado(h, frente, peso = 1, relajado = 0, cruza = 0, abre = 0.16, atras = 0) {
-  _f.copy(frente); _l.set(-_f.z, 0, _f.x);                     // derecha de la persona
+  _f.copy(frente); _l.set(-_f.z, 0, _f.x); if (h.falda) abre *= 0.25;                     // derecha de la persona; con falda, las rodillas juntas
   for (const [lado, s] of LADOS) {
     const c = Math.max(0, cruza * s), ot = Math.max(0, -cruza * s);                        // c: esta pierna va encima · ot: es la de abajo
     apunta(h['muslo_' + lado], h['pierna_' + lado], _v.copy(_f).addScaledVector(_l, (abre * (1 - c) - 0.17 * c - (abre - 0.02) * ot) * s).setY(-0.06 + 0.21 * c).normalize(), peso);
@@ -48,7 +48,7 @@ export function posaSentado(h, frente, peso = 1, relajado = 0, cruza = 0, abre =
   if (relajado && h.columna && h.columna1) apunta(h.columna, h.columna1, _v.copy(_f).multiplyScalar((relajado > 0 ? -0.35 : -1.1) * relajado).setY(1).normalize(), peso);
   // quien trae `apoyo` (metros de la mitad del muslo a la palma; lo mide fabrica/web/isla.py del Avatar) descansa la mano justo encima
   if (h.apoyo) for (const [lado, s] of LADOS) {
-    _m1.setFromMatrixPosition(h['muslo_' + lado].matrixWorld); _m2.setFromMatrixPosition(h['pierna_' + lado].matrixWorld); _m1.lerp(_m2, 0.58).addScaledVector(_l, -0.015 * s); _m1.y += h.apoyo;
+    _m1.setFromMatrixPosition(h['muslo_' + lado].matrixWorld); _m2.setFromMatrixPosition(h['pierna_' + lado].matrixWorld); _m1.lerp(_m2, 0.58).addScaledVector(_l, -0.015 * s); _m1.y += h.apoyo + (h.falda ? 0.032 : 0);
     alcanza(h['brazo_' + lado], h['antebrazo_' + lado], h['mano_' + lado], _m1, _m2.copy(_l).multiplyScalar(0.7 * s).addScaledVector(_f, -0.7).setY(-0.35), peso);
   }
 }
@@ -129,7 +129,7 @@ const _inv = new THREE.Matrix4(), _w = new THREE.Vector3(), _w2 = new THREE.Vect
  * `anchos`: lo que midió medida.js. Va después del clip y antes de sentarse o gesticular; quien la usa devuelve la pose limpia en el siguiente cuadro.
  */
 export function separaBrazos(obj, h, anchos) {
-  if (!anchos || !h.mano_i || !h.mano_d) return; obj.updateWorldMatrix(true, false); _inv.copy(obj.matrixWorld).invert(); _ej.set(0, 0, 1).transformDirection(obj.matrixWorld);
+  h.falda = anchos?.falda; if (!anchos || !h.mano_i || !h.mano_d) return; obj.updateWorldMatrix(true, false); _inv.copy(obj.matrixWorld).invert(); _ej.set(0, 0, 1).transformDirection(obj.matrixWorld);
   for (const [l, s] of LADOS) {
     const mano = h['mano_' + l]; mano.updateWorldMatrix(true, false); _w.setFromMatrixPosition(mano.matrixWorld).applyMatrix4(_inv); if (_w.y > 1.02) continue;
     _w2.setFromMatrixPosition(h['antebrazo_' + l].matrixWorld).applyMatrix4(_inv); _w2.sub(_w).multiplyScalar(-0.5).add(_w); let falta = 0;      // _w: la muñeca · _w2: la punta de los dedos

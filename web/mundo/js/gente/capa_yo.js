@@ -193,6 +193,7 @@ export async function monta(mundo) {
           const B = yo.brazos ||= ['brazo_i', 'brazo_d', 'cuello', 'cabeza'].map(k => yo.huesos[k]).filter(Boolean); if (yo.limpia) devuelvePose(B, yo.limpia); else yo.limpia = new Float32Array(B.length * 4 + 3);      // el clip sigue desde su pose
           yo.mezcla.update(dt); guardaPose(B, yo.limpia);
         }
+        if (yo.anchosDe !== (yo.prendas || o)) { const l = []; o.traverse(m => l.push(m)); yo.anchos = anchos(l); yo.anchosDe = yo.prendas || o; } yo.huesos.falda = yo.anchos.falda;      // se mide al cambiarse, aunque ya esté sentada
         if (sentado) {
           if (sentado.relajado >= 1) {                                // camastro: el cuerpo entero se recuesta
             const q = INCLINA_RECOSTADO, atras = yo.pelvis * Math.sin(-q);
@@ -214,7 +215,7 @@ export async function monta(mundo) {
           o.rotation.set(0, Math.PI - (vitrina ? (vitrina.hueco.espejo ? jugador.rumbo - 0.25 : vitrina.rumbo) + vitrina.giro : jugador.rumbo), 0);
         }
         if (!sentado && !nadando) {
-          if (yo.anchosDe !== (yo.prendas || o)) { const l = []; o.traverse(m => l.push(m)); yo.anchos = anchos(l); yo.anchosDe = yo.prendas || o; } separaBrazos(o, yo.huesos, yo.anchos);
+          separaBrazos(o, yo.huesos, yo.anchos);
           if (vitrina) { const g = Math.PI - vitrina.rumbo - o.rotation.y, a = Math.atan2(Math.sin(g), Math.cos(g)); yo.voltea = (yo.voltea || 0) + ((Math.abs(a) < 1.5 ? THREE.MathUtils.clamp(a, -0.9, 0.9) * 0.75 : 0) - (yo.voltea || 0)) * Math.min(1, dt * 6); giraCabeza(yo.huesos, yo.voltea); } else yo.voltea = 0;      // mientras escoge ropa, voltea hacia quien la ve (la cámara todavía no se acomoda en este cuadro: se usa el rumbo de la vitrina)
         }
         if (o.cara) o.cara.fija = !!vitrina;

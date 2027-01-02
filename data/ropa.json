@@ -268,7 +268,7 @@
     ["Tankini Estrellas", "lycra", "estrellas", "#1e2f4d", "#f1e4c0", {"V": "#f1e4c0"}],
     ["Tankini Selva", "lycra", "botanico", "#173f36", "#8fb78f", "#d8a05a", {"V": "#d8a05a"}],
     ["Tankini Lavanda", "lycra", "liso", "#9f93bb", {"V": "#80749e"}]]},
-  {"sexo": "f", "cat": "bano", "corte": "conjunto_pareo", "suelto": 1, "mxn": 55, "telas": [
+  {"sexo": "f", "cat": "bano", "corte": "conjunto_pareo", "abre": [0.085, 0.1, 0.4], "suelto": 1, "mxn": 55, "telas": [
     ["Pareo Atardecer", "lycra", "tenido", "#e9a06c", "#c04f4a", "#f2cf8f"],
     ["Pareo Añil", "lycra", "tenido", "#e9ecea", "#2e5a8f", "#7fa8c4"],
     ["Pareo Hibisco Rojo", "lycra", "hibisco", "#f5eddd", "#c2402f", "#3e7b5d"],
@@ -488,7 +488,7 @@
     ["Lycra Cierre Olas", "lycra", "olas", "#e9eeee", "#2b7192", {"V": "#183f57", "F": "#c9ccd1"}],
     ["Lycra Cierre Gris", "lycra", "liso", "#8d939a", {"V": "#22252a", "F": "#c9ccd1"}],
     ["Lycra Cierre Selva", "lycra", "liso", "#2c5a48", {"V": "#e3c68c", "F": "#c9ccd1"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "vestido_columna", "mxn": 129, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "vestido_columna", "abre": [0.095, 0.055, 0.09], "mxn": 129, "telas": [
     ["Columna Negra", "saten", "liso", "#131316"],
     ["Columna Esmeralda", "saten", "liso", "#0d5a45"],
     ["Columna Champaña", "saten", "liso", "#d8c3a0"],
@@ -515,7 +515,7 @@
     ["Cóctel Terciopelo Verde", "terciopelo", "liso", "#10402f"],
     ["Cóctel Fucsia", "saten", "liso", "#b02d62"],
     ["Cóctel Azul Hielo", "saten", "liso", "#a9c3d2"]]},
-  {"sexo": "f", "cat": "elegante", "corte": "vestido_un_hombro", "mxn": 149, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "vestido_un_hombro", "abre": [-0.095, 0.06, 0.08], "mxn": 149, "telas": [
     ["Un Hombro Coral", "saten", "liso", "#d8634e"],
     ["Un Hombro Blanco", "saten", "liso", "#f3eee4"],
     ["Un Hombro Azul Petróleo", "saten", "liso", "#124a5b"],
@@ -761,9 +761,9 @@
     ["Calcetín Verde Seco", "punto", "liso", "#5b6548"]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_petalo", "suelto": 1, "mxn": 389, "telas": [
     ["Pétalo de Seda", "saten", "liso", "#eec7c4", {"V": "#f8e3df"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_escarlata", "suelto": 1, "mxn": 289, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_escarlata", "abre": [0.095, 0.07, 0.14], "suelto": 1, "mxn": 289, "telas": [
     ["Nudo Escarlata", "terciopelo", "liso", "#8e1020"]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_champan", "suelto": 1, "mxn": 349, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_champan", "abre": [-0.095, 0.06, 0.1], "suelto": 1, "mxn": 349, "telas": [
     ["Champaña de Gala", "saten", "liso", "#dcc59c", {"V": "#c9ab74", "M": "#e9d9b0"}]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_vespero", "suelto": 1, "mxn": 329, "telas": [
     ["Véspero", "saten", "plisado", "#17506b", "#0f3a50", {"V": "#2a6f8d"}]]},
@@ -771,13 +771,13 @@
     ["Jardín del Caribe", "saten", "rosas", "#f4ecdf", "#d9573f", "#3f8a6a"]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_encajes", "suelto": 1, "mxn": 379, "telas": [
     ["Panel de Encaje Nocturno", "saten", "liso", "#141417", {"V": "#55505c"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_cachemir", "suelto": 1, "mxn": 299, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_cachemir", "abre": [-0.09, 0.06, 0.02], "suelto": 1, "mxn": 299, "telas": [
     ["Cachemira Imperial", "saten", "cachemira", "#2b1f3f", "#a8703e", "#e6c98d", {"V": "#3b2417", "M": "#c9a25a"}]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_trampantojo", "suelto": 1, "mxn": 419, "telas": [
     ["Trampantojo de Invierno", "terciopelo", "liso", "#121214", {"V": "#efe7d8", "M": "#e6e2da"}]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_destellos", "suelto": 1, "mxn": 369, "telas": [
     ["Mil Destellos", "saten", "lentejuela", "#1e3d5c", "#9fc4de", {"V": "#c8d6e2"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_rosa_carmesi", "suelto": 1, "mxn": 359, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_rosa_carmesi", "abre": [-0.095, 0.07, 0.12], "suelto": 1, "mxn": 359, "telas": [
     ["Rosa Carmesí", "saten", "liso", "#a3142a", {"V": "#b81e34"}]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_media_capa", "suelto": 1, "mxn": 369, "telas": [
     ["Luna Lila", "saten", "lentejuela", "#a79cbc", "#ece6f5", {"V": "#d3cbe2"}]]},
@@ -785,13 +785,13 @@
     ["Flecos de Oro", "saten", "lentejuela", "#b38a45", "#f3dfa6", {"V": "#d9b66c"}]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_crepusculo", "suelto": 1, "mxn": 359, "telas": [
     ["Crepúsculo Azul", "saten", "lentejuela", "#1c3468", "#7f9fd8", {"V": "#9db5d9"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_plata", "suelto": 1, "mxn": 309, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_plata", "abre": [0.1, 0.05, 0.06], "suelto": 1, "mxn": 309, "telas": [
     ["Noche de Plata", "saten", "lentejuela", "#2b2d33", "#c9ced6", {"V": "#a7adb6"}]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_flor_durazno", "suelto": 1, "mxn": 449, "telas": [
     ["Flor de Durazno", "saten", "liso", "#f0c3a2", {"V": "#f8e2cf"}]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_macrame", "suelto": 1, "mxn": 429, "telas": [
     ["Macramé Marfil", "saten", "liso", "#efe6d5", {"V": "#dfcfae", "M": "#c9a86a"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_drapeado_carmin", "suelto": 1, "mxn": 389, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_drapeado_carmin", "abre": [0.1, 0.08, 0.17], "suelto": 1, "mxn": 389, "telas": [
     ["Drapeado Carmín", "saten", "liso", "#b5182b"]]},
   {"sexo": "f", "cat": "elegante", "corte": "noche_rosa_de_seda", "suelto": 1, "mxn": 399, "telas": [
     ["Rosa de Seda", "saten", "liso", "#dc8fa0"]]},
@@ -821,7 +821,7 @@
     ["Plumaje Durazno", "saten", "liso", "#e7ad86", {"V": "#f4d1b6"}],
     ["Plumaje Tormenta", "saten", "liso", "#56636f", {"V": "#93a0aa"}],
     ["Plumaje Cacao", "saten", "liso", "#4d3226", {"V": "#876352"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_nudo", "suelto": 1, "mxn": 219, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_nudo", "abre": [0.085, 0.06, 0.12], "suelto": 1, "mxn": 219, "telas": [
     ["Nudo Carmín", "terciopelo", "liso", "#7c1220"],
     ["Nudo Medianoche", "terciopelo", "liso", "#151d3b"],
     ["Nudo Pino", "terciopelo", "liso", "#143d31"],
@@ -876,7 +876,7 @@
     ["Jacquard Marfil", "saten", "cachemira", "#e9dfcc", "#b79a67", "#8a5a48", {"V": "#b79a67"}],
     ["Jacquard Ciruela", "saten", "cachemira", "#3d1a3f", "#8e5a8f", "#dcb27b", {"V": "#2a102c"}],
     ["Jacquard Lacustre", "saten", "brocado", "#2c5a73", "#86b1c2", {"V": "#1e4054"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_corse", "suelto": 1, "mxn": 259, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_corse", "abre": [0.1, 0.07, 0.15], "suelto": 1, "mxn": 259, "telas": [
     ["Corsé Ónix", "saten", "liso", "#121215"],
     ["Corsé Rubí", "saten", "liso", "#9a1827"],
     ["Corsé Zafiro", "saten", "liso", "#1b3f86"],
@@ -920,7 +920,7 @@
     ["Princesa Negra", "terciopelo", "liso", "#111114"],
     ["Princesa Jardín de Rosas", "saten", "rosas", "#efe6dc", "#d2828a", "#7e9a78"],
     ["Princesa Oro Pálido", "saten", "brocado", "#c6ab72", "#efdcae"]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_gran_mono", "suelto": 1, "mxn": 289, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_gran_mono", "abre": [-0.09, 0.055, 0.05], "suelto": 1, "mxn": 289, "telas": [
     ["Gran Moño Negro", "saten", "liso", "#121215", {"V": "#f1ece2"}],
     ["Gran Moño Blanco", "saten", "liso", "#f0ebe1", {"V": "#141417"}],
     ["Gran Moño Rosa", "saten", "liso", "#1a1a1f", {"V": "#e09aa8"}],
@@ -931,7 +931,7 @@
     ["Gran Moño Lila", "saten", "liso", "#b3a0d0", {"V": "#b3a0d0"}],
     ["Gran Moño Vino", "terciopelo", "liso", "#4a0f1d", {"V": "#8a2436"}],
     ["Gran Moño Perla", "saten", "liso", "#d6cfc6", {"V": "#efeae3"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_asimetrico", "suelto": 1, "mxn": 269, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_asimetrico", "abre": [0.095, 0.07, 0.14], "suelto": 1, "mxn": 269, "telas": [
     ["Asimétrico Alexandrita", "saten", "liso", "#2f6f6a"],
     ["Asimétrico Orquídea", "saten", "liso", "#a44a8c"],
     ["Asimétrico Negro", "saten", "liso", "#141418"],
@@ -942,7 +942,7 @@
     ["Asimétrico Lima Seda", "saten", "liso", "#a9b34a"],
     ["Asimétrico Bronce", "saten", "liso", "#835a30"],
     ["Asimétrico Glicina", "saten", "liso", "#8a80bd"]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_volantes", "suelto": 1, "mxn": 299, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_volantes", "vuelo": 3, "suelto": 1, "mxn": 299, "telas": [
     ["Volantes Blanco y Negro", "saten", "liso", "#f0ebe2", {"V": "#17171b"}],
     ["Volantes Rosa Peonía", "saten", "liso", "#d98a98", {"V": "#eeb4bb"}],
     ["Volantes Atardecer", "saten", "liso", "#c9532f", {"V": "#e58a4c"}],
@@ -953,7 +953,7 @@
     ["Volantes Esmeralda", "saten", "liso", "#0e5a46", {"V": "#2a7d65"}],
     ["Volantes Flor de Sal", "saten", "florecita", "#f1ebe2", "#c77b84", "#8aa07c", {"V": "#f1ebe2"}],
     ["Volantes Vino", "saten", "liso", "#5a1526", {"V": "#7d2739"}]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_cascada", "suelto": 1, "mxn": 239, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_cascada", "abre": [0, 0.3, 0.02], "suelto": 1, "mxn": 239, "telas": [
     ["Cascada Blanca", "saten", "liso", "#f0ebe2", {"V": "#d9cbb0"}],
     ["Cascada Coral", "saten", "liso", "#e0715a", {"V": "#c2543e"}],
     ["Cascada Azul", "saten", "liso", "#2f62a6", {"V": "#20487f"}],
@@ -1008,7 +1008,7 @@
     ["Espalda Cristal Nude", "saten", "pedreria", "#c9a48b", "#fff4ea"],
     ["Espalda Lentejuela Violeta", "saten", "lentejuela", "#3c2463", "#8b6cc4"],
     ["Espalda Lentejuela Champaña", "saten", "lentejuela", "#c4aa7c", "#f5e6c4"]]},
-  {"sexo": "f", "cat": "elegante", "corte": "noche_cuadrado", "suelto": 1, "mxn": 229, "telas": [
+  {"sexo": "f", "cat": "elegante", "corte": "noche_cuadrado", "abre": [0.09, 0.06, 0.1], "suelto": 1, "mxn": 229, "telas": [
     ["Cuadrado Azul Hielo", "saten", "liso", "#b4cddd"],
     ["Cuadrado Negro", "saten", "liso", "#131316"],
     ["Cuadrado Bugambilia", "saten", "liso", "#b52c70"],

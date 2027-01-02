@@ -21,6 +21,7 @@ corre "Los cajones y su tabla van parejos" python3 herramientas/objetos/cajones.
 corre "De cualquier lugar se llega a cualquier otro" node herramientas/pruebas/paseos.cjs
 corre "Los yates se recorren enteros a pie" node herramientas/pruebas/yates.cjs
 corre "La ropa le queda a cualquier cuerpo" node herramientas/pruebas/ajuste.cjs
+corre "Ninguna pierna atraviesa la falda, caminando o sentada" node herramientas/pruebas/faldas.cjs
 corre "Al vestirse, mira a los ojos" node herramientas/pruebas/mirada.cjs
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja

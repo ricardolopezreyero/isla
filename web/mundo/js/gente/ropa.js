@@ -5,10 +5,11 @@
 //   brazosCaidos(geometría, sexo) · fajada(geometría, y)      para exhibirla sin cuerpo (la tienda) y retratarla
 //   materialRopa(prenda, { relieve, varias })       la tela de una prenda; con `varias`, la misma para muchas a la vez (la tienda)
 // Los cortes (ropa/<sexo>/<corte>.glb) los hace herramientas/ropa/cose.py: traen la prenda completa, la ligera, su relieve y qué piel tapan.
-// La piel que la prenda deja ver (ropa/<sexo>/piel.glb) se recorta cada vez: donde hay tela no hay piel.
+// La piel que la prenda deja ver (ropa/<sexo>/piel.glb) se recorta cada vez: donde hay tela no hay piel.  Menos las piernas que una falda deja ver al moverse: cerca de su orilla, y en su abertura si trae (`abre` en data/ropa.json: dónde, qué tan ancha y cuánto sube de la rodilla; la corva no).
 // No hay tallas: cada prenda se acomoda a la figura de quien se la pone (medida.js), y entre dos prendas la de adentro siempre va por dentro.
 import * as THREE from 'three';
 import { modelo, respira, tabla } from '../nucleo/carga.js';
+import { esFalda, FALDA_CUERPO, FALDA_PARS, pareja, piernas, sinForro } from './falda.js';
 import { cuerpoBase } from './generador.js';
 import { aLaMedida, altoEn, campo, orilla, talle } from './medida.js';
 import { preparaModelo, TOCADOR, TOCADOR_F } from './molde_gente.js';
@@ -115,16 +116,22 @@ const SOMBRA_F = /* glsl */`
 reflectedLight.indirectDiffuse *= mix( 0.45, 1.0, vDato.r ); reflectedLight.indirectSpecular *= vDato.r * vDato.r;`;
 
 /** La tela de una prenda. `varias`: el mismo material sirve para muchas prendas distintas a la vez (cada una trae sus colores). */
-export function materialRopa(p, M, { relieve = null, varias = false } = {}) {
+export function materialRopa(p, M, { relieve = null, varias = false, falda = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ name: 'ropa', side: THREE.DoubleSide, roughness: 1, metalness: 1, envMapIntensity: 0.8, normalMap: relieve }), n = p ? numeros(p, M) : null, u = { uEst: M.e, uHilo: M.h, uF: { value: n?.f || [0.86, 0.85, 0.82] }, uM: { value: n?.m || [0.60, 0.50, 0.33] }, uL: { value: n?.l || [0.10, 0.055, 0.030] }, uMetal: { value: n?.botonMetal ?? 0.6 } };
   if (!varias) Object.assign(u, { uA: { value: n.a }, uB: { value: n.b }, uC: { value: n.c }, uV: { value: n.v }, uTela: { value: new THREE.Vector4(...n.tela) }, uTacto: { value: new THREE.Vector4(...n.tacto) } });
-  m.userData.ropa = true; m.userData.numeros = u;
+  m.userData.ropa = true; m.userData.falda = !!falda; m.userData.numeros = u;
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, u); if (!varias) sh.uniforms.uTocador = TOCADOR; const d = varias ? '#define ROPA_VARIAS\n' : 'uniform vec4 uTocador;\n', cambia = (s, k, t, antes) => { if (!s.includes(k)) console.warn('[ropa] no encuentro', k); return s.replace(k, antes === null ? t : k + '\n' + t); };
-    sh.vertexShader = cambia(cambia(sh.vertexShader, '#include <common>', d + CAB_V), '#include <begin_vertex>', CUE_V);
+    sh.vertexShader = cambia(cambia(sh.vertexShader, '#include <common>', d + CAB_V), '#include <begin_vertex>', CUE_V); if (falda) { Object.assign(sh.uniforms, falda); sh.vertexShader = cambia(cambia(sh.vertexShader, '#include <skinning_pars_vertex>', FALDA_PARS), '#include <skinning_vertex>', FALDA_CUERPO); }
     let f = cambia(sh.fragmentShader, '#include <common>', d + CAB_F); f = cambia(f, '#include <map_fragment>', MAPA_F); f = cambia(f, '#include <roughnessmap_fragment>', RUGO_F); f = cambia(f, '#include <metalnessmap_fragment>', METAL_F); f = cambia(f, '#include <normal_fragment_maps>', NORMAL_F, null); sh.fragmentShader = cambia(f, '#include <aomap_fragment>', SOMBRA_F + (varias ? '' : TOCADOR_F));
   };
-  m.customProgramCacheKey = () => 'ropa' + (varias ? 'V' : '') + (relieve ? 'r' : ''); return m;
+  m.customProgramCacheKey = () => 'ropa' + (varias ? 'V' : '') + (relieve ? 'r' : '') + (falda ? 'f' : ''); return m;
+}
+
+/** La sombra de una falda también rodea las piernas: si no, caería donde la tela ya no está. */
+function sombraFalda(falda) {
+  const m = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, falda); sh.vertexShader = sh.vertexShader.replace('#include <skinning_pars_vertex>', '#include <skinning_pars_vertex>\n' + FALDA_PARS).replace('#include <skinning_vertex>', '#include <skinning_vertex>\n' + FALDA_CUERPO); };
+  m.customProgramCacheKey = () => 'ropaS'; return m;
 }
 
 // ─────────────────────────────────────────── Cortes ───────────────────────────────────────────
@@ -166,6 +173,8 @@ function recogida(g, y, es = () => true) {
   for (let i = 0; i < p.count; i++) { const u = Math.min(1, Math.max(0, (p.getY(i) - y) / 0.06)); if (!u || !es(i)) continue; const x = p.getX(i), z = p.getZ(i) - zc, k = u * u * (3 - 2 * u) * 0.028 / (Math.hypot(x, z) + 0.01); q[i * 3] = x - x * k; q[i * 3 + 2] = zc + z - z * k; }      // hacia el centro del cuerpo: la pretina doblada mira hacia adentro
   for (const a in g.attributes) r.setAttribute(a, g.attributes[a]); r.setAttribute('position', new THREE.BufferAttribute(q, 3)); r.setIndex(g.index); r.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.95, 0), 1.35); return r;
 }
+/** Hasta dónde baja una falda. */
+const bajo = g => { if (g.userData.bajo === undefined) { const p = g.attributes.position; let y = 9; for (let i = 0; i < p.count; i++) y = Math.min(y, p.getY(i)); g.userData.bajo = y; } return g.userData.bajo; };
 /** La misma malla con sólo los triángulos que se ven: los que tienen sus tres puntos tapados se van. */
 function recorta(g, tapados) {
   const i = g.index.array, s = []; for (let k = 0; k < i.length; k += 3) { const a = i[k], b = i[k + 1], c = i[k + 2]; if (!(tapados(a) && tapados(b) && tapados(c))) s.push(a, b, c); }
@@ -184,15 +193,16 @@ export async function viste(raiz, ficha, puesto, { ligera = false, capa = null, 
   const cs = await Promise.all(van.map(p => corte(s, p.k))), tapas = cs.map(k => k.tapa?.[ligera ? 1 : 0]), K = van.map(p => c.cortes[s][p.k]), fuera = Math.min(...K.map(k => k.fuera || 9)), faja = fuera < 9 ? 9 : Math.min(...K.map(k => k.mete || 9));      // una sudadera o un saco no se fajan, ni con falda alta
   // A la medida de quien se la pone. Primero el orden de las capas: lo que se faja va por dentro del pantalón; si no, el pantalón se recoge debajo de la orilla de lo de arriba
   const base = await cuerpoBase(s, ligera), cam = await campo(suyas, base), iA = K.findIndex(k => k.ocupa[0] === 'arriba'), iB = K.findIndex(k => k.ocupa[0] === 'abajo'), dos = iA >= 0 && K[iA].ocupa.includes('abajo'), pegada = base.find(m => m.material.name === 'camisa').geometry;
+  const P = van.length || puesto.pies === 'nada' ? await piel(s) : null, entero = P && aLaMedida(P[cual], cam), falda = entero && K.some(k => k.ocupa.includes('abajo')) ? piernas(entero, sk, (cu || suyas[0]).bindMatrix) : null; if (entero && entero !== P[cual]) geos.push(entero);
   const borde = dos || faja < 9 ? 0 : iA >= 0 ? (fuera < 9 ? fuera : orilla(cs[iA][cual])) : iB >= 0 ? orilla(pegada) : 0;
   for (let i = 0; i < van.length; i++) {
-    const p = van[i], k = K[i], o = cs[i][cual]; let g = o; if (i === iB && borde) geos.push(g = recogida(g, borde - 0.01)); else if (i === iA && faja < 9 && !k.mete) geos.push(g = fajada(g, faja));
-    const t = i === iA && !k.suelto ? talle(o, base, dos ? 0.98 : 0) : null, h = aLaMedida(g, cam, t); if (h !== g) geos.push(h); pone(h, materialRopa(p, M, { relieve: cs[i].relieve }), 'ropa'); await respira();
+    const p = van[i], k = K[i], o = cs[i][cual], esF = falda && esFalda(cs[i].alta, sk); if (esF) { pareja(o, sk); if (k.vuelo) sinForro(o); } let g = o; if (i === iB && borde) geos.push(g = recogida(g, borde - 0.01)); else if (i === iA && faja < 9 && !k.mete) geos.push(g = fajada(g, faja));
+    const t = i === iA && !k.suelto ? talle(o, base, dos ? 0.98 : 0) : null, h = aLaMedida(g, cam, t); if (h !== g) geos.push(h); const q = pone(h, materialRopa(p, M, { relieve: cs[i].relieve, falda: esF ? k.vuelo ? { ...falda, uVuelo: { value: k.vuelo } } : falda : null }), 'ropa'); if (esF && sombra) q.customDepthMaterial = sombraFalda(falda); await respira();
   }
   for (const l of quedan) { const t = c.suya[s][l]; if (t) tapas.push(bits(t[ligera ? 1 : 0])); }
   if (van.length || !quedan.has('pies')) {
-    const P = await piel(s), q = recorta(P[cual], v => { for (const t of tapas) if (t && t[v >> 3] >> (v & 7) & 1) return true; return false; }), g = aLaMedida(q, cam), mat = new THREE.MeshStandardMaterial({ name: 'cuerpo', vertexColors: true, roughness: 0.62 }); mat.color.copy(PIEL[s]); const f = ficha.piel || BLANCO; mat.color.r *= f[0]; mat.color.g *= f[1]; mat.color.b *= f[2];
-    geos.push(g); if (q !== g) geos.push(q); alCuello(g, raiz, mat.color); const m = pone(g, mat, 'piel_ropa'), caja = new THREE.Group(); caja.add(m); preparaModelo({ scene: caja }, ficha, { sombras: sombra }); caja.remove(m);
+    const y = entero.attributes.position, iF = ligera || !falda ? -1 : K.findIndex((k, i) => k.ocupa.includes('abajo') && cs[i][cual].userData.pareja), hasta = iF < 0 ? -1 : bajo(cs[iF][cual]) + 0.14, ab = iF < 0 ? null : K[iF].abre, sube = ab ? falda.uRodilla.value + ab[2] + 0.07 : 0, g = recorta(entero, v => { if (y.getY(v) < hasta && (y.getY(v) < hasta - 0.14 || Math.abs(y.getX(v)) > 0.07) || ab && y.getY(v) < sube && Math.abs(y.getX(v) - ab[0]) < ab[1] + 0.05 && (y.getY(v) < falda.uRodilla.value - 0.13 || y.getZ(v) > falda.uOvalo.value[Math.min(23, Math.round(y.getY(v) / 0.04))].y)) return false; for (const t of tapas) if (t && t[v >> 3] >> (v & 7) & 1) return true; return false; }), mat = new THREE.MeshStandardMaterial({ name: 'cuerpo', vertexColors: true, roughness: 0.62 }); mat.color.copy(PIEL[s]); const f = ficha.piel || BLANCO; mat.color.r *= f[0]; mat.color.g *= f[1]; mat.color.b *= f[2];
+    geos.push(g); alCuello(g, raiz, mat.color); const m = pone(g, mat, 'piel_ropa'), caja = new THREE.Group(); caja.add(m); preparaModelo({ scene: caja }, ficha, { sombras: sombra }); caja.remove(m);
   }
   /** Lo suyo que se queda puesto también entra en orden: su blusa se faja en la falda nueva, su pantalón se recoge debajo de la playera nueva. `todo`: el cuerpo ligero, con su ropa en una pieza. */
   const porCapas = (g, todo, l) => {
@@ -204,7 +214,7 @@ export async function viste(raiz, ficha, puesto, { ligera = false, capa = null, 
     mallas, quedan,
     /** Ya preparadas las mallas (mundo.estrena), se enseñan y se guarda lo que traía. */
     pon() { for (const m of suyas) { const l = m.userData.lugar; if (l === 'todo' && quedan.size < 3) cambia(m, porCapas(deLoSuyo(m.geometry, quedan), true)); else if (l && l !== 'todo' && !quedan.has(l)) { m.visible = false; de.push(m); } else if (m.material.name === 'camisa' || m.material.name === 'pantalon') cambia(m, porCapas(m.geometry, false, l)); } for (const m of mallas) raiz.add(m); if (cu && (manga || !quedan.has('pies'))) cambia(cu, sinManga(cu.geometry, sk, manga, !quedan.has('pies'))); },
-    quita() { for (const m of mallas) { m.removeFromParent(); m.material.dispose(); } for (const g of geos) g.dispose(); for (const m of de) { m.visible = true; if (m.userData.entera) { m.geometry = m.userData.entera; delete m.userData.entera; } } },
+    quita() { for (const m of mallas) { m.removeFromParent(); m.material.dispose(); m.customDepthMaterial?.dispose(); } for (const g of geos) g.dispose(); for (const m of de) { m.visible = true; if (m.userData.entera) { m.geometry = m.userData.entera; delete m.userData.entera; } } },
   };
 }
 /** El escote es de la cabeza, que trae su propia foto de piel: la nuestra empieza de ese mismo tono y se va haciendo el del cuerpo en once centímetros. */

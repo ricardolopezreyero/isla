@@ -96,6 +96,6 @@ export function anchos(mallas) {
     if (!m.isSkinnedMesh || !m.visible || !(m.name === 'ropa' || /^(camisa|pantalon)$/.test(m.material.name))) continue; const g = m.geometry; let f = filas.get(g);
     if (!f) { f = new Float32Array(MANO.n); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.round((p.getY(i) - MANO.y0) / MANO.paso), x = Math.abs(p.getX(i)), z = p.getZ(i); if (k >= 0 && k < MANO.n && x < 0.45 && z > -0.07 && z < 0.12) f[k] = Math.max(f[k], x); } filas.set(g, f); }
     for (let k = 0; k < MANO.n; k++) r[k] = Math.max(r[k], f[k]);
-  } return r;
+  } r.falda = mallas.some(m => m.isSkinnedMesh && m.visible && m.material.userData?.falda); return r;      // con falda, se sienta con las rodillas juntas (pose.js)
 }
 // RLR · fin
