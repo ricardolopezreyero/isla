@@ -23,6 +23,9 @@ corre "Los yates se recorren enteros a pie" node herramientas/pruebas/yates.cjs
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
 corre "Ninguna luz mira al cielo" node herramientas/pruebas/luces.cjs baja
+corre "Los espejos en su muro, sin estorbos" python3 herramientas/estudio/espejos.py revisa
+corre "Todos los espejos reflejan, con 1 a 20 personas" node herramientas/pruebas/espejos.cjs media todos gente
+corre "Los espejos en calidad de celular" node herramientas/pruebas/espejos.cjs baja todos gente "solo=*"
 corre "Nada entra a la isla en frío" node herramientas/pruebas/frio.cjs alta
 corre "La primera visita abre pronto y todo aparece" node herramientas/pruebas/telon.cjs baja
 corre "Se llega, se viaja por el mapa y se vuelve al mismo punto" node herramientas/pruebas/llegada.cjs baja
