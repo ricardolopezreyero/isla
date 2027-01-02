@@ -15,7 +15,8 @@ export function primerosPasos(mundo, raiz) {
     viva: true,
     actualiza(dt) {
       if (!api.viva || !window.__listo || document.body.classList.contains('llegando') || mundo.entrada?.viva) return;
-      if (rumbo === null) { rumbo = j.rumbo; x = j.pos.x; z = j.pos.z; caja.classList.add('sale'); }
+      const tapado = !!document.querySelector('.recibe, .mapa:not(.oculto), .ch-panel:not(.oculto)'); if (tapado || !caja.classList.contains('sale')) { caja.classList.toggle('sale', !tapado); if (tapado) return; }      // con algo abierto, los dedos esperan
+      if (rumbo === null) { rumbo = j.rumbo; x = j.pos.x; z = j.pos.z; }
       t += dt; giro += Math.abs(j.rumbo - rumbo); rumbo = j.rumbo;
       if (Math.hypot(j.pos.x - x, j.pos.z - z) > 1.2) camina.classList.add('ya'); if (giro > 0.35) mira.classList.add('ya');
       if ((camina.classList.contains('ya') && mira.classList.contains('ya')) || t > DURA) { api.viva = false; caja.classList.remove('sale'); setTimeout(() => caja.remove(), 900); try { localStorage.setItem(GUARDA, '1'); } catch { /* sin memoria */ } }

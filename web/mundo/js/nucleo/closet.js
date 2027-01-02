@@ -10,6 +10,7 @@
 // Lo puesto se recuerda en el aparato (`isla-ropa`) para entrar ya vestido y para mandarlo al volver la conexión.
 import { creaRopero, CATEGORIAS, escribe, lee, LUGARES, sexoDe } from './ropero.js';
 import { tabla } from './carga.js';
+import { hoyCuesta } from './precios.js';
 
 const _RLR = 'Ricardo López Reyero', GUARDA = 'isla-ropa', CABEN = 20;
 const baja = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
@@ -40,7 +41,7 @@ export function creaCloset(mundo) {
       t = c.R.bueno(t, c.sexo) ?? ''; const a = avatar(); probando = null; guarda(GUARDA, { a, r: t, falta: 1 }); viste(t); avisa();
       try { await manda(t); const g = baja(GUARDA); if (g?.a === a && g.r === t) guarda(GUARDA, { a, r: t }); } catch (err) { if (err.motivo === 'no-existe' || (err.motivo === 'no-es-tuya' && !c.R.ids(t).some(id => pendientes().includes(id)))) { const r = plaza().yo.ropa || ''; guarda(GUARDA, { a, r }); viste(r); avisa(); throw err; } }
     },
-    pon: id => c.ponte(escribe(c.R.pon(lee(c.puesto), id))),
+    pon: id => { mundo.gano?.('ropa'); return c.ponte(escribe(c.R.pon(lee(c.puesto), id))); },
     quita(id) { const o = lee(c.puesto); for (const l of LUGARES) if (o[l] === id) o[l] = null; if (!c.R.ids(escribe(o)).some(x => c.R.de.get(x).c === 'bano') && o.pies === 'nada') o.pies = null; return c.ponte(escribe(o)); },
     trae: id => c.R.ids(c.seVe).includes(id),
 
@@ -71,6 +72,10 @@ export function creaCloset(mundo) {
     async entra() {
       const p = plaza(), yo = p?.yo; if (!yo) return; const g = baja(GUARDA); await c.abre().catch(() => {}); if (!c.R || p.yo !== yo) return;
       if (probando !== null) { manda(probando, true).catch(() => {}); return avisa(); }
+      if (g?.traida && g.a === yo.avatar && c.R.bueno(g.r, c.sexo)) {                                   // viene de TikTok a su navegador con esto puesto: lo que hoy es gratis se le pone aquí también; lo demás se queda allá
+        const L = await mundo.contrata.lista().catch(() => null), gratis = L ? c.R.ids(g.r).filter(id => { const a = L.de.get('r_' + id); return !c.esMia(id) && a && hoyCuesta(a, L) === 0; }) : []; if (gratis.length) await c.paga(gratis, id => mundo.contrata.compra(id)); if (p.yo !== yo) return;
+        return c.ponte(escribe(c.R.ids(g.r).filter(id => c.esMia(id)).reduce((n, id) => c.R.pon(n, id), lee('')))).catch(() => {});
+      }
       if (g?.falta && g.a === yo.avatar && g.r !== (yo.ropa || '')) return c.ponte(g.r).catch(() => {}); const antes = ropaDe(yo.avatar); guarda(GUARDA, { a: yo.avatar, r: yo.ropa || '' }); if (antes !== (yo.ropa || '')) viste(yo.ropa || ''); avisa();
     },
     /** Cada cuarto de segundo, desde ui.js: lo que se puso sin conexión (o antes de que entrara su compra) se vuelve a mandar. */

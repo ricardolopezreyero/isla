@@ -48,7 +48,7 @@ export function montaContrata(mundo, { ponHora = () => {} } = {}) {
   // ── El proceso ──
   /** El pago. Hoy el total siempre es cero y pasa de largo; cuando haya cobro, aquí se abre la ventana segura del banco. */
   async function paga(total) { if (total <= 0) return true; throw Object.assign(new Error('sin-cobro'), { motivo: 'sin-cobro' }); }
-  async function contrata(a, cid) { await paga(hoyCuesta(a, C)); return cuenta.contrata(a.id, cid); }
+  async function contrata(a, cid) { await paga(hoyCuesta(a, C)); const r = await cuenta.contrata(a.id, cid); mundo.gano?.({ ropa: 'ropa', hospedaje: 'villa' }[a.cat] || ''); return r; }
 
   // ── El catálogo ──
   const tarjeta = (a, tomados) => {

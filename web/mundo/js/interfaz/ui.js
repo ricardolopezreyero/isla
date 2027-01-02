@@ -8,6 +8,8 @@ import { pintaMapa } from './mapa.js';
 import { montaAjustes } from './ajustes_hoja.js';
 import { montaGuardaLugar } from './guarda_lugar.js';
 import { montaComparte } from './comparte.js';
+import { montaRecibe } from './recibe.js';
+import { nuevo, toca as leToca } from '../nucleo/visitas.js';
 import { montaContrata } from './contrata.js';
 import { montaVestidor } from './vestidor.js';
 import { primerosPasos } from './primeros_pasos.js';
@@ -51,7 +53,7 @@ export function montaUI(mundo) {
   barra.querySelector('.logo').href = '../';
   const lugar = el('div', 'lugar', '');
   const botones = el('nav', 'botones');
-  const boton = (txt, tecla, f) => { const b = el('button', '', `${txt}${tecla && !tactil ? `<kbd>${tecla}</kbd>` : ''}`); b.onclick = e => { e.stopPropagation(); f(); b.blur(); }; botones.append(b); return b; };
+  const boton = (txt, tecla, f) => { const b = el('button', '', `${txt}${tecla && !tactil ? `<kbd>${tecla}</kbd>` : ''}`); b.onclick = e => { e.stopPropagation(); f(); b.blur(); }; if (leToca(txt)) botones.append(b); if (nuevo(txt)) b.classList.add('nuevo'); return b; };      // los botones van apareciendo conforme vuelve (nucleo/visitas.js)
   barra.append(lugar, botones);
   raiz.append(barra);
 
@@ -219,7 +221,7 @@ export function montaUI(mundo) {
   const sel = el('select', 'calidad', ['alta', 'media', 'baja'].map(c => `<option value="${c}"${c === mundo.calidad.nombre ? ' selected' : ''}>Calidad ${c}</option>`).join(''));
   sel.onchange = () => { localStorage.setItem('isla-calidad', sel.value); const u = new URL(location.href); u.searchParams.delete('calidad'); location.href = u; };
   mundo.contrata = montaContrata(mundo, { ponHora }); mundo.contrata.alListo(gratis => { ayuda.querySelector('.gratis').hidden = !gratis; cercana = null; });      // y la tarjeta de donde está parado, ya con precio
-  mundo.vestidor = montaVestidor(mundo); montaAjustes(mundo); if (!new URLSearchParams(location.search).has('captura')) montaGuardaLugar(document.body); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel); const compartir = montaComparte(mundo, raiz);
+  mundo.vestidor = montaVestidor(mundo); montaAjustes(mundo); const guardaLugar = new URLSearchParams(location.search).has('captura') ? null : montaGuardaLugar(document.body, mundo), recibe = montaRecibe(mundo, raiz); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); if (leToca('Calidad')) botones.append(sel); const compartir = montaComparte(mundo, raiz);
   mundo.usa.mapa = () => (mapa.classList.contains('oculto') ? abre(mapa) : cierra()); mundo.usa.vuela = () => bVuelo.click();
 
   addEventListener('keydown', e => {
@@ -249,7 +251,7 @@ export function montaUI(mundo) {
       siguePunto();
       espera -= dt;
       if (espera > 0) return;
-      mundo.contrata.actualiza(0.25 - espera); mundo.closet.insiste(0.25 - espera); pasos.actualiza(0.25 - espera);
+      mundo.contrata.actualiza(0.25 - espera); mundo.closet.insiste(0.25 - espera); pasos.actualiza(0.25 - espera); recibe.actualiza(0.25 - espera); guardaLugar?.actualiza(0.25 - espera);
       espera = 0.25;
       const yo = jugador.mapa;
       // Lugar más cercano con ficha
