@@ -450,7 +450,8 @@ Antes, una sola vez: `ISLA_GPU=1` usa la tarjeta gráfica del equipo. Sin ella t
 | ¿Cambia sola entre completa y ligera, y el equipo va de uniforme? | `gentio.cjs <carpeta>` |
 | ¿Mide bien el aparato? ¿La segunda visita baja casi nada? | `aparato.cjs` · `alacena.cjs` |
 | ¿Cómo quedó una cara, antes de instalarla? | `retratos.cjs <carpeta> v56 cara,torso,cuerpo` |
-| ¿La ropa le queda perfecta a cualquier cuerpo, sin tallas? (8 cuerpos de la isla y 12 exagerados, con todos los cortes; 1 minuto) | `ajuste.cjs` (`FOTOS=<carpeta>` además los retrata) |
+| ¿La ropa le queda perfecta a cualquier cuerpo, sin tallas? (los 8 cuerpos de la isla, su versión ligera y 12 exagerados, con todos los cortes; 15 a 60 segundos) | `ajuste.cjs` (`FOTOS=<carpeta>` además los retrata) |
+| ¿Mira a los ojos mientras se viste? | `mirada.cjs [carpeta]` |
 | ¿Se abre la ropa al sentarse? (de pie no se nota) | `retratos.cjs <carpeta> v56 sentado,cintura` |
 
 Topes que se respetan:

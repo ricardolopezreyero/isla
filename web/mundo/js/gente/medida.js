@@ -54,7 +54,8 @@ function mueve(D, x, y, z, o) {
 export const altoEn = (c, y) => c ? mueve(c, 0.1, y, 0.05, { x: 0, y: 0, z: 0 }).y : y;
 
 /** A qué altura acaba una prenda de arriba, sin contar las mangas. */
-export function orilla(g) { const p = g.attributes.position; if (g.userData.orilla === undefined) { let y = 9; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.15) y = Math.min(y, p.getY(i)); g.userData.orilla = y; } return g.userData.orilla; }
+export function orilla(g) { const p = g.attributes.position, z = g.attributes._zona;      // el cuerpo ligero trae blusa y pantalón en una pieza: sólo cuenta la blusa
+  if (g.userData.orilla === undefined) { let y = 9; for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.15 && !(z && z.getY(i) >= 0.16)) y = Math.min(y, p.getY(i)); g.userData.orilla = y; } return g.userData.orilla; }
 
 const N = Math.round((HASTA - DESDE) / PASO) + 1;
 /** Qué tan ancha es una ropa a cada altura del torso: [ancho, al frente, atrás] por renglón. */
