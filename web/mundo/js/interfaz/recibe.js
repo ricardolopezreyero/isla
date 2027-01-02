@@ -18,7 +18,7 @@ export function montaRecibe(mundo, raiz) {
   const ve = id => () => mundo.viaja(LUGARES.find(l => l.id === id).punto()), quien = () => mundo.capas.gente?.personas?.find(o => o.anfitrion && o.obj && o.persona);
   /** Lo que necesita gente o ropa espera a que lleguen, sin detener a nadie. Si tardan de más, se deja pasar. */
   const HACE = {
-    closet: () => { espera = [() => mundo.capas.yo?.ropa, () => mundo.vestidor.closet('casual')]; },
+    closet: () => { mundo.closet.abre().catch(() => {}); espera = [() => mundo.capas.yo?.ropa && mundo.closet.listo, () => mundo.vestidor.closet('casual')]; },
     invita: () => pregunta(que.llega, '¿A quién te traes? Mándale tu invitación y se ven aquí.', [['Invitar a alguien', () => mundo.compartir.codigo(), 'oro'], ['Ahora no']]),
     escoge: () => pregunta(que.llega, 'Te llevamos de un toque.', [['El mar', ve('playa'), 'oro'], ['La alberca', ve('alberca'), 'oro']]),
     anfitrion: () => { gira = 24 * G; espera = [() => mundo.capas.charla?.abre && quien(), o => pregunta(que.llega, `Soy ${o.persona.nombre}. Te estaba esperando.`, [['Platicar', () => mundo.capas.charla.abre(o), 'oro'], ['Ver la isla']])]; },

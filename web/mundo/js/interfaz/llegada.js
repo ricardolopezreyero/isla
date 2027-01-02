@@ -6,7 +6,7 @@
 //   ?llegada=1 la repite siempre · ?llegada=0 la quita
 import * as THREE from 'three';
 
-const _RLR = 'Ricardo López Reyero', DURA = 10.5, TELON = 1.0, suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const _RLR = 'Ricardo López Reyero', LARGO = 10.5, TELON = 1.0, suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 // El vuelo, visto desde quien llega (metros: derecha, atrás, arriba) y hacia dónde se mira (grados sobre su rumbo final)
 const RUTA = [[-70, 430, 168], [-52, 250, 104], [-16, 96, 46], [-3, 27, 18], [0, 6, 7.4], [0, 0.9, 3.4], [0, 0, 0]],      // pasa por encima de la pérgola y baja frente a ella
   MIRA = [[4, -11], [3, -8], [0, -5], [0, -5], [0, -4], [0, -2], [0, 0]];
@@ -22,7 +22,7 @@ export function tocaLlegada(q, comienzo) {
 export function llegada(mundo) {
   const { jugador, camara, amb } = mundo, quieto = matchMedia('(prefers-reduced-motion: reduce)').matches, hora = amb.hora, r = jugador.rumbo, G = Math.PI / 180;
   const fin = camara.position.clone(), der = new THREE.Vector3(Math.cos(r), 0, Math.sin(r)), atras = new THREE.Vector3(-Math.sin(r), 0, Math.cos(r));
-  const que = mundo.recibe?.que, bajo = que?.vuelo === 'bajo';                       // de qué video viene (nucleo/recibe.js)
+  const que = mundo.recibe?.que, bajo = que?.vuelo === 'bajo', DURA = bajo ? 8.5 : LARGO;                       // de qué video viene (nucleo/recibe.js)
   const curva = new THREE.CatmullRomCurve3((bajo ? BAJO : RUTA).map(([x, y, z]) => fin.clone().addScaledVector(der, x).addScaledVector(atras, y).add(new THREE.Vector3(0, z, 0))), false, 'centripetal'), P = new THREE.Vector3();
   const giro = new THREE.CatmullRomCurve3((bajo ? MIRA_BAJO : MIRA).map(([a, b]) => new THREE.Vector3(a, b, 0))), Q = new THREE.Vector3(), piso = jugador.pos.clone();
   const letrero = document.createElement('div'); letrero.className = 'bienvenida'; letrero.innerHTML = '<p>Te damos la bienvenida a</p><h1>La Encantada</h1><i>Toca para llegar de una vez</i>'; if (que?.llega) { letrero.children[0].textContent = 'Isla La Encantada'; letrero.children[1].textContent = que.llega; letrero.classList.add('dicho-video'); } document.body.append(letrero); document.body.classList.add('llegando');
