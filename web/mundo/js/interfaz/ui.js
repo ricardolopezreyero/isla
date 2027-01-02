@@ -10,6 +10,7 @@ import { montaGuardaLugar } from './guarda_lugar.js';
 import { montaComparte } from './comparte.js';
 import { montaContrata } from './contrata.js';
 import { montaVestidor } from './vestidor.js';
+import { primerosPasos } from './primeros_pasos.js';
 
 const FICHAS = {
   horizonte: ['Villa Horizonte', 'La villa más especial de la isla: 25 suites para 60 personas, alberca de 40 m y vista de 270° sobre la península norte.'],
@@ -115,12 +116,11 @@ export function montaUI(mundo) {
   const hola = `<h1>${tuNombre ? 'Hola, ' + tuNombre.replace(/[<>&"]/g, '') : 'Isla La Encantada'}</h1><p class="pista">A tu izquierda está el mapa gigante: toca un lugar y viajas ahí. Alguien del equipo te espera junto a ti: acércate y platica.</p>`;
   const gratis = '<p class="pista gratis" hidden><b>Entrar es gratis.</b> Y por apertura, todo lo de adentro también: villas, yates, comida y experiencias con 100 % de descuento.</p>';
   const conControl = '<p class="pista">¿Tienes un control de PlayStation, Xbox o Nintendo? Conéctalo y aprieta un botón: toda la isla se puede jugar así.</p>';
-  ayuda.innerHTML = tactil
-    ? `<div>${hola}<p>Lado izquierdo de la pantalla: caminar.<br>Lado derecho: mirar alrededor.<br>Toca «Hablar» cuando estés junto a alguien, o «Llamar» para que venga un mesero.</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`
+  ayuda.innerHTML = tactil ? '<p class="gratis" hidden></p>'      // con el dedo no hay pantalla de texto: los primeros pasos van dibujados sobre el mundo (primeros_pasos.js)
     : `<div>${hola}<p><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> caminar y girar <span class="opcion">(o <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>)</span> · <kbd>Shift</kbd> correr · <kbd>Espacio</kbd> saltar<br>Ratón para mirar · <kbd>M</kbd> mapa · <kbd>F</kbd> volar · <kbd>V</kbd> verte desde otro ángulo · <kbd>E</kbd> o clic: platicar, sentarte, encender luces · en el mar: <kbd>C</kbd> bajar, <kbd>Espacio</kbd> subir · <kbd>T</kbd> chat · <kbd>R</kbd> llamar a un mesero, limpieza o actividades · <kbd>X</kbd> contratar · <kbd>L</kbd> tu clóset · <kbd>N</kbd> sonido · <kbd>O</kbd> ajustes · <kbd>Esc</kbd> soltar el ratón</p>${gratis}${conControl}<button>Empezar a caminar</button></div>`;
-  raiz.append(ayuda); if (mundo.comienzo?.de === 'guardado') { ayuda.classList.add('oculto'); const s = el('div', 'dicho ve sigues', 'Sigues donde te quedaste'); raiz.append(s); setTimeout(() => s.classList.remove('ve'), 5200); setTimeout(() => s.remove(), 6200); }
+  raiz.append(ayuda); if (tactil) ayuda.classList.add('oculto'); const pasos = primerosPasos(mundo, raiz); if (mundo.comienzo?.de === 'guardado') { ayuda.classList.add('oculto'); const s = el('div', 'dicho ve sigues', 'Sigues donde te quedaste'); raiz.append(s); setTimeout(() => s.classList.remove('ve'), 5200); setTimeout(() => s.remove(), 6200); }
   const entra = () => { ayuda.classList.add('oculto'); if (!tactil) mundo.renderer.domElement.requestPointerLock?.(); };
-  ayuda.querySelector('button').onclick = entra;
+  if (!tactil) ayuda.querySelector('button').onclick = entra;
 
   // ── Tarjeta del lugar cercano ────────────────────────────────────────────────────────────
   const tarjeta = el('aside', 'tarjeta oculto');
@@ -249,7 +249,7 @@ export function montaUI(mundo) {
       siguePunto();
       espera -= dt;
       if (espera > 0) return;
-      mundo.contrata.actualiza(0.25 - espera); mundo.closet.insiste(0.25 - espera);
+      mundo.contrata.actualiza(0.25 - espera); mundo.closet.insiste(0.25 - espera); pasos.actualiza(0.25 - espera);
       espera = 0.25;
       const yo = jugador.mapa;
       // Lugar más cercano con ficha
