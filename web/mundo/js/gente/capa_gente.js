@@ -538,7 +538,7 @@ export async function monta(mundo) {
         if (ver !== o.visible) { o.visible = ver; multitud.ve(o, ver); if (!ver) util.lleva(o, false); }
         if (!ver) continue;
         // De lejos la pose se rehace cada varios cuadros (y más espaciado si queda a tu espalda): no se nota y ahorra casi todo el trabajo
-        const detras = tmp.dot(vista) - cam.dot(vista) < -2;
+        const detras = tmp.dot(vista) - cam.dot(vista) < -2 && !(t - o.reflejo < 0.6);      // salvo que se le esté viendo en un espejo
         const cada = o.completo || o.atento || d2 < 18 * 18 ? 1 : (d2 < 45 * 45 ? 2 : o.quieto ? 6 : 3) * (detras ? 2 : 1);
         o.debe += dt;
         if (!recien && (cuadro + o.k) % cada) continue;
@@ -597,6 +597,7 @@ export async function monta(mundo) {
         util.lleva(o, cercaya);
         multitud.escribe(o); dt = real;
       }
+      mundo.capas.espejos?.gente?.(dt, personas, visitas, vida);
       if (multitud.lista) multitud.reparte(dt, todos);
     },
   };

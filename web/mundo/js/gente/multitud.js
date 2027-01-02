@@ -159,9 +159,9 @@ export class Multitud {
     }
     this.gentio = this.gentio ? hay > Math.max(1, pocas - 2) : hay > pocas;                                               // también con holgura
     cerca.sort((a, b) => a[0] - b[0]);
-    const van = new Map(); let nuevos = 1, plenas = 0, finas = this.finos?.cuantos || 0;
+    const van = new Map(); let nuevos = 1, plenas = 0, enEspejo = this.mundo.calidad.espejos?.gente || 0, finas = this.finos?.cuantos || 0;
     for (const [d, o] of cerca) {
-      const lejos = Math.sqrt(o.d2), ya = !!o.completo && o.completo.cual !== LIGERA, pleno = this.prisa > 0 ? ya && d < 8 || o.atento : !this.gentio ? plenas < pocas + 2 : plenas < siempre && lejos < dosPasos + (ya ? 0.8 : 0) || (o.atento && lejos < 6);
+      const lejos = Math.sqrt(o.d2), ya = !!o.completo && o.completo.cual !== LIGERA, pleno = this.prisa > 0 ? ya && d < 8 || o.atento : !this.gentio ? plenas < pocas + 2 : plenas < siempre && lejos < dosPasos + (ya ? 0.8 : 0) || (o.atento && lejos < 6) || (t - o.reflejo < 0.6 && enEspejo-- > 0);      // a quien se ve en un espejo, también entero
       let cual = pleno ? '' : LIGERA; if (pleno) plenas++;
       if (d >= hasta || van.size >= tope) { if (van.size < tope && this.cola.length < 2) this.pide(o.archivo, cual); continue; }
       if (pleno && finas > 0 && this.prisa <= 0 && lejos < this.finos.a + (o.completo?.cual === FINA ? 0.8 : 0) + (o.atento ? 1.5 : 0) && this.moldes.get(o.archivo)?.gltf) { finas--; if (this.pide(o.archivo, FINA).gltf) cual = FINA; }      // ya que está la completa, se le hace la fina

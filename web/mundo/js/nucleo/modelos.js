@@ -84,7 +84,8 @@ export async function siembra(mundo, nombre, matrices, { sombra = true, recibe =
   const todas = await cargaModelo(nombre, cuales), partes = resto ? { ...todas, det: cuales.includes('det') ? todas.det : [], fino: cuales.includes('fino') ? todas.fino : [] } : todas;
   if (!resto) lotes.agrega(partes.base, matrices, { sombra, recibe });
   if (!resto && choca && mundo.colisiones) {
-    mundo.colisiones.agregaModelo((partes.choque.length ? partes.choque : partes.base.filter(p => !NO_CHOCA.test(p.nombreMat))).map(p => p.geo), matrices);
+    const tocan = partes.choque.length ? partes.choque : partes.base.filter(p => !NO_CHOCA.test(p.nombreMat));
+    mundo.colisiones.agregaModelo(tocan.map(p => p.geo), matrices, undefined, tocan.map(p => /^vidrio(?!_oscuro)/.test(p.nombreMat)));
   }
   if (!det || !(partes.det.length || partes.fino.length)) return { actualiza() {} };
   // Detalle: cada copia se enciende al acercarse (la sombra del detalle, sólo en modelos que casi no se repiten)

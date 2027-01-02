@@ -5,6 +5,7 @@
 #   python3 herramientas/mundo.py revisa                     edificios encimados, caminos que atraviesan algo, piezas en el mar
 #   python3 herramientas/mundo.py rehaz                      revisa y regenera terreno, plano, arte de jardín (9 s)
 #   python3 herramientas/mundo.py frutales                   pasa al mundo la lista «frutales» (igual que «actividades»), sin rehacer nada más
+#   python3 herramientas/mundo.py espejos                    lo mismo con los espejos que se cuelgan (luz/marcos_espejo.js dice cómo se escriben)
 import json
 import math
 import re
@@ -105,10 +106,10 @@ if __name__ == "__main__":
         mueve(a[1], float(a[2]), float(a[3]), float(a[4]) if len(a) > 4 else 0.0)
     elif a[0] == "revisa":
         mal = revisa(); print("\n".join(mal) if mal else "Sin choques: el mundo está sano."); sys.exit(1 if mal else 0)
-    elif a[0] in ("actividades", "frutales"):                                  # sólo pasa la lista al mundo: no hace falta rehacer el terreno
+    elif a[0] in ("actividades", "frutales", "espejos"):                                  # sólo pasa la lista al mundo: no hace falta rehacer el terreno
         f = RAIZ / "web/mundo/datos/plano.json"; d = json.loads(f.read_text("utf-8")); d[a[0]] = json.loads(PL.MUNDO.read_text("utf-8")).get(a[0], [])
         f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8"); print(len(d[a[0]]), a[0], "al día")
     elif a[0] == "rehaz":
         sys.exit(1 if rehaz() else 0)
     else:
-        print("\n".join(s[2:] for s in Path(__file__).read_text("utf-8").split("\n")[1:7]))
+        print("\n".join(s[2:] for s in Path(__file__).read_text("utf-8").split("\n")[1:8]))

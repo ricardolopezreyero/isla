@@ -28,12 +28,13 @@ export class Colisiones {
   /** Agrega una geometría (ya en coordenadas de mundo). Se nota hasta llamar construye(). */
   agrega(geo) { this.partes.push({ geo: limpia(geo), de: this.de }); }
 
-  /** Un modelo y dónde están sus copias (giradas sobre Y y con escala pareja). Sirve de inmediato. */
-  agregaModelo(geos, matrices, de = this.de) {
+  /** Un modelo y dónde están sus copias (giradas sobre Y y con escala pareja). Sirve de inmediato. `vidrios`: cuáles de las geometrías se ven a través. */
+  agregaModelo(geos, matrices, de = this.de, vidrios = null) {
     if (!geos.length || !matrices.length) return;
+    let claro = null, n = 0; if (vidrios?.some(Boolean)) { claro = []; geos.forEach((q, i) => { const k = q.index ? q.index.count : q.attributes.position.count; if (vidrios[i]) claro.push([n, n + k]); n += k; }); }      // qué vértices son de vidrio
     const g = geos.length > 1 ? mergeGeometries(geos.map(limpia), false) : limpia(geos[0]), bvh = new MeshBVH(g, { maxLeafSize: 12 });
     g.computeBoundingSphere(); const e = g.boundingSphere;
-    for (const m of matrices) { const k = m.getMaxScaleOnAxis(); _v.copy(e.center).applyMatrix4(m); this.copias.push({ bvh, m, inv: m.clone().invert(), k, x: _v.x, z: _v.z, r: e.radius * k + 1, de }); }
+    for (const m of matrices) { const k = m.getMaxScaleOnAxis(); _v.copy(e.center).applyMatrix4(m); this.copias.push({ bvh, m, inv: m.clone().invert(), k, x: _v.x, z: _v.z, r: e.radius * k + 1, de, claro }); }
   }
 
   /** Quita lo que puso una capa (hay que llamar construye() después). */
@@ -57,13 +58,20 @@ export class Colisiones {
     return alto;
   }
 
-  /** ¿Hay muro entre dos puntos? `cerca` = metros antes de llegar que ya no cuentan (el mueble sobre el que está la cosa). */
-  tapado(a, b, cerca = 0.5) {
+  /** ¿Hay muro entre dos puntos? `cerca` = metros antes de llegar que ya no cuentan (el mueble sobre el que está la cosa).
+   *  `aTraves`: el vidrio no tapa (para saber si algo se ve, no si se alcanza). */
+  tapado(a, b, cerca = 0.5, aTraves = false) {
     const largo = _d.subVectors(b, a).length() - cerca; if (largo <= 0) return false;
     for (const c of this.copias) {
       if ((a.x - c.x) ** 2 + (a.z - c.z) ** 2 > (c.r + largo) ** 2) continue;
       this._mira.origin.copy(a).applyMatrix4(c.inv); this._mira.direction.copy(b).applyMatrix4(c.inv).sub(this._mira.origin).normalize();
-      if (c.bvh.raycastFirst(this._mira, THREE.DoubleSide, 0, largo / c.k)) return true;
+      let falta = largo / c.k, h = c.bvh.raycastFirst(this._mira, THREE.DoubleSide, 0, falta);
+      if (!aTraves || !c.claro) { if (h) return true; continue; }
+      for (let i = 0; h && i < 12; i++) {                                // pasa los vidrios uno por uno
+        if (!c.claro.some(r => h.face.a >= r[0] && h.face.a < r[1])) return true;
+        falta -= h.distance + 0.004; if (falta <= 0) break;
+        this._mira.origin.addScaledVector(this._mira.direction, h.distance + 0.004); h = c.bvh.raycastFirst(this._mira, THREE.DoubleSide, 0, falta);
+      }
     }
     return false;
   }
