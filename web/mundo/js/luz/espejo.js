@@ -36,7 +36,12 @@ export class Espejo extends THREE.Mesh {
           if (uVida < 1.0 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > uVida) discard;      // aparece suave, sin brincos
           float e = 0.004, b = smoothstep(-0.019, -0.016, d); vec2 g = vec2(orilla(vLuna + vec2(e, 0.0)) - d, orilla(vLuna + vec2(0.0, e)) - d) / e;
           vec2 uv = vUv.xy / vUv.w + g * b * 0.007;                // el bisel dobla la imagen un pelito
-          vec3 c = texture2D(tReflejo, clamp(uv * uParte.xy, vec2(0.0), uParte.zw)).rgb * uTinte;
+          vec3 c = texture2D(tReflejo, clamp(uv * uParte.xy, vec2(0.0), uParte.zw)).rgb;
+          #ifdef DIRECTO
+            c *= pow(uTinte, vec3(0.4545));                        // esta imagen ya viene revelada: el tinte también
+          #else
+            c *= uTinte;
+          #endif
           c *= 1.0 + b * (0.10 + 0.14 * max(0.0, g.y)) - 0.25 * smoothstep(0.0022, 0.0, abs(d + 0.0175));
           gl_FragColor = vec4(c, 1.0);
           #ifndef DIRECTO
