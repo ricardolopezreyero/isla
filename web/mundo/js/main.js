@@ -133,11 +133,11 @@ async function inicia() {
     montador.actualiza(dt, t);
     ui.actualiza(dt);
     if (mundo.ciego) return;                                // al abrir: todo en su lugar, sin dibujarlo todavía
-    if (revelado) revelado.dibuja(raiz, camara, amb, t, dt);
+    if (revelado) { mundo.capas.espejos?.dibuja(dt); revelado.dibuja(raiz, camara, amb, t, dt); }      // los reflejos, primero
     else {                                                  // sin revelado (calidad baja): el ojo se abre bajo techo a partir de cuánto cielo llega
       const meta = 1 + (Math.min(1.7, 1 / Math.sqrt(mundo.techos.claridad(camara.position) ** 1.2)) - 1) * (1 - 0.75 * (amb.noche ?? 0)), base = renderer.toneMappingExposure;
       ojo += (meta - ojo) * (1 - Math.exp(-dt * 2.2)); renderer.toneMappingExposure = base * ojo * EXPOSICION_BAJA;
-      renderer.render(raiz, camara); renderer.toneMappingExposure = base;
+      mundo.capas.espejos?.dibuja(dt); renderer.render(raiz, camara); renderer.toneMappingExposure = base;
     }
     cuadros++; mundo.trasCuadro?.();                        // quien quiera copiar lo que se ve (interfaz/comparte.js), aquí mismo: un momento después ya no está
   };

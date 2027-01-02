@@ -45,7 +45,7 @@ def main(hecho=None):
         for k, v in list(p.items()):
             if isinstance(v, float):
                 p[k] = round(v, 3)
-    (SAL / "plano.json").write_text(json.dumps(dict(meta=meta, piezas=P, caminos=C, **{k: json.loads(PL.MUNDO.read_text("utf-8")).get(k, []) for k in ("actividades", "frutales")}), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (SAL / "plano.json").write_text(json.dumps(dict(meta=meta, piezas=P, caminos=C, **{k: json.loads(PL.MUNDO.read_text("utf-8")).get(k, []) for k in ("actividades", "frutales", "espejos")}), ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     # La carta del restaurante (del catálogo maestro de platillos), ligera para la web
     cat = json.loads((RAIZ / "data" / "platillos.json").read_text(encoding="utf-8"))
     menu = dict(titulo=cat["titulo"], secciones=[dict(titulo=s["titulo"], platos=[dict(nombre=x["nombre"], descripcion=x["descripcion"]) for x in s["piezas"][:8]]) for s in cat["secciones"]])

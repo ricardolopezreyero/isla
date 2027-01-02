@@ -25,6 +25,9 @@ corre "Al vestirse, mira a los ojos" node herramientas/pruebas/mirada.cjs
 corre "Un cambio se queda en su lugar" node herramientas/pruebas/vecindad.cjs
 corre "Cada capa se quita y se pone limpia" node herramientas/pruebas/capas.cjs baja
 corre "Ninguna luz mira al cielo" node herramientas/pruebas/luces.cjs baja
+corre "Los espejos en su muro, sin estorbos" python3 herramientas/estudio/espejos.py revisa
+corre "Todos los espejos reflejan, con 1 a 20 personas" node herramientas/pruebas/espejos.cjs media todos gente
+corre "Los espejos en calidad de celular" node herramientas/pruebas/espejos.cjs baja todos gente "solo=*"
 corre "Nada entra a la isla en frío" node herramientas/pruebas/frio.cjs alta
 corre "La primera visita abre pronto y todo aparece" node herramientas/pruebas/telon.cjs baja
 corre "Se llega, se viaja por el mapa y se vuelve al mismo punto" node herramientas/pruebas/llegada.cjs baja
@@ -43,6 +46,7 @@ corre "Varios avatares, cada uno con su historia" node herramientas/pruebas/avat
 corre "Los avatares y lo platicado con habitantes, en pantalla" node herramientas/pruebas/misavatares.mjs
 corre "El aviso, los términos y borrar todo lo de uno" node herramientas/pruebas/privacidad.mjs
 corre "La puerta pide aceptar, y en Ajustes uno se puede ir" node herramientas/pruebas/puerta.mjs
+corre "Quien llega de TikTok: invitado, permiso y nada sin su sí" node herramientas/pruebas/de_tiktok.mjs
 corre "La lista de precios está al día y todo tiene su foto" node herramientas/precios.mjs revisa
 corre "Contratar: el servidor y el libro" node herramientas/pruebas/cuentas.mjs
 corre "Lo que se contrata llega a la mesa, y cada lugar tiene su precio" node herramientas/pruebas/servir.cjs

@@ -6,6 +6,7 @@ import { D, altura } from '../nucleo/datos.js';
 import { LUGARES, lugarDe } from '../nucleo/lugares.js';
 import { pintaMapa } from './mapa.js';
 import { montaAjustes } from './ajustes_hoja.js';
+import { montaGuardaLugar } from './guarda_lugar.js';
 import { montaComparte } from './comparte.js';
 import { montaContrata } from './contrata.js';
 import { montaVestidor } from './vestidor.js';
@@ -218,7 +219,7 @@ export function montaUI(mundo) {
   const sel = el('select', 'calidad', ['alta', 'media', 'baja'].map(c => `<option value="${c}"${c === mundo.calidad.nombre ? ' selected' : ''}>Calidad ${c}</option>`).join(''));
   sel.onchange = () => { localStorage.setItem('isla-calidad', sel.value); const u = new URL(location.href); u.searchParams.delete('calidad'); location.href = u; };
   mundo.contrata = montaContrata(mundo, { ponHora }); mundo.contrata.alListo(gratis => { ayuda.querySelector('.gratis').hidden = !gratis; cercana = null; });      // y la tarjeta de donde está parado, ya con precio
-  mundo.vestidor = montaVestidor(mundo); montaAjustes(mundo); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel); const compartir = montaComparte(mundo, raiz);
+  mundo.vestidor = montaVestidor(mundo); montaAjustes(mundo); if (!new URLSearchParams(location.search).has('captura')) montaGuardaLugar(document.body); boton('Ajustes', 'O', () => mundo.ajustes.alterna()); botones.append(sel); const compartir = montaComparte(mundo, raiz);
   mundo.usa.mapa = () => (mapa.classList.contains('oculto') ? abre(mapa) : cierra()); mundo.usa.vuela = () => bVuelo.click();
 
   addEventListener('keydown', e => {

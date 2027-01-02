@@ -234,5 +234,33 @@
   {"id": "huerto del restaurante", "huerto": "restaurante", "arboles": 12, "desde": 66, "hasta": 150},
   {"id": "huerto de Horizonte", "huerto": "horizonte", "arboles": 12, "desde": 62, "hasta": 150},
   {"id": "huerto del hotel", "huerto": "lobby", "arboles": 6, "desde": 44, "hasta": 130}
+ ],
+ "espejos": [
+  {"en": ["yate", "yate_b", "yate_c"], "x": -1.6, "y": 1.02, "z": 4.057, "rz": 180, "ancho": 0.7, "alto": 1.85, "forma": "recto", "marco": "laton", "luz": true},
+  {"en": ["yate", "yate_b", "yate_c"], "x": -0.15, "y": 5.45, "z": 4.107, "rz": 180, "ancho": 0.85, "alto": 1.95, "forma": "recto", "marco": "laton", "luz": true},
+  {"en": ["yate", "yate_b", "yate_c"], "x": -0.12, "y": 0.95, "z": 6.657, "rz": 180, "ancho": 0.85, "alto": 1.95, "forma": "recto", "marco": "laton", "luz": true},
+  {"en": ["yate", "yate_b", "yate_c"], "x": -3.35, "y": 0.75, "z": 1.557, "rz": 270, "ancho": 0.55, "alto": 1.85, "forma": "recto", "marco": "bronce"},
+  {"en": "yate_insignia", "x": 1.8, "y": -0.15, "z": 4.482, "rz": 180, "ancho": 0.9, "alto": 2.0, "forma": "recto", "marco": "laton", "luz": true},
+  {"en": "yate_insignia", "x": 0, "y": 0.2, "z": 1.782, "rz": 180, "ancho": 1.1, "alto": 2.1, "forma": "recto", "marco": "laton", "luz": true},
+  {"en": "yate_insignia", "x": -1.0, "y": 4.95, "z": 4.482, "rz": 180, "ancho": 0.9, "alto": 2.0, "forma": "recto", "marco": "laton", "luz": true},
+  {"en": "yate_insignia", "x": -1.42, "y": 7.2, "z": 4.482, "rz": 90, "ancho": 0.9, "alto": 2.0, "forma": "recto", "marco": "bronce"},
+  {"en": "yate_insignia", "x": 0, "y": -0.15, "z": 7.257, "rz": 180, "ancho": 1.2, "alto": 2.05, "forma": "recto", "marco": "laton", "luz": true},
+  {"en": ["villa", "villa_b", "villa_c"], "x": 2.07, "y": -4.2, "z": 5.047, "rz": 270, "ancho": 1.0, "alto": 2.05, "forma": "arco", "marco": "laton"},
+  {"en": ["villa", "villa_b", "villa_c"], "x": 1.75, "y": -8.0, "z": 1.545, "rz": 180, "ancho": 0.75, "alto": 1.95, "forma": "arco", "marco": "bronce"},
+  {"en": "suite", "x": 2.9, "y": -1.18, "z": 1.577, "rz": 0, "ancho": 0.85, "alto": 1.95, "forma": "arco", "marco": "laton"},
+  {"en": "club_nautico", "x": -2.0, "y": -7.79, "z": 5.182, "rz": 0, "ancho": 1.1, "alto": 2.1, "forma": "recto", "marco": "bronce"},
+  {"en": "club_nautico", "x": -1.2, "y": -7.79, "z": 1.682, "rz": 0, "ancho": 1.1, "alto": 2.1, "forma": "recto", "marco": "bronce"},
+  {"en": "cabina_spa", "x": 1.9, "y": -2.5, "z": 1.47, "rz": 0, "ancho": 0.8, "alto": 1.9, "forma": "arco", "marco": "laton"},
+  {"en": "spa", "x": -8.0, "y": 4.3, "z": 1.682, "rz": 90, "ancho": 1.0, "alto": 2.1, "forma": "arco", "marco": "laton"},
+  {"en": "casa2", "x": 0, "y": 1.47, "z": 10.43, "rz": 0, "ancho": 0.8, "alto": 1.9, "forma": "arco", "marco": "bronce", "pie": true, "base": "teca"},
+  {"en": "casa3", "x": 0, "y": 1.47, "z": 10.03, "rz": 0, "ancho": 0.8, "alto": 1.9, "forma": "arco", "marco": "bronce", "pie": true, "base": "teca"},
+  {"en": "casa5", "x": 0, "y": 1.47, "z": 10.03, "rz": 0, "ancho": 0.8, "alto": 1.9, "forma": "arco", "marco": "bronce", "pie": true, "base": "teca"},
+  {"en": "casa6", "x": 0, "y": 1.47, "z": 8.63, "rz": 0, "ancho": 0.8, "alto": 1.9, "forma": "arco", "marco": "bronce", "pie": true, "base": "teca"},
+  {"en": "casa1", "x": 0, "y": 3.2, "z": 10.03, "rz": 0, "ancho": 0.8, "alto": 1.9, "forma": "arco", "marco": "bronce", "pie": true, "base": "teca"},
+  {"en": "casa4", "x": 0, "y": 3.2, "z": 11.53, "rz": 0, "ancho": 0.8, "alto": 1.9, "forma": "arco", "marco": "bronce", "pie": true, "base": "teca"},
+  {"en": "bienvenida", "x": 3.17, "y": -6.5, "z": 8.33, "rz": 26, "ancho": 0.8, "alto": 2.0, "forma": "arco", "marco": "bronce", "pie": true},
+  {"en": "bienvenida", "x": -3.17, "y": -6.5, "z": 8.33, "rz": 334, "ancho": 0.8, "alto": 2.0, "forma": "arco", "marco": "bronce", "pie": true},
+  {"en": "club_playa", "x": 4.6, "y": -4.95, "z": 1.405, "rz": 180, "ancho": 0.75, "alto": 1.95, "forma": "arco", "marco": "bronce", "pie": true, "base": "teca"},
+  {"en": "club_playa", "x": -4.6, "y": 4.95, "z": 1.405, "rz": 0, "ancho": 0.75, "alto": 1.95, "forma": "arco", "marco": "bronce", "pie": true, "base": "teca"}
  ]
 }
