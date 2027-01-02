@@ -56,8 +56,9 @@ const capa = pide('gente') || pide('todos') || pide('costo') ? '' : '&gente=0';
     await p.evaluate(async ({ cual, n }) => {
       const E = PR.E.espejos, q = id => mundo.D.piezas.find(x => x.id === id)?.tipo || id, e = PR.e = E.filter(x => cual.endsWith('*') ? x.nuevo && q(x.de) === cual.slice(0, -1) : q(x.de) === cual).sort((a, b) => b.ancho * b.alto - a.ancho * a.alto)[0], G = mundo.capas.gente;
       for (const o of PR.van || []) G.despide(o); const arch = [...G.multitud.fichas.keys()].filter(k => !G.multitud.fichas.get(k).uniforme); PR.van = []; for (let i = 0; i < n; i++) { const o = G.visita(arch[(i * 7) % arch.length]); if (o) PR.van.push(o); }
-      const fondo = PR.libre(e), d = PR.d = Math.min(1.5, fondo); PR.frente(e, d); const cols = Math.min(n, Math.max(2, Math.floor(e.ancho * 1.6))); 
-      PR.van.forEach((o, i) => { const f = i / cols | 0, k = i % cols, en = Math.min(cols, n - f * cols), lado = (k - (en - 1) / 2 + (f % 2 ? 0.5 : 0)) * Math.min(0.75, e.ancho * 1.3 / cols), m = d + 0.9 + f * 0.8; const x = e.pos.x + e.frente.x * m + e.frente.z * lado, z = e.pos.z + e.frente.z * m - e.frente.x * lado; o.pos.set(x, mundo.jugador.pos.y, z); o.giro = Math.atan2(-e.frente.x, -e.frente.z); o.anda = false; o.vel = 0; });
+      const fondo = PR.libre(e), d = PR.d = Math.min(1.5, fondo); PR.frente(e, d); // cada quien en su propia rendija del espejo (nadie atrás de uno ni de otro: a ése lo taparía, como en la vida) y en tres filas
+      const T = n + (n % 2 ? 2 : 1), sitios = [...Array(T).keys()].map(k => ((k + 0.5) / T - 0.5) * 0.9 * e.ancho).filter(u => Math.abs(u) > 1e-6).sort((a, b) => Math.abs(a) - Math.abs(b)).slice(0, n); if (n < 3) for (let k = 0; k < n; k++) sitios[k] = (k ? -1 : 1) * Math.min(0.3, e.ancho * 0.33);
+      PR.van.forEach((o, i) => { const m = d + 0.8 + (i >> 1) % 3 * 0.7, lado = sitios[i] * (d + m) / d; const x = e.pos.x + e.frente.x * m + e.frente.z * lado, z = e.pos.z + e.frente.z * m - e.frente.x * lado; o.pos.set(x, mundo.jugador.pos.y, z); o.giro = Math.atan2(-e.frente.x, -e.frente.z); o.anda = false; o.vel = 0; });
     }, { cual, n });
     for (let k = 0; k < 30; k++) { await p.evaluate(async () => { PR.pasos(5); await new Promise(r => setTimeout(r, 80)); }); if (await p.evaluate(() => PR.van.every(o => o.completo))) break; }
     const r = await p.evaluate(() => {
