@@ -36,6 +36,8 @@ export function tabla(url) {
   return tablas.get(url);
 }
 
+/** Lo primero de todo, antes de pedir la primera textura: ¿se llega volando? */
+export const alVuelo = (renderer, si) => { tarjeta = renderer; vuela = si; };
 /** Se llama una vez, antes de montar capas: qué sabe hacer la gráfica y si se usan texturas comprimidas. */
 export async function preparaCarga(m) {
   const { renderer, calidad } = mundo = m; tarjeta = renderer;
@@ -63,7 +65,7 @@ async function sube(t) {
   if (t.generateMipmaps) { await respira(); pone(); gl.generateMipmap(gl.TEXTURE_2D); }
 }
 /** Lo que puede esperar al vuelo (nucleo/despues.js) se pide hasta que ya llegó todo lo demás. */
-let sueltaYa; const yaPuede = new Promise(s => { sueltaYa = s; }); export const luego = url => mundo?.vuela && DESPUES.test(url) ? yaPuede : null;
+let vuela = false, sueltaYa; const yaPuede = new Promise(s => { sueltaYa = s; }); export const luego = url => vuela && DESPUES.test(url) ? yaPuede : null;
 export const abreTelon = () => { abierto = true; sueltaYa(); }, telonAbierto = () => abierto;
 /** Espera a que estén en la gráfica las texturas ya pedidas, a lo más `tope` segundos (con internet lento se entra y van llegando). */
 export const texturasListas = tope => Promise.race([Promise.all([...imagenes.values()].map(f => f.espera ? null : f.llega)).then(() => new Promise(r => setTimeout(r, 0))).then(() => fila), new Promise(r => setTimeout(r, tope * 1000))]);

@@ -182,6 +182,7 @@ con la anterior. Entre una y otra, el viento las sigue corriendo. Así el trabaj
 - Qué se le dice a quien viene de cada video, en la portada, en el vuelo y en el muelle: `nucleo/recibe.js`. Cada video lleva su liga, con `utm_content=` y su clave de esa tabla.
 - Qué avatares salen primero en la portada: `PRIMEROS`, en `nucleo/primeros.js`. Los demás se acomodan solos sin que queden dos parecidos juntos.
 - Qué botones se ven en la primera visita, en la segunda y en la tercera: `nucleo/visitas.js`. Para verlo: `?visita=1`.
+- Qué se baja durante el vuelo y no antes de abrir (relieves, cuadros en miniatura, lo de adentro de los yates): `nucleo/despues.js`. Con internet de 12 megas se abre en 15 segundos en vez de 20. Lo vigila `pruebas/despues.cjs`.
 - En la portada baja primero el avatar que se está viendo y después la isla (`primeroElla`, en `web/index.html`): juntos, el avatar tardaba 18 segundos con internet de celular.
 
 | Quiero… | Toco |

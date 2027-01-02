@@ -30,7 +30,7 @@ import { Sombras } from './luz/sombras.js';
 import { instala as instalaTechos, techos } from './luz/techos.js';
 import { instalaSombraNubes } from './luz/nubes.js';
 import { instalaCopas } from './luz/luminarias.js';
-import { preparaCarga, estrena, estrenaPorPartes, texturasListas, abreTelon } from './nucleo/carga.js';
+import { alVuelo, preparaCarga, estrena, estrenaPorPartes, texturasListas, abreTelon } from './nucleo/carga.js';
 import { Horneada } from './luz/horneada.js';
 import { instalaTono, EXPOSICION_BAJA } from './luz/tono.js';
 import { aceptado, queAcepto } from './nucleo/acuerdo.js';
@@ -93,15 +93,16 @@ async function inicia() {
   instalaTono(); if (calidad.nubes) instalaSombraNubes(); if (!q.has('sintechos')) instalaTechos(); if (!q.has('sincopas')) instalaCopas();                 // el cielo no alumbra bajo techo (va antes de crear materiales)
 
   const conRevelado = calidad.revelado && !q.has('sinrevelado'), renderer = creaRenderer(conRevelado), lienzo = renderer.domElement;
+  const vuela = tocaLlegada(q, comienzo(q)); alVuelo(renderer, vuela);
   const raiz = new THREE.Scene(), camara = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.15, 60000);
   const amb = new Ambiente(raiz, renderer, calidad, q.has('captura')), colisiones = new Colisiones(), jugador = new Jugador(camara, lienzo, colisiones);
   // El mundo: lo que toda capa recibe. `raiz` = la escena completa; `escena` = lo mismo aquí, y en cada capa su propio grupo.
   // interacciones: cosas que se accionan con E / toque cuando el caminante está cerca ({ pos:Vector3, radio, texto, accion() })
-  const mundo = { THREE, raiz, escena: raiz, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [], revelado: null, cerca: zonaDeLlegada(), comienzo: comienzo(q) };
+  const mundo = { THREE, raiz, escena: raiz, camara, renderer, amb, jugador, colisiones, calidad, D, altura, q, capas: {}, reloj: { t: 0, dt: 0 }, interacciones: [], revelado: null, cerca: zonaDeLlegada(), comienzo: comienzo(q), vuela };
   mundo.techos = techos(calidad.nombre);                    // otra capa puede sumar los suyos: mundo.techos.agrega(volumen, e, n, h, mira)
   if (!q.has('sinhorno')) mundo.horno = mundo.techos.horno = new Horneada(renderer, calidad.nombre);   // la luz ya calculada de cada edificio
   mundo.revelado = conRevelado ? new Revelado(renderer, camara, q) : null; mundo.estrena = estrena; instalaViaje(mundo);
-  mundo.vuela = tocaLlegada(q, mundo.comienzo); await preparaCarga(mundo);
+  await preparaCarga(mundo);
   estados.abre(q); mundo.estados = estados;                 // cómo quedó cada llave, apagador y lámpara
   const montador = mundo.montador = new Montador(mundo, CAPAS);
   mundo.cuadro = 0; mundo.sombras = new Sombras(mundo);     // el mapa de sombras se redibuja por partes, sólo lo que cambió
